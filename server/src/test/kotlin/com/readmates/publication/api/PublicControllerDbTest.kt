@@ -58,6 +58,41 @@ class PublicControllerDbTest(
     @Test
     @Sql(
         statements = [
+            MARK_MEMBER2_SESSION_SIX_REMOVED_SQL,
+        ],
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+    )
+    @Sql(
+        statements = [
+            RESET_MEMBER2_SESSION_SIX_ACTIVE_SQL,
+        ],
+        executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
+    )
+    fun `public surfaces exclude removed participant authored records`() {
+        mockMvc.get("/api/public/club")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.recentSessions[0].sessionNumber") { value(6) }
+                jsonPath("$.recentSessions[0].highlightCount") { value(2) }
+                jsonPath("$.recentSessions[0].oneLinerCount") { value(2) }
+            }
+
+        mockMvc.get("/api/public/sessions/00000000-0000-0000-0000-000000000306")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.highlights.length()") { value(2) }
+                jsonPath("$.highlights[*]") {
+                    value(not(hasItem("6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.")))
+                }
+                jsonPath("$.oneLiners.length()") { value(2) }
+                jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.oneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다."))) }
+            }
+    }
+
+    @Test
+    @Sql(
+        statements = [
             MARK_MEMBER1_LEFT_SQL,
         ],
         executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
@@ -147,6 +182,30 @@ class PublicControllerDbTest(
             set memberships.status = 'ACTIVE'
             where users.email = 'member1@example.com'
               and memberships.club_id = '00000000-0000-0000-0000-000000000001';
+        """
+
+        private const val MARK_MEMBER2_SESSION_SIX_REMOVED_SQL = """
+            update session_participants
+            join memberships on memberships.id = session_participants.membership_id
+              and memberships.club_id = session_participants.club_id
+            join users on users.id = memberships.user_id
+            set session_participants.participation_status = 'REMOVED',
+                session_participants.attendance_status = 'ATTENDED'
+            where session_participants.club_id = '00000000-0000-0000-0000-000000000001'
+              and session_participants.session_id = '00000000-0000-0000-0000-000000000306'
+              and users.email = 'member2@example.com';
+        """
+
+        private const val RESET_MEMBER2_SESSION_SIX_ACTIVE_SQL = """
+            update session_participants
+            join memberships on memberships.id = session_participants.membership_id
+              and memberships.club_id = session_participants.club_id
+            join users on users.id = memberships.user_id
+            set session_participants.participation_status = 'ACTIVE',
+                session_participants.attendance_status = 'ATTENDED'
+            where session_participants.club_id = '00000000-0000-0000-0000-000000000001'
+              and session_participants.session_id = '00000000-0000-0000-0000-000000000306'
+              and users.email = 'member2@example.com';
         """
 
         private const val CLEANUP_NON_PUBLIC_SESSION_SQL = """
