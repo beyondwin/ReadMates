@@ -156,16 +156,84 @@ class ArchiveControllerDbTest(
         ],
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
     )
-    fun `archive session detail returns not found for same club unpublished session`() {
-        mockMvc.perform(
-            requestGet("/api/archive/sessions/00000000-0000-0000-0000-000000000906")
-                .with(user("member5@example.com")),
-        )
-            .andExpect(status().isNotFound)
-            .andExpect(handler().handlerType(ArchiveController::class.java))
+    fun `archive session detail returns same club open non draft session`() {
+        mockMvc.get("/api/archive/sessions/00000000-0000-0000-0000-000000000906") {
+            with(user("member5@example.com"))
+        }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.sessionId") { value("00000000-0000-0000-0000-000000000906") }
+                jsonPath("$.sessionNumber") { value(906) }
+                jsonPath("$.state") { value("OPEN") }
+            }
+    }
+
+    @Test
+    @Sql(
+        statements = [
+            MARK_SESSION6_MEMBER2_REMOVED_SQL,
+        ],
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+    )
+    @Sql(
+        statements = [
+            RESET_SESSION6_MEMBER2_ACTIVE_SQL,
+        ],
+        executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
+    )
+    fun `archive sessions exclude removed participant counts and authored records`() {
+        mockMvc.get("/api/archive/sessions") {
+            with(user("member5@example.com"))
+        }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].sessionId") { value("00000000-0000-0000-0000-000000000306") }
+                jsonPath("$[0].attendance") { value(2) }
+                jsonPath("$[0].total") { value(5) }
+            }
+
+        mockMvc.get("/api/archive/sessions/00000000-0000-0000-0000-000000000306") {
+            with(user("member5@example.com"))
+        }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.attendance") { value(2) }
+                jsonPath("$.total") { value(5) }
+                jsonPath("$.publicHighlights[*].text") {
+                    value(not(hasItem("6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.")))
+                }
+                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.clubCheckins[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.clubQuestions[*].text") { value(not(hasItem("『가난한 찰리의 연감』 이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요? 그 문장을 고른 이유도 함께 들려주세요."))) }
+                jsonPath("$.clubCheckins[*].note") { value(not(hasItem("전기의 효용과 정의의 주장을 중심으로 질문을 정리했습니다."))) }
+                jsonPath("$.publicOneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다."))) }
+            }
     }
 
     companion object {
+        private const val MARK_SESSION6_MEMBER2_REMOVED_SQL = """
+            update session_participants
+            join memberships on memberships.id = session_participants.membership_id
+              and memberships.club_id = session_participants.club_id
+            join users on users.id = memberships.user_id
+            set session_participants.participation_status = 'REMOVED'
+            where session_participants.session_id = '00000000-0000-0000-0000-000000000306'
+              and session_participants.club_id = '00000000-0000-0000-0000-000000000001'
+              and users.email = 'member2@example.com';
+        """
+
+        private const val RESET_SESSION6_MEMBER2_ACTIVE_SQL = """
+            update session_participants
+            join memberships on memberships.id = session_participants.membership_id
+              and memberships.club_id = session_participants.club_id
+            join users on users.id = memberships.user_id
+            set session_participants.participation_status = 'ACTIVE'
+            where session_participants.session_id = '00000000-0000-0000-0000-000000000306'
+              and session_participants.club_id = '00000000-0000-0000-0000-000000000001'
+              and users.email = 'member2@example.com';
+        """
+
         private const val CLEANUP_UNPUBLISHED_SESSION_SQL = """
             delete from session_feedback_documents
             where session_id = '00000000-0000-0000-0000-000000000906';
