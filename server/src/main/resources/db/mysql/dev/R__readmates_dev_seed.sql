@@ -1524,11 +1524,19 @@ with seed as (
   union all
   select 5303, 3, 'member2@example.com', '3회차 예시 3: 서로 다른 밑줄을 나란히 놓고 읽으며 책의 중심 주장을 다시 정리했다.', 2
   union all
-  select 5401, 4, 'member1@example.com', '4회차 예시 1: 다음에 함께 읽을 책을 고르는 기준을 이야기했다.', 0
+  select 5304, 3, 'host@example.com', '3회차 예시 4: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.', 3
+  union all
+  select 5305, 3, 'member1@example.com', '3회차 예시 5: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.', 4
+  union all
+  select 5306, 3, 'member5@example.com', '3회차 예시 6: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 5
+  union all
+  select 5401, 4, 'host@example.com', '4회차 예시 1: 다음에 함께 읽을 책을 고르는 기준을 이야기했다.', 0
   union all
   select 5402, 4, 'member3@example.com', '4회차 예시 2: 서로 다른 밑줄을 나란히 놓고 읽으며 책의 중심 주장을 다시 정리했다.', 1
   union all
   select 5403, 4, 'member4@example.com', '4회차 예시 3: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.', 2
+  union all
+  select 5404, 4, 'member2@example.com', '4회차 예시 4: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.', 3
   union all
   select 5501, 5, 'host@example.com', '5회차 예시 1: 서로 다른 밑줄을 나란히 놓고 읽으며 책의 중심 주장을 다시 정리했다.', 0
   union all
@@ -1536,11 +1544,13 @@ with seed as (
   union all
   select 5503, 5, 'member4@example.com', '5회차 예시 3: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.', 2
   union all
+  select 5504, 5, 'member1@example.com', '5회차 예시 4: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 3
+  union all
   select 5601, 6, 'member5@example.com', '6회차 예시 1: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.', 0
   union all
   select 5602, 6, 'member2@example.com', '6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.', 1
   union all
-  select 5603, 6, 'member4@example.com', '6회차 예시 3: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 2
+  select 5603, 6, 'host@example.com', '6회차 예시 3: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 2
 ),
 resolved as (
   select
