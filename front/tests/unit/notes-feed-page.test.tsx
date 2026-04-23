@@ -294,6 +294,7 @@ describe("NotesFeedPage", () => {
     expect(screen.queryByRole("button", { name: removedLabel("읽기 ", "흔적") })).not.toBeInTheDocument();
     expect(screen.queryByText(removedLabel("읽기 ", "흔적 5"))).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "남은 문장들" })).toBeInTheDocument();
+    expect(screen.getAllByText("AI-assisted")).toHaveLength(2);
     const highlightRow = screen
       .getByText("6회차 예시 3: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.")
       .closest(".rm-notes-highlight-row");
