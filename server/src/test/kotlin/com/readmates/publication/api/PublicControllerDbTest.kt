@@ -2,6 +2,7 @@ package com.readmates.publication.api
 
 import com.readmates.support.MySqlTestContainer
 import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.hasItems
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -51,6 +52,9 @@ class PublicControllerDbTest(
                 jsonPath("$.meetingPasscode") { doesNotExist() }
                 jsonPath("$.summary") { exists() }
                 jsonPath("$.highlights.length()") { value(3) }
+                jsonPath("$.highlights[0].text") { value("6회차 예시 1: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.") }
+                jsonPath("$.highlights[*].authorName") { value(hasItems("이멤버5", "최멤버2", "송멤버4")) }
+                jsonPath("$.highlights[*].authorShortName") { value(hasItems("멤버5", "멤버2", "멤버4")) }
                 jsonPath("$.oneLiners.length()") { value(3) }
             }
     }
@@ -110,9 +114,10 @@ class PublicControllerDbTest(
             .andExpect {
                 status { isOk() }
                 jsonPath("$.highlights.length()") { value(2) }
-                jsonPath("$.highlights[*]") {
+                jsonPath("$.highlights[*].text") {
                     value(not(hasItem("6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.")))
                 }
+                jsonPath("$.highlights[*].authorName") { value(not(hasItem("최멤버2"))) }
                 jsonPath("$.oneLiners.length()") { value(2) }
                 jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
                 jsonPath("$.oneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다."))) }
@@ -136,6 +141,10 @@ class PublicControllerDbTest(
         mockMvc.get("/api/public/sessions/00000000-0000-0000-0000-000000000301")
             .andExpect {
                 status { isOk() }
+                jsonPath("$.highlights[*].authorName") { value(hasItem("탈퇴한 멤버")) }
+                jsonPath("$.highlights[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.highlights[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
+                jsonPath("$.highlights[*].authorShortName") { value(not(hasItem("멤버1"))) }
                 jsonPath("$.oneLiners[*].authorName") { value(hasItem("탈퇴한 멤버")) }
                 jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("안멤버1"))) }
                 jsonPath("$.oneLiners[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
