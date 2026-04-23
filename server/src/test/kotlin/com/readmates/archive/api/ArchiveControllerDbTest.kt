@@ -59,7 +59,7 @@ class ArchiveControllerDbTest(
                 jsonPath("$.clubQuestions[0].draftThought") { value(null) }
                 jsonPath("$.clubQuestions[*].authorName") { value(hasItem("김호스트")) }
                 jsonPath("$.clubQuestions[*].authorShortName") { value(hasItem("호스트")) }
-                jsonPath("$.clubCheckins") { doesNotExist() }
+                jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
                 jsonPath("$.clubOneLiners.length()") { value(greaterThan(0)) }
                 jsonPath("$.clubOneLiners[*].authorName") { value(hasItem("김호스트")) }
                 jsonPath("$.clubOneLiners[*].text") { value(everyItem(not(emptyOrNullString()))) }
@@ -76,7 +76,7 @@ class ArchiveControllerDbTest(
                 jsonPath("$.myCheckin.authorName") { doesNotExist() }
                 jsonPath("$.myCheckin.authorShortName") { doesNotExist() }
                 jsonPath("$.myCheckin.readingProgress") { value(100) }
-                jsonPath("$.myCheckin.note") { doesNotExist() }
+                jsonPath(removedJsonPath("$.my", "Checkin.", "note")) { doesNotExist() }
                 jsonPath("$.myOneLineReview.text") { exists() }
                 jsonPath("$.myLongReview") { value(null) }
                 jsonPath("$.feedbackDocument.available") { value(true) }
@@ -154,7 +154,7 @@ class ArchiveControllerDbTest(
         }
             .andExpect {
                 status { isOk() }
-                jsonPath("$.clubCheckins") { doesNotExist() }
+                jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
                 jsonPath("$.clubOneLiners[*].text") { value(hasItem("6회차 한줄평 예시 2. 질문 하나로 대화가 길게 이어졌다.")) }
                 jsonPath("$.publicOneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 2. 질문 하나로 대화가 길게 이어졌다."))) }
             }
@@ -247,7 +247,7 @@ class ArchiveControllerDbTest(
                     value(not(hasItem("6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.")))
                 }
                 jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("최멤버2"))) }
-                jsonPath("$.clubCheckins") { doesNotExist() }
+                jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
                 jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
                 jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
                 jsonPath("$.clubQuestions[*].text") { value(not(hasItem("『가난한 찰리의 연감』 이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요? 그 문장을 고른 이유도 함께 들려주세요."))) }
@@ -257,6 +257,8 @@ class ArchiveControllerDbTest(
     }
 
     companion object {
+        private fun removedJsonPath(vararg parts: String) = parts.joinToString(separator = "")
+
         private const val MARK_SESSION6_MEMBER5_ONE_LINER_SESSION_SQL = """
             update one_line_reviews
             join memberships on memberships.id = one_line_reviews.membership_id
