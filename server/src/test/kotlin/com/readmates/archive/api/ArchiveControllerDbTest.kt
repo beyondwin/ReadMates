@@ -54,27 +54,27 @@ class ArchiveControllerDbTest(
                 jsonPath("$.publicHighlights.length()") { value(greaterThan(0)) }
                 jsonPath("$.publicHighlights[*].text") { value(everyItem(not(emptyOrNullString()))) }
                 jsonPath("$.publicHighlights[*].sortOrder") { value(hasItem(0)) }
-                jsonPath("$.publicHighlights[*].authorName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
+                jsonPath("$.publicHighlights[*].authorName") { value(hasItems("멤버5", "멤버2", "호스트")) }
                 jsonPath("$.publicHighlights[*].authorShortName") { value(hasItems("멤버5", "멤버2", "호스트")) }
                 jsonPath("$.clubQuestions.length()") { value(greaterThan(0)) }
                 jsonPath("$.clubQuestions[*].priority") { value(hasItems(1, 2)) }
                 jsonPath("$.clubQuestions[*].text") { value(everyItem(not(emptyOrNullString()))) }
                 jsonPath("$.clubQuestions[0].draftThought") { value(null) }
-                jsonPath("$.clubQuestions[*].authorName") { value(hasItem("김호스트")) }
+                jsonPath("$.clubQuestions[*].authorName") { value(hasItem("호스트")) }
                 jsonPath("$.clubQuestions[*].authorShortName") { value(hasItem("호스트")) }
                 jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
                 jsonPath("$.clubOneLiners.length()") { value(greaterThan(0)) }
-                jsonPath("$.clubOneLiners[*].authorName") { value(hasItem("김호스트")) }
+                jsonPath("$.clubOneLiners[*].authorName") { value(hasItem("호스트")) }
                 jsonPath("$.clubOneLiners[*].text") { value(everyItem(not(emptyOrNullString()))) }
                 jsonPath("$.publicOneLiners.length()") { value(greaterThan(0)) }
-                jsonPath("$.publicOneLiners[*].authorName") { value(hasItem("김호스트")) }
+                jsonPath("$.publicOneLiners[*].authorName") { value(hasItem("호스트")) }
                 jsonPath("$.publicOneLiners[*].authorShortName") { value(hasItem("호스트")) }
                 jsonPath("$.publicOneLiners[*].text") { value(everyItem(not(emptyOrNullString()))) }
                 jsonPath("$.myQuestions.length()") { value(greaterThan(0)) }
                 jsonPath("$.myQuestions[*].priority") { value(hasItems(1, 2)) }
                 jsonPath("$.myQuestions[*].text") { value(everyItem(not(emptyOrNullString()))) }
                 jsonPath("$.myQuestions[0].draftThought") { value(null) }
-                jsonPath("$.myQuestions[*].authorName") { value(hasItem("이멤버5")) }
+                jsonPath("$.myQuestions[*].authorName") { value(hasItem("멤버5")) }
                 jsonPath("$.myQuestions[*].authorShortName") { value(hasItem("멤버5")) }
                 jsonPath("$.myCheckin.authorName") { doesNotExist() }
                 jsonPath("$.myCheckin.authorShortName") { doesNotExist() }
@@ -287,10 +287,10 @@ class ArchiveControllerDbTest(
                 jsonPath("$.publicHighlights[*].text") {
                     value(not(hasItem("6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.")))
                 }
-                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("멤버2"))) }
                 jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
-                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
-                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("멤버2"))) }
+                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("멤버2"))) }
                 jsonPath("$.clubQuestions[*].text") { value(not(hasItem("『가난한 찰리의 연감』 이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요? 그 문장을 고른 이유도 함께 들려주세요."))) }
                 jsonPath("$.clubOneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다."))) }
                 jsonPath("$.publicOneLiners[*].text") { value(not(hasItem("6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다."))) }
