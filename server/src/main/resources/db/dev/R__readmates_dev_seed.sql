@@ -92,7 +92,8 @@ with seed(id_suffix, number, title, book_title, book_author, book_translator, bo
     (303, 3, '3회차 · 우리가 겨울을 지나온 방식', '우리가 겨울을 지나온 방식', '문미순', null, 'https://www.aladin.co.kr/shop/UsedShop/wuseditemall.aspx?ItemId=329015526', 'https://image.aladin.co.kr/product/32901/55/cover500/k602936626_2.jpg', '2026-01-21'::date, '2026-01-20 23:59:00+09'::timestamptz),
     (304, 4, '4회차 · 내 안에서 나를 만드는 것들', '내 안에서 나를 만드는 것들', '러셀 로버츠', null, 'https://www.aladin.co.kr/shop/UsedShop/wuseditemall.aspx?ItemId=68829723&start=newproduct', 'https://image.aladin.co.kr/product/6882/97/cover500/8933870644_2.jpg', '2026-02-25'::date, '2026-02-24 23:59:00+09'::timestamptz),
     (305, 5, '5회차 · 지대넓얕 무한', '지대넓얕 무한', '채사장', null, 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=353017075', 'https://image.aladin.co.kr/product/35301/70/cover500/k692035972_1.jpg', '2026-03-18'::date, '2026-03-17 23:59:00+09'::timestamptz),
-    (306, 6, '6회차 · 가난한 찰리의 연감', '가난한 찰리의 연감', '찰리 멍거', null, 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=350688115', 'https://image.aladin.co.kr/product/35068/81/cover500/8934911387_1.jpg', '2026-04-15'::date, '2026-04-14 23:59:00+09'::timestamptz)
+    (306, 6, '6회차 · 가난한 찰리의 연감', '가난한 찰리의 연감', '찰리 멍거', null, 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=350688115', 'https://image.aladin.co.kr/product/35068/81/cover500/8934911387_1.jpg', '2026-04-15'::date, '2026-04-14 23:59:00+09'::timestamptz),
+    (307, 7, '7회차 · 괴테는 모든 것을 말했다', '괴테는 모든 것을 말했다', '스즈키 유이', '이지수', 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=376765918', 'https://image.aladin.co.kr/product/37676/59/cover500/s612137162_1.jpg', '2026-05-14'::date, '2026-05-13 23:59:00+09'::timestamptz)
 ),
 resolved as (
   select
@@ -1424,6 +1425,126 @@ with seed(id_suffix, session_number, version, file_name, content_type, source_te
 맥락: 모임을 마무리하며 소감을 나누던 예시 장면 · [38:00]
 
 주석: 화면 표시를 확인하기 위한 예시 주석이다.
+'260514 7차.md', 'text/markdown', $feedback707$<!-- readmates-feedback:v1 -->
+
+# 독서모임 7차 피드백
+
+괴테는 모든 것을 말했다 · 2026.05.14
+
+## 메타
+
+- 일시: 2026.05.14 (목) · 19:30
+- 소요시간: 2시간
+- 책: 괴테는 모든 것을 말했다 · 스즈키 유이
+- 참여자: 김호스트, 이멤버5
+
+## 관찰자 노트
+
+이 문서는 개발 환경에서 화면을 확인하기 위해 만든 가상의 피드백입니다.
+
+등장하는 이름, 발언, 시각은 모두 지어낸 예시이며 실제 모임 기록이 아닙니다.
+
+관찰 메모가 여러 문단일 때의 간격을 확인하려고 넣은 예시 문단입니다.
+
+마지막 예시 문단으로, 참여자별 내용은 아래에서 이어집니다.
+
+## 참여자별 피드백
+
+### 01. 김호스트
+
+역할: 질문을 차례로 정리하는 참여자
+
+#### 참여 스타일
+
+김호스트 참여자는 책의 주요 문장을 먼저 읽고 자기 생각을 덧붙이는 흐름으로 참여했다. 다른 참여자의 말을 짧게 요약한 뒤 질문을 이어 갔다.
+
+#### 실질 기여
+
+- 책의 주요 문장을 골라 함께 읽었다. [10:00]
+- 앞선 의견을 한 문장으로 요약했다. [10:30]
+- 다음 질문으로 넘어갈 기준을 제안했다. [15:00]
+
+#### 문제점과 자기모순
+
+##### 1. 결론을 마지막에 말했다
+
+- 핵심: 예시 장면 1에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 1-1입니다." [11:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+##### 2. 사례의 범위를 밝히지 않았다
+
+- 핵심: 예시 장면 2에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 1-2입니다." [12:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+##### 3. 질문 두 개를 한꺼번에 던졌다
+
+- 핵심: 예시 장면 3에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 1-3입니다." [13:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+#### 실천 과제
+
+1. 첫 문장에서 결론을 말한다.
+2. 사례를 들 때 적용 범위를 함께 밝힌다.
+3. 질문은 한 번에 하나씩 한다.
+
+#### 드러난 한 문장
+
+> "예시로 남긴 김호스트 참여자의 한 문장입니다."
+
+맥락: 모임을 마무리하며 소감을 나누던 예시 장면 · [18:00]
+
+주석: 화면 표시를 확인하기 위한 예시 주석이다.
+
+### 02. 이멤버5
+
+역할: 사례를 덧붙이는 참여자
+
+#### 참여 스타일
+
+이멤버5 참여자는 책의 주요 문장을 먼저 읽고 자기 생각을 덧붙이는 흐름으로 참여했다. 다른 참여자의 말을 짧게 요약한 뒤 질문을 이어 갔다.
+
+#### 실질 기여
+
+- 책의 주요 문장을 골라 함께 읽었다. [20:00]
+- 앞선 의견을 한 문장으로 요약했다. [20:30]
+- 다음 질문으로 넘어갈 기준을 제안했다. [25:00]
+
+#### 문제점과 자기모순
+
+##### 1. 결론을 마지막에 말했다
+
+- 핵심: 예시 장면 1에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 2-1입니다." [21:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+##### 2. 사례의 범위를 밝히지 않았다
+
+- 핵심: 예시 장면 2에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 2-2입니다." [22:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+##### 3. 질문 두 개를 한꺼번에 던졌다
+
+- 핵심: 예시 장면 3에서 전달 순서를 다듬을 여지가 있었다.
+- 근거: "예시 발언 2-3입니다." [23:10]
+- 해석: 요점을 먼저 말하고 근거를 하나만 붙이면 더 잘 전달된다.
+
+#### 실천 과제
+
+1. 첫 문장에서 결론을 말한다.
+2. 사례를 들 때 적용 범위를 함께 밝힌다.
+3. 질문은 한 번에 하나씩 한다.
+
+#### 드러난 한 문장
+
+> "예시로 남긴 이멤버5 참여자의 한 문장입니다."
+
+맥락: 모임을 마무리하며 소감을 나누던 예시 장면 · [28:00]
+
+주석: 화면 표시를 확인하기 위한 예시 주석이다.
 'reading-sai'
   join sessions on sessions.club_id = clubs.id and sessions.number = seed.session_number
 )
@@ -1452,7 +1573,8 @@ with seed(id_suffix, session_number, public_summary, published_at) as (
     (503, 3, '우리가 겨울을 지나온 방식 모임에서는 돌봄과 생계가 가족에게 집중되는 현실, 극한 상황의 선택, 소설 속 유머와 몰입의 거리를 함께 짚었습니다. 각자는 가장 오래 남은 장면을 통해 가족과 생존의 의미를 다시 물었습니다.', '2026-01-22 12:00:00+09'::timestamptz),
     (504, 4, '내 안에서 나를 만드는 것들 모임에서는 공정한 관찰자, 인정 욕구, 이기와 이타의 구분을 중심으로 대화했습니다. 나를 만드는 기준이 내면의 판단인지 사회와 경험의 축적인지 서로 다른 관점으로 풀어 보았습니다.', '2026-02-26 12:00:00+09'::timestamptz),
     (505, 5, '지대넓얕 무한 모임에서는 의식, 신념, 선택, 후회, 명상처럼 추상적인 주제를 각자의 이해 수준에서 붙잡아 보았습니다. 확신을 의심하는 태도가 더 나은 이해인지 끝없는 불안인지 의견을 나눴습니다.', '2026-03-19 12:00:00+09'::timestamptz),
-    (506, 6, '가난한 찰리의 연감 모임에서는 찰리 멍거의 투자 원칙, 모르는 영역을 피하는 태도, 다학문적 사고와 실행의 균형을 다뤘습니다. 반복과 번역의 난점에도 각자 남은 판단 원칙을 정리했습니다.', '2026-04-16 12:00:00+09'::timestamptz)
+    (506, 6, '가난한 찰리의 연감 모임에서는 찰리 멍거의 투자 원칙, 모르는 영역을 피하는 태도, 다학문적 사고와 실행의 균형을 다뤘습니다. 반복과 번역의 난점에도 각자 남은 판단 원칙을 정리했습니다.', '2026-04-16 12:00:00+09'::timestamptz),
+    (507, 7, '괴테는 모든 것을 말했다 모임에서는 출처가 불명확한 명언, 권위 있는 이름이 문장에 주는 힘, 진실과 해석의 경계를 이야기했습니다. 각자는 명언이 삶을 통과해 자기 언어가 되는 순간까지 함께 되짚었습니다.', '2026-05-15 12:00:00+09'::timestamptz)
 ),
 resolved as (
   select
@@ -1504,7 +1626,9 @@ with seed(id_suffix, session_number, email, text, sort_order) as (
     (5504, 5, 'member1@example.com', '5회차 예시 4: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 3),
     (5601, 6, 'member5@example.com', '6회차 예시 1: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.', 0),
     (5602, 6, 'member2@example.com', '6회차 예시 2: 책의 사례를 다른 상황에 옮겨 보며 어디까지 통하는지 살폈다.', 1),
-    (5603, 6, 'host@example.com', '6회차 예시 3: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 2)
+    (5603, 6, 'host@example.com', '6회차 예시 3: 저자에게 묻고 싶은 질문을 모아 하나로 좁혀 보았다.', 2),
+    (5701, 7, 'host@example.com', '출처 검증과 메시지 왜곡의 위험을 AI와 미디어 환경까지 확장했다.', 0),
+    (5702, 7, 'member5@example.com', '진실, 해석, 상상력의 경계를 학자의 욕망과 자기검열 문제로 풀었다.', 1)
 ),
 resolved as (
   select
@@ -1570,7 +1694,13 @@ with seed(id_suffix, session_number, email, rsvp_status, attendance_status) as (
     (4603, 6, 'member2@example.com', 'GOING', 'ATTENDED'),
     (4604, 6, 'member3@example.com', 'DECLINED', 'ABSENT'),
     (4605, 6, 'member4@example.com', 'DECLINED', 'ABSENT'),
-    (4606, 6, 'member5@example.com', 'GOING', 'ATTENDED')
+    (4606, 6, 'member5@example.com', 'GOING', 'ATTENDED'),
+    (4701, 7, 'host@example.com', 'GOING', 'ATTENDED'),
+    (4702, 7, 'member1@example.com', 'DECLINED', 'ABSENT'),
+    (4703, 7, 'member2@example.com', 'DECLINED', 'ABSENT'),
+    (4704, 7, 'member3@example.com', 'DECLINED', 'ABSENT'),
+    (4705, 7, 'member4@example.com', 'DECLINED', 'ABSENT'),
+    (4706, 7, 'member5@example.com', 'GOING', 'ATTENDED')
 ),
 resolved as (
   select
@@ -1666,7 +1796,12 @@ with seed(id_suffix, session_number, email, priority, text) as (
     (663, 6, 'member5@example.com', 1, '『가난한 찰리의 연감』 책을 읽기 전과 읽은 뒤에 생각이 달라진 점이 있다면 무엇인가요?'),
     (664, 6, 'member5@example.com', 2, '『가난한 찰리의 연감』 이 책을 한 문장으로 소개한다면 어떻게 말하고 싶나요?'),
     (665, 6, 'host@example.com', 1, '『가난한 찰리의 연감』 책의 내용을 일상에 하나만 적용한다면 무엇을 고르시겠어요?'),
-    (666, 6, 'host@example.com', 2, '『가난한 찰리의 연감』 가장 읽기 어려웠던 장은 어디였고, 어떻게 넘어가셨나요?')
+    (666, 6, 'host@example.com', 2, '『가난한 찰리의 연감』 가장 읽기 어려웠던 장은 어디였고, 어떻게 넘어가셨나요?'),
+    (667, 7, 'host@example.com', 1, '출처가 불명한 명언을 공적 강의나 책에 넣고 싶어 하는 마음은 어디에서 올까요? 전문가의 직감, 욕망, 자기표현, 학문적 책임 중 어떤 힘이 가장 컸다고 보시나요?'),
+    (668, 7, 'host@example.com', 2, '어떤 말은 왜 그 자체보다 괴테나 칸트 같은 이름을 통과할 때 더 진리처럼 느껴질까요? 우리는 권위를 신뢰하는 걸까요, 아니면 검증을 생략하는 걸까요?'),
+    (669, 7, 'host@example.com', 3, '이미 수많은 말들이 세상에 존재하는데도 우리는 왜 여전히 자기만의 말로 다시 쓰고 말하려 할까요?'),
+    (670, 7, 'member5@example.com', 1, '학자에게 불분명한 출처가 금기이듯, 자신이 속한 업계에서 넘지 말아야 할 도덕률은 무엇인가요? 그 기준은 개인의 양심인가요, 업계의 규칙인가요?'),
+    (671, 7, 'member5@example.com', 2, '누군가의 말이었지만 내 삶을 통과하면서 비로소 진짜라고 느끼게 된 문장이 있나요? 그 문장은 어떤 경험 이후에 달라졌나요?')
 ),
 resolved as (
   select
@@ -1699,7 +1834,7 @@ on conflict (session_id, membership_id, priority) do update set
 
 delete from one_line_reviews
 where id >= '00000000-0000-0000-0000-000000001001'::uuid
-  and id <= '00000000-0000-0000-0000-000000001023'::uuid;
+  and id <= '00000000-0000-0000-0000-000000001025'::uuid;
 
 with seed(id_suffix, session_number, email, text) as (
   values
@@ -1725,7 +1860,9 @@ with seed(id_suffix, session_number, email, text) as (
     (1020, 5, 'member2@example.com', '5회차 한줄평 예시 4. 혼자 읽을 때 놓친 부분을 발견했다.'),
     (1021, 6, 'host@example.com', '6회차 한줄평 예시 1. 서로 다른 밑줄을 비교하는 재미가 있었다.'),
     (1022, 6, 'member5@example.com', '6회차 한줄평 예시 2. 질문 하나로 대화가 길게 이어졌다.'),
-    (1023, 6, 'member2@example.com', '6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다.')
+    (1023, 6, 'member2@example.com', '6회차 한줄평 예시 3. 혼자 읽을 때 놓친 부분을 발견했다.'),
+    (1024, 7, 'host@example.com', '출처와 권위의 문제를 넘어, 어떤 말이 내 삶에서 진짜가 되는지 묻게 됐다.'),
+    (1025, 7, 'member5@example.com', '스트레스는 허상이라는 문장을 내 경험으로 다시 설명하게 된 시간이었다.')
 ),
 resolved as (
   select
@@ -1736,7 +1873,7 @@ resolved as (
     seed.text,
     'PUBLIC' as visibility,
     case
-      when seed.session_number = 6 then '2029-01-01 00:00:00+09'::timestamptz
+      when seed.session_number in (6, 7) then '2029-01-01 00:00:00+09'::timestamptz
       else now()
     end as seeded_at
   from seed
@@ -1762,7 +1899,7 @@ on conflict (session_id, membership_id) do update set
 
 delete from reading_checkins
 where id >= '00000000-0000-0000-0000-000000001101'::uuid
-  and id <= '00000000-0000-0000-0000-000000001603'::uuid;
+  and id <= '00000000-0000-0000-0000-000000001702'::uuid;
 
 with seed(id_suffix, session_number, email, reading_progress) as (
   values
@@ -1788,7 +1925,9 @@ with seed(id_suffix, session_number, email, reading_progress) as (
     (1504, 5, 'member2@example.com', 100),
     (1601, 6, 'host@example.com', 100),
     (1602, 6, 'member2@example.com', 100),
-    (1603, 6, 'member5@example.com', 100)
+    (1603, 6, 'member5@example.com', 100),
+    (1701, 7, 'host@example.com', 100),
+    (1702, 7, 'member5@example.com', 100)
 ),
 resolved as (
   select
