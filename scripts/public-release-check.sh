@@ -79,6 +79,20 @@ content_match_is_allowed() {
   local match="$2"
   local assignment_regex value
 
+  # The upstream Oleo Script OFL notice includes the author's public contact.
+  # Limit this to the two byte-identical originals, including the copyright line.
+  if [[ "$description" == "Gmail address" ]]; then
+    local relative="${match#"$source_abs"/}" digest
+    case "$relative" in
+      front/public/licenses/oleoscript.LICENSE:1:*|design/next-reader/assets/oleoscript.LICENSE:1:*)
+        digest="$(shasum -a 256 < "$source_abs/${relative%%:*}")" || return 1
+        [[ "${digest%% *}" == "a3aed78232b961df7762aa5facc2b0e57c37e0aec68a78e9fba4e1f388212931" ]]
+        return
+        ;;
+      *) return 1 ;;
+    esac
+  fi
+
   [[ "$description" == "real-looking DB/BFF/OAuth secret assignment" ]] || return 1
 
   assignment_regex="(READMATES_BFF_SECRET|readmates[.]bff-secret|BFF_SECRET|SPRING_DATASOURCE_PASSWORD|spring[.]datasource[.]password|MYSQL_ADMIN_PASS|APP_DB_PASS|GOOGLE_CLIENT_SECRET|SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET|client[_-]?secret|oauth[_-]?client[_-]?secret)[[:space:]]*[:=][[:space:]]*['\"]?([^[:space:]'\"<>\`]+)"

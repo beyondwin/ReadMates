@@ -215,6 +215,20 @@ if ./scripts/public-release-check.sh "$artifact_fixture" > "$artifact_fixture.ou
 fi
 assert_file_contains "$artifact_fixture.err" "forbidden candidate path: front/test-results/.last-run.json"
 
+# The complete candidate scan covers the original notices. This fixture must
+# still flag both a copy at a different path and a changed notice in place.
+font_fixture="$fixture_root/font-notice"
+notice="design/next-reader/assets/oleoscript.LICENSE"
+mkdir -p "$font_fixture/$(dirname "$notice")"
+cp "$candidate_dir/$notice" "$font_fixture/other.LICENSE"
+cp "$candidate_dir/$notice" "$font_fixture/$notice"
+printf 'changed\n' >> "$font_fixture/$notice"
+if ./scripts/public-release-check.sh "$font_fixture" > "$font_fixture.out" 2> "$font_fixture.err"; then
+  fail "copied or modified notices must not inherit the font notice exception"
+fi
+assert_file_contains "$font_fixture.err" "other.LICENSE:1:"
+assert_file_contains "$font_fixture.err" "$notice:1:"
+
 nested_tmp_fixture="$fixture_root/nested-tmp-path"
 mkdir -p "$nested_tmp_fixture/front/.tmp/test-audit-plan-check"
 printf 'generated audit metadata\n' \
