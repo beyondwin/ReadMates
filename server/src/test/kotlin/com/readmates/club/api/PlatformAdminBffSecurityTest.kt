@@ -43,6 +43,7 @@ class PlatformAdminBffSecurityTest(
     @AfterEach
     fun cleanupCreatedRows() {
         try {
+            deleteWhereIn("club_audit_events", "club_id", createdClubIds)
             deleteWhereIn("invitations", "id", createdInvitationIds)
             deleteWhereIn("club_domains", "id", createdClubDomainIds)
             deleteWhereIn("auth_sessions", "session_token_hash", createdSessionTokenHashes)

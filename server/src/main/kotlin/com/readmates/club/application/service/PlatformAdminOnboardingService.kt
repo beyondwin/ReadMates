@@ -15,6 +15,7 @@ import com.readmates.club.application.model.PlatformAdminOnboardingClubPreview
 import com.readmates.club.application.model.PlatformAdminOnboardingCommand
 import com.readmates.club.application.model.PlatformAdminOnboardingPreview
 import com.readmates.club.application.model.PlatformAdminOnboardingResult
+import com.readmates.club.application.port.`in`.ClubLifecycleUseCase
 import com.readmates.club.application.port.`in`.CommitPlatformAdminClubOnboardingUseCase
 import com.readmates.club.application.port.`in`.PreviewPlatformAdminClubOnboardingUseCase
 import com.readmates.club.application.port.out.CreateClubDomainPort
@@ -55,6 +56,7 @@ class PlatformAdminOnboardingService(
     private val sendHostInvitationEmailPort: SendPlatformAdminHostInvitationEmailPort,
     private val generateInvitationTokenPort: GeneratePlatformAdminInvitationTokenPort,
     private val transactionTemplate: TransactionTemplate,
+    private val lifecycle: ClubLifecycleUseCase,
     @param:Value("\${readmates.app-base-url:http://localhost:3000}")
     private val appBaseUrl: String,
 ) : PreviewPlatformAdminClubOnboardingUseCase,
@@ -109,6 +111,7 @@ class PlatformAdminOnboardingService(
             }
 
         val deliveryStatus = sendInvitationAfterCommit(persisted.pendingEmail)
+        persisted.host.invitationId?.let { onboardingPort.recordDelivery(it, deliveryStatus) }
         return persisted.toResult(deliveryStatus)
     }
 
@@ -155,6 +158,7 @@ class PlatformAdminOnboardingService(
                 )
             }
             onboardingPort.upsertHostMembership(clubId, existingUser.userId, command.firstHost.name)
+            lifecycle.activateAfterFirstHostJoin(clubId)
             return PersistedHostWithEmail(
                 host =
                     PersistedHostOnboarding(
@@ -227,7 +231,6 @@ class PlatformAdminOnboardingService(
         }
         return try {
             sendHostInvitationEmailPort.send(email.email, email.clubName, email.acceptUrl)
-            PlatformAdminEmailDeliveryStatus.SENT
         } catch (_: Exception) {
             PlatformAdminEmailDeliveryStatus.FAILED
         }

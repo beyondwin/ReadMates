@@ -82,6 +82,9 @@ data class PlatformAdminClubListItem(
     val notificationFailureCount: Int,
     val aiFailureCount: Int,
     val firstHostOnboardingState: FirstHostOnboardingState,
+    val firstHostIssue: FirstHostState? = null,
+    val nextMeetingAt: java.time.LocalDateTime? = null,
+    val activeMemberCount: Int = 0,
 )
 
 enum class FirstHostOnboardingState {
