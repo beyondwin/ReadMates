@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.test.context.jdbc.Sql
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @SpringBootTest(
@@ -22,6 +23,23 @@ import java.util.UUID
 class JdbcPublicQueryAdapterTest(
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
 ) : ReadmatesMySqlIntegrationTestSupport() {
+    @Test
+    @Transactional
+    fun `public archive includes every published record beyond the six book preview`() {
+        jdbcTemplate.update(
+            """
+            insert into public_session_publications
+                (id, club_id, session_id, public_summary, is_public, visibility, site_visibility, published_at)
+            select uuid(), club_id, id, '일곱 번째 기록', true, 'PUBLIC', 'PUBLIC_RECORD', now()
+            from sessions where number = 7 and club_id = '00000000-0000-0000-0000-000000000001'
+            on duplicate key update site_visibility = 'PUBLIC_RECORD', is_public = true, visibility = 'PUBLIC'
+            """.trimIndent(),
+        )
+        val result = requireNotNull(JdbcPublicQueryAdapter(jdbcTemplate).loadClub(CLUB_SLUG))
+        assertThat(result.recentSessions.map { it.sessionNumber }).containsExactly(7, 6, 5, 4, 3, 2, 1)
+        assertThat(result.stats.sessions).isEqualTo(result.recentSessions.size)
+    }
+
     @Test
     fun `publicStats issues exactly one consolidated queryForObject call`() {
         val spy = spy(jdbcTemplate)
