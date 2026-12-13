@@ -13,6 +13,8 @@ Active(또는 active 가능) secret이 발견되면 문서 수정으로 끝내�
 - `scripts/build-public-release-candidate.sh`: `.tmp/public-release-candidate`를 만들기만 합니다. GitHub 게시나 공개 설정 변경은 하지 않습니다.
 - `scripts/public-release-check.sh`: 후보 또는 현재 tree를 검사만 합니다. secret rotation, commit, push는 하지 않습니다.
 
+빌더는 작업 디렉터리에서 파일을 복사합니다. 복사 대상의 미추적 파일과 Git이 무시하는 파일도 제외 규칙에 걸리지 않으면 후보에 들어갑니다. 게시용 후보는 검토한 커밋의 깨끗한 체크아웃에서 만들고 파일 목록을 확인합니다.
+
 후보에 들어가는 파일의 정확한 목록은 `scripts/build-public-release-candidate.sh`의 `copy_manifest()`가 기준입니다. 요약:
 
 | 포함 | 예 |

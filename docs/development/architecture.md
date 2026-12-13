@@ -1,6 +1,6 @@
 # 아키텍처
 
-ReadMates는 여러 독서모임의 공개 소개, 멤버 세션 준비, 호스트 운영, 공개 기록, 참석자 전용 피드백 문서를 하나의 로그인 세션과 클럽별 권한으로 묶습니다.
+ReadMates는 여러 독서모임의 공개 소개, 멤버 세션 준비, 호스트 운영, 공개 기록, 클럽 멤버용 피드백 문서를 하나의 로그인 세션과 클럽별 권한으로 묶습니다.
 
 - 이 문서는 현재 구조의 source of truth입니다. 다른 문서와 충돌하면 코드와 테스트를 확인한 뒤 함께 고칩니다.
 - 아키텍처 변경은 frontend/server guide, 경계 테스트, 배포 문서까지 맞아야 완료입니다.
@@ -13,7 +13,7 @@ ReadMates는 여러 독서모임의 공개 소개, 멤버 세션 준비, 호스�
 | 공개 사이트 | `/clubs/:slug`, `/clubs/:slug/about`, `/clubs/:slug/records`, `/clubs/:slug/sessions/:sessionId`, `/`, `/about`, `/records`, `/sessions/:sessionId`, `/login`, `/auth/error`, `/clubs/:slug/invite/:token`, `/invite/:token`, `/reset-password/:token`, `/living-archive-preview` | 게스트, 로그인 사용자 | 클럽 소개와 `PUBLIC_RECORD` 공개 기록, Google OAuth 시작과 오류 안내, 클럽 context가 있는 초대 수락, 종료된 비밀번호 경로 안내. Unscoped route는 호환성을 위해 baseline club을 씁니다. `/living-archive-preview`는 직접 URL로만 여는 `noindex` 디자인 프리뷰입니다. |
 | 클럽 게스트 앱 | `/clubs/:slug/app`, `/clubs/:slug/app/session/current`, `/clubs/:slug/app/notes`, `/clubs/:slug/app/archive`, `/clubs/:slug/app/sessions/:sessionId`, `/clubs/:slug/app/me`, `/clubs/:slug/app/me/records` | 로그인하지 않은 게스트 | `ACTIVE + PUBLIC` 클럽에서 `GUEST_READABLE` 현재·예정 세션과 기록을 읽습니다. 개인 화면은 preview, 설정·알림·피드백은 정식 멤버 안내, 호스트 route는 거절합니다. 공개 사이트의 `PUBLIC_RECORD` 배치와는 별도 표면입니다. |
 | 로그인 후 진입 | `/app`, `/clubs/:slug/app`, 등록된 club host의 `/app` | 로그인 사용자 | 가입 클럽이 하나면 해당 클럽 앱으로 이동하고, 여러 개면 클럽 선택 화면을 보여주며, 선택한 클럽 context로 앱에 진입 |
-| 멤버 앱 | `/clubs/:slug/app`, `/clubs/:slug/app/pending`, `/clubs/:slug/app/session/current`, `/clubs/:slug/app/notes`, `/clubs/:slug/app/archive`, `/clubs/:slug/app/sessions/:sessionId`, `/clubs/:slug/app/feedback/:sessionId`, `/clubs/:slug/app/feedback/:sessionId/print`, `/clubs/:slug/app/me`, `/clubs/:slug/app/me/records`, `/clubs/:slug/app/me/settings`, `/clubs/:slug/app/notifications`, `/clubs/:slug/app/notifications/settings`, 등록된 club host의 `/app/**` | 둘러보기 멤버(`VIEWER`), 정식 멤버, 호스트 | 현재 세션 확인, 게스트 공개 예정 세션 확인, 둘러보기 멤버 승인 안내, 정식 멤버의 RSVP·읽은 분량·질문·서평, 아카이브, 참석 회차 피드백 문서, 개인 기록과 계정·멤버십 정보, 알림 설정과 알림함을 제공합니다. |
+| 멤버 앱 | `/clubs/:slug/app`, `/clubs/:slug/app/pending`, `/clubs/:slug/app/session/current`, `/clubs/:slug/app/notes`, `/clubs/:slug/app/archive`, `/clubs/:slug/app/sessions/:sessionId`, `/clubs/:slug/app/feedback/:sessionId`, `/clubs/:slug/app/feedback/:sessionId/print`, `/clubs/:slug/app/me`, `/clubs/:slug/app/me/records`, `/clubs/:slug/app/me/settings`, `/clubs/:slug/app/notifications`, `/clubs/:slug/app/notifications/settings`, 등록된 club host의 `/app/**` | 둘러보기 멤버(`VIEWER`), 정식 멤버, 호스트 | 현재 세션 확인, 게스트 공개 예정 세션 확인, 둘러보기 멤버 승인 안내, 정식 멤버의 RSVP·읽은 분량·질문·서평, 아카이브, 정식 멤버용 피드백 문서, 개인 기록과 계정·멤버십 정보, 알림 설정과 알림함을 제공합니다. |
 | 호스트 앱 | `/clubs/:slug/app/host`, `/clubs/:slug/app/host/notifications`, `/clubs/:slug/app/host/members`, `/clubs/:slug/app/host/invitations`, `/clubs/:slug/app/host/sessions`, `/clubs/:slug/app/host/sessions/new`, `/clubs/:slug/app/host/sessions/:sessionId/edit`, `/clubs/:slug/app/host/sessions/:sessionId/closing`, `/clubs/:slug/app/host/sessions/:sessionId/feedback-document`, 등록된 club host의 `/app/host/**` | 현재 클럽의 호스트 | 전용 세션 기록 장부에서 과거/예정 회차 검색, 예정 세션 생성/수정, 공개 범위 설정, 현재 세션 시작, 참석 확정, 진행 세션 닫기, staged 기록 초안 검토·적용·revision 복원, AI 생성 또는 외부 JSON을 공통 초안으로 가져오기, live 피드백 문서 미리보기, 회차별 클로징 상태 확인, 초대 관리, 멤버 상태와 표시 이름 관리, 알림 발송 운영 |
 | 플랫폼 관리 | `/admin`(→ `/admin/today`), `/admin/today`, `/admin/health`, `/admin/notifications`, `/admin/clubs`, `/admin/clubs/:clubId`, `/admin/support`, `/admin/ai-ops`, `/admin/audit`, `/admin/analytics` | platform admin | `/admin/today`는 클럽 readiness·domain·첫 호스트, 알림 실패, AI job 이상, 회차 마감 위험을 운영 케이스 queue로 보여주고 acknowledge·snooze·resolve를 처리합니다. 그 밖에 클럽 생성·공개 상태·소개 정보, domain alias, 첫 호스트 온보딩, 운영 health, 알림 outbox/delivery, support access grant, AI job 조회·강제 취소, 통합 감사 ledger를 다룹니다. `/admin/analytics`는 활성 멤버, 세션 완료율, RSVP 응답률, AI 비용/세션, 알림 도달률을 7/30/90일 window로 보여주는 aggregate-only 표면입니다. 클럽 내부 운영(세션, 멤버, 알림 발송)은 호스트 앱 책임이고, platform admin은 aggregate 진단과 감사 가능한 복구만 다룹니다. |
 
@@ -353,7 +353,7 @@ ReadMates의 사용자 상태는 club membership의 status와 role을 함께 봅
 | 상태/역할 | 의미 |
 | --- | --- |
 | `GUEST` | 로그인과 membership row가 없는 익명 audience입니다. 공개 사이트와 club-scoped 게스트 앱의 허용된 읽기만 사용하며 모든 응답 capability는 `canWrite=false`입니다. |
-| `VIEWER` | Google 로그인은 했지만 정식 초대를 수락하지 않은 둘러보기 멤버입니다. 읽기 가능한 일부 멤버 화면과 멤버 공개 예정 세션은 볼 수 있지만 현재 세션 쓰기, 피드백 문서 열람, 호스트 도구는 제한됩니다. |
+| `VIEWER` | 해당 클럽에 둘러보기 멤버로 가입한 사용자입니다. 일반 Google 로그인만으로 이 상태가 생기지는 않습니다. 읽기 가능한 일부 멤버 화면과 멤버 공개 예정 세션은 볼 수 있지만 현재 세션 쓰기, 피드백 문서 열람, 호스트 도구는 제한됩니다. |
 | `ACTIVE` + `MEMBER` | 정식 멤버입니다. 현재 세션 참여, 멤버 공개 예정 세션 확인, RSVP, 체크인, 질문, 한줄평, 장문 서평, 클럽 피드백 문서 열람이 가능합니다. |
 | `ACTIVE` + `HOST` | 호스트입니다. 정식 멤버 권한에 운영 권한이 추가됩니다. |
 | `SUSPENDED` | 제한된 멤버 상태입니다. route guard와 API authorization에서 쓰기/운영 권한을 제한합니다. |
@@ -503,7 +503,8 @@ Readable response for active full member or host
 열람 경계는 다음과 같습니다.
 
 - 호스트는 같은 club의 세션 피드백 문서 상태와 본문을 관리할 수 있습니다.
-- active 정식 멤버는 같은 club의 피드백 문서를 읽을 수 있습니다.
+- 같은 클럽의 활성 정식 멤버와 호스트는 회차 참석 여부와 무관하게 피드백 문서를 읽을 수 있습니다. 다른 클럽의 멤버십으로는 접근할 수 없습니다.
+- 멤버용 목록은 `CLOSED`·`PUBLISHED` 회차의 문서를 보여줍니다. 상세 조회는 `OPEN` 회차에도 적용된 문서가 있으면 허용합니다. 이 차이는 `JdbcFeedbackDocumentStoreAdapter`와 `FeedbackDocumentControllerTest`에서 확인합니다.
 - 익명 `GUEST`와 둘러보기 멤버 `VIEWER`는 피드백 문서를 읽을 수 없습니다.
 - 문서가 없거나 권한이 없으면 UI는 locked 또는 unavailable state를 보여야 합니다.
 

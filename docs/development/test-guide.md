@@ -36,6 +36,8 @@ CI에서 자주 실패하는 게이트를 로컬에서 먼저 묶어 확인할 �
 ./scripts/pre-push-check.sh --full --release
 ```
 
+`--full`에도 디자인 시스템과 시각 회귀 검사는 포함되지 않습니다. 해당 변경에는 [디자인 시스템 검사](../../design/README.md)와 [시각 회귀 검사](#시각-회귀-컴포넌트-하니스)를 별도로 실행합니다.
+
 명령 목록만 확인하려면 `--dry-run`을 사용합니다. Public release scanner를 수동으로 생략할 때는 `--no-release`를 쓰되, release-sensitive 경로 변경에서는 완료 보고에 생략 이유를 남깁니다.
 
 ## Frontend
@@ -62,7 +64,7 @@ pnpm --dir front test
 
 Vitest는 `front/vitest.config.ts`의 project split으로 순수 Node 단위 테스트와 `jsdom`/React/BFF 성격 테스트를 나눠 실행합니다. 새 테스트를 추가할 때 DOM, Web API, Testing Library가 필요하면 `jsdom` project include 대상에 두고, 순수 model/contract 계산이면 Node project에 남깁니다.
 
-신규 단위 테스트는 source 파일 옆에 `*.test.{ts,tsx}` 형식으로 co-locate합니다(예: `features/host/ui/host-foo.tsx` → `features/host/ui/host-foo.test.tsx`). `vitest.config.ts`의 `include`가 `src/**/*.test.{ts,tsx}`, `features/**/*.test.{ts,tsx}`, `shared/**/*.test.{ts,tsx}`와 기존 `tests/unit/**`를 모두 매치합니다. 기존 `front/tests/unit/`는 server testcontainer가 `readmates.frontend.fixtures.dir` system property로 참조하므로 이동하지 않습니다. 새 fixture가 서버에서도 사용되는 경우에만 `tests/unit/__fixtures__/`에 둡니다.
+신규 단위 테스트는 source 파일 옆에 `*.test.{ts,tsx}` 형식으로 co-locate합니다(예: `features/host/ui/host-foo.tsx` → `features/host/ui/host-foo.test.tsx`). `vitest.config.ts`의 `include`가 `src/**/*.test.{ts,tsx}`, `features/**/*.test.{ts,tsx}`, `shared/**/*.test.{ts,tsx}`와 기존 `tests/unit/**`를 모두 매치합니다. `functions/`에 나란히 둔 테스트는 수집되지 않으므로 `front/tests/unit/`에 둡니다. 서버는 `readmates.frontend.fixtures.dir`로 `front/tests/unit/__fixtures__/`를 참조합니다. 새 fixture가 서버에서도 사용되는 경우에만 `tests/unit/__fixtures__/`에 둡니다.
 
 Coverage 게이트:
 
@@ -74,12 +76,14 @@ pnpm --dir front test:coverage
 
 Frontend unit suite에는 `front/tests/unit/frontend-boundaries.test.ts`도 포함됩니다. 이 테스트는 route-first 구조의 shared/feature/model/route/ui import 경계, `shared/ui`의 `src/app` import 금지, 제거된 `shared/api/readmates` compatibility import, `ui`가 있는 feature의 `components` public import 금지, route-owned action type 노출 여부를 확인합니다. Legacy boundary exception 목록은 비어 있어야 합니다.
 
-API contract schema나 fixture를 바꿨다면 export 결과가 최신인지 확인합니다. CI frontend job도 같은 검사를 실행합니다.
+공유 응답 계약이 바뀌면 Zod 스키마와 `front/scripts/export-zod-fixtures.ts`의 예시를 함께 확인합니다. CI frontend job은 아래 명령으로 예시와 추적된 JSON이 일치하는지 검사합니다.
 
 ```bash
 pnpm --dir front zod:export-fixtures
 git diff --exit-code front/tests/unit/__fixtures__/zod-schemas/
 ```
+
+새 JSON은 `git status --short -- front/tests/unit/__fixtures__/zod-schemas/`에서도 확인합니다. 실제 서버 응답과 공유 예시의 키 구조는 Docker가 필요한 `./server/gradlew -p server integrationTest --tests '*FrontendZodSchemaContractTest'`로 대조합니다.
 
 Frontend 경계만 빠르게 확인하려면 Vitest를 직접 실행합니다.
 
@@ -213,11 +217,11 @@ Public-safe mock이나 dev fixture로 Playwright `test-results`에 screenshot을
 
 **목적:** `shared/ui` primitive의 렌더링 회귀를 화면 흐름 E2E와 분리해, 컴포넌트 단위 스냅샷으로 빠르게 잡습니다. 위의 host/member/admin visual evidence가 화면 흐름 증거(커밋하지 않는 산출물)인 것과 달리, 컴포넌트 하니스의 baseline 스냅샷은 Git에 커밋해 회귀 게이트로 사용합니다.
 
-**Route-critical UI coverage:** shared primitive baseline은 작은 UI 부품을 보호하고, feature-level CT baseline은 route에서 반복적으로 깨지기 쉬운 운영/공개 UI 조각을 보호합니다. 현재 feature-level 후보는 host closing board, platform admin support/audit 판단 패널, public records/session 카드처럼 props만으로 렌더링할 수 있고 API/BFF/auth 흐름을 직접 검증하지 않아도 되는 presentation surface입니다. Route loader, auth guard, BFF proxy, BrowserRouter ordering은 CT가 아니라 route test 또는 E2E로 확인합니다.
+**Route-critical UI coverage:** shared primitive baseline은 작은 UI 부품을 보호하고, feature-level CT baseline은 route에서 반복적으로 깨지기 쉬운 운영/공개 UI 조각을 보호합니다. 예를 들어 호스트 클로징 보드와 공개 기록 목록은 스냅샷으로, 모바일 헤더와 프로필 편집 대화상자는 화면 폭에 따른 배치와 동작으로 검증합니다. Route loader, auth guard, BFF proxy, BrowserRouter ordering은 CT가 아니라 route test 또는 E2E로 확인합니다.
 
 **설정 파일:** `front/playwright-ct.config.ts`. E2E용 `front/playwright.config.ts`와 별개이며, backend나 frontend dev server를 띄우지 않습니다(`@playwright/experimental-ct-react`가 컴포넌트를 직접 렌더).
 
-**테스트 위치:** `front/shared/ui/**/*.ct.tsx`로 source 옆에 co-locate합니다. `.ct.tsx` 확장자라 Vitest `*.test.{ts,tsx}`나 E2E `tests/e2e/**`와 충돌하지 않습니다.
+**테스트 위치:** `front/playwright-ct.config.ts`는 `front/` 아래의 `**/*.ct.tsx`를 수집합니다. 공용 UI는 `shared/ui/`, 기능별 화면은 `features/`의 해당 소스 옆에 둡니다. `.ct.tsx` 확장자라 Vitest `*.test.{ts,tsx}`나 E2E `tests/e2e/**`와 충돌하지 않습니다.
 
 **스냅샷 경로:** baseline은 `front/__screenshots__/shared/ui/` 또는 `front/__screenshots__/features/` 아래에 생성되며 커밋 대상입니다(`testDir="."`). Shared primitive는 ReadmatesBrandMark, BookCover, AvatarChip, MobileHeader, TopNav 등을 덮고, feature-level baseline은 host/admin/public route-critical UI 조각을 덮습니다.
 
@@ -244,7 +248,7 @@ docker volume rm readmates-ct-root-node-modules readmates-ct-front-node-modules 
 
 **darwin(macOS) 제약:** macOS host Chromium은 같은 웹폰트라도 Linux와 픽셀 안티앨리어싱이 다르고, Vite 8의 `@rolldown/binding-darwin-arm64` 네이티브 바인딩 상태에 따라 CT suite가 부팅하지 못할 수도 있습니다. 따라서 정규 검증과 baseline 생성은 모두 **Docker 경로**를 사용합니다. `test:ct`와 `test:ct:update`도 각각 Docker 명령에 위임하므로 macOS/Linux에서 같은 판정 기준을 사용합니다.
 
-**flake 정책:** 애니메이션과 caret을 끄고, 고정 viewport `480x360`, `maxDiffPixelRatio: 0.02`로 픽셀 노이즈를 흡수합니다. baseline update는 package script가 Docker renderer로만 연결합니다.
+**flake 정책:** 화면 크기는 각 테스트의 `page.setViewportSize` 또는 Playwright 프로젝트 설정을 따릅니다. 스냅샷 비교 시 애니메이션과 caret을 숨기고 `maxDiffPixelRatio: 0.02`를 적용합니다. baseline update는 package script가 Docker renderer로만 연결합니다.
 
 **CI gate:** `.github/workflows/ci.yml`의 `frontend-visual-regression` job은 pull request와 `main` push에서 `pnpm test:ct:docker`를 실행합니다. 이 job은 baseline을 갱신하지 않고 drift만 검증하며, 실패 시 `front/test-results`와 `front/playwright-report`를 artifact로 업로드합니다. 의도한 UI 변경이면 먼저 product diff를 리뷰한 뒤 Docker update command로 PNG baseline을 갱신하고, 의도하지 않은 diff면 UI/fixture를 고칩니다.
 

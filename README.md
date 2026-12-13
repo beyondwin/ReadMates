@@ -37,7 +37,8 @@ README는 첫 진입점입니다. 실제 작업은 아래 문서를 기준으로
 | --- | --- |
 | 전체 문서 탐색 | [문서 허브](docs/README.md) |
 | 프로젝트 지형, 작업 표면, 멈춤 조건 | [프로젝트 지도](docs/development/project-map.md) |
-| 변경 slice의 risk evidence | [acceptance matrix](docs/development/acceptance-matrix.md) |
+| 디자인 시스템과 갤러리 | [패키지 사용과 검증](design/README.md) |
+| 변경 범위별 검증 기준 | [acceptance matrix](docs/development/acceptance-matrix.md) |
 | 현재 동작과 경계 | 코드, 테스트, [아키텍처 문서](docs/development/architecture.md) |
 | 로컬 실행과 검증 | [개발자 문서](docs/development/README.md), [테스트 가이드](docs/development/test-guide.md) |
 | 배포와 공개 안전 | [배포 문서](docs/deploy/README.md), [공개 저장소 보안](docs/deploy/security-public-repo.md), [scripts 문서](scripts/README.md) |
@@ -55,13 +56,13 @@ ReadMates는 이를 게시판이 아니라 하나의 제품 흐름으로 풉니�
 
 | 역할 | 할 수 있는 일 |
 | --- | --- |
-| 게스트 | 로그인 없이 클럽 공개 소개, 공개 기록, 공개 세션 상세를 봅니다. 공개 클럽에서는 읽기 전용 게스트 앱(`/clubs/:slug/app`)으로 둘러볼 수 있습니다. |
-| 둘러보기 멤버 | 초대 없이 Google로 로그인한 계정입니다. `GUEST_READABLE` 세션의 기록, 현재 세션, 예정 세션을 읽습니다. RSVP, 체크인, 질문·서평 작성, 피드백 문서, 호스트 도구는 쓸 수 없습니다. |
+| 게스트 | 활성 공개 클럽에서 로그인 없이 소개와 발행된 공개 기록(`PUBLIC_RECORD`)을 봅니다. 게스트 앱(`/clubs/:slug/app`)에서는 공개 사이트에 올리지 않은 `GUEST_READABLE` 세션도 읽을 수 있습니다. |
+| 둘러보기 멤버 | 해당 클럽에 `VIEWER`로 가입한 계정입니다. `GUEST_READABLE` 세션의 기록, 현재 세션, 예정 세션을 읽습니다. RSVP, 체크인, 질문·서평 작성, 피드백 문서, 호스트 도구는 쓸 수 없습니다. |
 | 정식 멤버 | 초대를 수락했거나 호스트가 전환한 계정입니다. RSVP, 읽은 분량, 질문, 한줄평, 장문 서평을 남기고, 표시 이름과 알림 설정을 바꾸고, `/app/notifications` 알림함을 봅니다. 같은 클럽의 피드백 문서를 읽습니다. |
 | 호스트 | 정식 멤버 권한에 운영 권한이 더해집니다. 운영 원장에서 현재·확인 필요 회차를 관리하고, 초대·멤버 상태·예정 세션·공개 범위를 다룹니다. 세션 시작, 참석 확정, 닫기, 기록 발행, AI 생성 또는 JSON 가져오기로 기록 초안 저장, 3단계 수동 알림 발송을 합니다. |
 | 플랫폼 관리자 | `/admin/today`, `/admin/health`, `/admin/notifications`, `/admin/clubs[/{clubId}]`, `/admin/ai-ops`, `/admin/support`, `/admin/audit`, `/admin/analytics`에서 플랫폼을 운영합니다. 권한은 `OWNER`/`OPERATOR`/`SUPPORT`이며 클럽 호스트 권한과 별개입니다. AI Ops에서 `SUPPORT`는 읽기만 하고, force-cancel과 commit recovery는 `OWNER`/`OPERATOR`만 실행합니다. |
 
-로그인은 Google OAuth입니다. 로컬 개발에서는 fixture 기반 dev-login을 쓸 수 있습니다.
+일반 Google 로그인만으로 클럽에 자동 가입되지는 않습니다. 공개 클럽의 게스트 앱에서 **멤버로 시작**을 선택해 가입을 완료하면 해당 클럽에 처음 가입하는 사용자는 둘러보기 멤버가 됩니다. 로컬 개발에서는 fixture 기반 dev-login을 쓸 수 있습니다.
 
 ## 아키텍처 요약
 
@@ -163,12 +164,14 @@ pnpm --dir front typecheck
 pnpm --dir front test
 pnpm --dir front build
 pnpm --dir front test:e2e
+pnpm --dir front test:ct:docker
+pnpm design:check
 pnpm --dir front lighthouse:diagnose -- --group public --limit 2
 ./scripts/server-ci-check.sh
 ./server/gradlew -p server integrationTest
 ```
 
-- `./scripts/server-ci-check.sh`는 `./server/gradlew -p server check`를 캐시 없이 실행합니다. 여기에는 `unitTest`, `architectureTest`, detekt가 포함됩니다.
+- `./scripts/server-ci-check.sh`는 `./server/gradlew -p server check`를 캐시 없이 실행합니다. 여기에는 ktlint, detekt, `unitTest`, `architectureTest`, JaCoCo 검증이 포함됩니다.
 - 서버의 기본 Gradle `test` task는 꺼져 있습니다. 단위 테스트는 `unitTest`, Testcontainers는 `integrationTest`로 돌립니다.
 - 시각 회귀 baseline은 macOS 렌더러가 아니라 Docker로 갱신합니다: `pnpm --dir front test:ct:update:docker`
 
@@ -194,7 +197,7 @@ READMATES_SMOKE_AUTH_BASE_URL=https://app.example.com \
 필수 도구: `JDK 25`, `Node.js 24`(`.node-version`), `pnpm@11.13.1`(Corepack), `Docker Compose` 또는 `MySQL 8` compatible database
 
 ```bash
-pnpm install --frozen-lockfile
+corepack pnpm install --frozen-lockfile
 docker compose up -d mysql          # Redis 기능을 볼 때만: docker compose up -d mysql redis
 ```
 
