@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useState, useEffect, useRef } from "react";
-import { ReaderIcon } from "@readmates/design-system";
+import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
-import { formatDateLabel } from "@/shared/ui/readmates-display";
+import { formatDateLabel, formatDeadlineLabel } from "@/shared/ui/readmates-display";
 import {
   MAX_QUESTION_INPUT_COUNT,
   canRemoveQuestionInput,
@@ -48,114 +48,151 @@ export function MeetingPaper({
     after: "한줄평 쓰기",
     review: "서평 쓰기",
   }[panel];
+  if (panel === "write") {
+    return (
+      <main className="nr-paper nr-compose">
+        <header>
+          <div>
+            <h1>{session.bookTitle}</h1>
+            <small>
+              {session.sessionNumber}차 ·{" "}
+              {session.questionDeadlineAt
+                ? formatDeadlineLabel(session.questionDeadlineAt) + " 마감"
+                : "마감 미정"}
+            </small>
+          </div>
+          <ReaderPortrait index={10} />
+        </header>
+        <div className="nr-paper-rule">
+          <h2>질문 쓰기</h2>
+          <Link href={current} className="nr-paper-back">
+            <ReaderIcon name="close" size={24} />
+            <span className="rm-sr-only">이번 모임으로 돌아가기</span>
+          </Link>
+        </div>
+        <Notebook {...questions} questionNumber={questionNumber} passages={passages} />
+        <Link className="nr-paper-back" href={current + "?panel=board"}>
+          모임 질문 보기 →
+        </Link>
+      </main>
+    );
+  }
   return (
-    <main className="nr-paper">
-      <Link className="nr-paper-back" href={current}>
-        <ReaderIcon name="previous" size={18} /> 이번 모임
-      </Link>
+    <main className={`nr-paper ${board ? "nr-question-board" : panel === "reviews" ? "nr-review-book" : ""}`}>
       <header className={board ? "is-board" : ""}>
-        <p className="eyebrow">
-          {session.sessionNumber}번째 모임 · {formatDateLabel(session.date)}
-        </p>
+        <p className="eyebrow">{board ? session.sessionNumber + "번째 모임" : formatDateLabel(session.date)}</p>
         <h1>{title}</h1>
+        {board && <ReaderPortrait index={10} />}
         <strong>{session.bookTitle}</strong>
         {shared && writable && (
-          <Link className="nr-write" href={current + (board ? "?panel=write" : "?panel=review")}>
-            <ReaderIcon name="pen" size={17} />
-            {board ? "질문 쓰기" : "서평 쓰기"}
+          <Link
+            className={board ? "nr-write" : "nr-paper-back"}
+            href={current + (board ? "?panel=write" : "?panel=review")}
+          >
+            {board ? (
+              <>
+                <ReaderIcon name="pen" size={17} />
+                질문 쓰기
+              </>
+            ) : (
+              "서평 쓰기"
+            )}
           </Link>
         )}
       </header>
-      {shared ? (
-        <>
-          <div className="nr-paper-rule">
-            <h2>{board ? entries.length + "개의 질문" : "함께 쓴 서평 · " + longReviews.length}</h2>
-            <Link href={current + (board ? "?panel=reviews" : "?panel=board")}>
-              {board ? "서평" : "모임 질문"} →
+      <div className="nr-paper-body">
+        {shared ? (
+          <>
+            {board && (
+              <div className="nr-paper-rule">
+                <h2>{entries.length}개의 질문</h2>
+                <Link href="/app">한 명씩 읽기 →</Link>
+              </div>
+            )}
+            {board ? (
+              <>
+                {entries.map((q, i) => (
+                  <article key={i}>
+                    <AvatarChip avatarKey={q.avatarKey} name={q.authorName} label="" size={46} />
+                    <div>
+                      <b>{q.authorName}</b>
+                      <p>{q.text}</p>
+                      {q.draftThought && (
+                        <details>
+                          <summary>초안 생각 펼치기</summary>
+                          {q.draftThought}
+                        </details>
+                      )}
+                    </div>
+                  </article>
+                ))}
+                {!entries.length && <p>아직 함께 남긴 질문이 없어요.</p>}
+              </>
+            ) : (
+              <>
+                {longReviews.map((r, i) => (
+                  <article key={i} className="nr-letter">
+                    <AvatarChip avatarKey={r.avatarKey} name={r.authorName} label="" size={54} />
+                    <b>{r.authorName}</b>
+                    <p>{r.body}</p>
+                  </article>
+                ))}
+                {!longReviews.length && <p>아직 함께 쓴 서평이 없어요.</p>}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <nav className="nr-paper-rule" aria-label="글 종류">
+              <Link
+                aria-current={panel === "after" ? "page" : undefined}
+                className={panel === "after" ? "is-active" : ""}
+                href={current + "?panel=after"}
+              >
+                한줄평
+              </Link>
+              <Link
+                aria-current={panel === "review" ? "page" : undefined}
+                className={panel === "review" ? "is-active" : ""}
+                href={current + "?panel=review"}
+              >
+                서평
+              </Link>
+            </nav>
+            {panel === "after" ? line : review}
+            <Link
+              className="nr-paper-back"
+              href={panel === "review" ? current + "?panel=reviews" : "/app?panel=lines"}
+            >
+              {panel === "review" ? "함께 쓴 서평" : "모두의 한줄평"} →
             </Link>
-          </div>
-          {board ? (
-            <>
-              {entries.map((q, i) => (
-                <article key={i}>
-                  <AvatarChip avatarKey={q.avatarKey} name={q.authorName} label="" size={46} />
-                  <div>
-                    <b>{q.authorName}</b>
-                    <p>{q.text}</p>
-                    {q.draftThought && (
-                      <details>
-                        <summary>초안 생각 펼치기</summary>
-                        {q.draftThought}
-                      </details>
-                    )}
-                  </div>
-                </article>
-              ))}
-              {!entries.length && <p>아직 함께 남긴 질문이 없어요.</p>}
-            </>
-          ) : (
-            <>
-              {longReviews.map((r, i) => (
-                <article key={i} className="nr-letter">
-                  <AvatarChip avatarKey={r.avatarKey} name={r.authorName} label="" size={54} />
-                  <b>{r.authorName}</b>
-                  <p>{r.body}</p>
-                </article>
-              ))}
-              {!longReviews.length && <p>아직 함께 쓴 서평이 없어요.</p>}
-            </>
-          )}
-        </>
-      ) : panel === "write" ? (
-        <>
-          <Notebook {...questions} questionNumber={questionNumber} passages={passages} />
-          <Link className="nr-paper-back" href={current + "?panel=board"}>
-            모임 질문 보기 →
+          </>
+        )}
+        {shared && (
+          <Link href={current + (board ? "?panel=reviews" : "?panel=board")} className="nr-paper-back">
+            {board ? "서평" : "모임 질문"} →
           </Link>
-        </>
-      ) : (
-        <>
-          <nav className="nr-paper-rule" aria-label="글 종류">
-            <Link
-              aria-current={panel === "after" ? "page" : undefined}
-              className={panel === "after" ? "is-active" : ""}
-              href={current + "?panel=after"}
-            >
-              한줄평
-            </Link>
-            <Link
-              aria-current={panel === "review" ? "page" : undefined}
-              className={panel === "review" ? "is-active" : ""}
-              href={current + "?panel=review"}
-            >
-              서평
-            </Link>
-          </nav>
-          {panel === "after" ? line : review}
-          <Link
+        )}
+        <Link href={current} className="nr-paper-back">
+          이번 모임
+        </Link>
+        {shared && (
+          <button
+            type="button"
             className="nr-paper-back"
-            href={panel === "review" ? current + "?panel=reviews" : "/app?panel=lines"}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
           >
-            {panel === "review" ? "함께 쓴 서평" : "모두의 한줄평"} →
-          </Link>
-        </>
-      )}
-      {shared && (
-        <button
-          type="button"
-          className="nr-paper-back"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          모임 정보 {expanded ? "접기" : "보기"}
-        </button>
-      )}
-      {expanded && (
-        <p>
-          {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}{" "}
-          {session.locationLabel}
-        </p>
-      )}
+            모임 정보 {expanded ? "접기" : "보기"}
+          </button>
+        )}
+        {expanded && (
+          <p>
+            {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}{" "}
+            {session.locationLabel}
+          </p>
+        )}
+      </div>
     </main>
   );
 }
@@ -182,9 +219,68 @@ function Notebook({
   }, [index]);
   const active = inputs[index];
   const busy = saveStatus === "saving";
+  const [held, setHeld] = useState<typeof inputs | null>(null);
+  const [pendingPages, setPendingPages] = useState<Record<string, string>>({});
+  const parts = active.text.match(/^([\s\S]+) \(([1-9]\d{0,4})쪽\)$/);
+  const text = parts?.[1] ?? active.text;
+  const page = parts?.[2] ?? (!text.trim() ? (pendingPages[active.clientId] ?? "") : "");
+  function update(next: string, leaf: string) {
+    setPendingPages((previous) => ({ ...previous, [active.clientId]: leaf }));
+    onChangeQuestion(index, next.trim() && leaf ? next + " (" + leaf + "쪽)" : next);
+  }
   return (
     <>
-      <div className="nr-paper-rule">
+      <textarea
+        key={active.clientId}
+        ref={field}
+        aria-label={"질문 " + (index + 1) + " 내용"}
+        value={text}
+        rows={4}
+        onChange={(e) => update(e.target.value, page)}
+        placeholder="함께 이야기하고 싶은 대목은요?"
+      />
+      <div className="nr-page-number">
+        <label>
+          책 쪽수{" "}
+          <input
+            inputMode="numeric"
+            maxLength={5}
+            placeholder="선택"
+            value={page}
+            onChange={(e) => update(text, e.target.value.replace(/\D/g, "").replace(/^0+/, ""))}
+          />
+        </label>
+        <span>
+          {Array.from(text).length} / 300{Array.from(text).length > 300 && " (권장 분량 초과)"}
+        </span>
+      </div>
+      {passages}
+      <p className="small">저장하면 참여자에게 보여요. 최대 5개까지 함께 저장하며, 비운 질문은 삭제돼요.</p>
+      {validationMessage && <p role="alert">{validationMessage}</p>}
+      <div className="nr-paper-footer">
+        <button type="button" disabled={busy} onClick={() => setHeld(inputs)}>
+          임시 저장
+        </button>
+        <button
+          type="button"
+          className="nr-write"
+          disabled={busy}
+          onClick={() => {
+            setHeld(null);
+            onSaveQuestions();
+          }}
+        >
+          <ReaderIcon name="tick" size={20} />
+          질문 남기기
+        </button>
+      </div>
+      {held === inputs ? (
+        <div role="status">이 탭에 임시 저장했어요.</div>
+      ) : (
+        <SaveFeedback scope="question" status={saveStatus} />
+      )}
+      <p className="small">이 탭을 열어 두면 작성 중인 질문을 이어 쓸 수 있어요.</p>
+      <div className="nr-paper-rule nr-sheet-tabs" role="group" aria-label="다른 질문 편집">
         {inputs.map((item, i) => (
           <button
             key={item.clientId}
@@ -210,18 +306,9 @@ function Notebook({
           </button>
         )}
       </div>
-      <textarea
-        key={active.clientId}
-        ref={field}
-        aria-label={"질문 " + (index + 1) + " 내용"}
-        value={active.text}
-        rows={6}
-        onChange={(e) => onChangeQuestion(index, e.target.value)}
-        placeholder="함께 이야기하고 싶은 대목은요?"
-      />
       <div className="nr-paper-footer">
         <span>
-          {Array.from(active.text).length}자 · 전체 {writtenQuestionCount}/{MAX_QUESTION_INPUT_COUNT}
+          내 질문 {writtenQuestionCount} / {MAX_QUESTION_INPUT_COUNT}
         </span>
         {canRemoveQuestionInput(inputs) && (
           <button
@@ -235,17 +322,6 @@ function Notebook({
             질문 {index + 1} 삭제
           </button>
         )}
-      </div>
-      {passages}
-      <p className="small">
-        작성 중인 글은 이 탭에 잠시 보관돼요. 저장하면 모든 질문이 모임 참여자에게 보이고, 비운 질문은 삭제돼요.
-      </p>
-      {validationMessage && <p role="alert">{validationMessage}</p>}
-      <div className="nr-paper-footer">
-        <SaveFeedback scope="question" status={saveStatus} />
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={onSaveQuestions}>
-          질문 저장
-        </button>
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { ReaderIcon } from "@readmates/design-system";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
 import type { CurrentSession, InternalLinkComponent } from "./current-session-types";
+import { formatDeadlineLabel } from "@/shared/ui/readmates-display";
 import "./meeting-overview.css";
 
 export type MeetingTarget = "rsvp" | "progress";
@@ -56,9 +57,18 @@ export function MeetingOverview({
         <Link href="/app/session/current?panel=write">
           내 질문{" "}
           <span>
-            {questions}개 · {questions ? "이어서 쓰기" : "질문 쓰기"} <ReaderIcon name="next" size={16} />
+            {questions}개 <ReaderIcon name="next" size={16} />
           </span>
         </Link>
+        <div className="nr-deadline">
+          <span>
+            {session.questionDeadlineAt ? formatDeadlineLabel(session.questionDeadlineAt) + " 마감" : "마감 미정"}
+          </span>
+          <Link href="/app/session/current?panel=write" className="nr-pen-link">
+            <ReaderIcon name="pen" size={17} />
+            질문 쓰기
+          </Link>
+        </div>
         <Link href={"/app/me/reading?book=" + session.sessionId}>
           내 밑줄{" "}
           <span>
@@ -67,7 +77,13 @@ export function MeetingOverview({
         </Link>
       </div>
       <div>
-        <h2>함께 읽기</h2>
+        <h2>
+          함께 읽기
+          <Link href="/app/session/current?panel=after" className="nr-pen-link">
+            <ReaderIcon name="pen" size={17} />
+            한줄평 쓰기
+          </Link>
+        </h2>
         <Link href="/app?panel=lines">
           모두의 한줄평 <ReaderIcon name="next" size={16} />
         </Link>
@@ -82,6 +98,9 @@ export function MeetingOverview({
           <span>
             {session.board.longReviews.length}편 <ReaderIcon name="next" size={16} />
           </span>
+        </Link>
+        <Link href="/app/session/current?panel=review" className="nr-review-action">
+          <ReaderIcon name="plus" size={16} /> 서평 쓰기
         </Link>
       </div>
     </section>

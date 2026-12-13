@@ -196,12 +196,15 @@ test("open meeting keeps the question, club switcher and writing action reachabl
     const paper = page.locator(".nr-paper");
     await expect(paper.getByRole("heading",{name:"질문 쓰기"})).toBeVisible();
     await paper.getByRole("textbox",{name:"질문 1 내용"}).fill("어떤 장면이 가장 오래 남을까요?");
+    await paper.getByLabel("책 쪽수").fill("42");
+    await paper.getByRole("button", {name:"임시 저장"}).click();
+    await expect(paper.getByRole("status")).toContainText("임시 저장");
     await paper.getByRole("button",{name:"질문 2",exact:true}).click();
     await paper.getByRole("textbox",{name:"질문 2 내용"}).fill("다른 결말은 어땠을까요?");
-    await paper.getByRole("button",{name:"질문 저장"}).click();
+    await paper.getByRole("button",{name:"질문 남기기"}).click();
     await expect(paper.getByText("질문 저장됨")).toBeVisible();
     await paper.getByRole("link",{name:"모임 질문 보기",exact:false}).click();
-    await expect(paper.getByText("어떤 장면이 가장 오래 남을까요?")).toBeVisible();
+    await expect(paper.getByText("어떤 장면이 가장 오래 남을까요? (42쪽)")).toBeVisible();
     await expect(paper.getByText("다른 결말은 어땠을까요?")).toBeVisible();
     await paper.getByRole("link",{name:/서평/}).click();
     await paper.getByRole("link",{name:"서평 쓰기"}).click();
