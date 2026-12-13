@@ -81,7 +81,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(6)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(9)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -93,7 +93,9 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("48")
+            assertThat(latestVersion).isEqualTo("51")
+            assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
+            assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()
             assertAtomicAdminReplaySchema(upgradeJdbc)
             assertLegacyAdminReplayPreviewFixtures(upgradeJdbc, legacyReplayFixtures)
             assertThat(
@@ -370,7 +372,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(4)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(7)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -382,7 +384,9 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("48")
+            assertThat(latestVersion).isEqualTo("51")
+            assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
+            assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()
             assertAtomicAdminReplaySchema(upgradeJdbc)
             assertLegacyAdminReplayPreviewFixtures(upgradeJdbc, legacyReplayFixtures)
 
