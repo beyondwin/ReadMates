@@ -153,6 +153,11 @@ private const val DASHBOARD_MISSING_MEMBERSHIP_ID = "00000000-0000-0000-0000-000
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
 )
 @Tag("integration")
+// These fixtures reuse episode 7. Restore the shared development records for other test classes.
+@Sql(
+    scripts = ["classpath:db/mysql/dev/R__readmates_dev_seed.sql"],
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS,
+)
 class HostDashboardControllerTest(
     @param:Autowired private val mockMvc: MockMvc,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
@@ -406,7 +411,7 @@ class HostDashboardControllerTest(
                 jsonPath("$.state") { value("OPEN") }
                 jsonPath("$.attendees.length()") { value(6) }
                 jsonPath("$.attendees[0].membershipId") { exists() }
-                jsonPath("$.attendees[0].displayName") { value("호스트") }
+                jsonPath("$.attendees[0].displayName") { value("김호스트") }
                 jsonPath("$.attendees[0].accountName") { value("김호스트") }
                 jsonPath("$.attendees[0].shortName") { doesNotExist() }
                 jsonPath("$.attendees[0].rsvpStatus") { value("NO_RESPONSE") }

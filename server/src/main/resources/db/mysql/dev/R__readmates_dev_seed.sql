@@ -1,13 +1,13 @@
 -- Development seed data for local ReadMates fixtures.
 
-insert into clubs (id, slug, name, tagline, about, status)
+insert into clubs (id, slug, name, tagline, about, status, directory_consent)
 values (
   '00000000-0000-0000-0000-000000000001',
   'reading-sai',
   '읽는사이',
   '함께 읽고 각자의 언어로 남기는 독서모임',
   '초대받은 멤버들이 매달 한 권의 책을 읽고, 질문과 감상과 대화를 조용히 쌓아갑니다.',
-  'ACTIVE'
+  'ACTIVE', true
 ),
 (
   '00000000-0000-0000-0000-000000000002',
@@ -15,7 +15,7 @@ values (
   '샘플 북클럽',
   '다른 클럽 권한을 확인하기 위한 공개 샘플입니다.',
   'ReadMates 멀티 클럽 개발 검증용 샘플 클럽입니다.',
-  'ACTIVE'
+  'ACTIVE', false
 )
 on duplicate key update
   name = values(name),
@@ -75,7 +75,7 @@ resolved as (
     seed.role,
     'ACTIVE' as status,
     '2025-11-01 00:00:00.000000' as joined_at,
-    users.short_name,
+    users.name as short_name,
     seed.avatar_key
   from seed
   join clubs on clubs.slug = 'reading-sai'
