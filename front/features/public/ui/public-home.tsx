@@ -1,4 +1,5 @@
-import { useId, useRef } from "react";
+import { useId } from "react";
+import { InvitationGuide } from "@/shared/ui/invitation-guide";
 import { publicAboutHref, publicRecordsHref } from "@/features/public/model/public-paths";
 import { PublicEntryActions } from "./public-entry-actions";
 import { Link } from "./public-link";
@@ -11,43 +12,6 @@ type PublicHomeProps = {
   onRetry?: () => void;
   loginHref?: string;
 };
-
-function InvitationGuide({ loginHref }: { loginHref: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const title = useId();
-  return (
-    <>
-      <button
-        type="button"
-        ref={trigger}
-        className="nr-write nr-invite"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <i className="nr-icon" aria-hidden="true" />
-        받은 초대장 열기
-      </button>
-      <dialog
-        ref={dialog}
-        className="nr-dialog nr-invitation-guide"
-        aria-labelledby={title}
-        onClose={() => {
-          if (document.activeElement === document.body) trigger.current?.focus();
-        }}
-      >
-        <h2 id={title}>받은 메시지에서 초대 링크를 열어 주세요.</h2>
-        <p>링크를 열면 초대한 클럽을 확인하고 참여를 신청할 수 있어요.</p>
-        <div>
-          <Link to={loginHref}>기존 멤버 로그인</Link>
-          <button type="button" className="nr-write" onClick={() => dialog.current?.close()}>
-            닫기
-          </button>
-        </div>
-      </dialog>
-    </>
-  );
-}
 
 export default function PublicHome({ clubs, loading, onRetry, loginHref = "/login" }: PublicHomeProps) {
   const ink = useId();
@@ -84,7 +48,7 @@ export default function PublicHome({ clubs, loading, onRetry, loginHref = "/logi
             </span>
           </h1>
           <p>한 권을 읽고, 서로의 질문으로 만나요.</p>
-          <InvitationGuide loginHref={loginHref} />
+          <InvitationGuide><Link to={loginHref}>기존 멤버 로그인</Link></InvitationGuide>
         </div>
         <div
           className="nr-ensemble"

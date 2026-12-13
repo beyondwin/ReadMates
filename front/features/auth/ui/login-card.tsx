@@ -107,16 +107,16 @@ export function LoginCard({
         </aside>
       ) : (
         <div className="auth-card__actions auth-card__actions--primary">
+          {joinClub && joinReturnTo ? (
+            <MemberStartLink className="btn btn-primary btn-lg" returnTo={joinReturnTo} clubSlug={joinClub} chooseAccount={chooseAccount}>
+              {googleLoginLabel}
+            </MemberStartLink>
+          ) : <a className="btn btn-primary btn-lg" href={googleLoginHref}>{googleLoginLabel}</a>}
           {browseHref ? (
-            <a className="btn btn-primary btn-lg" href={browseHref}>
+            <a className="btn btn-ghost btn-lg" href={browseHref}>
               둘러보기
             </a>
           ) : null}
-          {joinClub && joinReturnTo ? (
-            <MemberStartLink className={browseHref ? "btn btn-ghost btn-lg" : "btn btn-primary btn-lg"} returnTo={joinReturnTo} clubSlug={joinClub} chooseAccount={chooseAccount}>
-              {googleLoginLabel}
-            </MemberStartLink>
-          ) : <a className={browseHref ? "btn btn-ghost btn-lg" : "btn btn-primary btn-lg"} href={googleLoginHref}>{googleLoginLabel}</a>}
         </div>
       )}
       {showDevLogin ? (
