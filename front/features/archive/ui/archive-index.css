@@ -202,3 +202,17 @@
 .nr-index[data-view="questions"] .nr-index-writing h2 {font-size:clamp(16px,1.5vw,21px);line-height:1.55;overflow-wrap:anywhere}
 .nr-index[data-view="questions"] .nr-index-writing div {margin:0;grid-area:1/2;max-width:9em;font-size:14px;overflow-wrap:anywhere}
 .nr-index[data-view="questions"] .nr-index-writing p{grid-column:1/-1}
+
+.nr-index .nr-list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 22px;
+  margin-top: 32px;
+}
+.nr-index[data-view="sessions"] header .eyebrow { margin: 0 0 10px; }
+.nr-index .nr-list-tools + section .nr-index-year { margin-top: -41px; padding-right: 56%; pointer-events: none; }
+.nr-index[data-view="sessions"] :is(.nr-list-tools button, .nr-index-row small) { color: var(--text); }
+.nr-index[data-view="sessions"] .nr-index-row small { font-size: 14px; font-weight: 600; }
+.nr-index[data-view="sessions"] .nr-list-tools + nav { margin-top: 4px; }
+.nr-index .nr-list-tools + input { margin-top: 8px; }

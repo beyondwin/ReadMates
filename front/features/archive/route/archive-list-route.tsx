@@ -4,14 +4,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { archiveViewFromSearchParam, type ArchiveView } from "@/features/archive/model/archive-model";
 import {
   archiveListQuery,
+  memberArchiveSessionQuery,
   nextArchivePage,
   appendArchiveSurface,
   type ArchiveListQueryData,
 } from "@/features/archive/queries/archive-queries";
-import { ReadingShelf, type ShelfPosition } from "@/features/archive/ui/reading-shelf";
+import { ShelfExcerpt, ReadingShelf, type ShelfPosition } from "@/features/archive/ui/reading-shelf";
 import ArchivePage from "@/features/archive/ui/archive-page";
 import { RECOVER_READ_SESSION_EXPIRY } from "@/shared/api/client";
 import type { ReadSurfaceCapabilities } from "@/shared/model/read-surface-capabilities";
+
+function MemberExcerpt({ id }: { id: string }) {
+  const { clubSlug } = useParams();
+  const { data } = useQuery({
+    ...memberArchiveSessionQuery(id, { clubSlug }, RECOVER_READ_SESSION_EXPIRY),
+    retry: false,
+  });
+  return <ShelfExcerpt summary={data?.publicSummary} />;
+}
 
 export function ArchiveListRoute({
   capabilities,
@@ -68,6 +78,7 @@ export function ArchiveListRoute({
     const books = Array.from(new Map(pages.sessions.items.map((item) => [item.sessionId, item])).values());
     return (
       <ReadingShelf
+        excerpt={(id) => <MemberExcerpt id={id} />}
         canReadFeedback={capabilities.canReadFeedback}
         books={books.map((item) => ({
           id: item.sessionId,

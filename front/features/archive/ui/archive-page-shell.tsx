@@ -1,5 +1,6 @@
 import { ReaderIcon } from "@readmates/design-system";
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
+import { ReaderClubName } from "@/shared/ui/reader-club";
+import { useContext, type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import type {
   ArchiveQuestionItem,
   ArchiveReviewItem,
@@ -126,6 +127,7 @@ function ArchivePage({
   const term = query.trim().toLocaleLowerCase();
   const matches = (...fields: (string | null | undefined)[]) =>
     fields.some((f) => f?.toLocaleLowerCase().includes(term));
+  const clubName = useContext(ReaderClubName);
   const sessionItems = sessions.items;
   const questionItems = personal ? questions.items : [];
   const reviewItems = personal ? reviews.items : [];
@@ -179,14 +181,20 @@ function ArchivePage({
     <main className="nr-index" data-view={view}>
       <header>
         <div>
-          {onShelf && (
+          {view === "sessions" && clubName && <p className="eyebrow">{clubName}</p>}
+          {view !== "sessions" && onShelf && (
             <button type="button" className="nr-to-shelf" onClick={() => onShelf(query)}>
               <ReaderIcon name="previous" size={18} /> 책등으로 보기
             </button>
           )}
           <h1 className="h1">{titles[view]}</h1>
         </div>
-        {view === "sessions" && !locked && <button type="button" className="nr-to-shelf"
+      </header>
+      {view === "sessions" && !locked && <div className="nr-list-tools">
+        {onShelf && <button type="button" className="nr-to-shelf" onClick={() => onShelf(query)}>
+          <ReaderIcon name="library" size={18} /> 책장
+        </button>}
+        <button type="button" className="nr-to-shelf"
           aria-expanded={showSearch || Boolean(query)}
           onClick={() => {
             if (showSearch || query) { setLocalSearch(""); onSearch?.(""); setShowSearch(false); }
@@ -194,8 +202,8 @@ function ArchivePage({
           }}>
           <ReaderIcon name={showSearch || query ? "close" : "search"} size={18}/>
           {showSearch || query ? "검색 닫기" : "검색"}
-        </button>}
-      </header>
+        </button>
+      </div>}
       {personal && (
         <nav aria-label="기록 종류" onKeyDown={(e) => handleArchiveTabKeyDown(e, view, select)}>
           {archiveTabs.map((t) => (

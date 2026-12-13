@@ -253,6 +253,7 @@ describe("NotesPage", () => {
     const props = await latestNotesProps();
 
     expect(props).toEqual({
+      overview: false,
       items: pageOf(feedItems),
       noteSessions: pageOf(noteSessions),
       selectedSessionId: "session-6",
@@ -282,6 +283,7 @@ describe("NotesPage", () => {
       expect.any(Object),
     );
     expect(props).toEqual({
+      overview: true,
       items: pageOf(feedItems),
       noteSessions: pageOf(noteSessions),
       selectedSessionId: "session-6",
@@ -323,6 +325,7 @@ describe("NotesPage", () => {
       expect.any(Object),
     );
     expect(props).toEqual({
+      overview: false,
       items: pageOf(olderFeedItems),
       noteSessions: pageOf(noteSessions),
       selectedSessionId: "session-older",
@@ -356,6 +359,7 @@ describe("NotesPage", () => {
       expect.any(Object),
     );
     expect(props).toEqual({
+      overview: false,
       items: pageOf([]),
       noteSessions: pageOf(noteSessions),
       selectedSessionId: "session-empty",
@@ -389,6 +393,7 @@ describe("NotesPage", () => {
       expect.any(Object),
     );
     expect(props).toEqual({
+      overview: true,
       items: pageOf(feedItems),
       noteSessions: pageOf(zeroCountSessions),
       selectedSessionId: "session-7",
@@ -409,6 +414,7 @@ describe("NotesPage", () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
     expect(globalThis.fetch).toHaveBeenCalledWith("/api/bff/api/notes/sessions?limit=30", expect.any(Object));
     expect(props).toEqual({
+      overview: true,
       items: pageOf([]),
       noteSessions: pageOf([]),
       selectedSessionId: null,

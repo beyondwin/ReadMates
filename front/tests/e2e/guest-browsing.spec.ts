@@ -147,10 +147,13 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await page.goto(`${appBase}/archive`);
   await expect(page.getByRole("heading", { name: "모임 기록",level:1 })).toBeVisible();
   await expect(page.getByRole("group", { name: "책등" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "기록 열기" })).toHaveAttribute("href", new RegExp(appBase + "/sessions/"));
+  await expect(page.getByRole("link", { name: "기록 읽기" })).toHaveAttribute("href", new RegExp(appBase + "/sessions/"));
+  await page.getByRole("link", { name: "피드백 모아보기" }).click();
+  await expect(page.getByRole("heading", { name: "모임 피드백" })).toBeVisible();
+  await page.getByRole("link", { name: "모임 기록 보기" }).click();
   await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(page.getByRole("link", { name: /No\.1 .* 열기/ }).first()).toBeVisible();
-  await page.getByRole("button", { name: "책등으로 보기" }).click();
+  await page.getByRole("button", { name: "책장", exact: true }).click();
   await expect(page.getByRole("group", { name: "책등" })).toBeVisible();
   await expectNoPersistentGuestConversion(page);
 
@@ -176,12 +179,11 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없습니다." })).toBeVisible();
   expect(nonPublicRequests).toEqual([]);
 
-  const navBox = await page.locator(".nav-links").boundingBox();
-  expect(navBox).not.toBeNull();
-  const guestHeader = page.locator(".topnav-account-actions");
+  const guestHeader = page.getByRole("banner");
+  await expect(guestHeader).toBeVisible();
   await expect(guestHeader.locator("button, .rm-account-menu, .rm-workspace-switch")).toHaveCount(0);
   await expect(guestHeader.getByRole("link")).toHaveCount(2);
-  await expect(guestHeader.getByRole("link", {name: "클럽 소개"})).toHaveAttribute("href", "/clubs/sample-book-club/about");
+  await expect(guestHeader.getByRole("link", {name: "둘러보기"})).toHaveAttribute("href", emptyClubAppBase);
   await expect(guestHeader.getByRole("link", {name: "로그인"})).toHaveAttribute(
     "href", `/login?returnTo=${encodeURIComponent(emptyClubAppBase + "/sessions/" + seededArchiveSessionId)}`,
   );
@@ -318,12 +320,11 @@ test("guest lock dialog stays compact and accessible across mobile and desktop",
     expect(await feedbackAction.evaluate((element) => getComputedStyle(element).textAlign)).toBe("left");
 
     if (width < 720) {
-      const tabbar = page.locator(".m-tabbar");
+      await expect(page.locator(".m-tabbar")).toHaveCount(0);
       const actionBox = await feedbackAction.boundingBox();
-      const tabbarBox = await tabbar.boundingBox();
       expect(actionBox).not.toBeNull();
-      expect(tabbarBox).not.toBeNull();
-      expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(tabbarBox!.y);
+      expect(actionBox!.y).toBeGreaterThanOrEqual(0);
+      expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(height);
       expect(await feedbackAction.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         const parentRect = element.parentElement!.getBoundingClientRect();
@@ -339,7 +340,7 @@ test("guest lock dialog stays compact and accessible across mobile and desktop",
     await expect(dialog).toHaveAccessibleDescription(/피드백을 읽을 수 있어요/);
     await expect(dialog.getByText("모임 피드백")).toBeVisible();
     expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toEqual(
-      await page.locator(".app-shell").evaluate((el) => getComputedStyle(el).backgroundColor),
+      await page.locator(".nr-guest-shell").evaluate((el) => getComputedStyle(el).backgroundColor),
     );
     await expect(close).toBeFocused();
     await expectTapTarget(close);
@@ -390,8 +391,8 @@ test("public entry and every guest reading surface remain responsive at mobile a
     { path: clubBase, target: () => page.getByRole("link", { name: "둘러보기", exact: true }).first(), clearanceTarget: () => page.getByRole("link", { name: "둘러보기", exact: true }).first(), app: false },
     { path: appBase, target: () => page.locator(".nr-visit h1").first(), clearanceTarget: () => page.locator(".nr-visit h1").first(), app: true },
     { path: `${appBase}/session/current`, target: () => page.getByRole("heading", { name: "E2E 현재 세션 책" }), clearanceTarget: () => page.getByRole("heading", { name: "E2E 현재 세션 책" }), app: true },
-    { path: `${appBase}/notes`, target: () => page.getByRole("heading",{ name: "클럽 노트" }), clearanceTarget: () => page.getByRole("button", { name: /^전체/ }).first(), app: true },
-    { path: `${appBase}/archive`, target: () => page.locator(".nr-shelf h1:visible"), clearanceTarget: () => page.getByRole("link", { name: "기록 열기" }), app: true },
+    { path: `${appBase}/notes`, target: () => page.getByRole("heading",{ name: "클럽 노트" }), clearanceTarget: () => page.getByRole("link", { name: "회차별 노트" }).or(page.getByRole("button", { name: /^전체/ })).first(), app: true },
+    { path: `${appBase}/archive`, target: () => page.locator(".nr-shelf h1:visible"), clearanceTarget: () => page.getByRole("link", { name: "기록 읽기" }), app: true },
     { path: seededArchivePath, target: () => page.getByRole("button", { name: "피드백 보기", exact: true }), clearanceTarget: () => page.getByRole("button", { name: "피드백 보기", exact: true }), app: true },
   ];
 
@@ -410,6 +411,9 @@ test("public entry and every guest reading surface remain responsive at mobile a
         await expect(page.locator(".m-tabbar")).toHaveCount(0);
         await expectTapTarget(page.getByRole("button", { name: "초대장 보기" }));
       } else if (surface.path === appBase + "/session/current") {
+        await expect(page.locator(".m-tabbar")).toHaveCount(0);
+        await expect(page.getByRole("banner").getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", appBase);
+      } else if (surface.path === seededArchivePath) {
         await expect(page.locator(".m-tabbar")).toHaveCount(0);
         await expect(page.getByRole("banner").getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", appBase);
       } else if (surface.app && width < 720) {

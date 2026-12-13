@@ -230,6 +230,7 @@ export function GuestNotesRoute({ initialData, clubSlug, appBasePath, LinkCompon
 
   return (
     <NotesFeedPage
+      overview={!searchParams.has("sessionId") && !searchParams.has("filter") && searchParams.get("view") !== "feed"}
       items={guestNoteFeedReadPage(data.feed)}
       noteSessions={guestNoteSessionsReadPage(data.sessions)}
       selectedSessionId={selectedSessionId}

@@ -1,5 +1,5 @@
 import { ReaderIcon } from "@readmates/design-system";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ArchiveSessionRecord } from "../model/archive-model";
 import { BookCover } from "@/shared/ui/book-cover";
 import { Link } from "./archive-link";
@@ -10,6 +10,11 @@ import "./reading-shelf.css";
 type Book = Pick<ArchiveSessionRecord, "id" | "number" | "book" | "author" | "bookImageUrl" | "date">;
 export type ShelfPosition = { search: string; selected: string; top: number };
 
+export function ShelfExcerpt({ summary }: { summary?: string | null }) {
+  const sentence = summary?.trim().split(/(?<=[.!?。！？])\s|\n/u, 1)[0];
+  return sentence ? <p className="nr-shelf-excerpt">{sentence}</p> : null;
+}
+
 export function ReadingShelf({
   books,
   more,
@@ -18,8 +23,12 @@ export function ReadingShelf({
   onRemember,
   position,
   canReadFeedback,
+  guest = false,
+  excerpt,
 }: {
   canReadFeedback?: boolean;
+  guest?: boolean;
+  excerpt?: (id: string) => ReactNode;
   books: Book[];
   more: boolean;
   onLoadMore?: LoadMoreCallback;
@@ -124,7 +133,7 @@ export function ReadingShelf({
                   <>
                     <b>{item.number}</b>
                     <span>{item.book}</span>
-                    <ReaderIcon name="book" size={18} />
+                    <ReaderIcon name={(["book", "bookmark", "tick", "calendar"] as const)[item.number % 4]} size={18} />
                   </>
                 )}
               </button>
@@ -135,7 +144,7 @@ export function ReadingShelf({
               <h2>{current.book}</h2>
               <p>{current.author}</p>
               <strong>
-                {current.number}번째 모임 · {current.date.replaceAll("-", ".")}
+                {current.number}번째 모임 &nbsp; / &nbsp; {current.date.replace(/^\d{4}-(\d{2})-(\d{2})$/, "$1월 $2일")}
               </strong>
             </div>
             <div className="nr-shelf-step">
@@ -160,9 +169,12 @@ export function ReadingShelf({
                 <ReaderIcon name="next" size={18} />
               </button>
             </div>
-            <Link className="nr-write" {...open(current)}>
-              기록 열기 <ReaderIcon name="next" size={18} />
-            </Link>
+            <div className="nr-shelf-memory">
+              {excerpt?.(current.id)}
+              <Link className="nr-write" {...open(current)}>
+                기록 읽기 <ReaderIcon name="next" size={18} />
+              </Link>
+            </div>
           </section>
         </>
       )}
@@ -171,7 +183,7 @@ export function ReadingShelf({
         <Link to="/app/notes">
           클럽 노트 <ReaderIcon name="next" size={16} />
         </Link>
-        {canReadFeedback && (
+        {(canReadFeedback || guest) && (
           <Link to="/app/archive?view=report">
             피드백 모아보기 <ReaderIcon name="next" size={16} />
           </Link>

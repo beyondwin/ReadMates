@@ -455,7 +455,7 @@ export function AppRouteLayout({
   const guestHome = appPath.replace(/\/$/, "") === "/app";
   const guestPreview = guestNavigationCapability(appPath) !== "OPEN" ||
     (appPath === "/app/archive" && new URLSearchParams(location.search).get("view") === "report");
-  if (isGuestAudience && (guestHome || guestPreview || appPath === "/app/session/current")) {
+  if (isGuestAudience && (guestHome || guestPreview || appPath === "/app/session/current" || appPath.startsWith("/app/sessions/"))) {
     return (
       <div className="nr-reader nr-guest-shell" data-audience={audience}>
         <header className="nr-header">
