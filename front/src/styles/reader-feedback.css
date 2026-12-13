@@ -252,3 +252,12 @@
   .rm-feedback-participant-document blockquote,.nr-voice {break-inside:avoid}
   .nr-voice {break-after:avoid}
 }
+
+@media screen {
+  .nr-reader .rm-feedback-document-meta-copy p.tiny svg {vertical-align:-2px}
+  .nr-reader .nr-document-body .nr-voice .nr-observation {font-weight:740;line-height:1.42;letter-spacing:-.035em;font-size:clamp(21px,2vw,30px)}
+  .nr-reader .nr-document-body .nr-voice-art {order:2;max-width:20%}
+  .nr-reader .nr-document-body .nr-voice .nr-speaker {order:1}
+  .nr-reader .nr-document-body .nr-voice > :not(.nr-speaker,.nr-voice-art) {order:3}
+  .nr-reader .nr-document-body .rm-feedback-participant-document blockquote p.editorial {font-size:clamp(18px,1.55vw,23px)!important;line-height:1.7!important;font-weight:620}
+}

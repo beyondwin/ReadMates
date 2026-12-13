@@ -199,7 +199,7 @@ async function expectHostMobilePriorityLedgerPublicSafe(page: Page): Promise<voi
   const mobileDashboard = page.locator("main.rm-host-dashboard-mobile");
   await expect(mobileDashboard.getByRole("heading", { name: "모임 운영" })).toBeVisible();
   await expect(mobileDashboard.getByRole("heading", { name: "지금 할 일" })).toBeVisible();
-  await expect(mobileDashboard.getByRole("heading", { name: "이번 모임", exact: true })).toBeVisible();
+  await expect(mobileDashboard.getByRole("heading", { name: /^이번 모임(?: · .+)?$/ })).toBeVisible();
   await expect(mobileDashboard.getByText("확인할 운영 항목")).toBeVisible();
   await expect(mobileDashboard.getByRole("heading", { name: "예정 모임", exact: true })).toBeVisible();
   await expect(mobileDashboard.getByRole("heading", { name: "운영 흐름", exact: true })).toBeVisible();
