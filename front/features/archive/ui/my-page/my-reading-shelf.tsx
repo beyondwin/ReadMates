@@ -11,11 +11,12 @@ import { ReadingAchievementSummary } from "./reading-achievement-summary";
 import type { SaveProfile } from "./types";
 
 export type MyReadingShelfProps = {
+  latestFeedback?: {sessionId: string; bookTitle: string; sessionNumber: number; date: string};
   writing?: {text:string; bookTitle:string; sessionId:string; section:"questions"|"reviews"}[];
   profile: MyPageProfile;
   viewModel: MemberSpaceViewModel;
   recentReadings: RecentReadingListItem[];
-  editingFromSettings?: boolean;
+  editingFromSettings?: false | "profile" | "avatar";
   dismissSettings?: ()=>void;
   canEditProfile: boolean;
   notificationsHref: string;
@@ -26,7 +27,7 @@ export type MyReadingShelfProps = {
 
 export function MyReadingShelf({
   profile,
-  writing,
+  writing, latestFeedback,
   viewModel,
   recentReadings,
   editingFromSettings, dismissSettings, canEditProfile,
@@ -35,7 +36,10 @@ export function MyReadingShelf({
   archiveSessionsHref,
   onSaveProfile,
 }: MyReadingShelfProps) {
-  const feedback = recentReadings.find(item => item.feedbackStatus === "피드백 있음");
+  const feedback = latestFeedback ? {
+    sessionId: latestFeedback.sessionId, bookTitle: latestFeedback.bookTitle,
+    sessionNumberLabel: latestFeedback.sessionNumber + "번째 모임", dateLabel: latestFeedback.date.replaceAll("-", "."),
+  } : recentReadings.find(item => item.feedbackStatus === "피드백 있음");
   return (
     <main className="rm-my-shelf rm-member-space">
       <MemberSpaceOverview>
@@ -49,7 +53,7 @@ export function MyReadingShelf({
       </MemberSpaceOverview>
       {feedback ? (
         <Link to={appFeedbackHref(feedback.sessionId)} className="nr-continue">
-          <span className="eyebrow">모임 피드백 보기 →</span>
+          <span className="eyebrow">내게 온 피드백 →</span>
           <strong>{feedback.bookTitle}</strong>
           <span>{feedback.sessionNumberLabel} · {feedback.dateLabel}</span>
         </Link>

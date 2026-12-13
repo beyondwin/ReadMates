@@ -28,6 +28,12 @@ export function ReadingShelf({
   position?: ShelfPosition;
 }) {
   const [search, setSearch] = useState(position?.search ?? "");
+  const [searchOpen, setSearchOpen] = useState(Boolean(position?.search));
+  const searchField = useRef<HTMLInputElement>(null);
+  const toggleSearch = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (searchOpen) searchField.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
   const [selected, setSelected] = useState(position?.selected ?? "");
   const rack = useRef<HTMLDivElement>(null);
   const term = search.trim().toLowerCase();
@@ -62,6 +68,10 @@ export function ReadingShelf({
     <main className="nr-shelf">
       <header>
         <h1 className="h1">모임 기록</h1>
+        <button type="button" ref={toggleSearch} aria-expanded={searchOpen}
+          onClick={() => {setSearchOpen(!searchOpen); if(searchOpen) setSearch("");}}>
+          <ReaderIcon name={searchOpen ? "close" : "search"} size={18} /> {searchOpen ? "검색 닫기" : "검색"}
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -72,14 +82,23 @@ export function ReadingShelf({
           <ReaderIcon name="list" size={18} /> 목록
         </button>
       </header>
-      <input
+      {searchOpen && <input
+        ref={searchField}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            setSearch("");
+            setSearchOpen(false);
+            toggleSearch.current?.focus();
+          }
+        }}
         type="search"
         aria-label="제목과 저자 검색"
         placeholder="책 제목이나 저자 검색"
         value={search}
         onChange={(event) => setSearch(event.currentTarget.value)}
-      />
-      {more && <p>지금까지 불러온 {books.length}권에서 검색해요.</p>}
+      />}
+      {more && searchOpen && <p>지금까지 불러온 {books.length}권에서 검색해요.</p>}
       {!current ? (
         <p role="status">검색 결과가 없어요.</p>
       ) : (

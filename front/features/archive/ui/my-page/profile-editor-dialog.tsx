@@ -14,6 +14,7 @@ type ProfileFieldErrors = Partial<Record<"displayName" | "avatarKey" | "form", s
 type ProfileFocusTarget = "name" | "avatar" | "save" | "close" | "cancel" | "mobile-back";
 
 export type ProfileEditorDialogProps = {
+  initialStep?: "profile" | "avatar";
   profile: EditableMemberProfile;
   opener: HTMLElement | null;
   onClose: () => void;
@@ -28,6 +29,7 @@ const focusableSelector = [
 ].join(", ");
 
 export function ProfileEditorDialog({
+  initialStep = "profile",
   profile,
   opener,
   onClose,
@@ -38,7 +40,7 @@ export function ProfileEditorDialog({
     avatarKey: normalizeBookClubAvatarKey(profile.avatarKey),
   }));
   const [draft, setDraft] = useState<ProfileDraft>(initial);
-  const [step, setStep] = useState<ProfileEditorStep>("profile");
+  const [step, setStep] = useState<ProfileEditorStep>(initialStep);
   const [errors, setErrors] = useState<ProfileFieldErrors>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);

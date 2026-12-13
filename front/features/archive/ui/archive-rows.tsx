@@ -185,14 +185,14 @@ export function ArchiveRows({
         state={state}
         aria-label={`${q ? "Q" + q.priority : "No." + item.sessionNumber} ${item.bookTitle} 모임으로`}
       >
-        <small>
+        <small className={q ? "rm-sr-only" : undefined}>
           {q ? "Q" + q.priority : "서평"} · {formatDateOnlyLabel(item.date)}
         </small>
         <h2>{item.text}</h2>
         {q?.draftThought && <p>{q.draftThought}</p>}
         <div>
           {!q && (reviewAuthorName ?? "나") + " · "}
-          {item.sessionNumber}회 · <span>{item.bookTitle}</span> {arrow}
+          <span className={q ? "rm-sr-only" : undefined}>{item.sessionNumber}회 · </span><span>{item.bookTitle}</span> {arrow}
         </div>
       </Link>
     );

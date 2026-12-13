@@ -126,7 +126,7 @@ describe("MyPageRoute", () => {
       "/assets/reader/letters.webp#14",
     );
     expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link", { name: /모임 피드백 보기/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /내게 온 피드백/ })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/feedback/session%20%2F%209",
     );

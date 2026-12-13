@@ -196,3 +196,9 @@
   font-size: 14px;
   word-break: keep-all;
 }
+
+.nr-index[data-view="sessions"] header{align-items:flex-end}
+.nr-index[data-view="questions"] .nr-index-writing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:16px 0}
+.nr-index[data-view="questions"] .nr-index-writing h2 {font-size:clamp(16px,1.5vw,21px);line-height:1.55;overflow-wrap:anywhere}
+.nr-index[data-view="questions"] .nr-index-writing div {margin:0;grid-area:1/2;max-width:9em;font-size:14px;overflow-wrap:anywhere}
+.nr-index[data-view="questions"] .nr-index-writing p{grid-column:1/-1}
