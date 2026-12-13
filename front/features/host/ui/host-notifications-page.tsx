@@ -273,7 +273,7 @@ export function HostNotificationsPage({
         <div className="container">
           <div className="eyebrow">호스트</div>
           <h1>모임 공지</h1>
-          <p>받는 사람과 내용을 먼저 확인한 뒤 보내세요.</p>
+
         </div>
       </header>
 

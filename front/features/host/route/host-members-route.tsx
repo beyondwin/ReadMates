@@ -18,9 +18,7 @@ export function HostMembersRoute({ LinkComponent }: { LinkComponent?: HostMember
           <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
             멤버 관리
           </h1>
-          <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-            멤버 상태와 이번 모임 참여 여부를 함께 확인합니다.
-          </p>
+
         </div>
       </section>
       <section className="container rm-host-members-page__body">

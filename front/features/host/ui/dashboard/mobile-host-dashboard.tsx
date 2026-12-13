@@ -1,3 +1,4 @@
+import { MeetingHeading } from "./meeting-heading";
 import { MeetingActions } from "./meeting-actions";
 import type {
   HostDashboardResponse,
@@ -185,14 +186,12 @@ export function MobileHostDashboard({
   return (
     <main className="mobile-only rm-host-dashboard-mobile m-body">
       <header className="rm-host-dashboard-mobile__hero">
-        <div className="eyebrow">{session ? session.sessionNumber + "번째 모임" : formatMobileTodayLabel()}</div>
-        <h1 className="h2 editorial rm-host-dashboard-mobile__title">모임 운영</h1>
-        <p className="small">{session ? session.bookTitle : hostName + "님, 새 모임을 열어 주세요."}</p>
+        <MeetingHeading session={session} hostName={hostName} />
       </header>
 
       <section className="m-sec rm-host-mobile-current" aria-labelledby="host-mobile-current-title">
         <div className="m-eyebrow-row">
-          <h2 id="host-mobile-current-title">이번 모임</h2>
+          <h2 id="host-mobile-current-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
           <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
         </div>
         <article className="m-card rm-host-dashboard-mobile__session-card" aria-label="이번 모임 요약">
@@ -204,8 +203,7 @@ export function MobileHostDashboard({
             {session ? (
               <>
                 <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} />
-                <h3 className="h4 editorial">{session.locationLabel || "모임 일정"}</h3>
-                <p className="small">
+                <p className="nr-host-when">
                   {formatDateOnlyLabel(session.date)} · {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
                 </p>
                 <dl className="rm-host-dashboard-mobile__session-metrics">

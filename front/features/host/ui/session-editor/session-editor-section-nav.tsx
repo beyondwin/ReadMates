@@ -76,10 +76,10 @@ export function SessionEditorSectionNav({
             onClick={() => onSectionChange(item.key)}
           >
             <span className="desktop-only" data-desktop-label aria-hidden="true">
-              {item.desktopLabel}
+              {creating ? "다음 회차 초안" : item.desktopLabel}
             </span>
             <span className="mobile-only" data-mobile-label aria-hidden="true">
-              {item.mobileLabel}
+              {creating ? "다음 회차 초안" : item.mobileLabel}
             </span>
           </button>
         );

@@ -90,9 +90,7 @@ export function HostSessionLedgerRoute({ LinkComponent }: { LinkComponent?: Host
           <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
             회차 관리
           </h1>
-          <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-            예정된 모임과 지난 모임의 기록을 확인하세요.
-          </p>
+
         </div>
       </section>
       <section className="container" style={{ paddingTop: 8, paddingBottom: 72, minWidth: 0 }}>

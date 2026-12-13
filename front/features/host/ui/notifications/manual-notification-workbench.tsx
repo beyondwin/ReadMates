@@ -189,7 +189,7 @@ function ManualNotificationWorkbenchState({
           <strong>{selectedSession.bookTitle}</strong>
           <p>{selectedSession.date} · {manualAudienceLabels[buildOperationsSelection().audience]}
             {draft.recipientMode==="SELECTED_MEMBERS" && " "+draft.selectedMembershipIds.length+"명"}</p>
-          <p>{manualTemplateDescriptions[draft.eventType]} 발송할 문안은 미리보기에서 확인하세요.</p>
+          <p>{manualTemplateDescriptions[draft.eventType]} 최종 문안은 발송 전에 확인할 수 있어요.</p>
           <button type="button" className="btn btn-primary" disabled={busy || !currentTemplate.enabled || !composerCanPreview(draft)}
             onClick={()=>void onPreview(buildOperationsSelection())}>발송 문안 확인</button>
         </section>
