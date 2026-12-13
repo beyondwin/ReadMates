@@ -1491,3 +1491,7 @@
 .nr-notebook article p { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.85; white-space: pre-wrap; margin: 0; }
 .nr-notebook > div { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 36px; }
 .nr-notebook a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 740; gap: 7px; text-decoration: none; }
+@media (max-width: 359px) { .nr-member .nr-calendar { display: none; } }
+@media (max-width: 460px) {
+  .nr-member .m-hdr:has(.club-switcher select) .nr-calendar { display: none; }
+}

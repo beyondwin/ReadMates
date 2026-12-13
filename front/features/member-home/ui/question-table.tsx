@@ -1,9 +1,9 @@
 import { AvatarChip } from "@/shared/ui/avatar-chip";
-import { ReaderPortrait } from "@readmates/design-system";
+import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
 import { useRef, useState, type ReactNode } from "react";
 import type { CurrentSessionReadView, CurrentSessionQuestion } from "@/shared/model/current-session-read-view";
 import type { RsvpStatus } from "@/shared/model/current-session-contracts";
-import { formatDateLabel } from "@/shared/ui/readmates-display";
+import { meetingDate } from "@/shared/ui/meeting-date";
 import { PlainMemberHomeLink, type MemberHomeLinkComponent } from "./member-home-link";
 import { readQuestionPage } from "@/shared/model/question-page";
 import "./question-table.css";
@@ -14,9 +14,10 @@ type Session = Pick<
   "bookTitle" | "date" | "startTime" | "myOneLineReview" | "myQuestions" | "myRsvpStatus"
 > & {
   locationLabel?: string | null;
+  attendees?: CurrentSessionReadView["attendees"];
   board: { questions: CurrentSessionQuestion[] };
 };
-const labels = { NO_RESPONSE: "참석 응답", GOING: "참석", MAYBE: "아직 미정", DECLINED: "불참" };
+const labels = { NO_RESPONSE: "참석 의사", GOING: "참석", MAYBE: "아직 미정", DECLINED: "불참" };
 const choices: ResponseStatus[] = ["GOING", "MAYBE", "DECLINED"];
 
 function ResponsePicker({
@@ -45,6 +46,7 @@ function ResponsePicker({
     <div className="nr-response">
       <button
         type="button"
+        aria-label={confirmed === "NO_RESPONSE" ? "참석 응답" : undefined}
         aria-haspopup="dialog"
         aria-disabled={state === "saving"}
         onClick={() => {
@@ -52,7 +54,7 @@ function ResponsePicker({
         }}
       >
         <span>{state === "saving" ? "저장 중" : labels[confirmed]}</span>
-        <i className="nr-icon nr-next" aria-hidden="true" />
+        <ReaderIcon name="more" size={16} />
       </button>
       {state === "failed" && <span role="alert">저장하지 못했어요. 다시 선택해 주세요.</span>}
       <dialog className="nr-dialog" ref={dialog} aria-label="참석 응답">
@@ -70,7 +72,11 @@ function ResponsePicker({
   );
 }
 
-function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
+function Questions({ questions, attendees, Link }: {
+  questions: CurrentSessionQuestion[];
+  attendees: Session["attendees"];
+  Link: MemberHomeLinkComponent;
+}) {
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -87,7 +93,12 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
     setExpanded(false);
     setIndex((next + questions.length) % questions.length);
   }
+  const roster = attendees?.filter((person) => person.participationStatus === "ACTIVE" && person.rsvpStatus === "GOING"
+    && !questions.some((item) => item.authorName === person.displayName && item.avatarKey === person.avatarKey)) ?? [];
   const { text, page } = readQuestionPage(question.text);
+  const comma = text.indexOf(",");
+  const split = comma > 0 && comma < text.length * .7 ? comma + 1 : text.indexOf(" ", Math.floor(text.length * .32));
+  const mark = text.length < 48 && split > 0 && split < text.length * .7;
   const long = text.length > 75;
   return (
     <div
@@ -124,7 +135,8 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
         </button>
         <div aria-live="polite">
           <h1 className={long ? "nr-long" : ""}>
-            {long && !expanded ? text.slice(0, 75) + "…" : text}
+            {mark ? <><span>{text.slice(0, split)}</span><br />{text.slice(split)}</>
+              : long && !expanded ? text.slice(0, 75) + "…" : text}
           </h1>
           {long && (
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -132,7 +144,10 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
             </button>
           )}
           <p>
-            {question.authorName}의 질문{page && " · " + page + "쪽"}{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
+            <Link to="/app/session/current?panel=board" aria-label="모두의 질문">
+              {question.authorName}의 질문{page && " · " + page + "쪽"}{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
+              <ReaderIcon name="more" size={16} />
+            </Link>
           </p>
         </div>
         <button
@@ -159,9 +174,23 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
             </button>
           );
         })}
+        {roster.map((person) => (
+          <span className="nr-attending-reader" key={person.renderKey}>
+            <AvatarChip avatarKey={person.avatarKey} name={person.displayName} label="" />
+            {person.displayName}<span className="rm-sr-only"> · 참석 예정</span>
+          </span>
+        ))}
       </div>
     </div>
   );
+}
+
+function meetingHour(time: string) {
+  const hour = Number(time.slice(0, 2));
+  const minute = Number(time.slice(3, 5));
+  if (!Number.isInteger(hour) || !Number.isInteger(minute)) return time;
+  const period = hour < 12 ? "오전" : hour < 18 ? "오후" : "저녁";
+  return period + " " + (hour % 12 || 12) + "시" + (minute ? " " + minute + "분" : "");
 }
 
 export function QuestionTable({
@@ -196,7 +225,7 @@ export function QuestionTable({
         </div>
       </div>
       {lines ? linesPanel : session.board.questions.length ? (
-        <Questions questions={session.board.questions} />
+        <Questions questions={session.board.questions} attendees={session.attendees} Link={Link} />
       ) : (
         <div className="nr-table-empty">
           <ReaderPortrait index={0} />
@@ -206,7 +235,7 @@ export function QuestionTable({
       )}
       {!lines && <div className="nr-table-end">
         <strong>
-          {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}
+          {meetingDate(session.date)} {meetingHour(session.startTime)}
           {session.locationLabel && <small className="nr-table-place">{session.locationLabel}</small>}
         </strong>
         {participating ? (
@@ -214,10 +243,15 @@ export function QuestionTable({
         ) : (
           <span className="small nr-table-notice">이번 모임에 참여한 독자만 질문을 쓸 수 있어요.</span>
         )}
-        <Link to={target + "?panel=board"}>모두의 질문</Link>
+        {!session.board.questions.length && <Link to={target + "?panel=board"}>모두의 질문</Link>}
         {participating && (
           <>
-            <Link to={target + "?panel=write"}>내 질문 {session.myQuestions.length}개</Link>
+            <Link className="nr-my-prep" to={target + "?panel=write"}>
+              <ReaderIcon name={session.myQuestions.length >= 2 ? "tick" : "bookmark"} size={16} />
+              {session.myQuestions.length >= 2 ? "질문 준비 완료 · " + session.myQuestions.length + "개"
+                : "내 질문 " + session.myQuestions.length + " / 2개"}
+              <ReaderIcon name="more" size={16} />
+            </Link>
             <Link className="nr-write" to={target + "?panel=write"}>
               <i className="nr-icon" aria-hidden="true" />
               질문 쓰기

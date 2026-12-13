@@ -223,6 +223,8 @@ export default function MemberHome({
     );
   }
 
+  const hasTable = Boolean(canWrite && currentSession && onRespond);
+  const More = hasTable ? "details" : "div";
   return (
     <main>
       {canWrite && currentSession && onRespond && (
@@ -239,106 +241,109 @@ export default function MemberHome({
           }}
         />
       )}
-      <div className="desktop-only rm-member-home-desktop">
-        {!(canWrite && currentSession && onRespond) && (
-          <section className="page-header-compact">
+      <More>
+        {hasTable && <summary>최근 기록과 다음 모임</summary>}
+        <div className="desktop-only rm-member-home-desktop">
+          {!hasTable && (
+            <section className="page-header-compact">
+              <div className="container">
+                <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "28px" }}>
+                  <div>
+                    <p className="eyebrow" style={{ margin: 0 }}>
+                      모임 준비
+                    </p>
+                    <h1 className="h1 editorial" style={{ margin: "8px 0 0" }}>
+                      {memberName}님,{" "}
+                      {currentSession ? (
+                        <>
+                          이번 달은 <span style={{ color: "var(--accent)" }}>{currentSession.bookTitle}</span>을 함께
+                          읽어요.
+                        </>
+                      ) : (
+                        "다음 모임을 기다리고 있어요."
+                      )}
+                    </h1>
+                    <p className="body" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
+                      {currentSession
+                        ? `${currentSession.bookTitle} 준비 화면이 열려 있습니다. 질문은 최대 5개까지 남길 수 있어요.`
+                        : "호스트가 새 모임을 등록하면 준비 화면이 열립니다."}
+                    </p>
+                  </div>
+                </div>
+
+                {isViewer ? <ViewerMemberHomeNotice /> : null}
+
+                <HomeAnswerStrip
+                  session={currentSession}
+                  noteFeedItems={noteFeedItems}
+                  isViewer={isViewer}
+                  canWrite={canWrite}
+                />
+
+                <section aria-label="이번 모임">
+                  {widgetErrors?.current ? (
+                    <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+                  ) : (
+                    <PrepCard
+                      session={currentSession}
+                      isHost={isHost}
+                      isViewer={isViewer}
+                      canWrite={canWrite}
+                      canViewPersonalState={capabilities.canViewPersonalState}
+                      LinkComponent={LinkComponent}
+                    />
+                  )}
+                </section>
+              </div>
+            </section>
+          )}
+
+          <section style={{ padding: "40px 0" }}>
             <div className="container">
-              <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "28px" }}>
-                <div>
-                  <p className="eyebrow" style={{ margin: 0 }}>
-                    모임 준비
-                  </p>
-                  <h1 className="h1 editorial" style={{ margin: "8px 0 0" }}>
-                    {memberName}님,{" "}
-                    {currentSession ? (
-                      <>
-                        이번 달은 <span style={{ color: "var(--accent)" }}>{currentSession.bookTitle}</span>을 함께
-                        읽어요.
-                      </>
+              <div className="home-grid">
+                <div className="stack" style={{ "--stack": "40px" } as CSSProperties}>
+                  <section aria-label="최근 기록">
+                    {widgetErrors?.recentNotes ? (
+                      <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
                     ) : (
-                      "다음 모임을 기다리고 있어요."
+                      <>
+                        <RecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
+                        <ClubPulse items={noteFeedItems.slice(0, 3)} LinkComponent={LinkComponent} />
+                      </>
                     )}
-                  </h1>
-                  <p className="body" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
-                    {currentSession
-                      ? `${currentSession.bookTitle} 준비 화면이 열려 있습니다. 질문은 최대 5개까지 남길 수 있어요.`
-                      : "호스트가 새 모임을 등록하면 준비 화면이 열립니다."}
-                  </p>
+                  </section>
+                </div>
+                <div className="stack" style={{ "--stack": "24px" } as CSSProperties}>
+                  <RosterSummary current={current} />
+                  <section aria-label="예정 모임">
+                    {widgetErrors?.upcoming ? (
+                      <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+                    ) : (
+                      <NextBookHint upcomingSessions={upcomingSessions} />
+                    )}
+                  </section>
+                  <QuickLinks LinkComponent={LinkComponent} />
                 </div>
               </div>
-
-              {isViewer ? <ViewerMemberHomeNotice /> : null}
-
-              <HomeAnswerStrip
-                session={currentSession}
-                noteFeedItems={noteFeedItems}
-                isViewer={isViewer}
-                canWrite={canWrite}
-              />
-
-              <section aria-label="이번 모임">
-                {widgetErrors?.current ? (
-                  <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
-                ) : (
-                  <PrepCard
-                    session={currentSession}
-                    isHost={isHost}
-                    isViewer={isViewer}
-                    canWrite={canWrite}
-                    canViewPersonalState={capabilities.canViewPersonalState}
-                    LinkComponent={LinkComponent}
-                  />
-                )}
-              </section>
             </div>
           </section>
-        )}
+        </div>
 
-        <section style={{ padding: "40px 0" }}>
-          <div className="container">
-            <div className="home-grid">
-              <div className="stack" style={{ "--stack": "40px" } as CSSProperties}>
-                <section aria-label="최근 기록">
-                  {widgetErrors?.recentNotes ? (
-                    <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
-                  ) : (
-                    <>
-                      <RecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
-                      <ClubPulse items={noteFeedItems.slice(0, 3)} LinkComponent={LinkComponent} />
-                    </>
-                  )}
-                </section>
-              </div>
-              <div className="stack" style={{ "--stack": "24px" } as CSSProperties}>
-                <RosterSummary current={current} />
-                <section aria-label="예정 모임">
-                  {widgetErrors?.upcoming ? (
-                    <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
-                  ) : (
-                    <NextBookHint upcomingSessions={upcomingSessions} />
-                  )}
-                </section>
-                <QuickLinks LinkComponent={LinkComponent} />
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <MobileMemberHome
-        hasTable={Boolean(canWrite && currentSession && onRespond)}
-        current={current}
-        noteFeedItems={noteFeedItems}
-        upcomingSessions={upcomingSessions}
-        memberName={memberName}
-        isHost={isHost}
-        isViewer={isViewer}
-        canWrite={canWrite}
-        canViewPersonalState={capabilities.canViewPersonalState}
-        LinkComponent={LinkComponent}
-        widgetErrors={widgetErrors}
-        onRetry={onRetry}
-      />
+        <MobileMemberHome
+          hasTable={hasTable}
+          current={current}
+          noteFeedItems={noteFeedItems}
+          upcomingSessions={upcomingSessions}
+          memberName={memberName}
+          isHost={isHost}
+          isViewer={isViewer}
+          canWrite={canWrite}
+          canViewPersonalState={capabilities.canViewPersonalState}
+          LinkComponent={LinkComponent}
+          widgetErrors={widgetErrors}
+          onRetry={onRetry}
+        />
+      </More>
     </main>
   );
 }

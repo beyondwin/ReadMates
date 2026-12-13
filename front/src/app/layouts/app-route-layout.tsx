@@ -478,6 +478,11 @@ export function AppRouteLayout({
   const clubTools = (
     <div className="nr-club-tools">
       {auth?.authenticated && !isHostWorkspace && !isGuestAudience && (
+        <Link className="nr-inbox nr-calendar" to={basePath + "/session/current"} aria-label="이번 모임 일정">
+          <ReaderIcon name="calendar" size={22} />
+        </Link>
+      )}
+      {auth?.authenticated && !isHostWorkspace && !isGuestAudience && (
         <Link className="nr-inbox" to="/app/notifications" aria-label="받은 알림 열기">
           <ReaderIcon name="bell" size={22} />
         </Link>
