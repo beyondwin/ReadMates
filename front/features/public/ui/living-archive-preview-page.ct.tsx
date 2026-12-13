@@ -93,9 +93,8 @@ test("preserves the approved desktop composition at 1487 by 1058", async ({ moun
       statement: rect(".living-archive-preview__statement"),
       shelf: rect(".lap-shelf"),
       featured: rect(".lap-shelf__featured"),
-      next: rect(".lap-next-slot"),
       strip: rect(".lap-editorial-strip"),
-      shelfOccupants: Array.from(root.querySelectorAll<HTMLElement>(".lap-spine, .lap-shelf__featured, .lap-next-slot"))
+      shelfOccupants: Array.from(root.querySelectorAll<HTMLElement>(".lap-spine, .lap-shelf__featured"))
         .map((element) => {
           const bounds = element.getBoundingClientRect();
           return { className: element.className, left: bounds.left, right: bounds.right };
@@ -126,14 +125,15 @@ test("preserves the approved desktop composition at 1487 by 1058", async ({ moun
     };
   });
 
-  expect(Math.abs((geometry.header.bottom - geometry.preview.top) / 1058 - 0.09)).toBeLessThanOrEqual(8 / 1058);
-  expect(Math.abs((geometry.statement.left - geometry.preview.left) / 1487 - 0.04)).toBeLessThanOrEqual(16 / 1487);
-  expect(Math.abs((geometry.statement.top - geometry.preview.top) / 1058 - 0.11)).toBeLessThanOrEqual(16 / 1058);
-  expect(Math.abs((geometry.shelf.top - geometry.preview.top) / 1058 - 0.368)).toBeLessThanOrEqual(16 / 1058);
-  expect(Math.abs((geometry.shelf.bottom - geometry.preview.top) / 1058 - 0.732)).toBeLessThanOrEqual(16 / 1058);
-  expect(Math.abs((geometry.featured.left - geometry.preview.left + geometry.featured.width / 2) / 1487 - 0.56)).toBeLessThanOrEqual(16 / 1487);
-  expect(Math.abs((geometry.next.left - geometry.preview.left + geometry.next.width / 2) / 1487 - 0.82)).toBeLessThanOrEqual(16 / 1487);
-  expect(Math.abs((geometry.strip.top - geometry.preview.top) / 1058 - 0.778)).toBeLessThanOrEqual(16 / 1058);
+  expect(geometry.header.bottom - geometry.preview.top).toBeCloseTo(100, 0);
+  expect(geometry.statement.left - geometry.preview.left).toBeCloseTo((1487 - 1130) / 2, 0);
+  expect(geometry.statement.top).toBeCloseTo(geometry.header.bottom, 0);
+  expect(geometry.shelf.top).toBeCloseTo(geometry.statement.bottom, 0);
+  expect(geometry.featured.width).toBeCloseTo(350, 0);
+  expect(geometry.featured.height).toBeGreaterThanOrEqual(410);
+  expect(geometry.featured.left - geometry.preview.left).toBeCloseTo((1487 - 350) * 3 / 5, 0);
+  expect(geometry.strip.top).toBeGreaterThanOrEqual(geometry.shelf.bottom - 1);
+  expect(geometry.shelfOccupants).toHaveLength(6);
   expect(geometry.shelfOccupants[0]?.left).toBeLessThanOrEqual(geometry.preview.left + 1);
   expect(geometry.shelfOccupants.at(-1)?.right).toBeGreaterThanOrEqual(geometry.preview.right - 1);
   expect(
@@ -142,16 +142,7 @@ test("preserves the approved desktop composition at 1487 by 1058", async ({ moun
     ),
     JSON.stringify(geometry.shelfOccupants),
   ).toBe(true);
-  expect(
-    geometry.shelfOccupants.some((occupant) =>
-      occupant.className.includes("lap-spine") && occupant.left >= geometry.featured.right - 1,
-    ),
-  ).toBe(true);
-  expect(
-    geometry.shelfOccupants.some((occupant) =>
-      occupant.className.includes("lap-spine") && occupant.left >= geometry.next.right - 1,
-    ),
-  ).toBe(true);
+  expect(geometry.shelfOccupants[3]?.className).toBe("lap-shelf__featured");
   expect(geometry.traceGeometry).toHaveLength(model.readerTraces.length);
   for (const trace of geometry.traceGeometry) {
     expect(trace.copyFits).toBe(true);
@@ -160,7 +151,7 @@ test("preserves the approved desktop composition at 1487 by 1058", async ({ moun
       expect(bounds.right).toBeLessThanOrEqual(geometry.preview.right + 1);
       expect(bounds.top).toBeGreaterThanOrEqual(geometry.preview.top - 1);
       expect(bounds.bottom).toBeLessThanOrEqual(geometry.preview.bottom + 1);
-      expect(bounds.bottom).toBeLessThanOrEqual(geometry.shelf.top + 1);
+      expect(bounds.top).toBeGreaterThanOrEqual(geometry.featured.bottom + 28);
     }
     expect(boxesIntersect(trace.copy, trace.portrait)).toBe(false);
   }
@@ -211,8 +202,7 @@ for (const viewport of [
         nextEntry: rect(".lap-next-entry"),
         invitation: rect(".lap-invitation-boundary"),
         history: rect(".lap-shelf__history"),
-        next: rect(".lap-next-slot"),
-        strip: rect(".lap-editorial-strip"),
+          strip: rect(".lap-editorial-strip"),
         shelfPosition: getComputedStyle(root.querySelector<HTMLElement>(".lap-shelf")!).position,
         historyDisplay: getComputedStyle(history).display,
         tracesDisplay: getComputedStyle(root.querySelector<HTMLElement>(".lap-reader-traces")!).display,
@@ -228,17 +218,16 @@ for (const viewport of [
       expect(box.right, `${name} right edge`).toBeLessThanOrEqual(viewport.width + 1);
     }
     expect(flow.shelfPosition).not.toBe("absolute");
-    expect(flow.historyDisplay).toBe("grid");
+    expect(flow.historyDisplay).toBe("none");
     expect(flow.tracesDisplay).toBe("grid");
     expect(flow.tracesPosition).toBe("relative");
     expect(flow.featured.top).toBeGreaterThanOrEqual(flow.statement.bottom - 1);
     expect(Math.abs(flow.featuredCover.bottom - flow.featuredPage.bottom)).toBeLessThanOrEqual(1);
     expect(flow.traces.top).toBeGreaterThanOrEqual(flow.featured.bottom - 1);
     expect(flow.nextEntry.top).toBeGreaterThanOrEqual(flow.traces.bottom - 1);
-    expect(flow.invitation.top).toBeGreaterThanOrEqual(flow.next.bottom - 1);
-    expect(flow.history.top).toBeGreaterThanOrEqual(flow.nextEntry.bottom - 1);
-    expect(flow.strip.top).toBeGreaterThanOrEqual(flow.history.bottom - 1);
-    expect(flow.historyRows.every((row, index, rows) => index === 0 || row.top >= rows[index - 1]!.bottom - 1)).toBe(true);
+    expect(flow.invitation.top).toBeGreaterThanOrEqual(flow.traces.bottom - 1);
+    expect(flow.strip.top).toBeGreaterThanOrEqual(flow.nextEntry.bottom - 1);
+    expect(flow.historyRows.every((row) => row.right === row.left)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
     const featuredIndex = flow.shelfChildOrder.indexOf("lap-shelf__featured");
@@ -321,7 +310,7 @@ for (const viewport of [
     await page.keyboard.press("Tab");
     await expect(component.getByRole("link", { name: "멤버로 시작" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(component.locator(".lap-shelf__history .lap-spine__link").first()).toBeFocused();
+    await expect(component.getByRole("link", { name: /우리의 책장/ })).toBeFocused();
 
     const recordsLink = component.getByRole("link", { name: "공개 기록 보기" }).first();
     await recordsLink.focus();

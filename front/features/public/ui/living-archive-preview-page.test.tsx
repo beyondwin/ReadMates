@@ -83,7 +83,7 @@ describe("LivingArchivePreviewPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "책 사이에 사람이 남습니다" })).toBeVisible();
     expect(screen.getByText("서로 다른 문장이 한 권의 기억이 됩니다")).toBeVisible();
     expect(screen.getByRole("img", { name: "ReadMates" })).toBeVisible();
-    expect(screen.getByText("읽는사이")).toBeVisible();
+    expect(screen.getByRole("region", { name: "읽는사이 공개 기록 서가" })).toBeVisible();
     expect(screen.queryByLabelText("메뉴")).toBeNull();
 
     const recordsLinks = screen.getAllByRole("link", { name: "공개 기록 보기" });
@@ -108,7 +108,7 @@ describe("LivingArchivePreviewPage", () => {
     expect(within(latestLink).getByText("— 민지")).toBeVisible();
     expect(within(latestLink).queryByText("저자 C")).not.toBeInTheDocument();
     expect(latestLink.querySelector("blockquote")).toBeInTheDocument();
-    expect(screen.getByText("최근 공개 기록 3권")).toBeVisible();
+    expect(screen.getByRole("link", { name: /우리의 책장/ })).toHaveAttribute("href", "/clubs/reading-sai/records");
     expect(screen.queryByText("3권의 공개 기록")).not.toBeInTheDocument();
 
     const composition = Array.from(
@@ -136,7 +136,6 @@ describe("LivingArchivePreviewPage", () => {
     const nextEntry = container.querySelector(".lap-next-entry")!;
     const history = container.querySelector(".lap-shelf__history")!;
     const archiveStrip = container.querySelector(".lap-editorial-strip")!;
-    expect(nextEntry).toContainElement(screen.getByRole("img", { name: "다음 자리" }));
     expect(nextEntry).toContainElement(invitation);
     expect(featured.compareDocumentPosition(traces) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(traces.compareDocumentPosition(nextEntry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -178,7 +177,7 @@ describe("LivingArchivePreviewPage", () => {
     expect(screen.queryByText("2026.08.03")).not.toBeInTheDocument();
     expect(screen.queryByText("첫 문장")).not.toBeInTheDocument();
     expect(container.querySelectorAll("img")).toHaveLength(0);
-    expect(screen.getByRole("img", { name: "다음 자리" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /우리의 책장/ })).toBeVisible();
     expect(screen.getByText("첫 기록을 준비하고 있습니다")).toBeVisible();
     expect(screen.queryByRole("link", { name: /최근 대화 펼치기/ })).not.toBeInTheDocument();
   });
