@@ -83,6 +83,7 @@ REQUIRED_PATHS = (
 )
 
 LOCAL_ROUTER_CONTRACTS = {
+    "front/AGENTS.md": ("../AGENTS.md", "../docs/agents/execution.md", "../docs/agents/front.md", "functions/AGENTS.md"),
     "server/AGENTS.md": ("../AGENTS.md", "../docs/agents/execution.md", "../docs/agents/server.md"),
     "front/functions/AGENTS.md": ("../../AGENTS.md", "../AGENTS.md", "../../docs/agents/execution.md", "../../docs/agents/front.md", "../../docs/agents/server.md"),
     "scripts/AGENTS.md": ("../AGENTS.md", "../docs/agents/execution.md", "../docs/agents/docs.md", "README.md"),
@@ -346,7 +347,7 @@ def discover_agent_paths(root: Path) -> tuple[str, ...]:
 
 def check_agent_router_contracts(root: Path) -> list[str]:
     errors: list[str] = []
-    supported = {"AGENTS.md", "front/AGENTS.md", *LOCAL_ROUTER_CONTRACTS}
+    supported = {"AGENTS.md", *LOCAL_ROUTER_CONTRACTS}
     for relative in discover_agent_paths(root):
         if relative not in supported:
             errors.append(f"unsupported AGENTS.md without chain contract: {relative}")
@@ -716,8 +717,10 @@ class GuidanceCheckerTests(unittest.TestCase):
         self.assertTrue(any("direct pnpm" in error for error in errors), errors)
 
     def test_missing_local_router_reference_fails(self) -> None:
-        errors = self.check_fixture(lambda root: write(root, "server/AGENTS.md", "../AGENTS.md\n"))
-        self.assertTrue(any("local router reference missing" in error for error in errors), errors)
+        for path in ("front/AGENTS.md", "server/AGENTS.md"):
+            with self.subTest(path=path):
+                errors = self.check_fixture(lambda root: write(root, path, "../AGENTS.md\n"))
+                self.assertTrue(any("local router reference missing" in error for error in errors), errors)
 
     def test_oversized_front_functions_chain_fails(self) -> None:
         errors = self.check_fixture(

@@ -1,44 +1,13 @@
-# ReadMates Frontend
+# ReadMates 프런트엔드
 
-This package-local guide adds to the root `../AGENTS.md`.
+[루트 지침](../AGENTS.md)과 [공통 실행 규칙](../docs/agents/execution.md), [프런트엔드 가이드](../docs/agents/front.md)를 함께 적용합니다. UI·문구 변경은 [디자인 가이드](../docs/agents/design.md)도 읽습니다.
 
-Before editing frontend code, read `../docs/agents/front.md`.
+- Vite SPA의 라우트는 `src/app/routes/`에서 조립합니다. 기능별 데이터 흐름은 `features/<name>/route`에서 관리하고 UI에는 props와 콜백을 전달합니다. Next.js의 `"use client"` 지시문은 추가하지 않습니다.
+- 공용 UI는 `@readmates/design-system`의 기존 export를 먼저 확인합니다. 한 기능에만 쓰는 UI는 해당 기능의 `ui/`에 둡니다.
+- `functions/` 변경은 [Functions 지침](functions/AGENTS.md)과 [서버 가이드](../docs/agents/server.md)를 읽습니다. 브라우저가 보낸 내부 신뢰 헤더를 전달하거나 비밀값을 `VITE_*`에 넣지 않습니다.
 
-For UI, layout, copy, or visual polish, also read `../docs/agents/design.md`.
+## 테스트 위치와 검증
 
-This package is the Vite React SPA plus Cloudflare Pages Functions BFF/OAuth proxy routes.
-
-Successful frontend work preserves route-first boundaries, keeps BFF secrets out of browser-exposed configuration, and leaves the touched route usable across desktop and mobile.
-
-For `functions/` changes, treat the code as browser-facing BFF security surface: do not pass browser-supplied trusted headers through, do not introduce `VITE_*` secret configuration, and also read `../docs/agents/server.md` if Spring auth/API behavior changes.
-
-Do not add Next/React Server Component directives such as `"use client"` to Vite source files.
-
-Default checks:
-
-```bash
-pnpm --dir front lint
-pnpm --dir front typecheck
-pnpm --dir front test
-pnpm --dir front build
-```
-
-For route, auth, BFF, or full user-flow changes, also run:
-
-```bash
-pnpm --dir front test:e2e
-```
-
-If a check is skipped, report the exact command and reason in the final response.
-
-## Test Co-location Convention
-
-신규 단위 테스트는 source 파일과 동일 디렉토리에 co-locate 합니다.
-
-- 새 파일: `features/host/ui/host-foo.tsx` → `features/host/ui/host-foo.test.tsx`
-- 모듈 import: 동일 디렉토리이므로 `./host-foo` 로 import.
-- vitest.config.ts 의 node/jsdom 프로젝트 `include` 는 `tests/unit/**` 와 `src|features|shared/**/*.test.{ts,tsx}` 를 커버. co-location 은 이 세 루트(`src/`, `features/`, `shared/`)에서만 동작하며, `functions/` 등 다른 디렉토리에 co-locate 한 테스트는 실행되지 않으므로 해당 테스트는 `tests/unit/` 에 둔다.
-
-기존 `front/tests/unit/` 테스트는 fixture 공유를 위해 이동하지 않습니다. 서버 testcontainer가 `readmates.frontend.fixtures.dir` system property로 해당 경로를 참조합니다.
-
-신규 fixture가 서버에서 사용되는 경우에 한해 `tests/unit/__fixtures__/` 에 둡니다.
+- [Vitest 설정](vitest.config.ts)에 따라 `src/`, `features/`, `shared/`의 새 단위 테스트는 소스 옆에 둡니다. `*.test.ts`는 Node, `*.test.tsx`는 jsdom에서 실행합니다. `functions/` 테스트는 `tests/unit/`에 둡니다.
+- 기존 `tests/unit/`은 유지합니다. 서버 계약 테스트가 `tests/unit/__fixtures__/`와 그 아래 `zod-schemas/`를 참조합니다. 공유 계약을 바꾸면 [프런트엔드 가이드](../docs/agents/front.md)의 fixture 검증을 따릅니다.
+- 루트의 프런트엔드 검사를 실행합니다. 라우트·인증·BFF·사용자 흐름에는 E2E를 추가하고 화면 변경은 데스크톱과 모바일에서 확인합니다.

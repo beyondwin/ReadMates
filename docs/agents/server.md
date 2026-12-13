@@ -37,15 +37,18 @@ Persistence adapters own JDBC SQL, DB rows, and column mapping. New persistence 
 
 Operational Flyway migrations live only under `server/src/main/resources/db/mysql/migration`; `server/src/main/resources/db/mysql/dev` holds the repeatable local dev seed only. Do not add production migrations anywhere else.
 
-CQRS read/write package split: write-side feature(`auth`, `club`, `session`, `notification`)는 entity와 도메인 invariant를 갖는 `domain/` 패키지와 트랜잭션 mutation을 수행하는 application service를 둡니다. Read-side feature(`note`, `publication`, `archive`, `browse` 등)는 `domain/` 없이 `application/model/`의 read DTO와 `JdbcXxxAdapter` 직접 query만 두고, application service에 `@ReadOnlyApplicationService` 마커(`com.readmates.shared.architecture`)를 부착합니다. `feedback`은 조회 API만 두고 live 문서 교체는 session-record apply가 맡으며, `sessionimport`는 preview read path와 commit write path를 함께 가진 mixed slice입니다. 둘 다 read-only marker 미부착입니다. Read-only service는 mutation port(`*SavePort`/`*UpdatePort`/`*DeletePort`/`*WriterPort`/`*StorePort`/`*WritePort` suffix in `*.port.out.*`)와 `@Transactional`을 모두 금지합니다 — `ServerArchitectureBoundaryTest`가 강제합니다. 자세한 컨벤션은 [docs/development/architecture.md](../development/architecture.md)의 "CQRS Read vs Write Package Split" 섹션을 참고합니다.
+기능별 분류는 `ServerArchitectureBoundaryTest`의 등록 목록과 [아키텍처](../development/architecture.md)를 확인합니다.
 
-Recent architecture work classifies server slices as write-side, read-side, ops read-side, or workflow-side. `admin.audit` is read-side, `admin.health` is ops read-side, and `aigen` is workflow-side. Workflow-side slices may orchestrate transactions and side effects, but provider SDKs, Redis, JDBC, Kafka, and mail details stay behind outbound ports/adapters.
+- 순수 조회 서비스에만 `@ReadOnlyApplicationService`를 붙입니다. 이 서비스는 쓰기 포트에 의존하거나 `@Transactional`을 사용할 수 없습니다. 같은 `archive`에서도 `ArchiveQueryService`는 조회용이고 `MemberArchiveReviewService`는 쓰기를 담당합니다.
+- `sessionimport`와 `aigen`의 commit은 `sessionrecord` 공통 초안에 저장합니다. 공개 기록과 피드백 문서의 실제 교체는 별도 검토 후 apply 단계에서 이루어집니다. 외부 SDK, Redis, JDBC, Kafka, 메일 처리는 포트와 어댑터에 둡니다.
 
 Security boundaries:
 
 - Browser traffic should go through Cloudflare/Vite same-origin BFF routes.
 - Server API should treat `X-Readmates-Bff-Secret`, session cookies, membership status, role, and attendance as authorization boundaries.
-- Public APIs must expose only records whose publication visibility is `PUBLIC`; do not assume `sessions.state=PUBLISHED` is the only public exposure path.
+- 공개 사이트와 게스트 앱은 모두 활성 공개 클럽에서만 열립니다. `publication`의 공개 기록 목록·상세는 `sessions.state=PUBLISHED`와 `public_session_publications.site_visibility=PUBLIC_RECORD`를 모두 요구합니다.
+- `browse`는 `sessions.access_scope=GUEST_READABLE`에서 예정(`DRAFT`), 현재(`OPEN`), 아카이브(`CLOSED`·`PUBLISHED`), 노트(`PUBLISHED`)를 구분합니다. `HIDDEN`인 기록도 앱에서 읽을 수 있습니다. 기존 `visibility`·`is_public`은 호환용입니다.
+- 익명 게스트와 로그인한 둘러보기 멤버는 쓰기와 피드백 열람이 제한됩니다. 게스트 응답 필드와 다른 클럽 접근 거절은 [인수 기준](../development/acceptance-matrix.md)에 따라 검증합니다.
 - Password login and password invitation-acceptance endpoints are removed (they return `410 Gone`); do not revive password auth unless explicitly requested.
 
 Read another guide when the server task crosses surfaces:

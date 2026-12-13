@@ -1,6 +1,6 @@
 # ReadMates 배포 문서
 
-검토일: 2026-09-25 (기준: `main` = `v2.5.1`)
+배포 대상은 [릴리즈 절차](release-publish-runbook.md)에 따라 태그와 해당 커밋으로 확인합니다.
 
 ReadMates 배포 문서의 시작점입니다. 운영 구조, 신뢰 경계, secret 원칙, 릴리즈 흐름을 공개해도 안전한 형태로 설명합니다.
 
@@ -77,9 +77,9 @@ OAuth start/callback의 HTML navigation이 실패하면 Pages Functions는 upstr
 
 배포 확인에 필요한 권한 경계만 요약합니다. 자세한 기준은 [architecture.md](../development/architecture.md)를 따릅니다.
 
-- 게스트: 공개 홈과 공개 기록만 봅니다. Public API는 `PUBLISHED`이면서 `PUBLIC`인 기록만 반환합니다.
-- 초대 없이 Google로 로그인한 사용자: 둘러보기 멤버로 읽기 전용 화면 일부를 봅니다.
-- 정식 멤버: 멤버 API를 쓰고, 현재 세션 쓰기는 참여 상태도 확인합니다. 피드백 문서는 권한과 참석을 통과한 정식 멤버 또는 호스트만 봅니다.
+- 활성 공개 클럽의 **공개 사이트**는 `PUBLISHED`이면서 `PUBLIC_RECORD`인 기록을 보여줍니다. **게스트 앱**은 `GUEST_READABLE` 세션을 상태별로 보여줍니다. 공개 사이트에서 숨긴 기록도 앱에서는 읽을 수 있습니다.
+- 일반 Google 로그인은 클럽 가입을 만들지 않습니다. 게스트 앱에서 **멤버로 시작**으로 해당 클럽에 처음 가입하면 `VIEWER`가 됩니다. 익명 게스트와 `VIEWER`는 세션에 글을 쓰거나 피드백 문서를 열람할 수 없습니다.
+- 정식 멤버의 현재 세션 쓰기는 참여 상태도 확인합니다. 피드백 문서는 같은 클럽의 활성 정식 멤버와 호스트가 참석 여부와 관계없이 읽습니다.
 - 호스트: 활성 `host` role이 필요합니다. 세션 준비·공개, 멤버 관리, `/app/host/notifications` 알림 운영을 합니다.
 - Platform admin: club 생성과 domain alias 상태 확인을 관리합니다. 특정 클럽의 호스트 도구를 쓰려면 그 클럽의 `HOST` membership이 따로 필요합니다.
 

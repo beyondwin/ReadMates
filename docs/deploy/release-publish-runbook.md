@@ -1,7 +1,5 @@
 # 새 버전 발행과 운영 배포 Runbook
 
-검토일: 2026-09-25 (기준: `main` = `v2.5.1`)
-
 새 제품 버전을 발행하고, 같은 tag로 OCI Compose 백엔드와 Cloudflare Pages 프론트엔드를 운영에 올리는 절차입니다. 세부 설정은 [Cloudflare Pages](cloudflare-pages.md), [OCI Compose Stack](compose-stack.md), [버저닝](../development/versioning.md)을 따릅니다.
 
 실제 domain, VM IP, SSH key 경로, DB host, secret, smoke 결과 전문은 Git에 남기지 않습니다. 예시는 `https://app.example.com`(Pages 운영 origin), `api.example.com`(직접 API host), `<vm-public-ip>` placeholder를 씁니다.
@@ -44,7 +42,7 @@ git status --short --branch
 git tag --sort=-v:refname | head
 git log --oneline <previous-tag>..HEAD
 git diff --name-only <previous-tag>..HEAD
-git diff --name-only <previous-tag>..HEAD -- server/src/main/resources/db/mysql/migration server/src/main/kotlin front/functions front/src front/features
+git diff --name-only <previous-tag>..HEAD -- server/src/main/resources/db/mysql/migration server/src/main/kotlin front/functions front/src front/features front/shared design/system
 ```
 
 버전은 [versioning.md](../development/versioning.md)로 정합니다. 사용자 기능, 운영 기능, DB migration, API contract 추가가 있으면 기본은 minor입니다.
@@ -72,7 +70,7 @@ python3 -B scripts/check-deploy-workflow-contract.py
 
 로컬 `pnpm` 버전이 루트 `package.json`의 `packageManager`와 다르면 `corepack pnpm ...`(또는 `npx --yes corepack@0.35.0 pnpm ...`)으로 실행합니다.
 
-BFF, auth, frontend route, DB 기반 사용자 흐름이 바뀌었으면 E2E도 실행합니다. 못 했으면 이유를 release note에 남깁니다.
+디자인 시스템·갤러리를 바꿨으면 `corepack pnpm design:check`, 시각 회귀 대상은 `corepack pnpm --dir front test:ct:docker`로 확인합니다. BFF, auth, frontend route, DB 기반 사용자 흐름이 바뀌었으면 E2E도 실행합니다. 못 했으면 이유를 release note에 남깁니다.
 
 ```bash
 pnpm --dir front test:e2e

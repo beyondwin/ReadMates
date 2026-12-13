@@ -161,10 +161,10 @@ curl smoke 외에 사용자 흐름까지 볼 때 씁니다.
 2. `/app` 같은 deep route가 404가 아니라 SPA를 렌더링합니다.
 3. Google login 클릭 시 `/oauth2/authorization/google`로 나갑니다.
 4. 정식 멤버는 로그인 후 `/app`으로 들어갑니다.
-5. 초대 없이 들어온 새 사용자는 `/app`으로 가서 둘러보기 멤버 안내와 읽기 전용 화면을 봅니다. `/app/pending`도 호환 route로 열립니다.
+5. 일반 Google 로그인만으로 새 클럽에 가입되지 않는지 확인합니다. 활성 공개 클럽의 `/clubs/<club-slug>/app`에서 **멤버로 시작**으로 처음 가입한 계정은 해당 클럽에서만 둘러보기 멤버가 됩니다.
 6. 호스트가 `/app/host/members`에서 둘러보기 멤버를 정식 멤버로 바꾸고 표시 이름을 고칠 수 있습니다.
-7. 호스트가 `/app/host/sessions/new`에서 `DRAFT` 세션을 만들고, 편집 화면에서 공개 범위를 `MEMBER`/`PUBLIC`으로 바꾼 뒤 시작할 수 있습니다.
-8. 호스트가 `OPEN` 세션을 `CLOSED`로 닫고 공개 요약 저장 후 `PUBLISHED`로 발행할 수 있습니다.
+7. 호스트가 `DRAFT` 세션을 만들고 대시보드에서 게스트 접근을 `HOST_ONLY`에서 `GUEST_READABLE`로 바꿉니다. 게스트 앱의 예정 목록에 보이고, 시작 후 현재 세션으로 바뀌는지 확인합니다.
+8. 호스트가 `OPEN` 세션을 `CLOSED`로 닫고 공개 요약을 저장한 뒤 발행합니다. 공개 사이트에는 발행된 `PUBLIC_RECORD`만 보이고 `HIDDEN`인 기록은 목록과 상세 모두에서 감춰지는지 확인합니다.
 9. 정식 멤버가 `/app`을 reload해도 멤버 route에 머뭅니다.
 10. 둘러보기 멤버는 피드백 문서 route에 들어갈 수 없습니다.
 11. 피드백 문서의 `PDF로 저장` action은 숨겨져 있습니다(`feedbackDocumentPdfDownloadsEnabled=false`).

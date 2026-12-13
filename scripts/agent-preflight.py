@@ -5,6 +5,7 @@ import argparse
 import contextlib
 import io
 import json
+import shlex
 import subprocess
 import sys
 import unittest
@@ -52,6 +53,11 @@ class PathRule:
 
 DOCUMENTATION_PATHS = {
     "README.md",
+    "PRODUCT.md",
+    "design/README.md",
+    "scripts/README.md",
+    "CLAUDE.md",
+    "front/CLAUDE.md",
     "AGENTS.md",
     "front/AGENTS.md",
     "front/functions/AGENTS.md",
@@ -67,6 +73,7 @@ DOCUMENTATION_RULE = PathRule(
     ("public-safety", "source-of-truth-drift"),
     (
         "git diff --check",
+        "python3 -B scripts/check-agent-guidance.py",
         "./scripts/build-public-release-candidate.sh",
         "./scripts/public-release-check.sh .tmp/public-release-candidate",
     ),
@@ -94,25 +101,52 @@ RELEASE_DOCUMENTATION_RULE = PathRule(
     ),
     (
         "git diff --check",
+        "python3 -B scripts/check-agent-guidance.py",
         "./scripts/build-public-release-candidate.sh",
         "./scripts/public-release-check.sh .tmp/public-release-candidate",
     ),
 )
 
+FRONT_CHECKS = ("pnpm --dir front lint", "pnpm --dir front typecheck", "pnpm --dir front test", "pnpm --dir front build")
+
+ROUTE_PATHS = ("front/src/app/router.tsx", "front/src/app/routes/", "front/src/pages/", "front/tests/e2e/")
+
+OPS_CHECKS = {
+    "ops/grafana/dashboards/": ("./scripts/lint-grafana-dashboards.sh",),
+    "ops/prometheus/": ("./scripts/validate-prometheus-rules.sh",),
+    "ops/tempo/": ("bash scripts/validate-tempo-config.sh",),
+    "ops/observability/local/prometheus.yml": ("./scripts/validate-prometheus-config.sh",),
+    "ops/observability/local/compose.yml": ("bash scripts/validate-tempo-config.sh",),
+}
+
 PATH_RULES = (
+    PathRule(
+        ("design/system/", "design/docs/"),
+        ("design-system",),
+        ("docs/agents/execution.md", "docs/agents/design.md", "PRODUCT.md", "design/README.md", "docs/agents/front.md"),
+        ("shared-ui", "responsive-ui"),
+        ("pnpm design:check", *FRONT_CHECKS),
+    ),
+    PathRule(
+        ("ops/",),
+        ("operations",),
+        ("docs/agents/execution.md", "docs/agents/docs.md", "deploy/AGENTS.md", "docs/deploy/README.md", "docs/operations/README.md"),
+        ("operational-config", "public-safety"),
+        (),
+    ),
     PathRule(
         ("front/functions/",),
         ("frontend", "bff-auth"),
         ("front/AGENTS.md", "front/functions/AGENTS.md", "docs/agents/front.md", "docs/agents/server.md", "docs/agents/execution.md", "docs/development/acceptance-matrix.md"),
         ("auth", "club-context", "trusted-headers", "redirects", "browser-error-contract"),
-        ("pnpm --dir front lint", "pnpm --dir front typecheck", "pnpm --dir front test", "pnpm --dir front build", "pnpm --dir front test:e2e"),
+        (*FRONT_CHECKS, "pnpm --dir front test:e2e"),
     ),
     PathRule(
         ("front/",),
         ("frontend",),
         ("front/AGENTS.md", "docs/agents/front.md", "docs/agents/execution.md"),
         ("route-state", "responsive-ui"),
-        ("pnpm --dir front lint", "pnpm --dir front typecheck", "pnpm --dir front test", "pnpm --dir front build"),
+        FRONT_CHECKS,
     ),
     PathRule(
         ("server/src/main/resources/db/mysql/migration/",),
@@ -146,7 +180,9 @@ PATH_RULES = (
 
 
 def matches(path: str, prefix: str) -> bool:
-    return path.startswith(prefix) if prefix.endswith("/") else path == prefix
+    if prefix.endswith("/"):
+        return path == prefix[:-1] or path.startswith(prefix)
+    return path == prefix
 
 
 def rule_matches(path: str, rule: PathRule) -> bool:
@@ -157,7 +193,7 @@ def stable_unique(values: list[str]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(values))
 
 
-def classify_paths(paths: tuple[str, ...], intent: str) -> Classification:
+def classify_paths(paths: tuple[str, ...], intent: str, base: str = "origin/main") -> Classification:
     surfaces: list[str] = []
     guides = ["AGENTS.md"]
     risks: list[str] = []
@@ -165,10 +201,10 @@ def classify_paths(paths: tuple[str, ...], intent: str) -> Classification:
     for path in paths:
         candidate_rules = (
             (RELEASE_DOCUMENTATION_RULE,)
-            if path.startswith("docs/deploy/") or path in RELEASE_DOCUMENTATION_PATHS
+            if matches(path, "docs/deploy/") or path in RELEASE_DOCUMENTATION_PATHS
             else (
                 (DOCUMENTATION_RULE,)
-                if path.startswith("docs/") or path in DOCUMENTATION_PATHS
+                if matches(path, "docs/") or path in DOCUMENTATION_PATHS
                 else PATH_RULES
             )
         )
@@ -178,6 +214,21 @@ def classify_paths(paths: tuple[str, ...], intent: str) -> Classification:
                 guides.extend(rule.guides)
                 risks.extend(rule.risks)
                 checks.extend(rule.checks)
+        if matches(path, "front/") and path not in DOCUMENTATION_PATHS:
+            parts = Path(path).parts
+            visual_test = path.endswith(".ct.tsx") or matches(path, "front/__screenshots__/")
+            if visual_test or "ui" in parts or path.endswith(".css"):
+                guides.extend(("docs/agents/design.md", "PRODUCT.md"))
+            if visual_test:
+                checks.append("pnpm --dir front test:ct:docker")
+            elif "route" in parts or any(matches(path, prefix) for prefix in ROUTE_PATHS):
+                checks.append("pnpm --dir front test:e2e")
+        if matches(path, "ops/"):
+            for prefix, commands in OPS_CHECKS.items():
+                if matches(path, prefix):
+                    checks.extend(commands)
+    if "persistence-migration" in surfaces:
+        checks.append(f"python3 -B scripts/check-flyway-migration-immutability.py --base-ref {shlex.quote(base)}")
     if intent == "release":
         surfaces.append("release-readiness")
         guides.append("docs/development/release-readiness-review.md")
@@ -249,6 +300,56 @@ class AgentPreflightTests(unittest.TestCase):
             "./server/gradlew -p server integrationTest",
             result.recommended_checks,
         )
+
+    def test_design_packages_select_gallery_and_consumer_checks(self) -> None:
+        for path in ("design/system/src/index.ts", "design/docs/src/main.tsx"):
+            with self.subTest(path=path):
+                result = classify_paths((path,), "change")
+                self.assertIn("design/README.md", result.required_guides)
+                self.assertIn("docs/agents/design.md", result.required_guides)
+                self.assertIn("pnpm design:check", result.recommended_checks)
+                self.assertIn("pnpm --dir front build", result.recommended_checks)
+                self.assertNotIn("pnpm --dir front test:e2e", result.recommended_checks)
+
+    def test_route_and_visual_checks_are_additive(self) -> None:
+        result = classify_paths(("front/src/app/routes/member.tsx", "front/features/host/ui/example.ct.tsx"), "change")
+        self.assertIn("docs/agents/design.md", result.required_guides)
+        self.assertIn("pnpm --dir front test:e2e", result.recommended_checks)
+        self.assertIn("pnpm --dir front test:ct:docker", result.recommended_checks)
+        self.assertEqual(1, result.recommended_checks.count("pnpm --dir front typecheck"))
+        model = classify_paths(("front/features/host/model/example.ts",), "change")
+        self.assertNotIn("pnpm --dir front test:ct:docker", model.recommended_checks)
+
+    def test_ops_checks_follow_changed_config(self) -> None:
+        result = classify_paths(("ops/grafana/dashboards/aigen.json",), "change")
+        self.assertIn("docs/operations/README.md", result.required_guides)
+        self.assertIn("./scripts/lint-grafana-dashboards.sh", result.recommended_checks)
+        self.assertNotIn("./scripts/validate-prometheus-rules.sh", result.recommended_checks)
+
+    def test_guidance_checks_do_not_select_product_tests(self) -> None:
+        for path in ("AGENTS.md", "front/AGENTS.md", "docs/agents/design.md", "design/README.md"):
+            with self.subTest(path=path):
+                result = classify_paths((path,), "change")
+                self.assertEqual(("documentation",), result.surfaces)
+                self.assertIn("python3 -B scripts/check-agent-guidance.py", result.recommended_checks)
+                self.assertNotIn("pnpm design:check", result.recommended_checks)
+
+    def test_migration_check_uses_selected_base(self) -> None:
+        state = RepositoryState("topic", "upstream/main", True, (), (), ())
+        paths = ("server/src/main/resources/db/mysql/migration/V999__example.sql",)
+        result = build_result(state, paths, "change", None)
+        self.assertIn(
+            "python3 -B scripts/check-flyway-migration-immutability.py --base-ref upstream/main",
+            result.recommended_checks,
+        )
+
+    def test_directory_arguments_match_whole_path_segments(self) -> None:
+        for directory in ("front", "front/functions", "front/src/app/routes", "server", "design/system", "ops/prometheus", "docs/deploy"):
+            with self.subTest(directory=directory):
+                expected = classify_paths((directory + "/",), "change")
+                self.assertNotIn("unknown", expected.surfaces)
+                self.assertEqual(expected, classify_paths((directory,), "change"))
+        self.assertEqual(("unknown",), classify_paths(("design/system-old",), "change").surfaces)
 
     def test_unknown_path_uses_lightweight_fallback(self) -> None:
         result = classify_paths(("unknown-area/file.txt",), "change")
@@ -469,7 +570,7 @@ def build_result(
     selected_paths = expected_paths or stable_unique(
         [*state.dirty_paths, *state.base_paths]
     )
-    classification = classify_paths(selected_paths, intent)
+    classification = classify_paths(selected_paths, intent, state.base)
     selected_authority_scopes = stable_unique(list(authority_scopes))
     risk_triggers = stable_unique(
         [

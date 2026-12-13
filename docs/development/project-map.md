@@ -56,8 +56,10 @@
 | 변경 유형 | 읽는 순서 | 검증 선택 기준 |
 | --- | --- | --- |
 | UI/frontend | repository-local contributor guidance(있는 경우) -> `docs/development/architecture.md` -> route/state/tests -> 필요 시 design docs | `docs/development/acceptance-matrix.md`와 함께 `pnpm --dir front lint`, `pnpm --dir front typecheck`, `pnpm --dir front test`, `pnpm --dir front build` 중 영향 표면에 맞게 선택합니다. |
+| 디자인 시스템·갤러리 | [패키지와 갤러리](../../design/README.md) → 공용 컴포넌트 → 사용하는 화면 | `corepack pnpm design:check`와 소비 앱 검사를 실행합니다. 시각 회귀 대상은 `corepack pnpm --dir front test:ct:docker`로 확인합니다. |
 | BFF/auth/API | repository-local contributor guidance(있는 경우) -> `docs/development/architecture.md` -> BFF/server contract/tests | acceptance matrix의 auth, club-context, header, cookie, redirect 상태와 BFF/server tests, 필요 시 `pnpm --dir front test:e2e`를 선택합니다. |
 | Server/persistence/migration | repository-local contributor guidance(있는 경우) -> `docs/development/architecture.md` -> migration/test docs | acceptance matrix와 `./scripts/server-ci-check.sh`를 선택하고, MySQL/Flyway evidence가 필요할 때 별도 `integrationTest` 범위를 판단합니다. |
+| 운영 설정 | [운영 문서](../operations/README.md) → `ops/` 설정과 관련 스크립트 | [스크립트 목록](../../scripts/README.md)에서 해당 Prometheus·Tempo·Grafana 검사를 선택합니다. |
 | Deploy/public-release/security | repository-local contributor guidance(있는 경우) -> deploy docs -> scripts/workflows 직접 확인 | public release candidate checks와 targeted safety scans를 우선합니다. |
 | Docs-only | repository-local contributor guidance(있는 경우) -> 관련 active docs | `git diff --check -- <changed-docs>`와 targeted public-safety scan을 실행합니다. |
 | Release readiness/residual risk | `docs/development/release-readiness-review.md` -> branch diff | 테스트 통과만으로 닫지 않고 CHANGELOG, CI/deploy, operator-facing change, public safety를 함께 봅니다. |

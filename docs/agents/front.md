@@ -42,7 +42,9 @@ Server state는 TanStack Query v5로 관리합니다. 앱 루트(`front/src/main
 
 `front/src/app/router.tsx`는 composition root입니다. Route 정의는 `front/src/app/routes/{public,auth,member,host,admin}.tsx`에 variant별로 분리되어 있으니, 새 route는 해당 variant 모듈에 추가합니다.
 
-신규 단위 테스트는 source 옆에 `*.test.{ts,tsx}`로 co-locate합니다(`front/AGENTS.md` 참조). 기존 `front/tests/unit/`는 server testcontainer fixture 공유를 위해 이동하지 않습니다.
+단위 테스트 위치는 [프런트엔드 지침](../../front/AGENTS.md)을 따릅니다. `functions/`는 소스 옆 테스트를 수집하지 않습니다.
+
+게스트 앱은 `features/guest-browse`와 클럽별 `/api/public/clubs/{slug}/browse/**`를 사용합니다. 직접 URL로 들어와도 잠긴 화면에서 보호된 멤버 API를 호출하지 않습니다. 익명 `GUEST`와 로그인한 `VIEWER`를 구분하고 두 경우 모두 쓰기 제한을 확인합니다.
 
 When validating club slugs in browser proxy or Pages Functions code, reuse `front/shared/security/club-slug.ts` so local Vite and Cloudflare behavior stay aligned.
 
@@ -56,27 +58,10 @@ Read another guide when the frontend task crosses surfaces:
 
 Ask before editing if the route, API contract, or auth boundary cannot be inferred from current code and docs. Stop and report if a proposed change would require browser-exposed secrets or real member/deployment data.
 
-Checks:
+## 검증
 
-```bash
-pnpm --dir front lint
-pnpm --dir front typecheck
-pnpm --dir front test
-pnpm --dir front build
-```
+[루트 검사](../../AGENTS.md)를 따릅니다. `build`는 번들을 생성하며 전체 TypeScript 검사는 `typecheck`가 담당합니다. CI의 `test:coverage`는 Vitest 단위 테스트도 실행합니다.
 
-When local `pnpm` differs from the pinned `packageManager`, run the same commands through Corepack as described in the root `AGENTS.md` and report the exact command.
-
-For route/auth/BFF/user-flow changes, also run:
-
-```bash
-pnpm --dir front test:e2e
-```
-
-Coverage 변동이 우려되는 변경(테스트 삭제, 큰 reducer 추가 등)에서는 로컬 게이트도 함께 확인합니다. CI front job은 이 명령으로 게이트를 강제합니다.
-
-```bash
-pnpm --dir front test:coverage
-```
-
-Done when the touched route or component follows the dependency direction, relevant unit/build/E2E checks are run or explicitly reported as skipped, and any user-visible flow changed by the patch has been exercised by test or manual inspection.
+- 의존 방향을 변경하면 `corepack pnpm --dir front exec vitest run tests/unit/frontend-boundaries.test.ts`로 먼저 확인합니다.
+- 서버와 공유하는 응답 계약은 Zod 스키마와 `front/scripts/export-zod-fixtures.ts`의 예시를 함께 확인합니다. `corepack pnpm --dir front zod:export-fixtures`로 생성한 `front/tests/unit/__fixtures__/zod-schemas/`의 차이를 검토합니다. CI는 재생성 후 `git diff --exit-code -- front/tests/unit/__fixtures__/zod-schemas/`로 추적 파일의 변경을 검사합니다. 실제 서버 응답 구조는 `./server/gradlew -p server integrationTest --tests '*FrontendZodSchemaContractTest'`로 확인합니다.
+- 라우트·인증·BFF·사용자 흐름 변경은 E2E로 검증합니다. [테스트 가이드](../development/test-guide.md)에서 독립된 MySQL 스키마, 포트, Chromium 준비 조건을 확인합니다. 화면 변화는 관련 경로를 직접 열거나 브라우저 테스트로 확인합니다.

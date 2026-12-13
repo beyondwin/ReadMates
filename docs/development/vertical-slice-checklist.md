@@ -14,7 +14,8 @@ Use this checklist when a change crosses frontend, BFF, server API, auth, persis
 
 ## 1. Surface
 
-- Product surface is one of public, member, host, platform admin, auth, BFF, or operations.
+- 공개 사이트, 클럽 게스트 앱, 멤버·호스트 공간, 플랫폼 관리, 인증, BFF, 운영 중 영향을 받는 범위를 고릅니다.
+- 익명 `GUEST`와 로그인한 `VIEWER`를 구분합니다. 공개 범위 변경은 `GUEST_READABLE`이면서 `HIDDEN`인 기록과 발행된 `PUBLIC_RECORD`를 각각 확인합니다.
 - The owning feature folder is named before code changes start.
 - The change does not introduce real member data, secrets, private domains, deployment state, local paths, OCIDs, or token-shaped examples.
 
@@ -23,7 +24,7 @@ Use this checklist when a change crosses frontend, BFF, server API, auth, persis
 - Controller parses HTTP input and maps responses only.
 - Application service owns authorization, lifecycle rules, orchestration, and application errors.
 - Persistence, Redis, Kafka, mail, provider SDK, and HTTP client details are behind outbound ports/adapters.
-- Read-side services use `@ReadOnlyApplicationService` and do not depend on mutation ports.
+- 순수 조회 서비스에만 `@ReadOnlyApplicationService`를 붙이고 쓰기 포트와 `@Transactional`을 사용하지 않습니다.
 - Workflow-side services keep side effects behind ports and document retry or recovery behavior in tests.
 
 ## 3. BFF / Auth
@@ -47,5 +48,6 @@ Use this checklist when a change crosses frontend, BFF, server API, auth, persis
 - Server behavior change: run the focused test in its lane (`./server/gradlew -p server unitTest --tests ...` or `integrationTest --tests ...`). The plain `test` task is disabled and runs nothing.
 - Frontend boundary change: run `pnpm --dir front exec vitest run tests/unit/frontend-boundaries.test.ts`.
 - Frontend behavior change: run the focused Vitest file and the smallest relevant route/component test.
+- 공용 UI·갤러리는 `corepack pnpm design:check`와 [소비 앱 검사](../../design/README.md)를 실행합니다. 시각 회귀 대상은 `corepack pnpm --dir front test:ct:docker`로 확인합니다.
 - API, auth, BFF, or user-flow change: run `pnpm --dir front test:e2e`.
 - Public release change: run `./scripts/build-public-release-candidate.sh` and `./scripts/public-release-check.sh .tmp/public-release-candidate`.
