@@ -39,3 +39,30 @@ it("cycles a reader's questions and moves between readers with arrow keys", () =
   expect(screen.getByText("모두의 한줄평")).toBeVisible();
   expect(screen.queryByText("마지막 질문")).toBeNull();
 });
+
+it("keeps attending readers distinct from selectable question authors", () => {
+  const attendee = {
+    renderKey: "reader",
+    displayName: "참석 독자",
+    avatarKey: "third",
+    role: "MEMBER",
+    rsvpStatus: "GOING",
+    attendanceStatus: "UNKNOWN",
+    participationStatus: "ACTIVE",
+  } as const;
+  render(<QuestionTable session={{
+    ...session,
+    board: { questions: [question] },
+    attendees: [
+      attendee,
+      { ...attendee, renderKey: "writer", displayName: question.authorName, avatarKey: question.avatarKey },
+      { ...attendee, renderKey: "absent", displayName: "불참 독자", rsvpStatus: "DECLINED" },
+    ],
+  }} onRespond={vi.fn()} />);
+  expect(screen.getAllByText("독자")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "독자" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("참석 독자")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /참석 독자/ })).toBeNull();
+  expect(screen.queryByText("불참 독자")).toBeNull();
+  expect(screen.getByRole("button", { name: "다음 질문" })).toBeDisabled();
+});

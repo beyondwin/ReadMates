@@ -150,6 +150,8 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
     "href",
     "/clubs/club-one/app/session/current",
   );
+  await expect(desktopHome.getByText("지난 모임 기록입니다.")).toBeHidden();
+  await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
   await expect(desktopHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const desktopScreenshot = await page.screenshot({
@@ -163,6 +165,8 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
   const mobileHome = page.locator(".rm-member-home-mobile");
   await expect(page.locator(".nr-table").getByRole("link",{name:"질문 쓰기"})).toBeVisible();
   await expect(page.locator(".nr-table").getByRole("button",{name:"참석 응답"})).toBeVisible();
+  await expect(mobileHome.getByText("지난 모임 기록입니다.")).toBeHidden();
+  await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
   await expect(mobileHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({

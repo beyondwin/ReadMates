@@ -1,17 +1,11 @@
 import { type ReactNode, useContext } from "react";
 import { ReaderClubName } from "@/shared/ui/reader-club";
 import { SessionTimingIdentity } from "@/shared/ui/session-identity";
-import { formatDateLabel } from "@/shared/ui/readmates-display";
+import { meetingDate } from "@/shared/ui/meeting-date";
 import type { CurrentSession } from "./current-session-types";
 import "./meeting-heading.css";
 
 type Meeting = Pick<CurrentSession, "bookTitle" | "bookAuthor" | "sessionNumber" | "date" | "startTime" | "endTime">;
-
-function meetingDate(date: string) {
-  const parsed = new Date(date + "T00:00:00Z");
-  return Number.isNaN(parsed.valueOf()) ? formatDateLabel(date) :
-    new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" }).format(parsed);
-}
 
 export function MeetingHeading({ session, guest = false, children }: { session: Meeting; guest?: boolean; children?: ReactNode }) {
   const club = useContext(ReaderClubName);
