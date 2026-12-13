@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties, ReactNode } from "react";
 
 export type FeedbackDocumentSectionProps = {
@@ -32,7 +33,7 @@ export function FeedbackDocumentSection({
           disabled={disabled || regenerateDisabled}
           aria-label="피드백 문서 재생성"
         >
-          ✨ 재생성
+          <ReaderIcon name="star" size={16} /> 재생성
         </button>
       </header>
       <label className="field-label" htmlFor="aigen-feedback-filename" style={{ display: "block", marginBottom: 6 }}>

@@ -1,0 +1,36 @@
+.nr-directory-pref {
+  border-top: 1px solid var(--line);
+  padding-block: 28px;
+  margin-top: 32px;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.nr-directory-pref > h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.nr-directory-pref > :is(p, h2),
+.nr-intro-proof p {
+  margin: 0;
+}
+.nr-directory-pref p {
+  line-height: 1.65;
+}
+.nr-intro-proof {
+  border-left: 3px solid var(--accent);
+  padding: 4px 18px;
+  display: grid;
+  gap: 6px;
+}
+.nr-intro-proof strong {
+  font-size: 20px;
+}
+.nr-directory-pref > div > .btn {
+  color: var(--accent);
+  padding-inline: 0;
+  font-size: 15px;
+}
+.nr-directory-pref .nr-dialog > .eyebrow {
+  margin: 0 0 6px;
+}

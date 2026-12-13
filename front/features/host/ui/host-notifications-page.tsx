@@ -226,7 +226,7 @@ export function HostNotificationsPage({
       const preview = await onPreviewManual(request);
       setManualPreview(preview);
     } catch {
-      setManualError("미리보기를 만들지 못했습니다. 세션과 대상 조건을 확인해 주세요.");
+      setManualError("미리보기를 만들지 못했습니다. 모임과 대상 조건을 확인해 주세요.");
     }
   };
 
@@ -252,7 +252,7 @@ export function HostNotificationsPage({
     try {
       return await onLoadManualOptions(sessionId, undefined);
     } catch (error) {
-      setManualError("세션 정보를 불러오지 못했습니다.");
+      setManualError("모임 정보를 불러오지 못했습니다.");
       throw error;
     }
   };
@@ -271,35 +271,14 @@ export function HostNotificationsPage({
     <main className="rm-host-notifications-page">
       <header className="rm-host-notifications-page__header">
         <div className="container">
-          <div className="eyebrow">운영 · 알림 발송</div>
-          <h1>알림 발송 작업대</h1>
-          <p>필요한 알림을 고르고, 확인한 뒤 발송합니다.</p>
+          <div className="eyebrow">호스트</div>
+          <h1>모임 공지</h1>
+          <p>받는 사람과 내용을 먼저 확인한 뒤 보내세요.</p>
         </div>
       </header>
 
       <div className="container rm-host-notifications-page__body">
-        {message ? (
-          <p role={message.kind === "alert" ? "alert" : "status"}>
-            {message.text}
-          </p>
-        ) : null}
-
-        <HostNotificationOperationsRail
-          summary={summary}
-          policy={policy}
-          processableCount={processableCount}
-          hasProcessableNotifications={hasProcessableNotifications}
-          processPending={isPending("process")}
-          isRefreshing={isRefreshing}
-          pageBusy={isBusy}
-          onProcess={handleProcess}
-          onPolicyChange={onPolicyChange}
-          onPolicyRetry={onPolicyRetry}
-          policyPending={policyPending}
-          policyError={policyError}
-          policyLoadError={policyLoadError}
-          policyLoading={policyLoading}
-        />
+        {message ? <p role={message.kind === "alert" ? "alert" : "status"}>{message.text}</p> : null}
 
         <ManualNotificationWorkbench
           options={visibleManualOptions}
@@ -324,11 +303,24 @@ export function HostNotificationsPage({
           }}
         />
 
-        <ManualNotificationDispatchLedger
-          variant="recent"
-          limit={3}
-          dispatches={visibleManualDispatches}
+        <HostNotificationOperationsRail
+          summary={summary}
+          policy={policy}
+          processableCount={processableCount}
+          hasProcessableNotifications={hasProcessableNotifications}
+          processPending={isPending("process")}
+          isRefreshing={isRefreshing}
+          pageBusy={isBusy}
+          onProcess={handleProcess}
+          onPolicyChange={onPolicyChange}
+          onPolicyRetry={onPolicyRetry}
+          policyPending={policyPending}
+          policyError={policyError}
+          policyLoadError={policyLoadError}
+          policyLoading={policyLoading}
         />
+
+        <ManualNotificationDispatchLedger variant="recent" limit={3} dispatches={visibleManualDispatches} />
 
         <NotificationOperationsDisclosure
           summary={summary}

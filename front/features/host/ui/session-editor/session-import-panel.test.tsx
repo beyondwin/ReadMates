@@ -8,7 +8,7 @@ describe("SessionImportPanelBody", () => {
     const onCommit = vi.fn();
     renderPanel({ preview: preview({ valid: true }), onCommit });
 
-    const review = screen.getByRole("region", { name: "세션 기록 미리보기" });
+    const review = screen.getByRole("region", { name: "모임 기록 미리보기" });
     expect(within(review).getByText("저장 가능")).toBeInTheDocument();
     expect(within(review).getByText("7회차 · E2E 책 · 2026-05-16")).toBeInTheDocument();
     expect(within(review).getByText("공개 요약 교체")).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe("SessionImportPanelBody", () => {
       }),
     });
 
-    const review = screen.getByRole("region", { name: "세션 기록 미리보기" });
+    const review = screen.getByRole("region", { name: "모임 기록 미리보기" });
     expect(within(review).getByText("확인 필요")).toBeInTheDocument();
     expect(within(review).getByText("작성자 1개 확인 필요")).toBeInTheDocument();
     expect(within(review).getByText("긴 이름을 가진 외부 작성자")).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe("SessionImportPanelBody", () => {
       }),
     });
 
-    const review = screen.getByRole("region", { name: "세션 기록 미리보기" });
+    const review = screen.getByRole("region", { name: "모임 기록 미리보기" });
     expect(within(review).getByText("피드백 문서 구조 확인 필요")).toBeInTheDocument();
     expect(within(review).getByText("피드백 문서 구조를 확인해 주세요.")).toBeInTheDocument();
     expect(within(review).getByText("피드백 문서 heading을 확인해 주세요.")).toBeInTheDocument();
@@ -88,9 +88,9 @@ describe("SessionImportPanelBody", () => {
       },
     });
 
-    expect(screen.getByRole("region", { name: "세션 기록 미리보기" }))
+    expect(screen.getByRole("region", { name: "모임 기록 미리보기" }))
       .toHaveStyle({ overflowWrap: "anywhere", minWidth: "0" });
-    expect(screen.queryByText("세션 기록 완성")).not.toBeInTheDocument();
+    expect(screen.queryByText("모임 기록 완성")).not.toBeInTheDocument();
     expect(screen.queryByText("초안 저장 완료")).not.toBeInTheDocument();
   });
 });
@@ -135,7 +135,7 @@ function preview({
   return {
     valid,
     session: { sessionNumber: 7, bookTitle: "E2E 책", meetingDate: "2026-05-16" },
-    publication: { summary: "공개 가능한 세션 요약입니다." },
+    publication: { summary: "공개 가능한 모임 요약입니다." },
     highlights,
     oneLineReviews,
     feedbackDocument: {

@@ -102,7 +102,7 @@ function scopedHostAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedHostRoute({
       path: "sessions",
       errorElement: <HostRouteError />,
-      fallback: <ReadmatesRouteLoading label="세션 기록 장부를 불러오는 중" variant="host" />,
+      fallback: <ReadmatesRouteLoading label="마감과 모임 기록을 불러오는 중" variant="host" />,
       load: async () => {
         const [{ HostSessionLedgerRouteElement: Component }, { hostSessionLedgerLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/session-ledger-route-element"),
@@ -114,13 +114,13 @@ function scopedHostAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedHostRoute({
       path: "sessions/new",
       errorElement: <HostRouteError />,
-      fallback: <ReadmatesRouteLoading label="세션 편집 화면을 불러오는 중" variant="host" />,
+      fallback: <ReadmatesRouteLoading label="모임 편집 화면을 불러오는 중" variant="host" />,
       load: async () => ({ Component: (await import("@/src/app/host-routes/new-session-route-element")).NewHostSessionRouteElement }),
     }),
     scopedHostRoute({
       path: "sessions/:sessionId/closing",
       errorElement: <HostRouteError />,
-      fallback: <ReadmatesRouteLoading label="세션 클로징 상태를 불러오는 중" variant="host" />,
+      fallback: <ReadmatesRouteLoading label="모임 클로징 상태를 불러오는 중" variant="host" />,
       load: async () => {
         const [{ HostSessionClosingRouteElement: Component }, { hostSessionClosingLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/session-closing-route-element"),
@@ -144,7 +144,7 @@ function scopedHostAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedHostRoute({
       path: "sessions/:sessionId/edit",
       errorElement: <HostRouteError />,
-      fallback: <ReadmatesRouteLoading label="세션 문서 정보를 불러오는 중" variant="host" />,
+      fallback: <ReadmatesRouteLoading label="모임 정보 정보를 불러오는 중" variant="host" />,
       load: async () => {
         const [{ EditHostSessionRouteElement: Component }, { hostSessionEditorLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/edit-session-route-element"),
@@ -222,7 +222,7 @@ function hostAppRoutes(queryClient: QueryClient, scoped = false): RouteObject[] 
     {
       path: "sessions",
       errorElement: <HostRouteError />,
-      hydrateFallbackElement: <ReadmatesRouteLoading label="세션 기록 장부를 불러오는 중" variant="host" />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="마감과 모임 기록을 불러오는 중" variant="host" />,
       lazy: async () => {
         const [{ HostSessionLedgerRouteElement }, { hostSessionLedgerLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/session-ledger-route-element"),
@@ -237,7 +237,7 @@ function hostAppRoutes(queryClient: QueryClient, scoped = false): RouteObject[] 
     {
       path: "sessions/new",
       errorElement: <HostRouteError />,
-      hydrateFallbackElement: <ReadmatesRouteLoading label="세션 편집 화면을 불러오는 중" variant="host" />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임 편집 화면을 불러오는 중" variant="host" />,
       lazy: async () => {
         const { NewHostSessionRouteElement } = await import("@/src/app/host-routes/new-session-route-element");
         return { Component: NewHostSessionRouteElement };
@@ -246,7 +246,7 @@ function hostAppRoutes(queryClient: QueryClient, scoped = false): RouteObject[] 
     {
       path: "sessions/:sessionId/closing",
       errorElement: <HostRouteError />,
-      hydrateFallbackElement: <ReadmatesRouteLoading label="세션 클로징 상태를 불러오는 중" variant="host" />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임 클로징 상태를 불러오는 중" variant="host" />,
       lazy: async () => {
         const [{ HostSessionClosingRouteElement }, { hostSessionClosingLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/session-closing-route-element"),
@@ -276,7 +276,7 @@ function hostAppRoutes(queryClient: QueryClient, scoped = false): RouteObject[] 
     {
       path: "sessions/:sessionId/edit",
       errorElement: <HostRouteError />,
-      hydrateFallbackElement: <ReadmatesRouteLoading label="세션 문서 정보를 불러오는 중" variant="host" />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임 정보 정보를 불러오는 중" variant="host" />,
       lazy: async () => {
         const [{ EditHostSessionRouteElement }, { hostSessionEditorLoaderFactory }] = await Promise.all([
           import("@/src/app/host-routes/edit-session-route-element"),

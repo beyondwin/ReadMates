@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { HostDashboardResponse } from "@/features/host/model/host-view-types";
 import {
@@ -37,7 +38,7 @@ export function MissingCurrentSessionMembersAlert({
   const [pendingActions, setPendingActions] = useState<Set<string>>(() => new Set());
   const [message, setMessage] = useState<null | { kind: "alert" | "status"; text: string }>(null);
   const memberNames = alert.members.length > 0 ? alert.members.map((member) => member.displayName).join(", ") : null;
-  const countLabel = `새 멤버 ${alert.count}명이 현재 세션에 아직 없습니다.`;
+  const countLabel = `새 멤버 ${alert.count}명이 이번 모임에 아직 없습니다.`;
   const className = compact ? "rm-host-missing-compact" : mobile ? "m-card" : "rm-ledger-row";
   const style = compact
     ? undefined
@@ -64,10 +65,10 @@ export function MissingCurrentSessionMembersAlert({
       onResolved(member.membershipId);
       setMessage({
         kind: "status",
-        text: action === "add" ? "이번 세션에 추가했습니다." : "다음 세션부터 참여하도록 표시했습니다.",
+        text: action === "add" ? "이번 모임에 추가했습니다." : "다음 모임부터 참여하도록 표시했습니다.",
       });
     } catch {
-      setMessage({ kind: "alert", text: "멤버 세션 상태 업데이트에 실패했습니다. 목록을 확인한 뒤 다시 시도해 주세요." });
+      setMessage({ kind: "alert", text: "멤버 모임 상태 업데이트에 실패했습니다. 목록을 확인한 뒤 다시 시도해 주세요." });
     } finally {
       setPendingActions((current) => {
         const next = new Set(current);
@@ -95,7 +96,7 @@ export function MissingCurrentSessionMembersAlert({
             </p>
           ) : null}
           <p className="small" style={{ margin: "8px 0 0", color: "var(--text-3)" }}>
-            승인된 멤버 목록과 현재 세션 참석 명단을 비교한 결과입니다. 처리하면 이 알림에서 사라집니다.
+            승인된 멤버 목록과 이번 모임 참석 명단을 비교한 결과입니다. 처리하면 이 알림에서 사라집니다.
           </p>
         </div>
         {message ? (
@@ -137,7 +138,7 @@ export function MissingCurrentSessionMembersAlert({
                       disabled={rowPending}
                       onClick={() => void submitAction(member, "add")}
                     >
-                      이번 세션에 추가
+                      이번 모임에 추가
                     </button>
                     <button
                       type="button"
@@ -145,7 +146,7 @@ export function MissingCurrentSessionMembersAlert({
                       disabled={rowPending}
                       onClick={() => void submitAction(member, "remove")}
                     >
-                      다음 세션부터
+                      다음 모임부터
                     </button>
                   </div>
                 </div>
@@ -339,44 +340,6 @@ export function Icon({
   size?: number;
   style?: CSSProperties;
 }) {
-  const common = {
-    width: size,
-    height: size,
-    viewBox: "0 0 20 20",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    style,
-  };
-
-  switch (name) {
-    case "arrow-right":
-      return (
-        <svg {...common}>
-          <path d="M4 10h12M11 5l5 5-5 5" />
-        </svg>
-      );
-    case "check":
-      return (
-        <svg {...common}>
-          <path d="M4 10.5l4 4L16 6" />
-        </svg>
-      );
-    case "edit":
-      return (
-        <svg {...common}>
-          <path d="M4 16h3l8-8-3-3-8 8v3zM12 5l3 3" />
-        </svg>
-      );
-    case "notes":
-      return (
-        <svg {...common}>
-          <path d="M5 3h7l3 3v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-          <path d="M12 3v3h3M7 10h6M7 13h4" />
-        </svg>
-      );
-  }
+  const icons = { "arrow-right": "next", edit: "pen", check: "tick", notes: "list" } as const;
+  return <ReaderIcon name={icons[name]} size={size} style={style} />;
 }

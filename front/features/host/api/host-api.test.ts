@@ -241,7 +241,8 @@ describe("host api wrappers", () => {
     await saveHostSessionVisibility(sessionId, { visibility: "MEMBER" });
     await openHostSession(sessionId);
     await closeHostSession(sessionId);
-    await publishHostSession(sessionId);
+    const reviewed = { liveRevision: 7, liveSessionUpdatedAt: "2026-07-22T14:05:23.123456Z" };
+    await publishHostSession(sessionId, reviewed);
     await commitHostSessionImport(sessionId, {
       format: "readmates-session-import:v1",
       session: { number: 7, bookTitle: "모비 딕", meetingDate: "2026-07-23" },
@@ -292,6 +293,7 @@ describe("host api wrappers", () => {
     ]);
     expect(calls[1].body).toBe(JSON.stringify({ sessionReminderEnabled: true }));
     expect(calls[2].body).toBe(JSON.stringify(manualSelection));
+    expect(calls.find(call => String(call.url).endsWith("/publish"))?.body).toBe(JSON.stringify(reviewed));
     expect(calls[18].body).toBe(JSON.stringify({ currentSessionPolicy: "NEXT_SESSION" }));
     expect(calls[20].body).toBe(JSON.stringify({ displayName: "Alice" }));
   });

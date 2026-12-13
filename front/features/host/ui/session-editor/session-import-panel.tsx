@@ -35,7 +35,7 @@ export function SessionImportPanelBody({
   return (
     <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
       <div className="small" style={{ color: "var(--text-2)" }}>
-        {sessionId ? sessionImportReplacementWarning() : "세션을 만든 뒤 JSON 기록을 가져올 수 있습니다."}
+        {sessionId ? sessionImportReplacementWarning() : "모임을 만든 뒤 JSON 기록을 가져올 수 있습니다."}
       </div>
       <label className="field-label" htmlFor="session-import-json-file">
         AI 결과 JSON 가져오기
@@ -71,7 +71,7 @@ function SessionImportReviewCard({ review, summary }: { review: SessionImportRev
     <section
       className="surface-quiet"
       role="region"
-      aria-label="세션 기록 미리보기"
+      aria-label="모임 기록 미리보기"
       style={{ padding: 16, minWidth: 0, overflowWrap: "anywhere" }}
     >
       <div className="row-between" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>

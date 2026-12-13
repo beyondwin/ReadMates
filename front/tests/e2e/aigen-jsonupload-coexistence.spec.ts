@@ -108,7 +108,7 @@ test("JSON-upload and AI-generate modes coexist and toggle via URL query params"
   await expect(page.getByLabel("AI 결과 JSON 가져오기")).toHaveCount(0);
 
   // 2) The record workspace defaults to manual editing and owns one shared draft.
-  await page.getByRole("tab", { name: "기록 작업대" }).click();
+  await page.getByRole("tab", { name: "기록 편집" }).click();
   await expect(page).toHaveURL(/\?section=records$/);
   await expect(page.getByRole("tab", { name: "직접 작성" }))
     .toHaveAttribute("aria-selected", "true");

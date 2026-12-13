@@ -112,7 +112,7 @@ export function HostSessionDeletionPreviewDialog({
         style={{ width: "min(460px, 100%)", padding: "24px" }}
       >
         <h2 id="delete-session-title" style={{ margin: 0 }}>
-          이 세션을 삭제할까요?
+          이 모임을 삭제할까요?
         </h2>
         <p className="small" style={{ color: "var(--text-2)", margin: "10px 0 18px" }}>
           삭제하면 이 회차와 준비 기록이 모두 제거됩니다. 멤버 계정과 멤버십은 삭제되지 않습니다.
@@ -134,7 +134,7 @@ export function HostSessionDeletionPreviewDialog({
 
         {preview && !preview.canDelete ? (
           <p className="small" role="alert" style={{ color: "var(--danger)", margin: "18px 0 0" }}>
-            닫히거나 공개된 세션은 삭제할 수 없습니다. 기록 보존을 위해 위험 작업이 잠겨 있습니다.
+            닫히거나 공개된 모임은 삭제할 수 없습니다. 기록 보존을 위해 위험 작업이 잠겨 있습니다.
           </p>
         ) : null}
 
@@ -159,7 +159,7 @@ export function HostSessionDeletionPreviewDialog({
             onClick={onConfirm}
             style={{ background: "var(--danger)", borderColor: "var(--danger)" }}
           >
-            세션 삭제
+            모임 삭제
           </button>
         </div>
       </div>
@@ -170,9 +170,9 @@ export function HostSessionDeletionPreviewDialog({
 function DeletionPreviewCounts({ preview }: { preview: HostSessionDeletionPreviewResponse }) {
   const rows = [
     ["참석 대상", `${preview.counts.participants}명`],
-    ["RSVP 응답", `${preview.counts.rsvpResponses}개`],
+    ["참석 의사 응답", `${preview.counts.rsvpResponses}개`],
     ["질문", `${preview.counts.questions}개`],
-    ["체크인", `${preview.counts.checkins}개`],
+    ["읽기 진행률", `${preview.counts.checkins}개`],
     ["한줄평", `${preview.counts.oneLineReviews}개`],
     ["장문평", `${preview.counts.longReviews}개`],
     ["하이라이트", `${preview.counts.highlights}개`],

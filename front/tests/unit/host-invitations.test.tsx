@@ -97,14 +97,14 @@ describe("HostInvitations", () => {
   it("renders invitation list statuses and actions", () => {
     render(<HostInvitationsForTest initialInvitations={invitations} />);
 
-    expect(screen.getByText("멤버 초대 관리")).toBeInTheDocument();
-    expect(screen.getByText("초대 링크 생성부터 수락, 만료, 취소 상태까지 한곳에서 확인합니다.")).toBeInTheDocument();
+    expect(screen.getByText("초대장")).toBeInTheDocument();
+    expect(screen.getByText("초대받을 사람에게만 링크를 보내세요.")).toBeInTheDocument();
     expect(screen.getByText("대기 멤버")).toBeInTheDocument();
     expect(screen.getByText("수락 멤버")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /운영 대시보드/ })).not.toBeInTheDocument();
     expect(screen.getByText("pending@example.com · 만료 2026.05.20")).toBeInTheDocument();
     expect(screen.getByText("accepted@example.com · 만료 2026.05.20")).toBeInTheDocument();
-    expect(screen.getByLabelText("수락하면 이번 세션에도 추가")).toBeChecked();
+    expect(screen.getByLabelText("수락하면 이번 모임에도 추가")).toBeChecked();
     expect(screen.getByRole("button", { name: "pending@example.com 초대 취소" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "pending@example.com 초대 취소" })).toHaveTextContent(/^초대 취소$/);
     expect(screen.getByRole("button", { name: "pending@example.com 새 링크 발급" })).toBeEnabled();
@@ -262,7 +262,7 @@ describe("HostInvitations", () => {
     render(<HostInvitationsForTest initialInvitations={[]} />);
     await user.type(screen.getByLabelText("이름"), "새멤버");
     await user.type(screen.getByLabelText("초대 이메일"), "new@example.com");
-    await user.click(screen.getByLabelText("수락하면 이번 세션에도 추가"));
+    await user.click(screen.getByLabelText("수락하면 이번 모임에도 추가"));
     await user.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -508,6 +508,7 @@ describe("HostInvitations", () => {
     await screen.findByDisplayValue("http://localhost:3000/invite/displayed-token");
 
     await user.click(screen.getByRole("button", { name: "displayed@example.com 초대 취소" }));
+    await user.click(screen.getByRole("button", { name: "변경 확인" }));
 
     await waitFor(() => expect(screen.queryByText("displayed@example.com · 만료 2026.05.20")).not.toBeInTheDocument());
     expect(screen.queryByDisplayValue("http://localhost:3000/invite/displayed-token")).not.toBeInTheDocument();
@@ -546,6 +547,10 @@ describe("HostInvitations", () => {
       screen.getByRole("button", { name: "revoke-target@example.com 초대 취소" }),
     );
 
+    await userEvent.click(screen.getByRole("button", { name: "돌아가기" }));
+    expect(revokeInvitation).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "revoke-target@example.com 초대 취소" }));
+    await userEvent.click(screen.getByRole("button", { name: "변경 확인" }));
     await waitFor(() => expect(revokeInvitation).toHaveBeenCalledTimes(1));
     expect(refreshInvitations).toHaveBeenCalledWith({ limit: 50 });
     await waitFor(() => expect(screen.queryByText("취소 대상")).not.toBeInTheDocument());

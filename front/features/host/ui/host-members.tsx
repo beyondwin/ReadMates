@@ -1,3 +1,4 @@
+import { HostConfirmation } from "./host-confirmation";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 import { useInRouterContext, useLocation } from "react-router";
 import type {
@@ -243,6 +244,7 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
     }
   }
 
+  const [viewerChange, setViewerChange] = useState<{member: HostMemberListItem; action: HostViewerAction} | null>(null);
   const submitViewerAction = async (member: HostMemberListItem, action: HostViewerAction) => {
     if (isMembershipPending(member.membershipId, pendingActionsRef.current)) {
       return;
@@ -334,14 +336,22 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
 
   return (
     <div className="stack" style={{ "--stack": "18px" } as CSSProperties}>
-      <MemberSummary
-        viewerCount={viewerMembers.length}
-        activeCount={activeMembers.length}
-        currentSessionParticipantCount={currentSessionParticipants.length}
-        activeOutsideCurrentSessionCount={activeMembersOutsideCurrentSession.length}
-        suspendedCount={suspendedMembers.length}
-      />
-
+      <details className="nr-host-extra">
+        <summary>
+          멤버 현황 · 정식 {activeMembers.length}명 · 둘러보기 {viewerMembers.length}명
+        </summary>
+        <MemberSummary
+          viewerCount={viewerMembers.length}
+          activeCount={activeMembers.length}
+          currentSessionParticipantCount={currentSessionParticipants.length}
+          activeOutsideCurrentSessionCount={activeMembersOutsideCurrentSession.length}
+          suspendedCount={suspendedMembers.length}
+        />
+      </details>
+      {viewerMembers.length > 0 && activeTab !== "viewer" &&
+        <button className="nr-approval-row" type="button" onClick={() => setActiveTab("viewer")}>
+          참여 신청 확인 <span>둘러보기 {viewerMembers.length}명 →</span>
+        </button>}
       <MemberStatusFilter activeTab={activeTab} onTabChange={setActiveTab} />
 
       {message ? (
@@ -354,6 +364,22 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
         </p>
       ) : null}
 
+      {viewerChange && (
+        <HostConfirmation
+          target={viewerChange.member.displayName}
+          title={viewerChange.action === "activate" ? "정식 멤버로 승인할까요?" : "둘러보기를 해제할까요?"}
+          impact={
+            viewerChange.action === "activate"
+              ? "둘러보기 멤버가 정식 멤버로 바뀝니다. 참여하는 모임에 질문과 후기를 쓸 수 있어요."
+              : "이 클럽의 둘러보기 멤버 권한을 회수합니다."
+          }
+          onCancel={() => setViewerChange(null)}
+          onConfirm={() => {
+            setViewerChange(null);
+            void submitViewerAction(viewerChange.member, viewerChange.action);
+          }}
+        />
+      )}
       <MemberTabPanel
         activeTab={activeTab}
         activeMembers={activeMembers}
@@ -367,7 +393,7 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
         renderProfileAction={renderProfileAction}
         onOpenDialog={openDialog}
         onSubmitLifecycle={submitLifecycle}
-        onSubmitViewerAction={submitViewerAction}
+        onSubmitViewerAction={(member, action) => setViewerChange({ member, action })}
         onLoadMore={loadMoreMembers}
       />
 
@@ -375,7 +401,9 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
         <LifecyclePolicyDialog
           dialog={dialog}
           policy={dialogPolicy}
-          submitting={pendingActions.has(actionKey(dialog.member, dialog.action === "suspend" ? "/suspend" : "/deactivate"))}
+          submitting={pendingActions.has(
+            actionKey(dialog.member, dialog.action === "suspend" ? "/suspend" : "/deactivate"),
+          )}
           onPolicyChange={setDialogPolicy}
           onClose={closeDialog}
           onConfirm={() => void confirmDialog()}

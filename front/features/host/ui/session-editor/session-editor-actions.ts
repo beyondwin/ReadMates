@@ -22,7 +22,10 @@ export type HostSessionEditorActions = {
   loadDeletionPreview: (sessionId: string) => Promise<JsonResponse<HostSessionDeletionPreviewResponse>>;
   deleteSession: (sessionId: string) => Promise<Response>;
   closeSession: (sessionId: string) => Promise<JsonResponse<HostSessionDetailResponse>>;
-  publishSession: (sessionId: string) => Promise<JsonResponse<HostSessionDetailResponse>>;
+  publishSession: (
+    sessionId: string,
+    reviewed: { liveRevision: number; liveSessionUpdatedAt: string },
+  ) => Promise<JsonResponse<HostSessionDetailResponse> | null>;
   saveSession: (sessionId: string | null, request: HostSessionRequest) => Promise<Response>;
   updateAttendance: (
     sessionId: string,

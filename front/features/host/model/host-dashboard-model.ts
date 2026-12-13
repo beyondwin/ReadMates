@@ -166,7 +166,7 @@ export function getHostDashboardLedgerMetrics(
       };
 
   return [
-    dashboardMetric("rsvp", "RSVP 미응답", data.rsvpPending),
+    dashboardMetric("rsvp", "참석 의사 미응답", data.rsvpPending),
     dashboardMetric("checkin", "진행률 미작성", data.checkinMissing),
     recordMetric,
     dashboardMetric(
@@ -197,8 +197,8 @@ export function getHostDashboardPriorityItems({
   if (missingMembers) {
     items.push({
       id: "missing-members",
-      title: "새 멤버의 이번 세션 참여 여부 결정",
-      helper: `${missingMembers.count}명이 현재 세션 참석 명단에 없습니다.`,
+      title: "새 멤버의 이번 모임 참여 여부 결정",
+      helper: `${missingMembers.count}명이 이번 모임 참석 명단에 없습니다.`,
       count: missingMembers.count,
       tone: "warn",
       href: null,
@@ -225,17 +225,17 @@ export function getHostDashboardPriorityItems({
   if (!session) {
     items.push({
       id: "current-session",
-      title: "새 세션 문서 만들기",
-      helper: "책, 일정, 장소를 등록하면 멤버의 RSVP와 질문 작성 흐름이 열립니다.",
+      title: "새 모임 만들기",
+      helper: "책, 일정, 장소를 등록하면 멤버의 참석 의사와 질문 작성 흐름이 열립니다.",
       count: 1,
       tone: "accent",
       href: "/app/host/sessions/new",
-      actionLabel: "세션 문서 만들기",
+      actionLabel: "새 모임 만들기",
     });
   } else if (rsvpPending + checkinMissing > 0) {
     items.push({
       id: "current-session",
-      title: rsvpPending > 0 ? "RSVP 미응답 확인" : "읽기 진행률 확인",
+      title: rsvpPending > 0 ? "참석 의사 미응답 확인" : "읽기 진행률 확인",
       helper: [
         rsvpPending > 0 ? `미응답 ${rsvpPending}명` : null,
         checkinMissing > 0 ? `진행률 미작성 ${checkinMissing}명` : null,
@@ -243,7 +243,7 @@ export function getHostDashboardPriorityItems({
       count: rsvpPending + checkinMissing,
       tone: "warn",
       href: hostSessionEditHref(session.sessionId),
-      actionLabel: "세션 문서 열기",
+      actionLabel: "모임 정보 열기",
     });
   }
 
@@ -253,12 +253,12 @@ export function getHostDashboardPriorityItems({
   if (recordAttentionCount > 0) {
     items.push({
       id: "record-attention",
-      title: "수정이 필요한 세션 기록",
+      title: "수정이 필요한 모임 기록",
       helper: `${recordAttentionCount}개 회차의 공개 기록 또는 저장 내용을 확인해 주세요.`,
       count: recordAttentionCount,
       tone: "warn",
       href: "/app/host/sessions?needsAttention=true",
-      actionLabel: "세션 기록 열기",
+      actionLabel: "모임 기록 열기",
     });
   }
 
@@ -272,7 +272,7 @@ export function getHostDashboardPriorityItems({
       count: publicationCount,
       tone: "accent",
       href: "/app/host/sessions?needsAttention=true",
-      actionLabel: "세션 기록에서 선택",
+      actionLabel: "모임 기록에서 선택",
     });
   }
 
@@ -280,11 +280,11 @@ export function getHostDashboardPriorityItems({
     return [{
       id: "stable",
       title: "지금 처리할 긴급 항목이 없습니다",
-      helper: "현재 세션과 운영 기록이 안정적인 상태입니다.",
+      helper: "이번 모임과 운영 기록이 안정적인 상태입니다.",
       count: 0,
       tone: "ok",
       href: session ? hostSessionEditHref(session.sessionId) : null,
-      actionLabel: session ? "세션 문서 확인" : null,
+      actionLabel: session ? "모임 정보 확인" : null,
     }];
   }
 
@@ -337,7 +337,7 @@ export function formatHostSessionDday(sessionDate: string, now: Date) {
 export type HostUpcomingSessionTiming = {
   state: "upcoming" | "today" | "overdue" | "unknown";
   statusLabel: "예정" | "오늘" | "일정 지남" | "일정 확인";
-  editLabel: "세션 편집" | "날짜 수정";
+  editLabel: "모임 편집" | "날짜 수정";
 };
 
 export function getHostUpcomingSessionTiming(
@@ -350,10 +350,10 @@ export function getHostUpcomingSessionTiming(
     return { state: "unknown", statusLabel: "일정 확인", editLabel: "날짜 수정" };
   }
   if (dday === "D-day") {
-    return { state: "today", statusLabel: "오늘", editLabel: "세션 편집" };
+    return { state: "today", statusLabel: "오늘", editLabel: "모임 편집" };
   }
   if (dday.startsWith("D-")) {
-    return { state: "upcoming", statusLabel: "예정", editLabel: "세션 편집" };
+    return { state: "upcoming", statusLabel: "예정", editLabel: "모임 편집" };
   }
   return { state: "overdue", statusLabel: "일정 지남", editLabel: "날짜 수정" };
 }
@@ -365,9 +365,9 @@ export function getHostDashboardSessionPhase(
   if (!session) {
     return {
       eyebrow: "EMPTY",
-      title: "열린 세션 없음",
-      status: "세션 필요",
-      helper: "새 세션 문서를 만들면 멤버 홈, RSVP, 질문 작성 흐름이 열립니다.",
+      title: "열린 모임 없음",
+      status: "모임 필요",
+      helper: "새 모임 정보를 만들면 멤버 홈, 참석 의사, 질문 작성 흐름이 열립니다.",
       tone: "default",
     };
   }
@@ -377,7 +377,7 @@ export function getHostDashboardSessionPhase(
   if (dday === "D-day") {
     return {
       eyebrow: `No.${String(session.sessionNumber).padStart(2, "0")} · D-day`,
-      title: "오늘 진행 세션",
+      title: "오늘 진행 모임",
       status: "진행 중",
       helper: "참석 응답, 읽기 진행률, 미팅 링크를 바로 확인해야 합니다.",
       tone: "warn",
@@ -387,7 +387,7 @@ export function getHostDashboardSessionPhase(
   if (dday?.startsWith("D-")) {
     return {
       eyebrow: `No.${String(session.sessionNumber).padStart(2, "0")} · ${dday}`,
-      title: "다가오는 세션",
+      title: "다가오는 모임",
       status: "준비 중",
       helper: "책 정보, 일정, 참석 응답, 질문 작성 현황을 준비합니다.",
       tone: "accent",
@@ -396,7 +396,7 @@ export function getHostDashboardSessionPhase(
 
   return {
     eyebrow: `No.${String(session.sessionNumber).padStart(2, "0")} · ${dday ?? "일정 확인"}`,
-    title: "종료일이 지난 열린 세션",
+    title: "종료일이 지난 열린 모임",
     status: "마감 필요",
     helper: "출석 확정, 공개 요약, 피드백 문서 등록을 마무리해야 합니다.",
     tone: "warn",
@@ -427,13 +427,13 @@ export function getHostDashboardPublicationFeedbackRows(
     {
       label: "공개 기록",
       value: publishPending > 0 ? `${publishPending}개 대기` : "대기 없음",
-      helper: publishPending > 0 ? "공개 요약과 하이라이트 편집이 필요합니다." : "공개 대기 중인 이전 세션이 없습니다.",
+      helper: publishPending > 0 ? "공개 요약과 하이라이트 편집이 필요합니다." : "공개 대기 중인 이전 모임이 없습니다.",
       tone: publishPending > 0 ? "accent" : "ok",
     },
     {
       label: "피드백 문서",
       value: feedbackPending > 0 ? `${feedbackPending}개 대기` : "대기 없음",
-      helper: feedbackPending > 0 ? "회차 세션 기록 패키지 저장이 필요합니다." : "문서 등록 대기 중인 이전 세션이 없습니다.",
+      helper: feedbackPending > 0 ? "회차 모임 기록 패키지 저장이 필요합니다." : "문서 등록 대기 중인 이전 모임이 없습니다.",
       tone: feedbackPending > 0 ? "warn" : "ok",
     },
   ];
@@ -494,8 +494,8 @@ export function getHostDashboardNextOperationAction(
   if (missingMembers) {
     return withReadingLoop(
       {
-        title: "새 멤버의 이번 세션 참여 여부 결정",
-        helper: "멤버 승인 직후 현재 세션 참석 명단과 비교해 확인된 항목입니다. 아래 알림에서 바로 처리할 수 있습니다.",
+        title: "새 멤버의 이번 모임 참여 여부 결정",
+        helper: "멤버 승인 직후 이번 모임 참석 명단과 비교해 확인된 항목입니다. 아래 알림에서 바로 처리할 수 있습니다.",
         href: null,
         label: "알림에서 처리",
         unavailableReason: "아래 멤버별 버튼으로 처리하면 이 알림에서 사라집니다.",
@@ -509,10 +509,10 @@ export function getHostDashboardNextOperationAction(
   if (!session) {
     return withReadingLoop(
       {
-        title: "새 세션 문서 만들기",
+        title: "새 모임 만들기",
         helper: "운영을 시작하려면 책, 일정, 장소 또는 링크를 먼저 확정해야 합니다.",
         href: null,
-        unavailableReason: "아래 세션 준비 문서에서 세션 문서 만들기를 사용하세요.",
+        unavailableReason: "아래 모임 준비 문서에서 새 모임 만들기를 사용하세요.",
       },
       session,
       data,
@@ -524,10 +524,10 @@ export function getHostDashboardNextOperationAction(
   if (rsvpPending > 0) {
     return withReadingLoop(
       {
-        title: "RSVP 미응답 확인",
+        title: "참석 의사 미응답 확인",
         helper: `아직 ${rsvpPending}명이 응답하지 않았습니다. 리마인더 자동 발송은 연결되지 않았으므로 멤버 상태를 수동 확인하세요.`,
         href: hostSessionEditHref(session.sessionId),
-        label: "세션 문서 열기",
+        label: "모임 정보 열기",
       },
       session,
       data,
@@ -542,7 +542,7 @@ export function getHostDashboardNextOperationAction(
         title: "읽기 진행률과 질문 작성 현황 확인",
         helper: `읽기 진행률 미작성 ${checkinMissing}명이 있습니다. 참석 명단과 질문 수를 같이 확인하세요.`,
         href: hostSessionEditHref(session.sessionId),
-        label: "세션 문서 열기",
+        label: "모임 정보 열기",
       },
       session,
       data,
@@ -554,10 +554,10 @@ export function getHostDashboardNextOperationAction(
     return withReadingLoop(
       {
         title: "공개 요약 정리",
-        helper: "공개 대기 건수는 여러 세션을 합산한 값입니다. 현재 열린 세션으로 바로 이동하지 말고 세션 기록에서 정확한 회차를 선택하세요.",
+        helper: "공개 대기 건수는 여러 모임을 합산한 값입니다. 현재 열린 모임으로 바로 이동하지 말고 모임 기록에서 정확한 회차를 선택하세요.",
         href: null,
-        label: "세션 기록에서 선택",
-        unavailableReason: "대시보드는 집계 건수만 제공하므로 특정 세션 문서를 바로 열 수 없습니다.",
+        label: "모임 기록에서 선택",
+        unavailableReason: "대시보드는 집계 건수만 제공하므로 특정 모임 정보를 바로 열 수 없습니다.",
       },
       session,
       data,
@@ -569,10 +569,10 @@ export function getHostDashboardNextOperationAction(
     return withReadingLoop(
       {
         title: "피드백 문서 등록",
-        helper: "피드백 문서 대기 건수는 여러 세션을 합산한 값입니다. 현재 열린 세션으로 바로 이동하지 말고 세션 기록에서 정확한 회차를 선택하세요.",
+        helper: "피드백 문서 대기 건수는 여러 모임을 합산한 값입니다. 현재 열린 모임으로 바로 이동하지 말고 모임 기록에서 정확한 회차를 선택하세요.",
         href: null,
-        label: "세션 기록에서 선택",
-        unavailableReason: "대시보드는 집계 건수만 제공하므로 특정 세션 문서를 바로 열 수 없습니다.",
+        label: "모임 기록에서 선택",
+        unavailableReason: "대시보드는 집계 건수만 제공하므로 특정 모임 정보를 바로 열 수 없습니다.",
       },
       session,
       data,
@@ -583,9 +583,9 @@ export function getHostDashboardNextOperationAction(
   return withReadingLoop(
     {
       title: "대기 중인 운영 항목 없음",
-      helper: "현재 세션의 운영 흐름이 안정적입니다. 다음 변경은 세션 문서에서 기록하세요.",
+      helper: "이번 모임의 운영 흐름이 안정적입니다. 다음 변경은 모임 정보에서 기록하세요.",
       href: hostSessionEditHref(session.sessionId),
-      label: "세션 문서 확인",
+      label: "모임 정보 확인",
     },
     session,
     data,
@@ -607,10 +607,10 @@ export function getHostDashboardChecklist(
   const hasMeetingUrl = Boolean(session?.meetingUrl?.trim());
   const rsvpAndMeetingReady = hasSession && rsvpPending === 0 && hasMeetingUrl;
   const rsvpMeetingHelper = !hasSession
-    ? "세션을 만들면 RSVP와 미팅 URL을 확인할 수 있습니다."
+    ? "모임을 만들면 참석 의사와 미팅 URL을 확인할 수 있습니다."
     : rsvpAndMeetingReady
-      ? "RSVP와 미팅 URL이 준비됐습니다."
-      : [rsvpPending > 0 ? `RSVP 미응답 ${rsvpPending}명` : null, hasMeetingUrl ? null : "미팅 URL 없음"]
+      ? "참석 의사와 미팅 URL이 준비됐습니다."
+      : [rsvpPending > 0 ? `참석 의사 미응답 ${rsvpPending}명` : null, hasMeetingUrl ? null : "미팅 URL 없음"]
           .filter(Boolean)
           .join(" · ");
 
@@ -619,7 +619,7 @@ export function getHostDashboardChecklist(
       id: "session-basics",
       when: "7일 전",
       title: "책 정보와 일정 점검",
-      helper: hasSession ? "현재 세션 정보 기준으로 계산합니다." : "세션을 만들면 상태를 확인할 수 있습니다.",
+      helper: hasSession ? "이번 모임 정보 기준으로 계산합니다." : "모임을 만들면 상태를 확인할 수 있습니다.",
       state: !hasSession ? "guidance" : hasCoreSessionInfo ? "complete" : "pending",
       statusLabel: !hasSession ? "안내" : hasCoreSessionInfo ? "완료" : "확인 필요",
     },
@@ -655,7 +655,7 @@ export function getHostDashboardChecklist(
       id: "publication",
       when: "1일 후",
       title: "공개 요약과 하이라이트 편집",
-      helper: publishPending > 0 ? `공개 대기 세션 ${publishPending}개` : "공개 대기 중인 이전 세션이 없습니다.",
+      helper: publishPending > 0 ? `공개 대기 모임 ${publishPending}개` : "공개 대기 중인 이전 모임이 없습니다.",
       state: publishPending > 0 ? "pending" : "guidance",
       statusLabel: publishPending > 0 ? "확인 필요" : "안내",
     },
@@ -663,7 +663,7 @@ export function getHostDashboardChecklist(
       id: "feedback",
       when: "3~5일 후",
       title: "피드백 문서 등록",
-      helper: feedbackPending > 0 ? `피드백 문서 등록 대기 ${feedbackPending}개` : "피드백 문서 등록 대기 중인 이전 세션이 없습니다.",
+      helper: feedbackPending > 0 ? `피드백 문서 등록 대기 ${feedbackPending}개` : "피드백 문서 등록 대기 중인 이전 모임이 없습니다.",
       state: feedbackPending > 0 ? "pending" : "guidance",
       statusLabel: feedbackPending > 0 ? "확인 필요" : "안내",
     },

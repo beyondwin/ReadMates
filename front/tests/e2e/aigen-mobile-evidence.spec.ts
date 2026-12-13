@@ -40,14 +40,14 @@ test("mobile review keeps the ledger and editor usable and shows evidence in a f
   await page.goto(
     `/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/edit?section=records&source=ai`,
   );
-  await expect(page.getByRole("tab", { name: "기록 작업대" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "기록 편집" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "AI로 생성" })).toHaveAttribute("aria-selected", "true");
   await page.getByLabel(/대본 파일/).setInputFiles({
     name: "transcript.txt", mimeType: "text/plain",
     buffer: Buffer.from(groundedTranscript([{ speaker: "공개 회원 A", at: "00:00", text: "공개 합성 발언입니다." }])),
   });
   await page.getByRole("button", { name: /생성 시작/ }).click();
-  await expect(page.getByText("검토 원장")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("항목별 검토")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("0/4 검토 완료")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await page.evaluate(() => window.matchMedia("(max-width: 768px)").matches)).toBe(true);

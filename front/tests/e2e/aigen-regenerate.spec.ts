@@ -118,7 +118,7 @@ test("regenerate summary: modal payload uses UPPER_SNAKE item and updates PREVIE
           title: "Stale generation revision",
           status: 409,
           code: "STALE_GENERATION_REVISION",
-          detail: "최신 revision을 확인해 주세요.",
+          detail: "최신 초안을 확인해 주세요.",
           currentRevision: 3,
         });
         return;

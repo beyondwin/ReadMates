@@ -106,7 +106,7 @@ describe("host session editor model", () => {
     });
     expect(getDestructiveActionAvailability(session)).toEqual({
       canDelete: true,
-      guidance: "세션과 관련 준비 기록이 모두 제거됩니다. 되돌릴 수 없습니다.",
+      guidance: "모임과 관련 준비 기록이 모두 제거됩니다. 되돌릴 수 없습니다.",
     });
   });
 
@@ -160,7 +160,7 @@ describe("host session editor model", () => {
     expect(buildHostSessionRequest(invalidValues)).toEqual(invalidValues);
     expect(getDestructiveActionAvailability({ state: "CLOSED" })).toEqual({
       canDelete: false,
-      guidance: "닫히거나 공개된 세션은 삭제할 수 없습니다.",
+      guidance: "닫히거나 공개된 모임은 삭제할 수 없습니다.",
     });
   });
 });

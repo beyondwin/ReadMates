@@ -97,7 +97,7 @@ const manualOptionsFixture: ManualNotificationOptionsResponse = {
       contentRevision: "revision-1",
       label: "피드백 문서 등록",
       enabled: false,
-      disabledReason: "닫힌 세션의 피드백 문서가 등록된 뒤 발송할 수 있습니다.",
+      disabledReason: "닫힌 모임의 피드백 문서가 등록된 뒤 발송할 수 있습니다.",
       defaultAudience: "CONFIRMED_ATTENDEES",
       allowedAudiences: ["CONFIRMED_ATTENDEES", "SESSION_PARTICIPANTS"],
       defaultChannels: "BOTH",
@@ -540,7 +540,7 @@ describe("HostNotificationsRoute", () => {
   it("renders host notifications route from query seeded data", async () => {
     renderNotificationsRoute();
 
-    expect(await screen.findByRole("heading", { name: "알림 발송 작업대" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "모임 공지" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "새 알림 발송" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "최근 수동 발송" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "앱 + 이메일" })).toBeChecked();
@@ -802,7 +802,7 @@ describe("HostNotificationsRoute", () => {
     const previewButton = screen.getByRole("button", { name: "미리보기 열기" });
     expect(previewButton).not.toBeDisabled();
 
-    const sessionSelect = screen.getByLabelText("세션 선택");
+    const sessionSelect = screen.getByLabelText("모임 선택");
     await userEvent.selectOptions(sessionSelect, "session-draft");
 
     await waitFor(() => {
@@ -933,7 +933,7 @@ describe("HostNotificationsPage", () => {
     await user.click(screen.getByRole("radio", { name: "피드백 문서 등록" }));
     expect(screen.getByRole("radio", { name: "피드백 문서 등록" })).toBeChecked();
 
-    await user.selectOptions(screen.getByLabelText("세션 선택"), "session-draft");
+    await user.selectOptions(screen.getByLabelText("모임 선택"), "session-draft");
     view.rerender(
       <ManualNotificationWorkbench {...workbenchProps} options={sessionTwoOptions} />,
     );
@@ -963,7 +963,7 @@ describe("HostNotificationsPage", () => {
         contentRevision: `${index + 3}`.repeat(64),
         enabled: template.eventType !== "FEEDBACK_DOCUMENT_PUBLISHED",
         disabledReason: template.eventType === "FEEDBACK_DOCUMENT_PUBLISHED"
-          ? "이 세션에서는 사용할 수 없습니다."
+          ? "이 모임에서는 사용할 수 없습니다."
           : null,
       })),
     } satisfies ManualNotificationOptionsResponse;
@@ -986,7 +986,7 @@ describe("HostNotificationsPage", () => {
     );
 
     await user.click(screen.getByRole("radio", { name: "피드백 문서 등록" }));
-    await user.selectOptions(screen.getByLabelText("세션 선택"), "session-draft");
+    await user.selectOptions(screen.getByLabelText("모임 선택"), "session-draft");
     view.rerender(
       <ManualNotificationWorkbench {...workbenchProps} options={sessionTwoOptions} />,
     );
@@ -1002,7 +1002,7 @@ describe("HostNotificationsPage", () => {
 
     expect(screen.getAllByRole("radio", { name: /전체 활성 멤버/ })).toHaveLength(1);
     expect(screen.queryByRole("radio", { name: /추천 대상/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "세션 참가자" }));
+    await user.click(screen.getByRole("radio", { name: "모임 참가자" }));
     await user.click(screen.getByRole("button", { name: "미리보기 열기" }));
 
     expect(onPreviewManual).toHaveBeenCalledWith(expect.objectContaining({
@@ -1010,7 +1010,7 @@ describe("HostNotificationsPage", () => {
     }));
   });
 
-  it("renders the sending workbench between the unified rail and recent history", () => {
+  it("renders the sending workbench before the operations rail and history", () => {
     renderPage();
 
     const rail = screen.getByRole("region", { name: "알림 운영 상태" });
@@ -1020,7 +1020,7 @@ describe("HostNotificationsPage", () => {
     const detailToggle = screen.getByRole("button", { name: /운영 상세/ });
 
     expect(
-      rail.compareDocumentPosition(workbench) & Node.DOCUMENT_POSITION_FOLLOWING,
+      workbench.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
       workbench.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1073,8 +1073,8 @@ describe("HostNotificationsPage", () => {
   it("renders a session selector instead of a raw session id field", () => {
     renderPage();
 
-    expect(screen.getByLabelText("세션 선택")).toHaveValue("session-1");
-    expect(screen.queryByLabelText("세션 ID")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("모임 선택")).toHaveValue("session-1");
+    expect(screen.queryByLabelText("모임 ID")).not.toBeInTheDocument();
     expect(screen.getByRole("option", {
       name: "8회차 · Example Book · 2026-05-20",
     })).toBeInTheDocument();
@@ -1089,7 +1089,7 @@ describe("HostNotificationsPage", () => {
       initialManualSelection: { sessionId: null, eventType: null },
     });
 
-    expect(screen.getByText("선택 가능한 세션이 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("선택 가능한 모임이 없습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "미리보기 열기" })).toBeDisabled();
   });
 
@@ -1099,7 +1099,7 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onLoadManualOptions });
 
-    await user.selectOptions(screen.getByLabelText("세션 선택"), "session-draft");
+    await user.selectOptions(screen.getByLabelText("모임 선택"), "session-draft");
 
     expect(onLoadManualOptions).toHaveBeenCalledWith("session-draft", undefined);
   });
@@ -1110,9 +1110,9 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onLoadManualOptions });
 
-    await user.selectOptions(screen.getByLabelText("세션 선택"), "session-draft");
+    await user.selectOptions(screen.getByLabelText("모임 선택"), "session-draft");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("세션 정보를 불러오지 못했습니다.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("모임 정보를 불러오지 못했습니다.");
   });
 
   it("searches manual notification members and loads more", async () => {
@@ -1261,7 +1261,7 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onRestore });
 
-    expect(screen.getByText("알림 발송 작업대")).toBeInTheDocument();
+    expect(screen.getByText("모임 공지")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "배송" }));
     expect(screen.getByText("m***@example.com")).toBeInTheDocument();
 

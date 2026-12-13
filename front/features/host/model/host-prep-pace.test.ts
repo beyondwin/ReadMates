@@ -88,7 +88,7 @@ describe("deriveHostPrepPace", () => {
   it("always exposes a label and message", () => {
     const pace = deriveHostPrepPace({ ...ready, sessionDate: "2026-06-05", rsvpPending: 2 });
     expect(pace.label).toBe("임박");
-    expect(pace.message).toContain("RSVP 미응답 2명");
+    expect(pace.message).toContain("참석 의사 미응답 2명");
   });
 });
 

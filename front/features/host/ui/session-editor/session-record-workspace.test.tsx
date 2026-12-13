@@ -59,6 +59,8 @@ const liveSnapshot = {
 
 const draftSnapshot = {
   ...liveSnapshot,
+  highlights: [{membershipId: "m1", authorDisplayName: "가을", text: "함께 읽은 대목"}],
+  oneLineReviews: [{membershipId: "m1", authorDisplayName: "가을", text: "한 줄의 감상"}],
   visibility: "MEMBER" as const,
   publicationSummary: "아직 반영하지 않은 초안 요약",
   feedbackDocument: {
@@ -85,7 +87,7 @@ const importPreview: SessionImportPreviewResponse = {
 const importCommitResult: SessionImportCommitResult = {
   tone: "success",
   title: "초안 저장 완료",
-  message: "가져온 세션 기록을 공유 초안으로 저장했습니다.",
+  message: "가져온 모임 기록을 공유 초안으로 저장했습니다.",
   visibilityLabel: "게스트 공개",
   items: ["공개 요약 초안 교체"],
   nextAction: "공통 초안을 검토해 주세요.",
@@ -189,7 +191,7 @@ describe("SessionRecordWorkspace", () => {
     expect(within(sourceTabs).getByRole("tab", { name: "AI로 생성" })).toBeVisible();
     expect(within(sourceTabs).getByRole("tab", { name: "외부 JSON" })).toBeVisible();
     expect(screen.queryByText("버전 0")).not.toBeInTheDocument();
-    expect(screen.queryByText("세션 기록 완성")).not.toBeInTheDocument();
+    expect(screen.queryByText("모임 기록 완성")).not.toBeInTheDocument();
     expect(screen.queryByText("공개 기록 초안")).not.toBeInTheDocument();
     expect(screen.queryByText(/live revision/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/draft revision/i)).not.toBeInTheDocument();
@@ -353,14 +355,14 @@ describe("SessionRecordWorkspace", () => {
     await user.click(screen.getByRole("tab", { name: "AI로 생성" }));
     const aiWorkspace = screen.getByTestId("aigen-workspace");
     await user.click(screen.getByRole("tab", { name: "외부 JSON" }));
-    const jsonReview = screen.getByRole("region", { name: "세션 기록 미리보기" });
+    const jsonReview = screen.getByRole("region", { name: "모임 기록 미리보기" });
     expect(aiWorkspace).not.toBeVisible();
 
     await user.click(screen.getByRole("tab", { name: "직접 작성" }));
     expect(screen.getByRole("textbox", { name: "공개 요약" }))
       .toHaveValue("source를 바꿔도 유지할 입력");
     await user.click(screen.getByRole("tab", { name: "외부 JSON" }));
-    expect(screen.getByRole("region", { name: "세션 기록 미리보기" })).toBe(jsonReview);
+    expect(screen.getByRole("region", { name: "모임 기록 미리보기" })).toBe(jsonReview);
     await user.click(screen.getByRole("tab", { name: "AI로 생성" }));
     expect(screen.getByTestId("aigen-workspace")).toBe(aiWorkspace);
   });
@@ -490,7 +492,7 @@ describe("SessionRecordWorkspace", () => {
       expect(screen.getByRole("tab", { name: "직접 작성" })).toHaveAttribute("aria-selected", "true");
     });
     expect(screen.getByRole("textbox", { name: "공개 요약" })).toHaveFocus();
-    expect(screen.queryByRole("region", { name: "세션 기록 초안 저장 결과" }))
+    expect(screen.queryByRole("region", { name: "모임 기록 초안 저장 결과" }))
       .not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "현재 적용본" }))
       .toHaveTextContent("현재 멤버 화면에 적용된 요약");

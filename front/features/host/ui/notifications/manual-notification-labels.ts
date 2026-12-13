@@ -19,7 +19,7 @@ export const manualChannelDescriptions: Record<ManualNotificationRequestedChanne
 
 export const manualAudienceLabels: Record<ManualNotificationAudience, string> = {
   ALL_ACTIVE_MEMBERS: "전체 활성 멤버",
-  SESSION_PARTICIPANTS: "세션 참가자",
+  SESSION_PARTICIPANTS: "모임 참가자",
   CONFIRMED_ATTENDEES: "참석 확정자",
   SELECTED_MEMBERS: "직접 선택",
 };

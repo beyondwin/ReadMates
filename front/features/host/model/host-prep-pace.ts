@@ -78,7 +78,7 @@ function itemDetail(id: HostPrepPaceItemId, input: HostPrepPaceInput): string {
     case "session-basics":
       return "책 정보·일정·미팅 URL";
     case "rsvp":
-      return `RSVP 미응답 ${nonNeg(input.rsvpPending)}명`;
+      return `참석 의사 미응답 ${nonNeg(input.rsvpPending)}명`;
     case "checkin":
       return `읽기 진행률 미작성 ${nonNeg(input.checkinMissing)}명`;
   }
@@ -97,7 +97,7 @@ export function deriveHostPrepPace(input: HostPrepPaceInput): HostPrepPace {
   const today = input.today ?? new Date();
 
   if (!input.hasSession) {
-    return result("STEADY", null, "열린 세션이 없어요. 새 세션을 만들면 준비 페이스가 표시됩니다.", null);
+    return result("STEADY", null, "열린 모임이 없어요. 새 모임을 만들면 준비 페이스가 표시됩니다.", null);
   }
 
   const daysRemaining = daysUntil(input.sessionDate, today);
@@ -108,7 +108,7 @@ export function deriveHostPrepPace(input: HostPrepPaceInput): HostPrepPace {
     if (pending.length === 0) {
       return result("STEADY", null, "지금 준비할 항목이 없어요.", null);
     }
-    return result("ON_TRACK", null, "세션 날짜를 확정하면 준비 페이스를 정확히 볼 수 있어요.", null);
+    return result("ON_TRACK", null, "모임 날짜를 확정하면 준비 페이스를 정확히 볼 수 있어요.", null);
   }
 
   if (daysRemaining < 0) {

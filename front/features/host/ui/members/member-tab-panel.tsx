@@ -44,7 +44,7 @@ export function MemberTabPanel({
   renderProfileAction: (member: HostMemberListItem) => ReactNode;
   onOpenDialog: (dialog: Exclude<LifecycleDialog, null>, trigger: HTMLElement) => void;
   onSubmitLifecycle: (member: HostMemberListItem, path: HostMemberLifecyclePath) => Promise<void>;
-  onSubmitViewerAction: (member: HostMemberListItem, action: HostViewerAction) => Promise<void>;
+  onSubmitViewerAction: (member: HostMemberListItem, action: HostViewerAction) => void;
   onLoadMore: () => Promise<void>;
 }) {
   return (
@@ -57,7 +57,7 @@ export function MemberTabPanel({
         <MemberList
           members={activeMembers}
           emptyText="활성 멤버가 없습니다."
-          sectionDescription="정식 멤버입니다. 이번 세션 참여 여부와 정지/탈퇴 처리를 함께 관리합니다."
+          sectionDescription="이름 옆의 관리에서 이번 모임 참여 여부와 멤버 상태를 바꿀 수 있습니다."
           renderMeta={memberMeta}
           renderProfileAction={renderProfileAction}
           renderActions={(member) => {
@@ -131,7 +131,7 @@ export function MemberTabPanel({
         <MemberList
           members={suspendedMembers}
           emptyText="정지된 멤버가 없습니다."
-          sectionDescription="정지된 멤버는 기록은 보존되지만 새 RSVP, 질문, 체크인, 리뷰 작성이 제한됩니다."
+          sectionDescription="기존 기록은 남습니다. 정지 기간에는 참석 여부와 읽기 진도를 바꾸거나 질문과 서평을 쓸 수 없습니다."
           renderMeta={joinedMeta}
           renderProfileAction={renderProfileAction}
           renderActions={(member) => {
@@ -168,7 +168,7 @@ export function MemberTabPanel({
         <MemberList
           members={inactiveMembers}
           emptyText="탈퇴 또는 비활성 멤버가 없습니다."
-          sectionDescription="탈퇴/비활성 멤버의 과거 기록은 보존되고 새 참여는 열리지 않습니다."
+          sectionDescription="탈퇴하거나 비활성 상태인 멤버는 이전 기록이 남고 새 모임에는 참여할 수 없습니다."
           renderMeta={inactiveMeta}
           renderProfileAction={renderProfileAction}
           renderCurrentSessionBadge={preservedRecordBadge}
