@@ -1,0 +1,132 @@
+@font-face {
+  font-family: P;
+  src: url(@pretendard);
+  font-weight: 100 950;
+}
+.talk {
+  text-align: center;
+  margin: auto 0;
+  padding: 4svh 0 2svh;
+}
+.talk h1 {
+  font-size: clamp(17px, 1.5vw, 26px);
+  font-weight: 640;
+  letter-spacing: -0.04em;
+}
+.talk h1:before {
+  content: '《';
+}
+.talk h1:after {
+  content: '》';
+}
+.stage {
+  display: grid;
+  grid-template-columns: 6vw 1fr 6vw;
+  align-items: center;
+  margin: 3.4svh 0 2svh;
+}
+.stage svg {
+  width: 3.35vw;
+  stroke-width: 1.25;
+}
+.stage button {
+  height: 64px;
+}
+.stage button:hover {
+  color: var(--red);
+}
+.words {
+  font-size: min(4.54vw, 7.5svh);
+  line-height: 1.32;
+  font-weight: 765;
+  letter-spacing: -0.04em;
+}
+.words span {
+  position: relative;
+  display: inline-block;
+}
+.words span svg {
+  position: absolute;
+  width: 101%;
+  bottom: -0.1em;
+  left: -2%;
+  height: 0.22em;
+  color: #e43f1e;
+  transform: rotate(-1deg);
+}
+.who button {
+  margin: auto;
+  color: var(--red);
+  font-size: 17px;
+  font-weight: 710;
+}
+.lineup {
+  display: flex;
+  justify-content: center;
+  gap: min(2.4vw, 4vh);
+  margin: 6.8svh auto 3svh;
+}
+.portrait {
+  display: block;
+  aspect-ratio: 1;
+  background: url(@readers.webp) var(--x) var(--y) / 300% 200%;
+  mix-blend-mode: multiply;
+  flex: none;
+}
+.lineup button {
+  flex-direction: column;
+  position: relative;
+  gap: 14px;
+  display: block;
+}
+.lineup .portrait {
+  width: min(10vw, 15svh);
+  transition: transform 0.25s;
+  transform-origin: center bottom;
+}
+.lineup b {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.lineup svg {
+  display: none;
+  position: absolute;
+  width: 26%;
+  top: -19%;
+  left: -13%;
+  color: var(--red);
+  transform: rotate(-15deg);
+}
+.lineup [aria-pressed='true'] svg {
+  display: block;
+}
+.lineup [aria-pressed='true'] b {
+  color: var(--red);
+  font-weight: 840;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.lineup [aria-pressed='true'] .portrait {
+  transform: scale(1.16);
+}
+.lineup button:hover .portrait {
+  transform: translateY(-6px) rotate(-4deg);
+}
+.write {
+  border-radius: 48px;
+  background: var(--red);
+  color: #fff7dd;
+  height: 54px;
+  padding: 0 26px;
+  font-size: 17px;
+  gap: 12px;
+}
+.lineup [aria-pressed='true'] .portrait {
+  filter: none;
+  background-color: #cf2f11;
+  background-blend-mode: screen;
+  clip-path: inset(1px);
+  filter: contrast(1.07);
+}
