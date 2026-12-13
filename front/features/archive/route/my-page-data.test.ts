@@ -81,6 +81,8 @@ describe("myPageLoader", () => {
     auth.loadArchiveMemberAuth.mockResolvedValue(activeAccess());
     api.fetchMyPage.mockResolvedValue(profile);
     api.fetchMyJourney.mockResolvedValue(journey);
+    api.fetchMyArchiveQuestions.mockResolvedValue({items:[]});
+    api.fetchMyArchiveReviews.mockResolvedValue({items:[]});
   });
 
   it("loads the profile and three journey items for summary and recent records", async () => {
@@ -91,6 +93,19 @@ describe("myPageLoader", () => {
       { limit: 3 },
     );
     expect(api.fetchMyFeedbackDocuments).not.toHaveBeenCalled();
+    expect(api.fetchMyArchiveQuestions).toHaveBeenCalledWith({clubSlug:undefined},{limit:1});
+    expect(api.fetchMyArchiveReviews).toHaveBeenCalledWith({clubSlug:undefined},{limit:1});
+  });
+
+  it("keeps my question available if my review fails",async()=>{
+    api.fetchMyArchiveQuestions.mockResolvedValue({items:[{text:"어떤 책인가요?"}]});
+    api.fetchMyArchiveReviews.mockRejectedValue(new Error());
+    await expect(myPageLoader()).resolves.toMatchObject({writing:[{text:"어떤 책인가요?",section:"questions"}]});
+  });
+
+  it("does not request private previews for viewers", async()=>{
+    auth.loadArchiveMemberAuth.mockResolvedValue(activeAccess("VIEWER"));
+    await myPageLoader();
     expect(api.fetchMyArchiveQuestions).not.toHaveBeenCalled();
     expect(api.fetchMyArchiveReviews).not.toHaveBeenCalled();
   });

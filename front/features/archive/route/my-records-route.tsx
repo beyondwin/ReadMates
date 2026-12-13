@@ -1,3 +1,4 @@
+import type { MyRecordsData } from "./my-records-data";
 import { useRef, useState } from "react";
 import { useLoaderData, useParams } from "react-router";
 import { fetchMyJourney } from "@/features/archive/api/archive-api";
@@ -33,7 +34,7 @@ function matchesRequestScope(
 }
 
 export function MyRecordsRoute() {
-  const loaderPage = useLoaderData() as MyJourneyPage;
+  const loaderPage = useLoaderData() as MyRecordsData;
   const { clubSlug } = useParams();
   const scope = clubSlug ?? null;
   const pendingRequestRef = useRef<MyRecordsRequestToken | null>(null);
@@ -110,6 +111,8 @@ export function MyRecordsRoute() {
   return (
     <MyRecordsPage
       items={page.items}
+      questions={loaderPage.questions}
+      reviews={loaderPage.reviews}
       hasMore={Boolean(page.nextCursor)}
       loadMorePending={pendingCursor !== null}
       loadMoreError={failedCursor !== null}

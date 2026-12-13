@@ -1,5 +1,18 @@
+import { ReaderIcon } from "@readmates/design-system";
 
-import { createContext, createElement, useContext, type AnchorHTMLAttributes, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  type AnchorHTMLAttributes,
+  type ComponentType,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+} from "react";
 import type { FeedFilter, NoteSessionItem } from "@/shared/model/notes-feed-model";
 import {
   mobileRecentSessions,
@@ -14,14 +27,32 @@ import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
 import { noteSessionIsSelected } from "@/shared/model/notes-read-primitives";
 
 const mobileSessionCardWidth = "156px";
-export type NotesLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; children: ReactNode; viewTransition?: boolean };
+export type NotesLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+  to: string;
+  children: ReactNode;
+  viewTransition?: boolean;
+};
 function DefaultNotesLink({ to, children, viewTransition: _viewTransition, ...props }: NotesLinkProps) {
   void _viewTransition;
-  return <a {...props} href={to}>{children}</a>;
+  return (
+    <a {...props} href={to}>
+      {children}
+    </a>
+  );
 }
 const NotesLinkContext = createContext<ComponentType<NotesLinkProps>>(DefaultNotesLink);
-export function NotesLinkProvider({ LinkComponent, children }: { LinkComponent?: ComponentType<NotesLinkProps>; children: ReactNode }) { return <NotesLinkContext.Provider value={LinkComponent ?? DefaultNotesLink}>{children}</NotesLinkContext.Provider>; }
-function Link(props: NotesLinkProps) { return createElement(useContext(NotesLinkContext), props); }
+export function NotesLinkProvider({
+  LinkComponent,
+  children,
+}: {
+  LinkComponent?: ComponentType<NotesLinkProps>;
+  children: ReactNode;
+}) {
+  return <NotesLinkContext.Provider value={LinkComponent ?? DefaultNotesLink}>{children}</NotesLinkContext.Provider>;
+}
+function Link(props: NotesLinkProps) {
+  return createElement(useContext(NotesLinkContext), props);
+}
 
 export function SelectedSessionHeader({ session }: { session: NoteSessionItem | null }) {
   const sessionNumber = session ? noteSessionNumberLabel(session) : null;
@@ -29,15 +60,18 @@ export function SelectedSessionHeader({ session }: { session: NoteSessionItem | 
 
   return (
     <div>
-      <p className="eyebrow" style={{ margin: 0 }}>
+      <h1 className="h1" style={{ margin: "0 0 20px" }}>
         클럽 노트
-      </p>
-      <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
-        {session ? sessionBookTitle(session) : "읽고 돌아오는 자리"}
       </h1>
+      {session && (
+        <h2 className="h2" style={{ margin: "0 0 6px" }}>
+          {sessionBookTitle(session)}
+        </h2>
+      )}
       <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
         {session && sessionNumber && sessionDate ? (
           <span
+            role="group"
             aria-label={`${sessionNumber} · ${sessionDate}`}
             style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}
           >
@@ -48,7 +82,7 @@ export function SelectedSessionHeader({ session }: { session: NoteSessionItem | 
             <span aria-hidden="true">{sessionDate}</span>
           </span>
         ) : (
-          "다른 멤버의 하이라이트, 한줄평, 질문. 댓글도 좋아요도 없는 조용한 피드."
+          "모임에서 나눈 질문과 문장을 모아 봅니다."
         )}
       </p>
     </div>
@@ -73,13 +107,13 @@ export function SessionRail({
   return (
     <div>
       <div className="row-between" style={{ alignItems: "baseline", marginBottom: "12px" }}>
-        <div className="eyebrow">세션별</div>
+        <div className="eyebrow">모임별</div>
         <span className="tiny mono" style={{ color: "var(--text-3)" }}>
           최근순
         </span>
       </div>
       <label className="rm-sr-only" htmlFor="notes-session-search">
-        세션 검색
+        모임 검색
       </label>
       <div style={{ position: "relative", marginBottom: "12px" }}>
         <span
@@ -113,12 +147,14 @@ export function SessionRail({
       </div>
       <div
         className="stack rm-notes-session-rail__list"
-        style={{
-          "--stack": "0px",
-          maxHeight: "clamp(560px, calc(100dvh - 420px), 760px)",
-          overflowY: "auto",
-          borderTop: noteSessions.length > 0 ? "1px solid var(--line)" : 0,
-        } as CSSProperties}
+        style={
+          {
+            "--stack": "0px",
+            maxHeight: "clamp(560px, calc(100dvh - 420px), 760px)",
+            overflowY: "auto",
+            borderTop: noteSessions.length > 0 ? "1px solid var(--line)" : 0,
+          } as CSSProperties
+        }
       >
         {noteSessions.length === 0 ? <SelectorEmptyState /> : null}
         {noteSessions.length > 0 && filteredSessions.length === 0 ? <SelectorSearchEmptyState /> : null}
@@ -139,7 +175,7 @@ export function SessionRail({
 function SelectorEmptyState() {
   return (
     <p className="small" style={{ color: "var(--text-2)", margin: 0, padding: "14px 0" }}>
-      표시할 세션 기록이 없습니다.
+      표시할 모임 기록이 없습니다.
     </p>
   );
 }
@@ -147,7 +183,7 @@ function SelectorEmptyState() {
 function SelectorSearchEmptyState() {
   return (
     <p className="small" style={{ color: "var(--text-2)", margin: 0, padding: "14px 0" }}>
-      일치하는 세션이 없습니다.
+      일치하는 모임이 없습니다.
     </p>
   );
 }
@@ -171,7 +207,7 @@ function SessionRow({
       className="rm-notes-session-link"
       to={sessionHref(session, filter)}
       aria-current={selected ? "page" : undefined}
-      aria-label={`${noteSessionNumberLabel(session)} ${sessionBookTitle(session)} 세션 보기`}
+      aria-label={`${noteSessionNumberLabel(session)} ${sessionBookTitle(session)} 모임 보기`}
       onClick={onClick}
       style={{
         display: "block",
@@ -230,7 +266,7 @@ export function MobileSessionPicker({
   return (
     <div className="mobile-only rm-notes-feed-page__mobile-picker">
       <div className="row-between" style={{ marginBottom: "10px" }}>
-        <span className="eyebrow">세션별</span>
+        <span className="eyebrow">모임별</span>
         <button type="button" className="btn btn-quiet btn-sm" onClick={onOpenAll} ref={allSessionsButtonRef}>
           전체 보기
         </button>
@@ -246,7 +282,7 @@ export function MobileSessionPicker({
             gap: "10px",
             scrollPaddingInline: 0,
           }}
-          aria-label="최근 세션"
+          aria-label="최근 모임"
         >
           {recentSessions.map((session) => {
             const selected = session.sessionId === selectedSessionId;
@@ -258,7 +294,7 @@ export function MobileSessionPicker({
                 className="rm-notes-session-link"
                 to={sessionHref(session, filter)}
                 aria-current={selected ? "page" : undefined}
-                aria-label={`${noteSessionNumberLabel(session)} ${sessionBookTitle(session)} 세션 보기`}
+                aria-label={`${noteSessionNumberLabel(session)} ${sessionBookTitle(session)} 모임 보기`}
                 style={{
                   width: mobileSessionCardWidth,
                   padding: "12px",
@@ -395,15 +431,21 @@ export function MobileSessionSheet({
       >
         <div className="row-between" style={{ padding: "18px 18px 12px", borderBottom: "1px solid var(--line-soft)" }}>
           <h2 id="notes-mobile-session-sheet-title" className="h3 editorial" style={{ margin: 0 }}>
-            세션 목록
+            모임 목록
           </h2>
-          <button type="button" className="btn btn-quiet btn-sm" aria-label="세션 목록 닫기" onClick={onClose} ref={closeButtonRef}>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            aria-label="모임 목록 닫기"
+            onClick={onClose}
+            ref={closeButtonRef}
+          >
             닫기
           </button>
         </div>
         <div style={{ padding: "14px 18px 18px" }}>
           <label className="rm-sr-only" htmlFor="notes-mobile-session-search">
-            세션 목록 검색
+            모임 목록 검색
           </label>
           <input
             id="notes-mobile-session-search"
@@ -445,21 +487,5 @@ export function MobileSessionSheet({
 }
 
 function SearchIcon({ size }: { size: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="9" cy="9" r="5" />
-      <path d="M13 13l4 4" />
-    </svg>
-  );
+  return <ReaderIcon name="search" size={size} />;
 }

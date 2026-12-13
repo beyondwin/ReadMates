@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import type { FeedFilter, NoteFeedItem, NoteSessionItem } from "@/shared/model/notes-feed-model";
 import {
   byKind,
@@ -68,20 +68,20 @@ export function FeedSections({
   copy?: NotesFeedCopy;
 }) {
   if (!hasNoteSessions || !selectedSession) {
-    return <NotesEmptyState message={hasNoteSessions ? "이 세션에는 해당 기록이 없습니다." : "아직 발행된 세션 기록이 없습니다."} />;
+    return <NotesEmptyState message={hasNoteSessions ? "이 모임에는 해당 기록이 없습니다." : "아직 발행된 모임 기록이 없습니다."} />;
   }
 
   const visibleItems = items.filter((item) => item.kind !== "LONG_REVIEW");
 
   if (visibleItems.length === 0) {
-    return <NotesEmptyState message="이 세션에는 해당 기록이 없습니다." />;
+    return <NotesEmptyState message="이 모임에는 해당 기록이 없습니다." />;
   }
 
   const selectedKind = filterKind(filter);
   const filteredItems = selectedKind ? byKind(visibleItems, selectedKind) : visibleItems;
 
   if (filteredItems.length === 0) {
-    return <NotesEmptyState message="이 세션에는 해당 기록이 없습니다." />;
+    return <NotesEmptyState message="이 모임에는 해당 기록이 없습니다." />;
   }
 
   const highlights = byKind(visibleItems, "HIGHLIGHT");
@@ -91,9 +91,9 @@ export function FeedSections({
   return (
     <>
       <NotesFeedListStyles />
+      {((filter === "all" && questions.length > 0) || filter === "questions") && <FeedQuestions items={questions} label={copy?.questionLabel ?? "함께 남긴 질문"} />}
       {((filter === "all" && highlights.length > 0) || filter === "highlights") && <FeedHighlights items={highlights} />}
-      {((filter === "all" && oneLiners.length > 0) || filter === "oneliners") && <FeedOneLiners items={oneLiners} label={copy?.oneLinerLabel ?? "내 한줄평"} />}
-      {((filter === "all" && questions.length > 0) || filter === "questions") && <FeedQuestions items={questions} label={copy?.questionLabel ?? "내 질문"} />}
+      {((filter === "all" && oneLiners.length > 0) || filter === "oneliners") && <FeedOneLiners items={oneLiners} label={copy?.oneLinerLabel ?? "함께 남긴 한줄평"} />}
     </>
   );
 }
@@ -114,6 +114,31 @@ function NotesEmptyState({ message }: { message: string }) {
   );
 }
 
+function QuestionText({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const characters = Array.from(text);
+  const long = characters.length > 140;
+  return (
+    <>
+      <div id={id} className="body editorial rm-notes-question-text">
+        {long && !expanded ? characters.slice(0, 96).join("").trimEnd() + "…" : text}
+      </div>
+      {long && (
+        <button
+          type="button"
+          className="nr-read-question"
+          aria-controls={id}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "질문 접기" : "질문 펼쳐 읽기"}
+        </button>
+      )}
+    </>
+  );
+}
+
 function FeedQuestions({ items, label }: { items: NoteFeedItem[]; label: string }) {
   return (
     <FeedSection label={label} count={items.length} detail="읽으며 붙든 질문">
@@ -127,9 +152,7 @@ function FeedQuestions({ items, label }: { items: NoteFeedItem[]; label: string 
             }}
           >
             <FeedAuthorRow item={item} rightLabel={formatDateOnlyLabel(item.date)} style={{ gap: "10px", marginBottom: "12px" }} />
-            <div className="body editorial rm-notes-question-text">
-              {item.text}
-            </div>
+            <QuestionText text={item.text} />
           </article>
         ))}
       </div>

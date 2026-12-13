@@ -14,5 +14,5 @@ export default function ArchiveRoutePage() {
     approvalState: currentAuth?.approvalState ?? null,
   });
 
-  return <ArchiveListRoute capabilities={capabilities} reviewAuthorName={reviewAuthorName} />;
+  return <ArchiveListRoute capabilities={capabilities} viewerId={currentAuth?.userId} reviewAuthorName={reviewAuthorName} />;
 }

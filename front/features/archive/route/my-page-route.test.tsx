@@ -123,9 +123,13 @@ describe("MyPageRoute", () => {
     const avatar = document.querySelector(".rm-member-profile__avatar img");
     expect(avatar).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
     );
     expect(avatar).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: /모임 피드백 보기/ })).toHaveAttribute(
+      "href",
+      "/clubs/reading-sai/app/feedback/session%20%2F%209",
+    );
     expect(screen.getByText("읽고, 묻고, 기록해 온 시간")).toBeVisible();
     expect(screen.queryByRole("link", { name: "기록 보기" })).toBeNull();
     expect(screen.queryByRole("link", { name: "계정 관리" })).toBeNull();
@@ -142,7 +146,7 @@ describe("MyPageRoute", () => {
       "/clubs/reading-sai/app/sessions/session%20%2F%209",
     );
     expect(screen.queryByRole("list", { name: "최근 참여 대상 회차" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "이번 세션 보기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "이번 모임 보기" })).toBeNull();
     expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
   });
 
@@ -171,10 +175,10 @@ describe("MyPageRoute", () => {
     const displayName = screen.getByRole("textbox", { name: "표시 이름" });
     await user.clear(displayName);
     await user.type(displayName, "변경한 멤버");
-    await user.click(screen.getByRole("button", { name: "아바타 선택, 현재 문장 사이의 구름" }));
-    const dialog = screen.getByRole("dialog", { name: "아바타 선택" });
+    await user.click(screen.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" }));
+    const dialog = screen.getByRole("dialog", { name: "초상 선택" });
     await user.click(within(dialog).getByRole("button", {
-      name: "한 장 더 읽는 바나나, 초록 책을 읽는 바나나 선택",
+      name: "헤드폰, 헤드폰을 쓴 독자 선택",
     }));
     expect(mutations.profile).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "프로필로 돌아가기" }));

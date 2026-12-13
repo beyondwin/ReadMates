@@ -25,6 +25,18 @@ describe("MyRecordsPage", () => {
     render(
       <MemoryRouter>
         <MyRecordsPage
+          questions={[
+            {
+              sessionId: "s1",
+              sessionNumber: 4,
+              bookTitle: "책 제목",
+              date: "2026-03-20",
+              priority: 1,
+              text: "누구의 시선이었을까?",
+              draftThought: "비공개 초안",
+            },
+          ]}
+          reviews={null}
           items={[item()]}
           hasMore={false}
           loadMorePending={false}
@@ -35,11 +47,15 @@ describe("MyRecordsPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "내 책별 기록" })).toBeVisible();
-    expect(screen.getByText("내 공간", { selector: ".rm-my-shelf-kicker" })).toHaveClass(
-      "desktop-only",
+    expect(screen.getByRole("heading", { level: 1, name: "내 기록" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /누구의 시선이었을까/ })).toHaveAttribute(
+      "href",
+      "/app/sessions/s1#questions",
     );
-    expect(screen.getByText("함께 읽은 책을 최근 기록부터 다시 살펴보세요.")).toBeVisible();
+    expect(screen.queryByText("비공개 초안")).toBeNull();
+    expect(screen.getByText("서평을 불러오지 못했어요.")).toBeVisible();
+    expect(screen.getByText("내 공간", { selector: ".rm-my-shelf-kicker" })).toHaveClass("desktop-only");
+    expect(screen.getByRole("link", { name: "내 질문" })).toHaveAttribute("href", "/app/archive?view=questions");
     expect(screen.getByRole("heading", { level: 2, name: "전체 기록" })).toBeVisible();
     expect(screen.getByRole("region", { name: "2026년 기록" })).toBeVisible();
   });

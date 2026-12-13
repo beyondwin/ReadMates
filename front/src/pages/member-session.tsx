@@ -30,7 +30,7 @@ export function GuestSessionDetailContent({
   const session = guestSessionDetailReadView(data);
   const returnTarget = {
     href: `${appBasePath}/archive`,
-    label: "아카이브로",
+    label: "모임 기록으로",
   };
 
   return session ? (

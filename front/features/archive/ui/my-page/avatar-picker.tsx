@@ -1,5 +1,6 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
-import { BOOK_CLUB_AVATARS, type BookClubAvatarKey } from "@/shared/ui/book-club-avatar";
+import { READER_PORTRAITS, readerPortrait, type BookClubAvatarKey } from "@/shared/ui/book-club-avatar";
 
 export type AvatarPickerProps = {
   value: BookClubAvatarKey;
@@ -10,9 +11,9 @@ export type AvatarPickerProps = {
 
 export function AvatarPicker({ value, onChange, disabled, errorId }: AvatarPickerProps) {
   return (
-    <div className="rm-avatar-picker__grid" role="group" aria-label="아바타 목록" aria-describedby={errorId}>
-      {BOOK_CLUB_AVATARS.map(({ key, label, description }) => {
-        const selected = key === value;
+    <div className="rm-avatar-picker__grid" role="group" aria-label="독자 초상 목록" aria-describedby={errorId}>
+      {READER_PORTRAITS.map(({ keys: [key], label, description, cell }) => {
+        const selected = readerPortrait(value).cell === cell;
         return (
           <button
             key={key}
@@ -22,8 +23,9 @@ export function AvatarPicker({ value, onChange, disabled, errorId }: AvatarPicke
             aria-pressed={selected}
             aria-describedby={errorId}
             disabled={disabled}
-            onClick={() => onChange(key)}
+            onClick={() => onChange(selected ? value : key)}
           >
+            {selected && <ReaderIcon className="rm-avatar-picker__check" name="tick" size={19} />}
             <AvatarChip avatarKey={key} name={null} label="" sizeRole="picker" />
             <span className="rm-avatar-picker__label">{label}</span>
           </button>
