@@ -10,6 +10,7 @@ import {
 import type { QuestionEditor } from "./current-session-question-editor";
 import { SaveFeedback } from "./current-session-primitives";
 import type { CurrentSession, InternalLinkComponent } from "./current-session-types";
+import { readQuestionPage, withQuestionPage } from "@/shared/model/question-page";
 import "./meeting-paper.css";
 
 type Editor = Omit<ComponentProps<typeof QuestionEditor>, "variant">;
@@ -82,8 +83,8 @@ export function MeetingPaper({
       <header className={board ? "is-board" : ""}>
         <p className="eyebrow">{board ? session.sessionNumber + "번째 모임" : formatDateLabel(session.date)}</p>
         <h1>{title}</h1>
-        {board && <ReaderPortrait index={10} />}
         <strong>{session.bookTitle}</strong>
+        {board && <ReaderPortrait index={10} />}
         {shared && writable && (
           <Link
             className={board ? "nr-write" : "nr-paper-back"}
@@ -111,21 +112,27 @@ export function MeetingPaper({
             )}
             {board ? (
               <>
-                {entries.map((q, i) => (
-                  <article key={i}>
-                    <AvatarChip avatarKey={q.avatarKey} name={q.authorName} label="" size={46} />
-                    <div>
-                      <b>{q.authorName}</b>
-                      <p>{q.text}</p>
-                      {q.draftThought && (
-                        <details>
-                          <summary>초안 생각 펼치기</summary>
-                          {q.draftThought}
-                        </details>
-                      )}
-                    </div>
-                  </article>
-                ))}
+                {entries.map((q, i) => {
+                  const { text, page } = readQuestionPage(q.text);
+                  return (
+                    <article key={i}>
+                      <AvatarChip avatarKey={q.avatarKey} name={q.authorName} label="" size={46} />
+                      <div>
+                        <b>
+                          {q.authorName}
+                          {page && " · " + page + "쪽"}
+                        </b>
+                        <p>{text}</p>
+                        {q.draftThought && (
+                          <details>
+                            <summary>초안 생각 펼치기</summary>
+                            {q.draftThought}
+                          </details>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
                 {!entries.length && <p>아직 함께 남긴 질문이 없어요.</p>}
               </>
             ) : (
@@ -221,12 +228,11 @@ function Notebook({
   const busy = saveStatus === "saving";
   const [held, setHeld] = useState<typeof inputs | null>(null);
   const [pendingPages, setPendingPages] = useState<Record<string, string>>({});
-  const parts = active.text.match(/^([\s\S]+) \(([1-9]\d{0,4})쪽\)$/);
-  const text = parts?.[1] ?? active.text;
-  const page = parts?.[2] ?? (!text.trim() ? (pendingPages[active.clientId] ?? "") : "");
+  const { text, page: savedPage } = readQuestionPage(active.text);
+  const page = text.trim() ? savedPage : (pendingPages[active.clientId] ?? "");
   function update(next: string, leaf: string) {
     setPendingPages((previous) => ({ ...previous, [active.clientId]: leaf }));
-    onChangeQuestion(index, next.trim() && leaf ? next + " (" + leaf + "쪽)" : next);
+    onChangeQuestion(index, withQuestionPage(next, leaf));
   }
   return (
     <>

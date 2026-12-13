@@ -5,6 +5,7 @@ import type { CurrentSessionReadView, CurrentSessionQuestion } from "@/shared/mo
 import type { RsvpStatus } from "@/shared/model/current-session-contracts";
 import { formatDateLabel } from "@/shared/ui/readmates-display";
 import { PlainMemberHomeLink, type MemberHomeLinkComponent } from "./member-home-link";
+import { readQuestionPage } from "@/shared/model/question-page";
 import "./question-table.css";
 
 type ResponseStatus = Exclude<RsvpStatus, "NO_RESPONSE">;
@@ -12,6 +13,7 @@ type Session = Pick<
   CurrentSessionReadView,
   "bookTitle" | "date" | "startTime" | "myOneLineReview" | "myQuestions" | "myRsvpStatus"
 > & {
+  locationLabel?: string | null;
   board: { questions: CurrentSessionQuestion[] };
 };
 const labels = { NO_RESPONSE: "참석 응답", GOING: "참석", MAYBE: "아직 미정", DECLINED: "불참" };
@@ -85,7 +87,8 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
     setExpanded(false);
     setIndex((next + questions.length) % questions.length);
   }
-  const long = question.text.length > 75;
+  const { text, page } = readQuestionPage(question.text);
+  const long = text.length > 75;
   return (
     <div
       className="nr-talk"
@@ -121,7 +124,7 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
         </button>
         <div aria-live="polite">
           <h1 className={long ? "nr-long" : ""}>
-            {long && !expanded ? question.text.slice(0, 75) + "…" : question.text}
+            {long && !expanded ? text.slice(0, 75) + "…" : text}
           </h1>
           {long && (
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -129,7 +132,7 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
             </button>
           )}
           <p>
-            {question.authorName}의 질문{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
+            {question.authorName}의 질문{page && " · " + page + "쪽"}{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
           </p>
         </div>
         <button
@@ -204,6 +207,7 @@ export function QuestionTable({
       {!lines && <div className="nr-table-end">
         <strong>
           {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}
+          {session.locationLabel && <small className="nr-table-place">{session.locationLabel}</small>}
         </strong>
         {participating ? (
           <ResponsePicker initial={session.myRsvpStatus ?? "NO_RESPONSE"} onRespond={onRespond} />
