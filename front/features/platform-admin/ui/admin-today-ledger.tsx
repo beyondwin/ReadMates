@@ -62,6 +62,7 @@ export function AdminTodayLedger({
   const degraded = hasSourceIssue(view.sources);
   const activeCount = Object.values(filters).filter(Boolean).length;
   const [filtersOpen, setFiltersOpen] = useState(activeCount > 0);
+  const quickFilters = mobileLayout || (!view.selectedCase && view.items.length > 0);
 
   return (
     <section className="admin-today-ledger" aria-labelledby="admin-today-title">
@@ -77,7 +78,7 @@ export function AdminTodayLedger({
         </p>
       </header>
 
-      {mobileLayout && (
+      {quickFilters && (
         <div className="nr-case-filters">
           {(
             [
@@ -109,7 +110,7 @@ export function AdminTodayLedger({
       )}
       <div
         id="today-filters"
-        hidden={mobileLayout && !filtersOpen}
+        hidden={quickFilters && !filtersOpen}
         className="admin-today-ledger__toolbar"
         aria-label="처리할 일 필터"
       >
@@ -221,14 +222,14 @@ export function AdminTodayLedger({
             loadingMore={loadingMore}
             onLoadMore={onLoadMore}
           />
-          <AdminOperationsInspector
+          {view.selectedCase && <AdminOperationsInspector
             selectedCase={view.selectedCase}
             history={history}
             lifecycleControls={lifecycleControls}
             detailLoading={detailLoading}
             detailUnavailable={detailUnavailable}
             permissionDenied={permissionDenied}
-          />
+          />}
         </div>
       )}
       {priorities && (

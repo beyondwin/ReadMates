@@ -98,7 +98,7 @@ describe("platform admin operations model", () => {
     );
   });
 
-  it("selects requested case or first visible case without mutating the list", () => {
+  it("never substitutes another case when the requested case is missing", () => {
     const originalItems = [
       operationCase({ id: "case-info", severity: "INFO", firstObservedAt: "2026-08-04T06:00:00Z" }),
       operationCase({ id: "case-warning", severity: "WARNING", firstObservedAt: "2026-08-04T07:00:00Z" }),
@@ -117,7 +117,9 @@ describe("platform admin operations model", () => {
     );
 
     expect(requested.selectedCase?.id).toBe("case-info");
-    expect(fallback.selectedCase?.id).toBe("case-warning");
+    expect(fallback.selectedCase).toBeNull();
+    expect(fallback.selectionFellBack).toBe(true);
+    expect(buildAdminOperationsView(response({items: originalItems}), null).selectedCaseId).toBeNull();
     expect(originalItems.map((item) => item.id)).toEqual(originalOrder);
   });
 

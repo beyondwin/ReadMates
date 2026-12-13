@@ -35,8 +35,7 @@ export function AdminClubPriorities({ clubs }: { clubs: PlatformAdminClub[] }) {
           {next.map((club) => (
             <Link key={club.clubId} to={"/admin/clubs/" + encodeURIComponent(club.clubId)}>
               <div>
-                <strong>{club.name}</strong>
-                <br />
+                <strong>{club.name}</strong>{" "}
                 <time dateTime={club.at}>{club.at.replace("T", " ").slice(0, 16)}</time>
               </div>
               <span>{club.activeMemberCount !== undefined && "멤버 " + club.activeMemberCount + "명"}</span>

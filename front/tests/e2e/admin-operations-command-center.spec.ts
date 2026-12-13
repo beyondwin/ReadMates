@@ -253,6 +253,19 @@ async function expectNoUnsafeText(page: Page) {
   expect(text).not.toMatch(/\b[A-Za-z0-9_-]{40,}\b/);
 }
 
+test("opening the queue waits for a deliberate selection before requesting detail", async ({ page }) => {
+  const harness = await installOperationsHarness(page);
+  await page.goto("/admin/today");
+  const row = page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toHaveCount(0);
+  expect(harness.detailRequests).toBe(0);
+  await row.click();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
+  await expect.poll(() => harness.detailRequests).toBe(1);
+  expect(harness.mutationRequests).toBe(0);
+});
+
 test("OWNER deep link acknowledges with optimistic version and records history", async ({ page }) => {
   const harness = await installOperationsHarness(page);
   await openSelectedCase(page);

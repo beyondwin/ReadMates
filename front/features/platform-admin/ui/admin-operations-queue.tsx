@@ -1,5 +1,5 @@
 import { AdminClubNames } from "./admin-club-names";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { formatOperationTime, type AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
 
 
@@ -21,18 +21,26 @@ export function AdminOperationsQueue({
   onLoadMore,
 }: Props) {
   const names = useContext(AdminClubNames);
+  const [expanded, setExpanded] = useState(false);
+  const shortList = !expanded && !selectedCaseId && items.length > 3;
   return (
     <section className="admin-operations-queue" aria-label="처리할 일 목록">
       <div className="admin-operations-queue__header">
         <h2 className="h3">처리할 일</h2>
-        <span>{items.length}건</span>
+        <span>{items.length}{hasNextPage ? "+" : ""}건</span>
+        {items.length > 3 && !selectedCaseId && (
+          <button type="button" className="nr-show-cases" aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? "세 건만 보기" : "모두 보기"}
+          </button>
+        )}
       </div>
 
       {items.length === 0 ? (
         <p className="admin-operations-queue__empty">현재 조건에 맞는 처리할 일이 없습니다.</p>
       ) : (
         <div className="admin-operations-queue__list">
-          {items.map((item) => (
+          {(shortList ? items.slice(0, 3) : items).map((item) => (
             <button
               type="button"
               className="admin-operations-queue__row admin-operation-control--touch"
@@ -59,7 +67,7 @@ export function AdminOperationsQueue({
               </span>
             </button>
           ))}
-          {hasNextPage && onLoadMore ? (
+          {!shortList && hasNextPage && onLoadMore ? (
             <button
               type="button"
               className="btn btn-secondary admin-operations-queue__more admin-operation-control--touch"
