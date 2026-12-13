@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { LivingArchivePreviewModel } from "@/features/public/model/living-archive-preview-model";
 import { formatDateLabel, getPublicSessionListItemDisplay } from "@/features/public/model/public-display-model";
 import { publicRecordsHref, publicSessionHref } from "@/features/public/model/public-paths";
@@ -14,50 +13,6 @@ type LivingArchivePreviewPageProps = {
 
 type LivingArchiveSession = LivingArchivePreviewModel["sessions"][number];
 
-type ShelfPlacement = {
-  left: number;
-  width: number;
-};
-
-const historicalShelfZones = [
-  { left: 0, width: 45.25 },
-  { left: 66.75, width: 10.75 },
-  { left: 86.5, width: 13.5 },
-] as const;
-
-function historicalShelfPlacements(count: number): ShelfPlacement[] {
-  if (count <= 0) return [];
-
-  const zoneCounts = [0, 0, 0];
-  if (count === 1) {
-    zoneCounts[0] = 1;
-  } else if (count === 2) {
-    zoneCounts[0] = 1;
-    zoneCounts[2] = 1;
-  } else {
-    zoneCounts.fill(1);
-    for (let remaining = count - historicalShelfZones.length; remaining > 0; remaining -= 1) {
-      let targetZone = 0;
-      for (let index = 1; index < historicalShelfZones.length; index += 1) {
-        const targetWidth = historicalShelfZones[targetZone]!.width / (zoneCounts[targetZone]! + 1);
-        const candidateWidth = historicalShelfZones[index]!.width / (zoneCounts[index]! + 1);
-        if (candidateWidth > targetWidth) targetZone = index;
-      }
-      zoneCounts[targetZone] = zoneCounts[targetZone]! + 1;
-    }
-  }
-
-  return historicalShelfZones.flatMap((zone, zoneIndex) => {
-    const zoneCount = zoneCounts[zoneIndex]!;
-    if (zoneCount === 0) return [];
-    const width = zone.width / zoneCount;
-    return Array.from({ length: zoneCount }, (_, index) => ({
-      left: zone.left + width * index,
-      width,
-    }));
-  });
-}
-
 function folioNumber(value: number) {
   return String(value).padStart(2, "0");
 }
@@ -69,40 +24,22 @@ function splitArchiveDate(value: string) {
 }
 
 function HistoricalSpine({
-  index,
-  placement,
   publicBasePath,
   session,
 }: {
-  index: number;
-  placement: ShelfPlacement;
   publicBasePath: string;
   session: LivingArchiveSession;
 }) {
   const display = getPublicSessionListItemDisplay(session);
-  const date = splitArchiveDate(session.date);
-
   return (
-    <li
-      className={`lap-spine lap-spine--${index % 5}`}
-      data-testid="archive-spine"
-      style={{
-        "--lap-spine-left": `${placement.left}%`,
-        "--lap-spine-width": `${placement.width}%`,
-      } as CSSProperties}
-    >
+    <li className="lap-spine" data-testid="archive-spine">
       <Link
         className="lap-spine__link"
         to={publicSessionHref(session, publicBasePath)}
         aria-label={`공개 기록 ${session.sessionNumber}: ${display.title}`}
       >
         <span className="lap-spine__folio">{folioNumber(session.sessionNumber)}</span>
-        <span className="lap-spine__date">
-          <span>{date.year}</span>
-          <span>{date.month}</span>
-        </span>
         <span className="lap-spine__title">{display.title}</span>
-        <span className="lap-spine__press-mark" aria-hidden="true" />
       </Link>
     </li>
   );
@@ -122,7 +59,7 @@ function ReaderTraces({ traces }: { traces: LivingArchivePreviewModel["readerTra
           key={trace.id}
         >
           <span className="lap-reader-trace__portrait">
-            <span role="img" aria-label={`${trace.authorName} 초상`}><AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="profile" /></span>
+            <span role="img" aria-label={`${trace.authorName} 초상`}><AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} size={44} /></span>
           </span>
           <span className="lap-reader-trace__copy">
             <strong>{trace.authorName}</strong>
@@ -181,7 +118,7 @@ function FeaturedVolume({
             <span className="lap-featured-volume__participants" aria-hidden="true">
               {model.readerTraces.map((trace) => (
                 <span key={trace.id}>
-                  <AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="author" />
+                  <AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} size={32} />
                 </span>
               ))}
             </span>
@@ -193,25 +130,13 @@ function FeaturedVolume({
   );
 }
 
-function NextSlot() {
-  return (
-    <div className="lap-next-slot" role="img" aria-label="다음 자리">
-      <span>다음 자리</span>
-      <span className="lap-next-slot__mark" aria-hidden="true" />
-    </div>
-  );
-}
-
 function InvitationBoundary({ publicBasePath }: { publicBasePath: string }) {
   return (
     <aside className="lap-invitation-boundary" aria-label="멤버 참여 안내">
-      <span className="lap-invitation-boundary__label">다음 자리</span>
       <h2>다음 책은 함께 읽어요.</h2>
       <div className="lap-invitation-boundary__actions">
         <PublicEntryActions publicBasePath={publicBasePath} />
       </div>
-      <span className="lap-invitation-boundary__line" aria-hidden="true" />
-      <span className="lap-invitation-boundary__mark" aria-hidden="true" />
     </aside>
   );
 }
@@ -223,39 +148,13 @@ function EditorialStrip({
   model: LivingArchivePreviewModel;
   publicBasePath: string;
 }) {
-  const latest = model.latest;
-  const latestDisplay = latest ? getPublicSessionListItemDisplay(latest) : null;
-
   return (
     <section className="lap-editorial-strip" aria-label="공개 기록 안내">
-      <div className="lap-editorial-strip__archive">
-        <div className="lap-archive-index">
-          <p>우리의 책장</p>
-          <strong>{model.sessions.length > 0 ? `최근 공개 기록 ${model.sessions.length}권` : "비어 있는 첫 서가"}</strong>
-          <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
-        </div>
-
-        {latest && latestDisplay ? (
-          <article className="lap-latest-meeting">
-            <div className="lap-latest-meeting__folio" aria-hidden="true">
-              <span>{folioNumber(latest.sessionNumber)}</span>
-              <span>{splitArchiveDate(latest.date).year}</span>
-            </div>
-            <div className="lap-latest-meeting__body">
-              <h2>최근 대화 펼치기</h2>
-              <strong>{latestDisplay.title}</strong>
-              <p>{latestDisplay.summary}</p>
-              <Link className="lap-cta-link" to={publicSessionHref(latest, publicBasePath)}>기록 펼치기</Link>
-            </div>
-          </article>
-        ) : (
-          <div className="lap-empty-record" role="status">
-            <h2>첫 기록을 준비하고 있습니다</h2>
-            <p>공개 가능한 대화가 정리되면 이 서가의 첫 자리에 차분히 놓입니다.</p>
-          </div>
-        )}
-      </div>
-
+      {!model.latest && <p role="status">첫 기록을 준비하고 있습니다</p>}
+      <Link className="lap-archive-index" to={publicRecordsHref(publicBasePath)}>
+        <strong>우리의 책장</strong>
+        <span>공개 기록 보기</span>
+      </Link>
     </section>
   );
 }
@@ -264,7 +163,6 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
   const historicalSessions = model.latest
     ? model.sessions.filter((session) => session.sessionId !== model.latest?.sessionId)
     : [];
-  const shelfPlacements = historicalShelfPlacements(historicalSessions.length);
 
   return (
     <main
@@ -276,7 +174,7 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
       <header className="living-archive-preview__header">
         <div className="living-archive-preview__identity">
           <span className="living-archive-preview__wordmark" role="img" aria-label="ReadMates" />
-          <span className="living-archive-preview__club-name">{model.clubName}</span>
+
         </div>
         <div className="living-archive-preview__navigation">
           <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
@@ -288,27 +186,23 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
         <p>서로 다른 문장이 한 권의 기억이 됩니다</p>
       </section>
 
-      <section className="lap-shelf" aria-label="공개 기록 서가">
+      <section className="lap-shelf" aria-label={model.clubName + " 공개 기록 서가"}>
         <ol className="lap-shelf__featured" aria-label="최근 공개 기록">
           <FeaturedVolume model={model} publicBasePath={publicBasePath} />
         </ol>
         <ReaderTraces traces={model.readerTraces} />
         <div className="lap-next-entry">
-          <NextSlot />
           <InvitationBoundary publicBasePath={publicBasePath} />
         </div>
-        <ol className="lap-shelf__history" aria-label="지난 공개 기록" data-history-count={historicalSessions.length}>
-          {historicalSessions.map((session, index) => (
+        <ol className="lap-shelf__history" aria-label="지난 공개 기록" aria-description="최근 다섯 권">
+          {historicalSessions.slice(0, 5).map((session) => (
             <HistoricalSpine
-              index={index}
               key={session.sessionId}
-              placement={shelfPlacements[index]!}
               publicBasePath={publicBasePath}
               session={session}
             />
           ))}
         </ol>
-        <div className="lap-shelf__ledge" aria-hidden="true" />
       </section>
 
       <EditorialStrip model={model} publicBasePath={publicBasePath} />

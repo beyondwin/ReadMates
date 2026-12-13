@@ -90,11 +90,13 @@ test("living archive preview stays direct-only and leaves the public home unchan
       strip: bounds(".lap-editorial-strip"),
     };
   });
-  expect(Math.abs(geometry.header.bottom / 1058 - 0.09)).toBeLessThanOrEqual(8 / 1058);
-  expect(Math.abs(geometry.statement.left / 1487 - 0.04)).toBeLessThanOrEqual(16 / 1487);
-  expect(Math.abs(geometry.statement.top / 1058 - 0.11)).toBeLessThanOrEqual(16 / 1058);
-  expect(Math.abs(geometry.shelf.top / 1058 - 0.368)).toBeLessThanOrEqual(16 / 1058);
-  expect(Math.abs(geometry.strip.top / 1058 - 0.778)).toBeLessThanOrEqual(16 / 1058);
+  expect(geometry.header.bottom).toBeCloseTo(100, 0);
+  expect(geometry.statement.width).toBeCloseTo(1130, 0);
+  expect(geometry.statement.left).toBeCloseTo((1487 - 1130) / 2, 0);
+  expect(geometry.statement.top).toBeCloseTo(geometry.header.bottom, 0);
+  expect(geometry.shelf.top).toBeCloseTo(geometry.statement.bottom, 0);
+  expect(geometry.strip.top).toBeGreaterThanOrEqual(geometry.shelf.bottom - 1);
+  await expect(preview.getByRole("link", { name: /우리의 책장/ })).toHaveAttribute("href", "/records");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await preview.getByRole("link", { name: "공개 기록 보기" }).first().click();
