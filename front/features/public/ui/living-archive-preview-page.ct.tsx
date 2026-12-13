@@ -252,12 +252,12 @@ for (const viewport of [
     const traceSemantics = await component.locator(".lap-reader-trace").evaluateAll((traces) =>
       traces.map((trace) => {
         const copy = trace.querySelector<HTMLElement>(".lap-reader-trace__copy span")!;
-        const image = trace.querySelector<HTMLImageElement>("img")!;
+        const image = trace.querySelector<HTMLElement>('[role="img"]')!;
         const bounds = trace.getBoundingClientRect();
         return {
           author: trace.querySelector("strong")?.textContent,
           fullSentenceVisible: copy.scrollHeight <= copy.clientHeight + 1 && copy.scrollWidth <= copy.clientWidth + 1,
-          imageAlt: image.alt,
+          imageAlt: image.getAttribute("aria-label"),
           left: bounds.left,
           right: bounds.right,
           text: copy.textContent,
@@ -269,7 +269,7 @@ for (const viewport of [
       model.readerTraces.map((trace) => expect.objectContaining({
         author: trace.authorName,
         fullSentenceVisible: true,
-        imageAlt: `${trace.authorName} 아바타`,
+        imageAlt: `${trace.authorName} 초상`,
         text: trace.text,
       })),
     );
@@ -360,11 +360,19 @@ test("reflows without horizontal scroll at 200 percent zoom", async ({ mount, pa
         return rect.left >= -1 && rect.right <= window.innerWidth + 1;
       }),
       descendantBoundsFit: visibleDescendants.every((element) => {
-        const rect = element.getBoundingClientRect();
+        // Only the cropped cell of the 3 × 2 portrait sheet is painted.
+        const crop = element.matches(".nr-portrait-crop > img") ? element.parentElement : null;
+        if (crop && getComputedStyle(crop).overflow !== "hidden") return false;
+        const rect = (crop ?? element).getBoundingClientRect();
         return rect.left >= -1 && rect.right <= window.innerWidth + 1;
       }),
       overflowingDescendants: visibleDescendants
-        .filter((element) => element.scrollWidth > element.clientWidth + 1)
+        .filter((element) => {
+          if (element.matches(".nr-portrait-crop") && getComputedStyle(element).overflow === "hidden") {
+            return element.scrollWidth > element.clientWidth * 3 + 2;
+          }
+          return element.scrollWidth > element.clientWidth + 1;
+        })
         .map((element) => ({
           className: element.className,
           clientWidth: element.clientWidth,

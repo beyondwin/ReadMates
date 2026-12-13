@@ -88,7 +88,7 @@ describe("PublicClub", () => {
     expect(within(overview).getByText("시작")).toBeInTheDocument();
     expect(within(overview).getByText("2025.11")).toBeInTheDocument();
     expect(within(overview).getByText("운영 리듬")).toBeInTheDocument();
-    expect(within(overview).getByText("호스트가 공지하는 날 · 20:00 – 22:00")).toBeInTheDocument();
+    expect(within(overview).getByText("온라인 · 격주 수요일 · 20:00–22:00")).toBeInTheDocument();
     expect(within(overview).getByText("현재 멤버")).toBeInTheDocument();
     expect(within(overview).getByText("9명 · 초대 기반")).toBeInTheDocument();
     expect(within(overview).getByText("호스트")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("PublicClub", () => {
     expect(screen.getByText("김호스트")).toBeInTheDocument();
     expect(screen.getByText("김호스트").closest(".public-host-note")?.querySelector(".rm-avatar-chip img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
     );
     expect(screen.getByText("김호스트").closest(".public-host-note")?.querySelector(".rm-avatar-chip")).toHaveAttribute(
       "data-avatar-size-role",

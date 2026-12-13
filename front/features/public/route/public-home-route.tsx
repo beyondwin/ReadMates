@@ -1,3 +1,6 @@
+import { getPublicClubDisplay } from "@/features/public/model/public-display-model";
+import { BASELINE_PUBLIC_CLUB_SLUG } from "../model/public-url-policy";
+import { directoryQuery } from "../queries/directory-query";
 import { useLoaderData } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { buildPublicClubPageMetadata } from "@/features/public/model/public-page-metadata";
@@ -8,16 +11,34 @@ import PublicHome from "@/features/public/ui/public-home";
 
 export function PublicHomeRoute() {
   const data = useLoaderData() as PublicClubRouteData;
-  const clubQuery = useQuery(publicClubQuery(data.clubSlug));
-
-  if (!clubQuery.data) {
-    return <PublicPageMetadataHead />;
-  }
+  const scoped = Boolean(data.publicBasePath);
+  const direct = useQuery({ ...publicClubQuery(data.clubSlug), enabled: scoped, refetchOnMount: "always" });
+  const directory = useQuery({ ...directoryQuery, enabled: !scoped });
+  const query = scoped ? direct : directory;
+  const ready = !query.isError && !query.isFetching;
+  const club = scoped && ready ? direct.data : undefined;
+  const display = club && getPublicClubDisplay(club);
+  const clubs = display
+    ? [{ name: display.clubName, description: display.tagline, basePath: data.publicBasePath }]
+    : !scoped && ready
+      ? (directory.data ?? []).map((entry) => ({
+          name: entry.name,
+          description: entry.tagline,
+          basePath: entry.slug === BASELINE_PUBLIC_CLUB_SLUG ? "" : "/clubs/" + encodeURIComponent(entry.slug),
+        }))
+      : [];
 
   return (
     <>
-      <PublicPageMetadataHead metadata={buildPublicClubPageMetadata(clubQuery.data, "home")} />
-      <PublicHome data={clubQuery.data} publicBasePath={data.publicBasePath} />
+      <PublicPageMetadataHead metadata={club && buildPublicClubPageMetadata(club, "home")} />
+      <PublicHome
+        clubs={clubs}
+        loading={query.isPending || query.isFetching}
+        onRetry={query.isError ? () => void query.refetch() : undefined}
+        loginHref={
+          data.publicBasePath ? `/login?returnTo=${encodeURIComponent(data.publicBasePath + "/app")}` : "/login"
+        }
+      />
     </>
   );
 }

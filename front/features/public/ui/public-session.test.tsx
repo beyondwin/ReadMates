@@ -66,9 +66,9 @@ describe("PublicSession showcase", () => {
     expect(screen.getByText("김회원")).toBeVisible();
     expect(screen.getByText("김기록")).toBeVisible();
     expect([...container.querySelectorAll(".rm-avatar-chip img")].map((image) => image.getAttribute("src"))).toEqual([
-      "/assets/avatars/book-club/banana-green-book.webp",
-      "/assets/avatars/book-club/cloud-green-book.webp",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/club.webp#11",
+      "/assets/reader/letters.webp#14",
+      "/assets/reader/letters.webp#14",
     ]);
     expect(container.querySelector(".rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
   });

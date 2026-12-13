@@ -4,7 +4,7 @@ import { formatDateLabel, getPublicSessionListItemDisplay } from "@/features/pub
 import { publicRecordsHref, publicSessionHref } from "@/features/public/model/public-paths";
 import { PublicEntryActions } from "@/features/public/ui/public-entry-actions";
 import { Link } from "@/features/public/ui/public-link";
-import { bookClubAvatarSrc } from "@/shared/ui/book-club-avatar";
+import { AvatarChip } from "@/shared/ui/avatar-chip";
 import "./living-archive-preview.css";
 
 type LivingArchivePreviewPageProps = {
@@ -122,7 +122,7 @@ function ReaderTraces({ traces }: { traces: LivingArchivePreviewModel["readerTra
           key={trace.id}
         >
           <span className="lap-reader-trace__portrait">
-            <img src={bookClubAvatarSrc(trace.avatarKey)} alt={`${trace.authorName} 아바타`} />
+            <span role="img" aria-label={`${trace.authorName} 초상`}><AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="profile" /></span>
           </span>
           <span className="lap-reader-trace__copy">
             <strong>{trace.authorName}</strong>
@@ -181,7 +181,7 @@ function FeaturedVolume({
             <span className="lap-featured-volume__participants" aria-hidden="true">
               {model.readerTraces.map((trace) => (
                 <span key={trace.id}>
-                  <img src={bookClubAvatarSrc(trace.avatarKey)} alt="" />
+                  <AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="author" />
                 </span>
               ))}
             </span>
@@ -230,7 +230,7 @@ function EditorialStrip({
     <section className="lap-editorial-strip" aria-label="공개 기록 안내">
       <div className="lap-editorial-strip__archive">
         <div className="lap-archive-index">
-          <p>기록 아카이브</p>
+          <p>기록 모임 기록</p>
           <strong>{model.sessions.length > 0 ? `최근 공개 기록 ${model.sessions.length}권` : "비어 있는 첫 서가"}</strong>
           <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
         </div>

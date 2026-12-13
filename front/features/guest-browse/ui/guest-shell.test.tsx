@@ -70,7 +70,7 @@ describe("guest shell UI", () => {
       />,
     );
 
-    expect(screen.getByText("Google로 시작한 뒤 호스트의 정식 멤버 승인이 필요합니다.")).toBeInTheDocument();
+    expect(screen.getByText("이미 멤버라면 로그인해 주세요. 처음이라면 클럽에 가입하고 호스트의 승인을 받은 뒤 피드백을 읽을 수 있어요.")).toBeInTheDocument();
     const conversionLinks = screen.getAllByRole("link", { name: "멤버로 시작" });
     expect(conversionLinks).toHaveLength(1);
     expect(conversionLinks[0]).toHaveAttribute(
@@ -92,9 +92,9 @@ describe("guest shell UI", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByRole("link", { name: "오늘" })).not.toHaveLength(0);
+    expect(screen.getAllByRole("link", { name: "홈" })).not.toHaveLength(0);
     expect(screen.getAllByRole("link", { name: "노트" })).not.toHaveLength(0);
-    expect(screen.getAllByRole("link", { name: "기록" })).not.toHaveLength(0);
+    expect(screen.getAllByRole("link", { name: "모임 기록" })).not.toHaveLength(0);
     expect(screen.getAllByRole("link", { name: "내 공간" })).not.toHaveLength(0);
     expect(screen.queryByRole("link", { name: "운영" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("게스트 계정")).not.toBeInTheDocument();

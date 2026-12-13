@@ -1,3 +1,4 @@
+import { lockCopy, type GuestLockKind } from "../model/guest-lock-copy";
 import type { ComponentType, ReactNode } from "react";
 import { loginPathForReturnTo } from "@/shared/auth/login-return";
 
@@ -7,26 +8,7 @@ type GuestLinkProps = {
   children: ReactNode;
 };
 
-export type GuestLockKind = "feedback" | "settings" | "notifications" | "member";
-
-const lockCopy: Record<GuestLockKind, { title: string; description: string }> = {
-  feedback: {
-    title: "정식 멤버에게 열립니다",
-    description: "Google로 시작한 뒤 호스트의 정식 멤버 승인이 필요합니다.",
-  },
-  settings: {
-    title: "정식 멤버에게 열립니다",
-    description: "계정 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.",
-  },
-  notifications: {
-    title: "정식 멤버에게 열립니다",
-    description: "알림과 수신 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.",
-  },
-  member: {
-    title: "정식 멤버에게 열립니다",
-    description: "이 공간은 정식 멤버가 된 뒤 이어서 볼 수 있습니다.",
-  },
-};
+export type { GuestLockKind } from "../model/guest-lock-copy";
 
 export function GuestLockedPage({
   kind,
@@ -42,7 +24,7 @@ export function GuestLockedPage({
   return (
     <main className="rm-guest-route container" aria-labelledby="guest-lock-title">
       <section className="surface rm-guest-lock" role="status" aria-live="polite">
-        <p className="eyebrow">멤버십 안내</p>
+        <p className="eyebrow">{kind === "feedback" ? "모임 피드백" : "멤버십 안내"}</p>
         <h1 id="guest-lock-title" className="h1 editorial">
           {copy.title}
         </h1>
