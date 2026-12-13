@@ -43,7 +43,7 @@ function PublicRecordIndexRow({
         <span className="small public-record-index-row__author" style={{ color: "var(--text-2)" }}>
           {display.author}
         </span>
-        <span className="body public-record-index-row__summary">{display.summary}</span>
+        <span className="rm-sr-only">{display.summary}</span>
       </span>
     </Link>
   );
@@ -65,16 +65,18 @@ export default function PublicRecordsPage({
   }, [routePathname, routeSearch, data.recentSessions.length]);
 
   const display = getPublicRecordsDisplay(data);
+  const years = [...new Set(data.recentSessions.map((item) => getPublicRecordShowcaseDisplay(item).date.slice(0, 4)))];
   const headerDescription = display.showsRecentSubset
     ? "최근 발행한 책과 대화의 흔적을 모았습니다."
-    : "함께 읽은 책과 대화에서 남은 문장을 모았습니다.";
+    : "모임에서 공개한 글만 모았습니다.";
 
   return (
     <main className="page-frame public-record-index">
       <section className="page-header">
         <div className="container container-sm">
           <div className="eyebrow" style={{ marginBottom: 14 }}>
-            {data.clubName} · <span>기록 모음</span>
+            {data.clubName}{years.length === 1 && /^\d{4}$/.test(years[0]) ? " / " + years[0] : ""}
+            <span className="rm-sr-only">기록 모음</span>
           </div>
           <h1 className="h1 editorial" style={{ margin: 0 }}>
             공개 기록
@@ -87,7 +89,7 @@ export default function PublicRecordsPage({
 
       <section className="public-section">
         <div className="container container-sm">
-          <div className="row-between public-section-head">
+          <div className="rm-sr-only">
             <div className="small" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <h2 className="small" style={{ margin: 0 }}>
                 발행된 기록
