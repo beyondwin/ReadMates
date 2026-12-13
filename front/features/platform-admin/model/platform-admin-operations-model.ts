@@ -219,7 +219,7 @@ export function buildAdminOperationsView(
   const requested = requestedCaseId
     ? items.find((item) => item.id === requestedCaseId) ?? null
     : null;
-  const selectedCase = requested ?? items[0] ?? null;
+  const selectedCase = requested;
   const sources = response.sources.map(buildSourceFreshnessView);
   const allSourcesAvailable = sources.length > 0 && sources.every(source => source.status === "AVAILABLE");
 

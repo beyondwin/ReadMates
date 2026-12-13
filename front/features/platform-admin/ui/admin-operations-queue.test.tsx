@@ -65,6 +65,19 @@ describe("AdminOperationsQueue", () => {
     expect(onSelectCase).toHaveBeenCalledWith("case-notification");
   });
 
+  it("shows three items initially and keeps the full queue reachable", async () => {
+    const user = userEvent.setup();
+    const items = Array.from({ length: 7 }, (_, index) => queueItem({ id: "item-" + index }));
+    const select = vi.fn();
+    render(<AdminOperationsQueue items={items} selectedCaseId={null} onSelectCase={select} />);
+    const rows = () => screen.getAllByRole("button", { name: /알림 전달 실패/ });
+    expect(rows()).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "모두 보기" }));
+    expect(rows()).toHaveLength(7);
+    await user.click(rows()[6]);
+    expect(select).toHaveBeenCalledWith("item-6");
+  });
+
   it("never renders an unknown raw summary code", () => {
     render(
       <AdminOperationsQueue
