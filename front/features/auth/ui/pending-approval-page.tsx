@@ -48,12 +48,11 @@ function copyForAuth(auth: AuthMeView): PendingStateCopy {
   if (approvalState === "SUSPENDED" || membershipStatus === "SUSPENDED") {
     return {
       eyebrow: "멤버십 제한",
-      title: "현재 계정은 참여 기능이 잠시 닫혀 있습니다.",
-      body: "모임 기록은 읽을 수 있지만 참석 의사, 읽기 진행률, 질문과 서평 작성은 호스트가 멤버십을 복구한 뒤 다시 열립니다.",
+      title: "활동이 정지됐어요.",
+      body: "자세한 내용은 클럽 호스트에게 문의해 주세요.",
       badge: "제한됨",
       badgeClass: "badge-warning",
-      primary: { label: "모임 기록 둘러보기", to: "/app/archive" },
-      secondary: { label: "내 공간 확인", to: "/app/me" },
+      primary: { label: "내 클럽", to: "/app" },
       note: "권한 상태에 대한 확인이 필요하면 호스트에게 문의해 주세요.",
     };
   }
@@ -62,11 +61,10 @@ function copyForAuth(auth: AuthMeView): PendingStateCopy {
     return {
       eyebrow: "둘러보기 멤버",
       title: "승인을 기다리고 있어요.",
-      body: "호스트가 확인하는 동안 모임과 기록을 둘러볼 수 있어요. 승인되면 참석을 알리고 질문을 남길 수 있어요.",
+      body: "호스트가 확인하는 동안 모임을 둘러볼 수 있어요.",
       badge: "승인 대기",
       badgeClass: "badge-pending",
-      primary: { label: "모임 기록 둘러보기", to: "/app/archive" },
-      secondary: { label: "이번 모임 보기", to: "/app/session/current" },
+      primary: { label: "승인 전 둘러보기", to: "/app" },
       note: "초대 링크를 받았다면 해당 링크에서 같은 Google 계정으로 수락해 주세요.",
     };
   }
@@ -97,16 +95,16 @@ export function PendingApprovalPage({ auth }: { auth: AuthMeView }) {
       </header>
       <section className="auth-pending-section">
         <div className="container">
-          <div className="surface auth-card auth-card--pending">
-            <div className="row-between auth-card__kicker">
+          <div className="surface auth-card auth-card--pending" data-approval={auth.approvalState}>
+            {auth.approvalState !== "VIEWER" && <div className="row-between auth-card__kicker">
               <p className="eyebrow">{copy.eyebrow}</p>
               <span className={`badge badge-dot ${copy.badgeClass}`}>{copy.badge}</span>
-            </div>
+            </div>}
             <h1 className="h1 editorial auth-card__title">{copy.title}</h1>
             <p className="body auth-card__lede">{copy.body}</p>
             <div className="auth-card__actions auth-card__actions--primary">
               <Link to={copy.primary.to} className="btn btn-primary">
-                {copy.primary.label}
+                {copy.primary.label} <i className="nr-icon nr-next" aria-hidden="true" />
               </Link>
               {copy.secondary ? (
                 <Link to={copy.secondary.to} className="btn btn-ghost">

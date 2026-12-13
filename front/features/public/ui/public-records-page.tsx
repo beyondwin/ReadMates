@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { Link } from "@/features/public/ui/public-link";
 import {
   readmatesReturnState,
@@ -27,23 +27,13 @@ function PublicRecordIndexRow({
     >
       <BookCover title={display.title} author={display.author} imageUrl={session.bookImageUrl} width={72} />
       <span className="public-record-index-row__body">
-        <span
-          className="mono tiny public-record-index-row__meta"
-          role="group"
-          aria-label={`No.${session.sessionNumber} · ${display.date}`}
-        >
-          <span>No.{session.sessionNumber}</span>
-          <span aria-hidden="true">·</span>
-          <span>{display.date}</span>
-        </span>
-        <span className="public-archive-row__counts public-record-index-row__counts">
-          <span>{display.recordDensityLabel}</span>
+        <span className="public-record-index-row__meta">
+          {session.sessionNumber}회 &nbsp; / &nbsp; {display.date.replace(/^\d{4}\.(\d{2})\.(\d{2})$/, "$1월 $2일")}
         </span>
         <span className="editorial public-record-index-row__title">{display.title}</span>
-        <span className="body public-record-index-row__author" style={{ color: "var(--text-2)" }}>
+        <span className="body public-record-index-row__author">
           {display.author}
         </span>
-        <span className="public-record-index-row__summary body rm-sr-only">{display.summary}</span>
       </span>
     </Link>
   );
@@ -65,7 +55,7 @@ export default function PublicRecordsPage({
   }, [routePathname, routeSearch, data.recentSessions.length]);
 
   const display = getPublicRecordsDisplay(data);
-  const years = [...new Set(data.recentSessions.map((item) => getPublicRecordShowcaseDisplay(item).date.slice(0, 4)))];
+  const year = data.recentSessions[0]?.date.slice(0, 4);
   const headerDescription = display.showsRecentSubset
     ? "최근 발행한 책과 대화의 흔적을 모았습니다."
     : "모임에서 공개한 글만 모았습니다.";
@@ -74,14 +64,14 @@ export default function PublicRecordsPage({
     <main className="page-frame public-record-index">
       <section className="page-header">
         <div className="container container-sm">
-          <div className="eyebrow" style={{ marginBottom: 14 }}>
-            {data.clubName}{years.length === 1 && /^\d{4}$/.test(years[0]) ? " / " + years[0] : ""}
+          <div className="eyebrow" >
+            {data.clubName}{year && /^\d{4}$/.test(year) ? "  /  " + year : ""}
             <span className="rm-sr-only">기록 모음</span>
           </div>
           <h1 className="h1 editorial" style={{ margin: 0 }}>
             공개 기록
           </h1>
-          <p className="body-lg" style={{ color: "var(--text-2)", marginTop: 16, maxWidth: 620 }}>
+          <p className="body-lg">
             {headerDescription}
           </p>
         </div>
@@ -101,9 +91,18 @@ export default function PublicRecordsPage({
 
           {display.recentCount > 0 ? (
             <div className="public-record-list">
-              {data.recentSessions.map((session) => (
-                <PublicRecordIndexRow key={session.sessionId} publicBasePath={publicBasePath} session={session} />
-              ))}
+              {data.recentSessions.map((session, index) => {
+                const sessionYear = session.date.slice(0, 4);
+                const yearChanged = index > 0 && sessionYear !== data.recentSessions[index - 1]?.date.slice(0, 4);
+                return (
+                  <Fragment key={session.sessionId}>
+                    {yearChanged && /^\d{4}$/.test(sessionYear) && (
+                      <h3 className="eyebrow public-record-year">{sessionYear}년</h3>
+                    )}
+                    <PublicRecordIndexRow publicBasePath={publicBasePath} session={session} />
+                  </Fragment>
+                );
+              })}
             </div>
           ) : (
             <div className="rm-empty-state public-empty-record">

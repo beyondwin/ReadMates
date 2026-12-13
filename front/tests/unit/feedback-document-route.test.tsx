@@ -140,7 +140,7 @@ function renderFeedbackRoute(
         errorElement: <FeedbackRouteError />,
         hydrateFallbackElement: <div>피드백 문서를 불러오는 중</div>,
       },
-      { path: "/login", element: <main><h1>읽는사이 들어가기</h1></main> },
+      { path: "/login", element: <main><h1>다시 만나 반가워요.</h1></main> },
     ],
     { initialEntries: [path] },
   );
@@ -165,7 +165,7 @@ function renderHostFeedbackPreviewRoute(path: string) {
         hydrateFallbackElement: <div>호스트 피드백 문서를 불러오는 중</div>,
       },
       { path: "/clubs/:clubSlug/app", element: <main><h1>멤버 앱</h1></main> },
-      { path: "/login", element: <main><h1>읽는사이 들어가기</h1></main> },
+      { path: "/login", element: <main><h1>다시 만나 반가워요.</h1></main> },
     ],
     { initialEntries: [path] },
   );
@@ -230,7 +230,7 @@ describe("Feedback document routes", () => {
 
     renderFeedbackRoute("/app/feedback/session-1");
 
-    expect(await screen.findByRole("heading", { name: "읽는사이 들어가기" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "다시 만나 반가워요." })).toBeInTheDocument();
     expect(globalThis.fetch).not.toHaveBeenCalledWith(
       "/api/bff/api/sessions/session-1/feedback-document",
       expect.anything(),

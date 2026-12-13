@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { anonymousAuth, AuthContext } from "@/shared/auth/auth-state";
 import { LoginRoute } from "@/features/auth/route/login-route";
 
 afterEach(() => {
@@ -13,6 +14,26 @@ afterEach(() => {
 });
 
 describe("LoginRoute", () => {
+  it.each([
+    ["/login", "내 클럽 열기", "/app"],
+    ["/login?returnTo=/clubs/reading-sai/app", "이어서 보기", "/clubs/reading-sai/app"],
+    ["/login?returnTo=/clubs/other/app", "멤버로 시작", "/login?returnTo=%2Fclubs%2Fother%2Fapp"],
+  ])("respects existing membership on %s", (url, label, href) => {
+    window.history.pushState({}, "", url);
+    render(
+      <AuthContext.Provider value={{ status: "ready", auth: {
+        ...anonymousAuth, authenticated: true, joinedClubs: [{
+          clubSlug: "reading-sai", clubName: "읽는 사이", clubId: "club", role: "MEMBER",
+          membershipId: "member", status: "ACTIVE", primaryHost: null,
+        }],
+      } }}>
+        <LoginRoute />
+      </AuthContext.Provider>,
+    );
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href);
+    if (label !== "멤버로 시작") expect(screen.queryByText("게스트로 둘러보기")).toBeNull();
+  });
+
   it("sets public-safe page metadata for Lighthouse and browser tabs", () => {
     render(<LoginRoute />);
 
@@ -25,10 +46,10 @@ describe("LoginRoute", () => {
   it("offers reading-sai browse and member entry actions on bare login", () => {
     render(<LoginRoute />);
 
-    expect(screen.getByText(/참여 신청은 호스트가 승인해요/)).toBeVisible();
-    expect(screen.getByRole("heading", { name: "읽는사이 들어가기" })).toBeVisible();
-    expect(screen.getByText(/로그인 없이 공개된 클럽 기록을 둘러볼 수 있습니다/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "받은 초대장 열기" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "다시 만나 반가워요." })).toBeVisible();
+    expect(screen.getByText(/Google 계정으로 내 클럽을 확인하세요/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app",
     );
@@ -47,7 +68,7 @@ describe("LoginRoute", () => {
 
     render(<LoginRoute />);
 
-    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/feedback/session-1?from=email",
     );
@@ -218,7 +239,7 @@ describe("LoginRoute", () => {
       `${origin}/login?error=membership-left&returnTo=%2Fclubs%2Freading-sai%2Fapp`,
     );
     expect(screen.getByRole("status")).toHaveTextContent("로그인 주소를 복사했습니다");
-    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+    expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
     expect(screen.getByRole("link", { name: "Google 로그인 시도" })).toHaveAttribute(
       "href",
       "/login?returnTo=%2Fclubs%2Freading-sai%2Fapp",

@@ -240,6 +240,7 @@ test("2. basic information and attendance save immediately with metadata-only au
   );
   await page.getByRole("button", { name: "기본 정보 저장" }).click();
   expect((await basicSave).ok()).toBe(true);
+  await expect(page.getByText("저장되었습니다.", { exact: true })).toBeVisible();
 
   await openEditorSection(page, "출석");
   const attendanceButtons = page.getByRole("button", { name: / (참석|불참)$/ });
@@ -249,8 +250,7 @@ test("2. basic information and attendance save immediately with metadata-only au
   const attendanceSave = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      response.url().includes(`/host/sessions/${recordSessionId}/attendance`) &&
-      response.ok(),
+      response.url().includes(`/host/sessions/${recordSessionId}/attendance`),
   );
   await attendanceTarget.click();
   expect((await attendanceSave).ok()).toBe(true);

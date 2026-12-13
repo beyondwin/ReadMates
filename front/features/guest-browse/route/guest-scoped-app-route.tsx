@@ -75,10 +75,11 @@ export function GuestScopedAppRoute({
     return <GuestMySpace returnTo={returnTo} LinkComponent={LinkComponent} />;
   }
 
-  if (capability === "LOCKED") {
+  const report = appPath === "/app/archive" && new URLSearchParams(location.search).get("view") === "report";
+  if (capability === "LOCKED" || report) {
     return (
       <GuestLockedPage
-        kind={lockKind(appPath)}
+        kind={report ? "feedback" : lockKind(appPath)}
         returnTo={returnTo}
         LinkComponent={LinkComponent}
       />

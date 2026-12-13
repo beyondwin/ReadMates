@@ -304,8 +304,8 @@ describe("SPA AppRouteLayout", () => {
     render(<RouterProvider router={router} />);
 
     expect(await screen.findByText("guest archive child")).toBeInTheDocument();
-    expect(document.querySelector(".desktop-only .topnav")).toBeInTheDocument();
-    expect(document.querySelector(".mobile-only .m-hdr")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+    expect(document.querySelector(".m-tabbar")).toBeNull();
     expect(screen.queryByLabelText("게스트 계정")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "공개 홈으로 나가기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "멤버로 시작" })).not.toBeInTheDocument();

@@ -81,7 +81,8 @@ for (const viewport of [
       </div>,
     );
     const title = component.locator(".public-record-index-row__title").first();
-    await expect(component.locator(".public-record-index-row__summary").first()).toHaveClass(/rm-sr-only/);
+    await expect(component.locator(".public-record-index-row__summary, .public-record-index-row__counts")).toHaveCount(0);
+    await expect(component.locator(".public-record-index-row__meta").first()).toHaveText(/회.*월.*일/);
     const author = component.locator(".public-record-index-row__author").first();
     const interfaceHeading = component.getByRole("heading", { name: "발행된 기록" });
 
@@ -119,7 +120,8 @@ for (const viewport of [
       if (metrics.name === "author") {
         expect(metrics.fontSize, metrics.name).toBeLessThanOrEqual(17);
       }
-      expect(metrics.lineHeightRatio, metrics.name).toBeGreaterThanOrEqual(1.6);
+      const ratio = metrics.name === "title" ? 1.16 : 1.46;
+      expect(metrics.lineHeightRatio, metrics.name).toBeCloseTo(ratio, 2);
       expect(metrics.scrollWidth, metrics.name).toBeLessThanOrEqual(metrics.clientWidth);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

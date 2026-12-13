@@ -1,0 +1,46 @@
+.nr-occasion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23% minmax(0, 1fr);
+  align-items: center;
+  gap: 3%;
+  max-width: 1130px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+.nr-reader .nr-occasion h1 {
+  max-width: 8em;
+  font: 780 clamp(36px, 4.1vw, 58px)/1.16 var(--f-sans);
+  letter-spacing: -.045em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+.nr-reader .nr-occasion p { margin: 0; font-size: 18px; }
+.nr-occasion .nr-book-fish { width: 100%; }
+.nr-datebox { padding: 18px 0; }
+.nr-datebox small { font-size: 15px; }
+.nr-datebox strong { display: block; font-size: clamp(18px, 1.6vw, 24px); margin-top: 8px; }
+.nr-reader .rm-current-session-desktop > .nr-occasion { width: var(--nr-width); margin-top: var(--nr-start); }
+.nr-reader .rm-current-session-desktop .nr-meeting-index { max-width: 1130px; }
+.nr-reader .rm-current-session-mobile .rm-current-session-mobile__hero {
+  width: var(--nr-width);
+  margin: 0 auto;
+  padding: 0;
+  border-bottom: 0;
+}
+.nr-guest-meeting .nr-seats { justify-content: start; }
+.nr-guest-meeting .nr-seats small { font-weight: 650; }
+@media (max-width: 800px) {
+  .nr-occasion { grid-template-columns: minmax(0, 1fr) 26%; gap: 0 3%; }
+  .nr-reader .nr-occasion h1 { font-size: clamp(25px, 6.67vw, 36px); margin-bottom: 8px; }
+  .nr-reader .nr-occasion p { font-size: 16px; }
+  .nr-datebox {
+    margin-top: 16px;
+    padding: 16px 0 4px;
+    border-top: 1px solid var(--line);
+    grid-column: 1 / -1;
+  }
+  .nr-datebox small { font-size: 14px; }
+  .nr-datebox strong { font-size: 18px; margin-top: 6px; }
+  .nr-occasion { border-bottom: 0; }
+  .nr-reader .rm-current-session-mobile .rm-current-session-mobile__hero { padding-top: 10px; }
+}

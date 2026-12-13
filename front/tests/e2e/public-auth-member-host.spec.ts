@@ -68,7 +68,7 @@ test("public to Google fixture login to host smoke flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "같은 책, 다른 질문.", level: 1 })).toBeVisible();
 
   await page.goto("/login");
-  await expect(page.getByRole("link", { name: "둘러보기" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute(
     "href",
     "/clubs/reading-sai/app",
   );

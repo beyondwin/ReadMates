@@ -43,6 +43,7 @@ export type InvitePreviewState = {
   token: string;
   preview: InvitationPreviewView | null;
   error: string | null;
+  ended?: boolean;
   isLoading: boolean;
 };
 
@@ -67,6 +68,20 @@ export default function InviteAcceptanceCard({
   const isAccepted = preview?.status === "ACCEPTED";
   const acceptHref = googleInviteHref(token, preview);
 
+  if (!isLoading && (error || preview?.status === "EXPIRED" || preview?.status === "REVOKED")) {
+    const ended = previewState.ended || preview?.status === "EXPIRED" || preview?.status === "REVOKED";
+    const slug = clubSlug ?? preview?.clubSlug;
+    return (
+      <main className="nr-quiet">
+        <h1>{ended ? "이 초대는 끝났어요." : "초대장을 열 수 없어요."}</h1>
+        <p role="alert">{ended ? "호스트에게 새 초대장을 요청해 주세요." : error}</p>
+        <Link className="nr-write" to={slug ? `/clubs/${encodeURIComponent(slug)}/about` : "/about"}>
+          클럽 소개로 <i className="nr-icon nr-next" aria-hidden="true" />
+        </Link>
+      </main>
+    );
+  }
+
   return (
     <section className="auth-shell">
       <div className="container" style={{ maxWidth: 520 }}>
@@ -86,11 +101,6 @@ export default function InviteAcceptanceCard({
           ) : isLoading ? (
             <p className="body auth-card__lede" role="status" aria-live="polite">
               초대를 확인하는 중입니다. 이전 초대 정보는 지우고 새 링크 상태를 확인하고 있어요.
-            </p>
-          ) : null}
-          {error ? (
-            <p className="small auth-card__error" role="alert">
-              {error}
             </p>
           ) : null}
           {preview ? (

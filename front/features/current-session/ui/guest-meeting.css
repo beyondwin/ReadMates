@@ -1,10 +1,10 @@
 .nr-guest-meeting {
   width: var(--nr-width);
-  max-width: 1120px;
+  max-width: 1130px;
   margin: var(--nr-start) auto 0;
   padding-bottom: 72px;
 }
-.nr-guest-meeting > header {
+.nr-guest-meeting > header:not(.nr-occasion) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1fr);
   align-items: center;
@@ -12,22 +12,25 @@
   padding-bottom: 24px;
   border-bottom: 2px solid;
 }
-.nr-guest-meeting h1 {
+.nr-guest-meeting > header:not(.nr-occasion) h1 {
   font: 780 clamp(36px, 4vw, 58px) / 1.17 var(--f-sans);
   letter-spacing: -0.045em;
   margin: 12px 0;
   text-wrap: balance;
 }
+.nr-guest-meeting .nr-occasion {
+  border-bottom: 2px solid;
+  margin-bottom: 24px;
+}
+.nr-guest-meeting .nr-seats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
 .nr-guest-meeting p {
   margin: 0;
   line-height: 1.65;
-}
-.nr-guest-schedule strong {
-  font-size: clamp(17px, 1.6vw, 22px);
-}
-.nr-guest-schedule p {
-  margin-top: 10px;
-  color: var(--text-2);
 }
 .nr-guest-writings {
   display: grid;
@@ -48,10 +51,7 @@
   margin: 0;
   padding-bottom: 14px;
 }
-.nr-guest-meeting small {
-  font-size: 15px;
-  color: var(--accent);
-}
+.nr-guest-meeting small { font-size: 15px; }
 .nr-guest-writings article,
 .nr-guest-writings section > p {
   padding-block: 18px;
@@ -88,22 +88,22 @@
   flex-wrap: wrap;
 }
 @media (max-width: 800px) {
-  .nr-guest-meeting > header {
+  .nr-guest-meeting > header:not(.nr-occasion) {
     grid-template-columns: minmax(0, 1fr) 28%;
     gap: 22px 10px;
   }
-  .nr-guest-meeting h1 {
+  .nr-guest-meeting > header:not(.nr-occasion) h1 {
     font-size: clamp(26px, 7.7vw, 40px);
-  }
-  .nr-guest-schedule {
-    grid-column: 1 / -1;
   }
   .nr-guest-writings {
     grid-template-columns: minmax(0, 1fr);
     margin-block: 28px;
     gap: 22px;
   }
-  .nr-guest-schedule p {
-    font-size: 15px;
-  }
+  .nr-guest-meeting { margin-top: 10px; }
+  .nr-guest-shell:has(.nr-guest-meeting) .nr-header { height: 56px; }
+  .nr-guest-meeting .nr-datebox small { color: var(--text-2); }
+  .nr-guest-meeting .nr-seats { min-height: 60px; margin-top: 0; }
+  .nr-guest-meeting h2 { padding-bottom: 24px; }
+  .nr-guest-meeting .nr-guest-writings { gap: 32px; }
 }

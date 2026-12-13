@@ -452,6 +452,23 @@ export function AppRouteLayout({
       }}
     />
   ) : null;
+  const guestHome = appPath.replace(/\/$/, "") === "/app";
+  const guestPreview = guestNavigationCapability(appPath) !== "OPEN" ||
+    (appPath === "/app/archive" && new URLSearchParams(location.search).get("view") === "report");
+  if (isGuestAudience && (guestHome || guestPreview || appPath === "/app/session/current")) {
+    return (
+      <div className="nr-reader nr-guest-shell" data-audience={audience}>
+        <header className="nr-header">
+          <Link to={guestHome ? basePath.replace(/\/app$/, "") + "/about" : basePath}>
+            <ReaderIcon name="previous" size={18} />
+            {guestHome ? clubName || "클럽 소개" : "둘러보기"}
+          </Link>
+          {accountControl ?? <Link to={loginPathForReturnTo(returnTo)}>로그인</Link>}
+        </header>
+        <HostClubName.Provider value={clubName}><RouteOutlet /></HostClubName.Provider>
+      </div>
+    );
+  }
   const guestEntry = isGuestAudience && !auth?.authenticated ? (
     <div className="nr-guest-entry">
       <Link to={basePath.replace(/\/app$/, "") + "/about"}>클럽 소개</Link>

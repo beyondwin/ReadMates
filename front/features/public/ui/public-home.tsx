@@ -1,3 +1,4 @@
+import { usePublicReader } from "../model/public-reader";
 import { useId } from "react";
 import { InvitationGuide } from "@/shared/ui/invitation-guide";
 import { publicAboutHref, publicRecordsHref } from "@/features/public/model/public-paths";
@@ -14,6 +15,7 @@ type PublicHomeProps = {
 };
 
 export default function PublicHome({ clubs, loading, onRetry, loginHref = "/login" }: PublicHomeProps) {
+  const { signedIn } = usePublicReader("");
   const ink = useId();
   const filter = `url("#${ink}")`;
   return (
@@ -48,7 +50,8 @@ export default function PublicHome({ clubs, loading, onRetry, loginHref = "/logi
             </span>
           </h1>
           <p>한 권을 읽고, 서로의 질문으로 만나요.</p>
-          <InvitationGuide><Link to={loginHref}>기존 멤버 로그인</Link></InvitationGuide>
+          {signedIn ? <Link className="nr-write" to="/app">내 클럽으로 <i className="nr-icon nr-next" aria-hidden="true" /></Link> :
+            <InvitationGuide><Link to={loginHref}>기존 멤버 로그인</Link></InvitationGuide>}
         </div>
         <div
           className="nr-ensemble"

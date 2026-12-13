@@ -372,15 +372,10 @@ describe("AppRouteLayout guest shell", () => {
       </QueryClientProvider>,
     );
 
-    const desktopHeader = document.querySelector<HTMLElement>(".desktop-only .topnav");
-    const mobileHeader = document.querySelector<HTMLElement>(".mobile-only .m-hdr");
-    expect(desktopHeader).not.toBeNull();
-    expect(mobileHeader).not.toBeNull();
-    for (const header of [desktopHeader!, mobileHeader!]) {
-      expect(within(header).queryByLabelText("게스트 계정")).not.toBeInTheDocument();
-      expect(within(header).queryByRole("link", { name: "공개 홈으로 나가기" })).not.toBeInTheDocument();
-      expect(within(header).queryByRole("link", { name: "멤버로 시작" })).not.toBeInTheDocument();
-    }
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+    expect(within(header).getByRole("link", { name: "로그인" })).toBeVisible();
+    expect(document.querySelector(".m-tabbar")).toBeNull();
     expect(screen.queryByLabelText("게스트 계정")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "공개 홈으로 나가기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "멤버로 시작" })).not.toBeInTheDocument();

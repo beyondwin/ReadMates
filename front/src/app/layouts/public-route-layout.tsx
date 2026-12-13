@@ -3,7 +3,9 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Link } from "@/src/app/router-link";
 import { PublicUrlPolicyHead } from "@/features/public/ui/public-url-policy-head";
-import { useAuth } from "@/src/app/auth-state";
+import { useQuery } from "@tanstack/react-query";
+import { publicClubQuery } from "@/features/public/queries/public-queries";
+import { usePublicReader } from "@/features/public/model/public-reader";
 function RouteOutlet() {
   const location = useLocation();
 
@@ -23,15 +25,19 @@ function publicBasePath(pathname: string) {
   return match ? `/clubs/${encodeURIComponent(match[1])}` : "";
 }
 
+function RecordClubLabel({ slug }: { slug: string }) {
+  const { data } = useQuery({ ...publicClubQuery(slug), enabled: false });
+  return <>{data?.clubName ?? "클럽 소개"}</>;
+}
+
 export function PublicRouteLayout() {
-  const state = useAuth();
   const location = useLocation();
-  const authenticated = state.status === "ready" ? state.auth.authenticated : undefined;
   const basePath = publicBasePath(location.pathname);
 
   const path = location.pathname.slice(basePath.length).replace(/\/$/, "");
-  const home = !path;
-  const authPage = path === "/login" || /^\/(invite|reset-password)\//.test(path);
+  const home = !["/about", "/records"].includes(path) && !path.startsWith("/sessions/");
+  const authPage = path === "/login" || path.startsWith("/reset-password/");
+  const { clubSlug, signedIn, status } = usePublicReader(basePath);
   const back = path.startsWith("/sessions/") ? "/records" : path === "/records" ? "/about" : "";
   const app = basePath + "/app";
   const login = basePath ? `/login?returnTo=${encodeURIComponent(app)}` : "/login";
@@ -41,17 +47,18 @@ export function PublicRouteLayout() {
       <PublicUrlPolicyHead path={location.pathname} />
       <header className="nr-header">
         {home ? (
-          <img src="/assets/reader/logo.svg" alt="ReadMates" />
+          path ? <Link to="/" aria-label={authPage ? "뒤로" : "공개 홈"}><img src="/assets/reader/logo.svg" alt="ReadMates" /></Link>
+            : <img src="/assets/reader/logo.svg" alt="ReadMates" />
         ) : (
           <Link to={basePath + back || "/"} aria-label="뒤로">
             <i aria-hidden="true" className="nr-icon nr-prev" />
-            {back === "/records" ? "공개 기록" : back ? "클럽 소개" : authPage ? "홈" : "클럽 둘러보기"}
+            {back === "/records" ? "공개 기록" : back ? <RecordClubLabel slug={clubSlug} /> : "클럽 둘러보기"}
           </Link>
         )}
-        {authPage ? (
-          <img src="/assets/reader/logo.svg" alt="ReadMates" />
-        ) : (
-          <Link to={authenticated ? app : login}>{authenticated ? "멤버 화면" : "로그인"}</Link>
+        {!authPage && (
+          <Link to={signedIn ? (status ? app : "/app") : login}>
+            {signedIn ? (status === "ACTIVE" ? "멤버 화면" : "내 클럽") : "로그인"}
+          </Link>
         )}
       </header>
       <div className="rm-route-stage">

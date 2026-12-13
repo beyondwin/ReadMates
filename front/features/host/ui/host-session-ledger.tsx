@@ -240,31 +240,38 @@ function MobileLedger({
   LinkComponent: HostSessionLedgerLinkComponent;
 }) {
   return (
-    <div className="mobile-only stack" style={{ "--stack": "10px", minWidth: 0 } as React.CSSProperties}>
-      {items.map((item) => (
-        <article
-          key={item.sessionId}
-          data-session-id={item.sessionId}
-          className="m-card"
-          style={{ minWidth: 0, overflowWrap: "anywhere" }}
-        >
-          <LinkComponent
-            to={sessionRecordHref(item.sessionId)}
-            className="nr-ledger-link"
-            aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
-          >
-            <div>
-              <span className="eyebrow">
-                {item.sessionNumber}회 · {stateLabel(item.state)}
-              </span>
-              <h2>{item.bookTitle}</h2>
-            </div>
-            <time dateTime={item.date}>{formatDateOnlyLabel(item.date)}</time>
-            <ReaderIcon name="next" size={18} />
-          </LinkComponent>
-          <LedgerDetails item={item} />
-        </article>
-      ))}
+    <div className="mobile-only nr-ledger-years">
+      {items.map((item, index) => {
+        const year = item.date.slice(0, 4);
+        const date = item.date.replace(/^\d{4}-0?(\d{1,2})-0?(\d{1,2})$/, "$1월 $2일");
+        return (
+          <div key={item.sessionId}>
+            {year !== items[index - 1]?.date.slice(0, 4) && <h2>{year}년</h2>}
+            <article data-session-id={item.sessionId} className="m-card" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              <LinkComponent
+                to={sessionRecordHref(item.sessionId)}
+                className="nr-ledger-link"
+                aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
+              >
+                <strong>{item.bookTitle}</strong>
+                <time dateTime={item.date}>{date}</time>
+                <ReaderIcon name="next" size={18} />
+              </LinkComponent>
+              <details className="nr-ledger-info">
+                <summary aria-label={`${item.bookTitle} 일정·공개 범위`}><ReaderIcon name="more" size={16} /></summary>
+                <div>
+                  <strong>{item.sessionNumber}회 · {stateLabel(item.state)}</strong>
+                  <LedgerBadges item={item} />
+                  <p>{item.bookAuthor} · {item.title}</p>
+                  <p>{item.startTime}–{item.endTime} · {item.locationLabel}</p>
+                  <p>{exposureLabel(item)}</p>
+                  <p>{hostSessionLedgerModifiedAtLabel(item.lastModifiedAt)}</p>
+                </div>
+              </details>
+            </article>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -285,12 +292,10 @@ export function HostSessionLedger({
 }: HostSessionLedgerProps) {
   return (
     <div className="stack" style={{ "--stack": "16px", minWidth: 0 } as React.CSSProperties}>
-      <div className="row-between" style={{ gap: 10, flexWrap: "wrap", minWidth: 0 }}>
-        <span className="small" style={{ color: "var(--text-2)" }}>
-          다음 회차
-        </span>
-        <LinkComponent to={newSessionHref} className="btn btn-primary btn-sm">
-          새 모임 만들기
+      <div className="nr-next-session">
+        <h2>다음 회차</h2>
+        <LinkComponent to={newSessionHref} aria-label="새 모임 만들기">
+          다음 모임 만들기 <ReaderIcon name="next" size={18} />
         </LinkComponent>
       </div>
       <details

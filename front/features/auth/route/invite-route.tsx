@@ -37,7 +37,10 @@ export function InviteAcceptanceRouteContent({ clubSlug, token }: { clubSlug?: s
             clubSlug: clubSlug ?? null,
             token,
             preview: null,
-            error: "초대 링크를 찾을 수 없습니다. 주소를 다시 확인하거나 호스트에게 새 링크를 요청해 주세요.",
+            ended: [404, 410].includes(previewResponse.status),
+            error: previewResponse.status >= 500 || previewResponse.status === 429
+              ? "잠시 후 다시 시도해 주세요."
+              : "초대 링크를 찾을 수 없습니다. 주소를 다시 확인하거나 호스트에게 새 링크를 요청해 주세요.",
             isLoading: false,
           });
           return;

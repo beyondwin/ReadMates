@@ -823,3 +823,51 @@
 .nr-host .rm-host-closing-board__header p {margin:0;font-size:15px}
 .nr-host .rm-host-closing-board .rm-host-closing-board__primary {border-top:2px solid;gap:12px}
 .nr-host .rm-host-closing-board .rm-host-closing-board__body {padding-top:0}
+
+.nr-host .nr-next-session h2,
+.nr-host .nr-ledger-years h2 {
+  margin: 0;
+  padding: 10px 0 24px;
+  font-size: var(--nr-subtitle);
+  letter-spacing: -.04em;
+  border-bottom: 2px solid;
+}
+.nr-host .nr-next-session > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  color: var(--accent);
+  font-weight: 720;
+}
+.nr-host .nr-next-session + details > summary { font-size: 14px; color: var(--text-2); }
+.nr-host .nr-ledger-years { width: 100%; flex-direction: column; }
+.nr-host .nr-ledger-years h2:not(:first-child) { margin-top: 28px; }
+.nr-host .nr-ledger-years .m-card {
+  position: relative;
+  padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.nr-host .nr-ledger-years .nr-ledger-link {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  min-height: 56px;
+  margin-right: 44px;
+  font-size: 16px;
+}
+.nr-host .nr-ledger-years .nr-ledger-link time { color: var(--text-2); font-weight: 650; font-size: 14px; }
+.nr-host .nr-ledger-info summary {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 6px 0 auto auto;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.nr-host .nr-ledger-info summary::-webkit-details-marker { display: none; }
+.nr-host .nr-ledger-info[open] summary { transform: rotate(180deg); }
+.nr-host .nr-ledger-info > div { padding-block: 6px 18px; }
+.nr-host .nr-ledger-info p { margin: 6px 0; }

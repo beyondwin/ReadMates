@@ -123,7 +123,7 @@ function AdminShellLayoutInner({ auth }: { auth: AuthMeResponse | null }) {
           />
           <button type="button" className="nr-admin-menu" aria-expanded={menuOpen} aria-controls="admin-menu"
             onClick={() => setOpenPath(menuOpen ? null : location.key)}>
-            {menuOpen ? "닫기" : "메뉴"}<ReaderIcon name={menuOpen ? "close" : "menu"} size={18} />
+            <span className="rm-sr-only">{menuOpen ? "닫기" : "메뉴"}</span><ReaderIcon name={menuOpen ? "close" : "menu"} size={22} />
           </button>
         </div>
       </header>

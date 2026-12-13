@@ -162,9 +162,10 @@ describe("InviteAcceptanceRouteContent", () => {
 
     render(<InviteAcceptanceRouteContent token="raw-token" />);
 
-    expect(await screen.findByText("초대가 만료되었습니다.")).toBeInTheDocument();
-    expect(screen.getByText("만료되어 수락 불가")).toBeInTheDocument();
-    expect(screen.getByText("만료 2026.04.01")).toBeInTheDocument();
+    expect(await screen.findByText("이 초대는 끝났어요.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("호스트에게 새 초대장을 요청해 주세요.");
+    expect(screen.getByRole("link", { name: "클럽 소개로" })).toHaveAttribute("href", "/clubs/reading-sai/about");
+    expect(screen.queryByText("만료 멤버")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "초대 수락" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Google로 초대 수락" })).not.toBeInTheDocument();
   });

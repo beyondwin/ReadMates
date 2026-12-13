@@ -483,75 +483,57 @@
     background: url(/assets/reader/more.svg) center right / 16px no-repeat;
     text-overflow: ellipsis;
   }
+  .nr-guest-shell .rm-route-reveal { min-height: 0; }
   .nr-visit {
     width: var(--nr-width);
     margin: var(--nr-start) auto 72px;
-    max-width: 1120px;
+    max-width: 1220px;
     display: grid;
-    grid-template-columns: 0.93fr 1fr;
-    gap: 6vw;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+    gap: 8vw;
     align-items: start;
   }
   .nr-visit .nr-book-fish {
-    width: min(88%, 420px);
+    width: min(19vw, 300px);
     margin: 24px auto;
   }
-  .nr-visit h1 {
-    margin: 10px 0 14px;
+  .nr-visit .eyebrow { font-size: 16px; }
+  .nr-reader .nr-visit .h1 {
+    margin: 14px 0 16px;
+    font-size: clamp(40px, 4.1vw, 64px);
+    max-width: 9em;
+    text-wrap: balance;
   }
   .nr-visit h2 {
     margin: var(--nr-gap) 0 0;
+    padding: 10px 0 26px;
     border-bottom: 2px solid;
-    padding-bottom: 16px;
+    text-align: left;
   }
-  .nr-visit p {
-    margin: 0 0 16px;
-  }
-  .nr-visit > div > a,
-  .nr-visit section > span {
-    display: block;
-    border-bottom: 1px solid var(--line);
-  }
-  .nr-visit .nr-guide {
-    color: var(--accent);
-  }
-  .nr-visit blockquote {
-    margin: 24px 0;
-    font-size: 18px;
+  .nr-visit p { margin: 0; }
+  .nr-visit [role="note"] { margin-top: 24px; text-wrap: balance; }
+  .nr-visit :is(nav, summary) {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+    font-size: 15px;
     font-weight: 650;
   }
-  .nr-visit cite {
-    font-size: 14px;
-    font-style: normal;
-    color: var(--text-3);
+  .nr-visit nav a, .nr-visit summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    cursor: pointer;
   }
-  .nr-visit [role="note"] {
-    max-width: 32em;
-    color: var(--text-2);
-  }
+  .nr-visit summary::after { content: "+"; }
+  .nr-visit details[open] summary::after { content: "−"; }
   .nr-reader .nav-links {
     gap: clamp(4px, 1vw, 20px);
   }
   .nr-reader .nav-link {
     padding-inline: 7px;
     white-space: nowrap;
-  }
-}
-@media screen and (max-width: 760px) {
-  .nr-visit {
-    display: block;
-    text-align: center;
-  }
-  .nr-visit .nr-book-fish {
-    width: min(51%, 200px);
-    margin: 0 auto 16px;
-  }
-  .nr-visit [role="note"] {
-    margin-inline: auto;
-    font-size: 15px;
-  }
-  .nr-visit :is(h2, blockquote) {
-    text-align: left;
   }
 }
 @media screen {
@@ -1394,18 +1376,20 @@
   .nr-visit > div > :is(.nr-guest-book, .nr-all-records) {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    text-align: left;
-    gap: 16px;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
     min-height: 60px;
     padding-block: 10px;
-    font-size: 17px;
+    margin-top: 24px;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
     font-weight: 700;
     text-decoration: none;
+    color: inherit;
   }
   .nr-guest-book span {
     display: inline-flex;
-    flex: none;
     align-items: center;
     gap: 6px;
     font-size: 14px;
@@ -1413,19 +1397,26 @@
   }
   .nr-visit > div > .nr-all-records {
     color: var(--accent);
-    justify-content: center;
     border: 0;
+    min-height: 44px;
+    margin-top: 0;
     gap: 8px;
   }
-  .nr-visit .nr-invite { margin: 14px auto 28px; display: flex; }
+  .nr-visit .nr-invite { margin-top: 24px; display: flex; }
 }
-@media screen and (max-width: 760px) {
-  .nr-visit .nr-book-fish { width: min(50%, 190px); margin-bottom: 10px; }
-  .nr-visit > div > :is(.nr-guest-book, .nr-all-records) { min-height: 52px; }
-  .nr-visit .h1 { font-size: clamp(29px, 8vw, 38px); text-wrap: balance; }
-  .nr-visit [role="note"] { font-size: 16px; text-wrap: balance; margin-top: 24px; }
+@media screen and (max-width: 880px) {
+  .nr-visit {
+    display: block;
+    text-align: center;
+    max-width: 600px;
+  }
+  .nr-visit .nr-book-fish { width: min(38vw, 200px); margin: 0 auto 58px; }
+  .nr-visit .eyebrow { font-size: 14px; }
+  .nr-visit > div > :is(.nr-guest-book, .nr-all-records, .nr-invite) { margin-inline: auto; }
+  .nr-visit > div > .nr-guest-book { min-height: 56px; }
+  .nr-reader .nr-visit .h1 { font-size: clamp(29px, 8.72vw, 40px); max-width: none; }
+  .nr-visit nav { justify-content: center; }
 }
-
 .nr-reader .nr-settings-menu h2 {font-size:var(--nr-subtitle);margin:0;border-bottom:2px solid;padding-bottom:14px}
 .nr-settings-menu .rm-reader-action {width:100%;overflow-wrap:anywhere}
 .nr-reader .rm-account-settings-page__header {display:flex;flex-direction:column-reverse;gap:6px}
@@ -1433,3 +1424,47 @@
 .nr-reader .rm-notes-session-context-transition > .row {margin-top:8px!important}
 .nr-reader .rm-notes-feed-page__body {padding-top:12px}
 .nr-reader .rm-notes-session-context-transition > div:first-of-type h1 {margin-bottom:12px!important}
+
+.nr-guest-shell .rm-guest-route.container {
+  width: var(--nr-width);
+  max-width: 680px;
+  padding: 0;
+  margin: var(--nr-start) auto;
+}
+.nr-guest-shell :is(.rm-guest-lock, .rm-guest-my-space) {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.nr-guest-shell .rm-guest-my-space::after { top: 20px; }
+.nr-guest-shell .rm-guest-route .eyebrow { font-size: 14px; margin: 0; }
+.nr-guest-shell .rm-guest-route .h1 { font-size: var(--nr-title); margin: 10px 0 0; }
+.nr-guest-shell .rm-guest-route .body { font-size: 17px; margin: 36px 0 24px; line-height: 1.65; }
+.nr-guest-shell .nr-return-records {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nr-reader .rm-notes-session-context-transition > div:first-of-type .eyebrow {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.nr-reader .rm-notes-session-context-transition > div:first-of-type h1 {
+  font-size: var(--nr-title);
+  line-height: 1.18;
+  margin-bottom: 26px !important;
+}
+.nr-reader .rm-notes-session-context-transition > div:first-of-type h2 {
+  font-size: var(--nr-subtitle);
+  letter-spacing: -.04em;
+}
+.nr-reader .rm-notes-feed-page .nr-notes-jump { font-size: 15px; }
+.nr-reader .nr-visit .nr-guest-book span { max-width: 8em; }
+.nr-guest-shell .rm-guest-route .rm-guest-my-space .h1 { margin-top: 10px; }
+.nr-guest-shell .rm-guest-route .rm-guest-my-space .body { margin-block: 36px 24px; }

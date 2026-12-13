@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("guest member-home composition", () => {
-  it("maps the public About shortcut outside the scoped app namespace", () => {
+  it("keeps browsing links in the current club even when the current meeting is empty", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     render(
@@ -43,11 +43,8 @@ describe("guest member-home composition", () => {
       </QueryClientProvider>,
     );
 
-    const aboutLinks = screen.getAllByRole("link", { name: /안내문/ });
-    expect(aboutLinks.length).toBeGreaterThan(0);
-    aboutLinks.forEach((link) => {
-      expect(link).toHaveAttribute("href", "/clubs/alpha/about");
-    });
+    expect(screen.getByRole("link", { name: "클럽 노트" })).toHaveAttribute("href", "/clubs/alpha/app/notes");
+    expect(screen.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/clubs/alpha/app/archive");
   });
 
   it("keeps successful widgets, leaves a failed retry recoverable, then updates only the retried widget", async () => {
@@ -106,14 +103,14 @@ describe("guest member-home composition", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getAllByText("성공한 노트")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /책.*게스트 열람 허용/ })).toHaveLength(1);
     expect(screen.getAllByText("17초 뒤에 다시 시도해 주세요.")).toHaveLength(1);
     await user.click(screen.getAllByRole("button", { name: "다시 시도" })[0]);
     expect(await screen.findByText("다시 불러오지 못했습니다. 재시도해 주세요.")).toBeVisible();
-    expect(screen.getAllByText("성공한 노트")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /책.*게스트 열람 허용/ })).toHaveLength(1);
     await user.click(screen.getAllByRole("button", { name: "다시 시도" })[0]);
     expect(await screen.findAllByText("복구된 예정 책")).toHaveLength(1);
-    expect(screen.getAllByText("성공한 노트")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /책.*게스트 열람 허용/ })).toHaveLength(1);
     expect(screen.queryByText("17초 뒤에 다시 시도해 주세요.")).not.toBeInTheDocument();
   });
 });

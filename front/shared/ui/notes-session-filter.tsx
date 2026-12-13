@@ -1,3 +1,4 @@
+import { ReaderClubName } from "./reader-club";
 import { ReaderIcon } from "@readmates/design-system";
 
 import {
@@ -55,11 +56,13 @@ function Link(props: NotesLinkProps) {
 }
 
 export function SelectedSessionHeader({ session }: { session: NoteSessionItem | null }) {
+  const clubName = useContext(ReaderClubName);
   const sessionNumber = session ? noteSessionNumberLabel(session) : null;
   const sessionDate = session ? formatDateOnlyLabel(session.date) : null;
 
   return (
     <div>
+      {clubName && <p className="eyebrow">{clubName}</p>}
       <h1 className="h1" style={{ margin: "0 0 20px" }}>
         클럽 노트
       </h1>

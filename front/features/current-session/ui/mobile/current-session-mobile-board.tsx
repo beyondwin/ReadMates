@@ -1,3 +1,4 @@
+import { MeetingHeading } from "../meeting-heading";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Icon } from "@/features/current-session/ui/current-session-primitives";
 import type { QuestionInput } from "@/features/current-session/ui/current-session-question-editor";
@@ -7,9 +8,6 @@ import type {
   getCurrentSessionMemberNotice,
 } from "@/features/current-session/model/current-session-view-model";
 import { safeExternalHttpsUrl } from "@/shared/security/safe-external-url";
-import { BookCover } from "@/shared/ui/book-cover";
-import { formatDateLabel } from "@/shared/ui/readmates-display";
-import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import { MobileBoardSegment } from "./mobile-board-segment";
 import { MobilePrepSegment } from "./mobile-prep-segment";
 import { MobileRecordsSegment } from "./mobile-records-segment";
@@ -170,22 +168,8 @@ export function MobileCurrentSessionBoard({
   return (
     <main className="mobile-only rm-current-session-mobile m-body" data-testid="current-session-mobile">
       <section className="rm-current-session-mobile__hero">
-        <div className="m-row rm-current-session-mobile__hero-row">
-          <div className="rm-current-session-mobile__hero-copy">
-            <h1 className="h2 editorial rm-current-session-mobile__title">{session.bookTitle}</h1>
-            <div className="tiny" style={{ color: "var(--text-2)" }}>
-              {session.bookAuthor}
-            </div>
-          </div>
-          {session.bookImageUrl
-            ? <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={68} />
-            : <span className="nr-book-fish" aria-hidden="true" />}
-        </div>
-            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 모임" />
-            <div className="tiny mono rm-current-session-mobile__meta-line">
-              {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}
-              {session.locationLabel ? ` · ${session.locationLabel}` : ""}
-            </div>
+        <MeetingHeading session={session} />
+        {session.locationLabel && <p>{session.locationLabel}</p>}
         {meetingUrl ? (
           <a className="rm-current-session-mobile__meeting" href={meetingUrl} target="_blank" rel="noreferrer">
             <span className="m-row" style={{ gap: 6 }}>

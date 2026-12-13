@@ -835,3 +835,43 @@
   .nr-admin .admin-today-ledger__columns:has(.admin-operations-queue:only-child) .admin-operations-queue__headline {display:contents}
   .nr-admin .admin-today-ledger__columns:has(.admin-operations-queue:only-child) .admin-operations-queue__severity {grid-column:3;grid-row:1}
 }
+
+@media screen and (max-width: 768px) {
+  .nr-admin .admin-shell__header,
+  .nr-admin .admin-command-status,
+  .nr-admin .admin-shell__body {
+    width: 89%;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  .nr-admin .admin-shell__header {
+    min-height: 62px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nr-admin .admin-shell__wordmark img { width: min(35vw, 138px); }
+  .nr-admin[data-menu="false"] .admin-workspace-switcher { display: none; }
+  .nr-admin .nr-admin-menu { width: 44px; height: 44px; padding: 0; }
+  .nr-admin .admin-shell__role-badge { color: var(--text-3); }
+  .nr-admin .admin-command-status {
+    min-height: 32px;
+    padding-block: 6px;
+    font-size: 13px;
+    border: 0;
+    justify-content: flex-end;
+  }
+  .nr-admin .admin-shell__body { padding-top: 0; }
+  .nr-admin .admin-shell__main h1 {
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -.045em;
+  }
+  .nr-admin .admin-today-ledger { gap: 4px; }
+  .nr-admin .admin-today-ledger__header { gap: 0; border-bottom: 2px solid; padding-bottom: 12px; }
+  .nr-admin .admin-today-ledger__summary { margin: 0; font-size: 14px; }
+  .nr-admin .admin-operations-queue { border-top: 0; padding-block: 0; }
+  .nr-admin .admin-operations-queue__header { min-height: 44px; border-bottom: 1px solid; }
+  .nr-admin .admin-operations-queue__row { padding-block: 10px; }
+  .nr-admin .admin-operations-queue__severity { padding: 0; border: 0; background: transparent; }
+  .nr-admin .nr-admin-priorities h2 { font-size: 19px; }
+}
