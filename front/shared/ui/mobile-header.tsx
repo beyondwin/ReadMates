@@ -385,9 +385,9 @@ function HeaderShell({
           <LinkComponent
             to={backTarget.href}
             state={backTarget.state}
-            className={`m-hdr-back${backTarget.icon ? " m-hdr-back--icon" : ""}`}
+            className={`m-hdr-back${backTarget.icon ? " m-hdr-back--icon" : ""}${backTarget.icon === "brand" ? " m-hdr-brand" : ""}`}
             aria-label="뒤로"
-            style={backTarget.icon ? { width: 44, padding: 0 } : undefined}
+            style={backTarget.icon && backTarget.icon !== "brand" ? { width: 44, padding: 0 } : undefined}
           >
             <HeaderBackIcon icon={backTarget.icon} />
             {backTarget.icon ? null : <span className="m-hdr-back__label">{backTarget.label}</span>}
