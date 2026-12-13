@@ -336,6 +336,10 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
 
   return (
     <div className="stack" style={{ "--stack": "18px" } as CSSProperties}>
+      <div className="nr-manage-people">
+        <h2>참여 신청</h2>
+        <LinkComponent to="/app/host/invitations">초대장 관리 →</LinkComponent>
+      </div>
       <details className="nr-host-extra">
         <summary>
           멤버 현황 · 정식 {activeMembers.length}명 · 둘러보기 {viewerMembers.length}명

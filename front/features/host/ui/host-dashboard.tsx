@@ -1,3 +1,4 @@
+import { MeetingHeading } from "./dashboard/meeting-heading";
 import { MeetingActions } from "./dashboard/meeting-actions";
 import { useState } from "react";
 import { useInRouterContext, useLocation } from "react-router";
@@ -302,9 +303,7 @@ export default function HostDashboard({
       <main className="desktop-only rm-host-dashboard-desktop">
         <header className="page-header-compact">
           <div className="container rm-host-dashboard-header">
-            <div className="eyebrow">{session ? session.sessionNumber + "번째 모임" : "호스트"}</div>
-            <h1 className="h1 editorial">모임 운영</h1>
-            <p className="small">{session ? session.bookTitle : hostName + "님, 새 모임을 열어 주세요."}</p>
+            <MeetingHeading session={session} hostName={hostName} />
           </div>
         </header>
 
@@ -315,7 +314,7 @@ export default function HostDashboard({
               <article className="rm-host-current" aria-labelledby="host-current-session-title">
                 <header className="rm-host-current__header">
                   <div>
-                    <h2 id="host-current-session-title">이번 모임</h2>
+                    <h2 id="host-current-session-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
                   </div>
                   <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
                 </header>
@@ -335,7 +334,7 @@ export default function HostDashboard({
                       />
                       <h3 className="editorial">{session.bookTitle}</h3>
                       <p>
-                        {formatDateOnlyLabel(session.date)} {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)} · {session.locationLabel}
+                        {formatDateOnlyLabel(session.date)} {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
                       </p>
                       <dl className="rm-host-current__metrics">
                         {getHostDashboardSessionMetrics(session).map(([label, value]) => (

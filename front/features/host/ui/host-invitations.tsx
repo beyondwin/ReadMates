@@ -1,5 +1,6 @@
+import { HostClubName } from "./host-club-name";
 import { HostConfirmation } from "./host-confirmation";
-import { type CSSProperties, type FormEvent, type InvalidEvent, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type InvalidEvent, useMemo, useRef, useState, useContext } from "react";
 import type {
   CreateHostInvitationRequest,
   HostInvitationListPage,
@@ -78,6 +79,7 @@ export default function HostInvitations({
     nextCursor: initialPage.nextCursor,
   });
   const [revoking, setRevoking] = useState<HostInvitationListItem | null>(null);
+  const club = useContext(HostClubName);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [applyToCurrentSession, setApplyToCurrentSession] = useState(true);
@@ -334,11 +336,12 @@ export default function HostInvitations({
 
       <section className="rm-host-invitations-content">
         <div className="container">
-          <section className="nr-host-letter" aria-label="초대장 미리보기">
-            <p className="eyebrow">초대장 미리보기</p>
+          {club && <h2 className="nr-inviting-club">{club}</h2>}
+          <details className="nr-host-extra nr-invite-preview" open={Boolean(name.trim())}>
+            <summary>초대장 미리보기</summary>
             <strong>{name.trim() || "독자"}님, ReadMates 초대 링크입니다.</strong>
             <p>초대받을 사람에게만 링크를 보내세요.</p>
-          </section>
+          </details>
           <form className="surface" onSubmit={submit} style={{ padding: 24, marginBottom: 24 }}>
             <div
               className="row-between"

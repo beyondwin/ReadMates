@@ -19,22 +19,25 @@ export function MeetingActions({
           모임 전 <LinkComponent to="/app/host/invitations">초대장 관리 →</LinkComponent>
         </h2>
         <LinkComponent to="/app/host/members">
-          <ReaderAction icon="people">멤버 관리</ReaderAction>
+          <ReaderAction>멤버 관리</ReaderAction>
         </LinkComponent>
         <LinkComponent to="/app/host/notifications">
-          <ReaderAction icon="letter">모임 공지</ReaderAction>
+          <ReaderAction detail="작성하기">모임 공지</ReaderAction>
         </LinkComponent>
       </section>
       <section>
         <h2>진행과 마감</h2>
         <LinkComponent to={base + "/edit?section=attendance"} state={state}>
-          <ReaderAction icon="tick">출석 확인</ReaderAction>
+          <ReaderAction>출석 확인</ReaderAction>
         </LinkComponent>
         <LinkComponent to={base + "/edit?section=records&source=ai"} state={state}>
-          <ReaderAction icon="letter">기록과 AI 피드백</ReaderAction>
+          <ReaderAction>기록과 AI 피드백</ReaderAction>
         </LinkComponent>
         <LinkComponent to={base + "/closing"} state={state}>
-          <ReaderAction icon="book">마감과 공개</ReaderAction>
+          <ReaderAction detail="검토하기">마감과 공개</ReaderAction>
+        </LinkComponent>
+        <LinkComponent to="/app/host/sessions">
+          <ReaderAction detail="회차 관리">다음 모임</ReaderAction>
         </LinkComponent>
       </section>
     </nav>

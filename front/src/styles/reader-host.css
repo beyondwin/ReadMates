@@ -770,7 +770,7 @@
   .nr-host .rm-host-session-editor[data-creating=true] .container {max-width:760px}
   .nr-host .rm-host-session-editor[data-creating=true] .rm-host-session-editor__section-nav:has(:only-child) {position:static;display:flex;justify-content:start;margin-bottom:0;border-bottom:2px solid}
   .nr-host .rm-host-session-editor[data-creating=true] .rm-host-session-editor__section-tab:only-child {color:var(--text)!important;text-decoration:none!important;font-size:18px;padding:0}
-  .nr-host .rm-host-session-editor[data-creating=true] .rm-host-session-editor__section-tab:only-child [data-mobile-label]::after {content:" 정보"}
+  .nr-host .rm-host-session-editor[data-creating=true] .rm-host-session-editor__section-tab:only-child [data-mobile-label]::after {content:none}
   .nr-host .rm-host-session-editor [data-editor-section=basic] .nr-host-extra {margin:18px 0 0}
   .nr-host .rm-host-session-editor [data-editor-section=basic] .nr-host-extra + details {margin-top:0;border-top:0}
   .nr-host .rm-host-session-editor [data-editor-section=basic] .nr-host-extra[open] {padding-bottom:20px}
@@ -791,4 +791,24 @@
   .nr-host .nr-session-time {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .nr-host .nr-session-time > :last-child {grid-column:1/-1}
   .nr-host .nr-session-time .input {min-width:0;max-width:100%}
+}
+
+@media screen {
+  .nr-host .nr-host-steps {display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+  .nr-host .nr-host-steps .rm-reader-action {min-height:50px}
+  .nr-host .rm-host-dashboard-mobile__hero p {font-size:17px;font-weight:650;line-height:1.5}
+  .nr-host .rm-host-mobile-current .m-eyebrow-row h2 {font-size:21px}
+  .nr-host .nr-host-when {font-weight:700;font-size:17px;margin:6px 0}
+  .nr-host .nr-edit-index p {font-weight:700;margin:18px 0 8px;line-height:1.6}
+  .nr-host .nr-manage-people {display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid;gap:12px;flex-wrap:wrap}
+  .nr-host .nr-manage-people h2,.nr-host .nr-inviting-club {font-size:var(--nr-subtitle);margin:8px 0 14px}
+  .nr-host .nr-manage-people a {display:flex;align-items:center;color:var(--accent);min-height:44px;font-weight:700}
+  .nr-host .nr-invite-preview {border-top:2px solid;line-height:1.6;margin-bottom:20px}
+  .nr-host .rm-host-session-editor[data-creating=true] .rm-host-session-editor__section-tab:only-child {justify-content:flex-start;font-size:21px}
+  .nr-host .rm-host-session-editor[data-creating=true] [data-editor-section=basic] .label {font-weight:650;color:var(--text)}
+  .nr-host .rm-host-session-editor[data-creating=true] [data-editor-section=basic] input {min-height:44px}
+}
+@media (max-width:768px) {
+  .nr-host .nr-ledger-link h2 {font-size:18px;margin-block:4px}
+  .nr-host .nr-ledger-link {padding:6px 0;gap:8px}
 }

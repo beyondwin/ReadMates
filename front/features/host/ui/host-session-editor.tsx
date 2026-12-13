@@ -1018,17 +1018,19 @@ export default function HostSessionEditor({
           {displaySession && activeSection==="overview" && (
             <section className="nr-edit-index">
               <h2>{displaySession.bookTitle}</h2>
+              <p>{locationLabel || "장소 미정"} · {date} · {time.slice(0,5)}</p>
               {closed || sessionState==="PUBLISHED" ? (
                 <button type="button" onClick={()=>changeSection("records")}>기록과 공개 범위 <span>{headerScope} →</span></button>
               ) : (
-                <button type="button" onClick={()=>changeSection("basic")}>모임 일정 <span>{date} · {time.slice(0,5)} →</span></button>
+                <button type="button" onClick={()=>changeSection("basic")}>모임 일정 <span>수정 →</span></button>
               )}
               <button type="button" onClick={()=>changeSection("basic")}>
-                {closed || sessionState==="PUBLISHED" ? "도서와 일정" : "장소와 접속 정보"} <span>{locationLabel || "장소 미정"} →</span>
+                {closed || sessionState==="PUBLISHED" ? "도서와 일정" : "장소와 접속 정보"} <span>{meetingUrl ? "링크 등록됨" : "수정"} →</span>
               </button>
               <LinkComponent to={"/app/host/sessions/"+encodeURIComponent(displaySession.sessionId)+"/closing"}>
                 마감과 공개 <span>확인하기 →</span>
               </LinkComponent>
+              <LinkComponent to="/app/host">운영으로 돌아가기 <span>→</span></LinkComponent>
             </section>
           )}
           <SessionEditorSectionNav
