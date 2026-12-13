@@ -1,75 +1,13 @@
-export type ComponentStatus = "stable" | "experimental" | "legacy" | "deprecated";
-
-export type ComponentDoc = {
-  name: string;
-  status: ComponentStatus;
-  description: string;
-  mobile: string;
-  source: string;
-};
-
-export const componentDocs: ComponentDoc[] = [
-  {
-    name: "Button",
-    status: "stable",
-    description: "Primary, secondary, ghost, and quiet actions using the existing ReadMates button contract.",
-    mobile: "Uses the same visual contract; product screens must place actions with a 44px touch target.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "Badge",
-    status: "stable",
-    description: "Compact state labels with dot indicators when state needs extra emphasis.",
-    mobile: "Keeps labels short and non-wrapping; long state text belongs in nearby body copy.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "TextField / TextArea",
-    status: "stable",
-    description: "Form controls that preserve label, focus, disabled, readonly, and example-text contracts.",
-    mobile: "Full-width by default inside narrow panels.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "Surface",
-    status: "stable",
-    description: "Paper-like panels, quiet surfaces, reading desks, and document panels.",
-    mobile: "Avoid nested cards; use sections and rows before adding framed surfaces.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "BookCover",
-    status: "stable",
-    description: "Book representation for public showcases and member reading desks, with image fallback.",
-    mobile: "Uses fixed aspect ratio and stable width variants so adjacent text can stack below it on narrow screens.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "AvatarChip",
-    status: "stable",
-    description: "Compact identity chip for host and member display with initials fallback.",
-    mobile: "Text metadata truncates inside the chip group; long names need nearby full text when critical.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "EmptyState / LockedState",
-    status: "stable",
-    description: "Quiet empty states and explicit permission boundaries for public and member scenes.",
-    mobile: "Actions stack to full-width touch targets.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "DocumentPanel",
-    status: "stable",
-    description: "Document-like panel for introductions, reading notes, and session summaries.",
-    mobile: "Header metadata stacks before body content; avoid nested cards inside the panel.",
-    source: "@readmates/design-system",
-  },
-  {
-    name: "TopNav / MobileHeader / MobileTabBar",
-    status: "legacy",
-    description: "Existing app shell components remain in front/shared/ui until route-aware props are split from presentation.",
-    mobile: "Must preserve public/member/host role clarity before promotion.",
-    source: "front/shared/ui",
-  },
-];
+export const componentDocs = [
+  ["ReaderPortrait", "발언자와 독자", "발언자의 이름과 초상을 함께 표시합니다. 계정 정보가 없는 문서의 삽화는 그 문서 안에서만 씁니다."],
+  ["ReaderIcon", "이동과 조작", "아이콘만 있는 버튼에는 행동을 설명하는 이름을 붙입니다."],
+  ["ReaderAction", "업무와 다음 행동", "제목과 상태를 읽은 뒤 다음 화면으로 이동합니다."],
+  ["Button", "버튼", "터치 영역은 최소 44px로 두고, 처리 중에는 중복 실행을 막습니다."],
+  ["TextField / TextArea", "입력과 수정", "라벨을 유지하고 오류가 발생해도 작성한 내용은 남깁니다."],
+  ["Badge", "상태", "색과 글자를 같이 쓰고 긴 설명은 본문에 둡니다."],
+  ["BookCover", "책 표지", "표지가 없으면 제목과 저자를 읽을 수 있게 합니다."],
+  ["AvatarChip", "계정과 소속", "클럽 프로필에서 고른 여섯 초상 중 하나를 이름과 함께 표시합니다. 여러 사람이 같은 초상을 쓸 수 있습니다."],
+  ["Surface / Divider", "구획과 구분선", "섹션을 구분하고 구분선과 주요 버튼은 16px 이상 띄웁니다."],
+  ["EmptyState / LockedState", "빈 화면과 권한 제한", "데이터가 없는 상태와 권한이 없는 상태를 구분합니다."],
+  ["DocumentPanel", "기록과 검토", "좁은 화면에서는 제목 아래에 보조 정보를 배치합니다."],
+] as const;

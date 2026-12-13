@@ -1,0 +1,42 @@
+.reader-gallery {
+  --accent: var(--nr-red);
+  background: var(--nr-paper);
+  color: var(--nr-ink);
+  padding: clamp(16px,4vw,54px);
+  margin-bottom: 0;
+  scroll-margin-top: 108px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font: 500 16px/1.65 var(--f-sans);
+  letter-spacing: -.025em;
+}
+.reader-gallery header, .reader-gallery__roles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  border-bottom: 2px solid;
+  padding-block: 6px;
+}
+.reader-gallery header { justify-content: space-between; font-size: 14px; }
+.reader-gallery h1 { margin: 0; font-size: 28px; letter-spacing: -.055em; }
+.reader-gallery__portraits { display: grid; grid-template-columns: repeat(6,1fr); margin: 20px auto 0; max-width: 720px; }
+.reader-gallery button { cursor: pointer; font: inherit; color: inherit; font-weight: 740; background: none; padding: 0; border: 0; min-height: 44px; }
+.reader-gallery button[aria-pressed=true], .reader-gallery button:hover { color: var(--accent); }
+.reader-gallery__roles [aria-pressed=true] { text-decoration: underline 2px; text-underline-offset: 7px; }
+.reader-gallery__scenario { display: grid; grid-template-columns: 1.2fr 1fr; gap: 6%; margin-block: 32px; }
+.reader-gallery h2 { margin: 0 0 14px; line-height: 1.25; font-size: clamp(24px,2.7vw,40px); letter-spacing: -.055em; }
+.reader-gallery h3 { margin: 12px 0 0; font-size: 24px; }
+.reader-gallery p { margin: 10px 0 0; }
+.reader-gallery .reader-gallery__action { width: 100%; border-bottom: 1px solid #211d1540; }
+.reader-gallery__note { padding: clamp(18px,3vw,32px); background: #211d150a; }
+.reader-gallery__note svg { color: var(--accent); }
+.reader-gallery details { border-block: 1px solid; padding: 12px 0; }
+.reader-gallery summary { font-weight: 740; cursor: pointer; line-height: 44px; }
+.reader-gallery ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(72px,1fr)); gap: 22px 4px; padding: 0; }
+.reader-gallery li { display: grid; justify-items: center; gap: 6px; font-size: 12px; }
+@media(max-width: 740px) {
+  .reader-gallery__scenario { grid-template-columns: 1fr; gap: 16px; }
+  .reader-gallery__roles { gap: 0 14px; font-size: 15px; }
+  .reader-gallery__portraits { margin-top: 12px; }
+}

@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AvatarChip, AVATAR_SIZE_ROLES, type AvatarSizeRole } from "./avatar-chip";
 
@@ -33,5 +33,15 @@ describe("AvatarChip size roles", () => {
     expect(avatar).not.toHaveAttribute("data-avatar-size-role");
     expect(avatar.style.getPropertyValue("--avatar-size")).toBe("256px");
     expect(avatar.style.getPropertyValue("--avatar-mobile-size")).toBe("256px");
+  });
+});
+
+describe("AvatarChip image recovery", () => {
+  it("does not retry the same failed portrait under a different storage key", () => {
+    const { container, rerender } = render(<AvatarChip avatarKey="mushroom-green-book" name="독자" />);
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    rerender(<AvatarChip avatarKey="banana-green-book" name="독자" />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "/assets/reader/club.webp#11");
   });
 });

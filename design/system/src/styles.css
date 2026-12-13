@@ -1,1 +1,46 @@
 @import "./styles/tokens.css";
+
+[data-reader-icon] { flex: none; vertical-align: middle; }
+.rm-reader-action {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  min-height: 48px;
+  padding-block: 10px;
+  align-items: center;
+  color: inherit;
+  font: 680 1rem/1.45 var(--f-sans);
+  letter-spacing: -.025em;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.rm-reader-action > span { flex: 1; }
+.rm-reader-action small { max-width: 44%; font-size: .9em; font-weight: 550; }
+:is(a,button):is(:hover,:focus-visible) .rm-reader-action { color: var(--accent); }
+.rm-reader-portrait {
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  width: 100%;
+  background: url(./styles/readers.webp) 0 0 / 300% 200%;
+  mix-blend-mode: multiply;
+  clip-path: inset(1px);
+}
+[aria-pressed=true] .rm-reader-portrait, .rm-reader-portrait.is-highlighted {
+  background-color: #cf2f11;
+  background-blend-mode: screen;
+  filter: contrast(1.07);
+}
+@media screen {
+  .nr-reader {
+    --nr-paper: #fff4d8;
+    --nr-ink: #211d15;
+    --nr-red: #c32e16;
+  }
+  .nr-reader.nr-admin {
+    --nr-paper: #faf9f3;
+    --nr-ink: #211f1b;
+    --nr-red: #b02c16;
+  }
+}
