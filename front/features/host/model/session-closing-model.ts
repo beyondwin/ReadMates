@@ -72,17 +72,26 @@ export type SessionClosingBoardView = {
   }>;
 };
 
+const closingSteps: Partial<Record<string, [string, string]>> = {
+  SESSION_CLOSED: ["회차 마감", "실제 출석과 빠진 기록을 확인한 뒤 모임을 마감하세요."],
+  RECORD_PACKAGE_SAVED: ["모임 기록", "요약, 하이라이트, 한줄평 중 하나 이상을 저장하세요."],
+  FEEDBACK_DOCUMENT_READY: ["피드백 문서", "참석자가 읽을 문서의 내용과 열람 상태를 확인하세요."],
+  MEMBER_NOTIFICATION_SENT: ["멤버 알림", "참여 멤버에게 기록을 다시 읽을 수 있는 경로를 안내하세요."],
+  PUBLIC_RECORD_VISIBLE: ["공개 기록", "게스트 열람과 별도로 공개 사이트의 게시 여부를 확인하세요."],
+  PUBLIC_SHOWCASE_READY: ["공개 원고", "선택한 발췌와 작성자 표기가 맞는지 확인하세요."],
+};
+
 export function getSessionClosingBoardView(status: SessionClosingStatusInput): SessionClosingBoardView {
   return {
     title: `No.${String(status.session.sessionNumber).padStart(2, "0")} · ${status.session.bookTitle}`,
     subtitle: `${status.session.meetingDate} · ${visibilityLabel(status.session.recordVisibility)}`,
-    statusLabel: status.overall.label,
+    statusLabel: ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],
     statusTone: overallTone(status.overall.state),
     primaryAction: primaryAction(status),
     checklist: status.checklist.map((item) => ({
       id: item.id,
-      label: item.label,
-      detail: item.detail,
+      label: closingSteps[item.id]?.[0] ?? item.label,
+      detail: closingSteps[item.id]?.[1] ?? item.detail,
       state: item.state,
       stateLabel: checklistStateLabel(item.state),
       tone: checklistTone(item.state),
@@ -111,43 +120,43 @@ function primaryAction(status: SessionClosingStatusInput): SessionClosingBoardVi
   switch (status.overall.primaryAction) {
     case "CLOSE_SESSION":
       return {
-        label: "세션 종료 확인",
-        reason: "열린 세션을 먼저 닫아야 기록 패키지와 알림 상태를 판단할 수 있습니다.",
+        label: "모임 종료 확인",
+        reason: "출석을 확인하고 모임을 마감하면 기록을 정리하고 알림을 보낼 수 있어요.",
         tone: "warn",
         href: `/app/host/sessions/${status.session.sessionId}/edit`,
       };
     case "IMPORT_RECORDS":
       return {
-        label: "기록 패키지 검토",
-        reason: "요약, 하이라이트, 한줄평, 피드백 문서가 아직 마감 증거로 충분하지 않습니다.",
+        label: "모임 기록 검토",
+        reason: "모임 요약과 하이라이트, 한줄평, 피드백 문서 중 빠진 내용이 있는지 확인해 주세요.",
         tone: "danger",
         href: `/app/host/sessions/${status.session.sessionId}/edit?records=json`,
       };
     case "PUBLISH_RECORDS":
       return {
         label: "기록 공개 범위 확인",
-        reason: "멤버 또는 공개 표면에 기록을 열기 전 공개 범위를 점검해야 합니다.",
+        reason: "게스트에게 보여 줄 내용과 공개 사이트에 올릴 글을 확인해 주세요.",
         tone: "warn",
         href: `/app/host/sessions/${status.session.sessionId}/edit`,
       };
     case "SEND_NOTIFICATION":
       return {
         label: "멤버 알림 확인",
-        reason: "멤버가 지난 모임 회고로 돌아갈 알림 흐름이 아직 완성되지 않았습니다.",
+        reason: "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
         tone: "warn",
         href: "/app/host/notifications",
       };
     case "REVIEW_PUBLIC_PAGE":
       return {
         label: "공개 기록 확인",
-        reason: "공개 표면에 발행된 기록이 의도대로 보이는지 최종 확인합니다.",
+        reason: "공개 사이트에서 제목과 발췌문, 작성자 표기를 확인해 주세요.",
         tone: "accent",
         href: status.evidence.publicRecordHref,
       };
     case "NONE":
       return {
         label: "추가 조치 없음",
-        reason: "마감에 필요한 증거가 준비되어 있습니다.",
+        reason: "모임 기록과 알림 확인을 마쳤어요.",
         tone: "ok",
         href: null,
       };
@@ -195,7 +204,7 @@ function surfaceCards(status: SessionClosingStatusInput): SessionClosingBoardVie
     {
       id: "HOST",
       title: "호스트 문서",
-      detail: "호스트가 기록 패키지와 마감 상태를 관리할 수 있습니다.",
+      detail: "호스트가 모임 기록과 마감 상태를 관리할 수 있어요.",
       tone: overallTone(status.overall.state),
       href: `/app/host/sessions/${status.session.sessionId}/edit`,
       actionLabel: "호스트 문서 확인",
@@ -214,8 +223,8 @@ function surfaceCards(status: SessionClosingStatusInput): SessionClosingBoardVie
       id: "PUBLIC",
       title: "공개 기록",
       detail: status.evidence.publicRecordHref
-        ? "공개 기록 표면에서 발행 상태를 확인할 수 있습니다."
-        : "공개 표면에는 아직 발행되지 않았습니다.",
+        ? "공개 사이트에서 게시한 기록을 확인할 수 있어요."
+        : "아직 공개 사이트에 게시되지 않았어요.",
       tone: status.evidence.publicRecordHref ? "ok" : "muted",
       href: status.evidence.publicRecordHref,
       actionLabel: "공개 기록 확인",
@@ -247,9 +256,9 @@ function notificationLabel(event: SessionClosingStatusInput["evidence"]["latestN
 }
 
 function visibilityLabel(value: SessionClosingStatusInput["session"]["recordVisibility"]) {
-  if (value === "PUBLIC") return "Public";
-  if (value === "MEMBER") return "Members";
-  return "Host only";
+  if (value === "PUBLIC") return "게스트 열람";
+  if (value === "MEMBER") return "멤버 열람";
+  return "호스트 전용";
 }
 
 function nonNegative(value: number) {

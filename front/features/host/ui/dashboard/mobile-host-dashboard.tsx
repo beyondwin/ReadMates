@@ -1,3 +1,4 @@
+import { MeetingActions } from "./meeting-actions";
 import type {
   HostDashboardResponse,
   HostNotificationSummary,
@@ -123,73 +124,78 @@ export function MobileHostDashboard({
     ? `${firstLedgerItem.label} ${firstLedgerItem.value}건 · ${firstLedgerItem.stateLabel}`
     : "확인할 항목 없음";
   const checklistView = getHostDashboardChecklistView(checklist);
+  const pending = priorityItems.filter((item) => session || item.id !== "current-session");
   const goingCount = session?.attendees.filter((member) => member.rsvpStatus === "GOING").length ?? 0;
   const noResponseCount = session?.attendees.filter((member) => member.rsvpStatus === "NO_RESPONSE").length ?? 0;
 
-  return (
-    <main className="mobile-only rm-host-dashboard-mobile m-body">
-      <header className="rm-host-dashboard-mobile__hero">
-        <div className="tiny mono">{formatMobileTodayLabel()}</div>
-        <h1 className="h2 editorial rm-host-dashboard-mobile__title">모임 운영</h1>
-        <p className="small">{hostName}님, 우선 행동부터 확인하세요.</p>
-      </header>
-
-      <section className="m-sec rm-host-mobile-priority" aria-labelledby="host-mobile-priority-title">
-        <div className="m-eyebrow-row">
-          <h2 id="host-mobile-priority-title">지금 처리할 일</h2>
-          <span className="tiny">최대 3건</span>
-        </div>
+  const priorities = (
+    <section className="m-sec rm-host-mobile-priority" aria-labelledby="host-mobile-priority-title">
+      <div className="m-eyebrow-row">
+        <h2 id="host-mobile-priority-title">지금 할 일</h2>
+        <span className="tiny">최대 3건</span>
+      </div>
+      {session && (
         <div className="rm-host-mobile-priority__state">
           <span className="badge badge-warn badge-dot">{_nextAction.loopLabel}</span>
           <span className="small">{_nextAction.loopBridge}</span>
         </div>
-        <HostPrepPaceNote pace={prepPace} />
-        <ol className="rm-host-mobile-priority__list">
-          {priorityItems.map((item) => (
-            <li key={item.id} className={`rm-host-mobile-priority__item rm-host-mobile-priority__item--${item.tone}`}>
-              {item.id === "missing-members" && missingMembers ? (
-                <MissingCurrentSessionMembersAlert
-                  alert={missingMembers}
-                  compact
-                  mobile
-                  actions={actions}
-                  onResolved={onMissingMemberResolved}
-                  LinkComponent={LinkComponent}
-                />
-              ) : (
-                <>
-                  <div>
-                    <span className={`badge ${item.tone === "ok" ? "badge-ok" : item.tone === "accent" ? "badge-accent" : "badge-warn"} badge-dot`}>
-                      {item.count > 0 ? `${item.count}건` : "안정"}
-                    </span>
-                    <h3>{item.title}</h3>
-                    <p>{item.helper}</p>
-                  </div>
-                  {item.href && item.actionLabel ? (
-                    <LinkComponent
-                      to={item.href}
-                      state={item.href.includes("/sessions/") ? sessionEditState : undefined}
-                      className="btn btn-quiet btn-sm"
-                    >
-                      {item.actionLabel}
-                    </LinkComponent>
-                  ) : null}
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
+      )}
+      <HostPrepPaceNote pace={prepPace} />
+      <ol className="rm-host-mobile-priority__list">
+        {!pending.length && <li>지금 처리할 다른 일이 없습니다.</li>}
+        {pending.map((item) => (
+          <li key={item.id} className={`rm-host-mobile-priority__item rm-host-mobile-priority__item--${item.tone}`}>
+            {item.id === "missing-members" && missingMembers ? (
+              <MissingCurrentSessionMembersAlert
+                alert={missingMembers}
+                compact
+                mobile
+                actions={actions}
+                onResolved={onMissingMemberResolved}
+                LinkComponent={LinkComponent}
+              />
+            ) : (
+              <>
+                <div>
+                  <span
+                    className={`badge ${item.tone === "ok" ? "badge-ok" : item.tone === "accent" ? "badge-accent" : "badge-warn"} badge-dot`}
+                  >
+                    {item.count > 0 ? `${item.count}건` : "안정"}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.helper}</p>
+                </div>
+                {item.href && item.actionLabel ? (
+                  <LinkComponent
+                    to={item.href}
+                    state={item.href.includes("/sessions/") ? sessionEditState : undefined}
+                    className="btn btn-quiet btn-sm"
+                  >
+                    {item.actionLabel}
+                  </LinkComponent>
+                ) : null}
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+
+  return (
+    <main className="mobile-only rm-host-dashboard-mobile m-body">
+      <header className="rm-host-dashboard-mobile__hero">
+        <div className="eyebrow">{session ? session.sessionNumber + "번째 모임" : formatMobileTodayLabel()}</div>
+        <h1 className="h2 editorial rm-host-dashboard-mobile__title">모임 운영</h1>
+        <p className="small">{session ? session.bookTitle : hostName + "님, 새 모임을 열어 주세요."}</p>
+      </header>
 
       <section className="m-sec rm-host-mobile-current" aria-labelledby="host-mobile-current-title">
         <div className="m-eyebrow-row">
-          <h2 id="host-mobile-current-title">현재 세션</h2>
+          <h2 id="host-mobile-current-title">이번 모임</h2>
           <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
         </div>
-        <article
-          className="m-card rm-host-dashboard-mobile__session-card"
-          aria-label="현재 세션 요약"
-        >
+        <article className="m-card rm-host-dashboard-mobile__session-card" aria-label="이번 모임 요약">
           <div
             className={`rm-host-dashboard-mobile__session-head${
               session ? " rm-host-dashboard-mobile__session-head--with-action" : ""
@@ -197,13 +203,10 @@ export function MobileHostDashboard({
           >
             {session ? (
               <>
-                <SessionTimingIdentity
-                  sessionNumber={session.sessionNumber}
-                  date={session.date}
-                />
-                <h3 className="h4 editorial">{session.bookTitle}</h3>
+                <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} />
+                <h3 className="h4 editorial">{session.locationLabel || "모임 일정"}</h3>
                 <p className="small">
-                  {formatDateOnlyLabel(session.date)} · {session.startTime} · {session.locationLabel}
+                  {formatDateOnlyLabel(session.date)} · {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
                 </p>
                 <dl className="rm-host-dashboard-mobile__session-metrics">
                   {getHostDashboardSessionMetrics(session).map(([label, value]) => (
@@ -221,8 +224,8 @@ export function MobileHostDashboard({
               </>
             ) : (
               <>
-                <h3 className="h4 editorial">열린 세션 없음</h3>
-                <p className="small">새 세션을 등록하면 RSVP와 질문 작성이 열립니다.</p>
+                <h3 className="h4 editorial">열린 모임 없음</h3>
+                <p className="small">새 모임을 등록하면 참석 의사와 질문 작성이 열립니다.</p>
               </>
             )}
             {session ? (
@@ -230,7 +233,7 @@ export function MobileHostDashboard({
                 to={sessionEditHref}
                 state={sessionEditState}
                 className="rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--icon"
-                aria-label="세션 문서 열기"
+                aria-label="모임 정보 열기"
               >
                 <Icon name="arrow-right" size={16} />
               </LinkComponent>
@@ -242,12 +245,17 @@ export function MobileHostDashboard({
               state={sessionEditState}
               className="btn btn-primary rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--create"
             >
-              <span>세션 문서 만들기</span>
+              <span>새 모임 만들기</span>
               <Icon name="arrow-right" size={14} />
             </LinkComponent>
           )}
+          {session && (
+            <MeetingActions sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
+          )}
         </article>
       </section>
+
+      {(session || pending.length > 0) && priorities}
 
       <details className="m-sec rm-host-mobile-disclosure">
         <summary>
@@ -270,14 +278,13 @@ export function MobileHostDashboard({
         </dl>
         {recordAttention === null ? (
           <p role="alert">
-            기록 상태를 불러오지 못했습니다.{" "}
-            <LinkComponent to="/app/host/sessions">세션 기록 열기</LinkComponent>
+            기록 상태를 불러오지 못했습니다. <LinkComponent to="/app/host/sessions">모임 기록 열기</LinkComponent>
           </p>
         ) : (
           <>
             <HostSessionAttentionSummary page={recordAttention} LinkComponent={LinkComponent} />
             <LinkComponent to="/app/host/sessions" className="rm-host-attention__all">
-              <span>세션 기록 전체 보기</span>
+              <span>모임 기록 전체 보기</span>
               <Icon name="arrow-right" size={14} />
             </LinkComponent>
           </>
@@ -286,10 +293,10 @@ export function MobileHostDashboard({
 
       <section className="m-sec rm-host-mobile-flow" aria-labelledby="host-mobile-flow-title">
         <div className="m-eyebrow-row">
-          <h2 id="host-mobile-flow-title">예정 세션</h2>
-          <LinkComponent to={newSessionHref} className="small rm-host-mobile-flow__create-link">
-            세션 문서 만들기
-          </LinkComponent>
+          <h2 id="host-mobile-flow-title">예정 모임</h2>
+          {session && (<LinkComponent to={newSessionHref} className="small rm-host-mobile-flow__create-link">
+            새 모임 만들기
+          </LinkComponent>)}
         </div>
         {upcomingSessions.length > 0 ? (
           <>
@@ -306,7 +313,7 @@ export function MobileHostDashboard({
             </div>
           </>
         ) : (
-          <div className="m-card-quiet">아직 등록된 예정 세션이 없습니다.</div>
+          <div className="m-card-quiet">아직 등록된 예정 모임이 없습니다.</div>
         )}
         {hasMoreUpcomingSessions ? (
           <button
@@ -315,7 +322,7 @@ export function MobileHostDashboard({
             disabled={isLoadingMoreHostSessions}
             onClick={() => onLoadMoreHostSessions()}
           >
-            {isLoadingMoreHostSessions ? "예정 세션을 더 불러오는 중" : "더 보기"}
+            {isLoadingMoreHostSessions ? "예정 모임을 더 불러오는 중" : "더 보기"}
           </button>
         ) : null}
         {upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} mobile /> : null}
@@ -352,7 +359,7 @@ export function MobileHostDashboard({
                   ? session.attendees.length === 0
                     ? "참석 현황 준비 중"
                     : `참석 ${goingCount}명 · 미응답 ${noResponseCount}명`
-                  : "현재 세션 없음"}
+                  : "이번 모임 없음"}
               </small>
             </span>
             <LinkComponent to="/app/host/members">멤버 보기</LinkComponent>
@@ -373,7 +380,7 @@ export function MobileHostDashboard({
               label={action.label}
               href={action.target === "session-edit" ? sessionSpecificEditHref : null}
               unavailableReason={action.target === "session-edit" ? SESSION_REQUIRED_REASON : action.unavailableReason}
-              disabledStatusLabel={action.target === "session-edit" ? "세션 필요" : action.statusLabel}
+              disabledStatusLabel={action.target === "session-edit" ? "모임 필요" : action.statusLabel}
               index={index}
               LinkComponent={LinkComponent}
               hostDashboardReturnTarget={hostDashboardReturnTarget}

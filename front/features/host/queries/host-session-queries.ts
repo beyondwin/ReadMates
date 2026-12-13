@@ -14,6 +14,7 @@ import {
   fetchManualNotificationDispatches,
   openHostSession,
   publishHostSession,
+  type ReviewedPublication,
   saveHostSessionAttendance,
   saveHostSessionAccessScope,
   saveHostSessionPublication,
@@ -273,8 +274,9 @@ export function useCloseHostSessionMutation(context?: ReadmatesApiContext) {
 export function usePublishHostSessionMutation(context?: ReadmatesApiContext) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (sessionId: string) => publishHostSession(sessionId),
-    onSuccess: (response, sessionId) =>
+    mutationFn: ({ sessionId, reviewed }: { sessionId: string; reviewed: ReviewedPublication }) =>
+      publishHostSession(sessionId, reviewed, context),
+    onSuccess: (response, { sessionId }) =>
       invalidateOk(response, () => invalidateSessionMutationSurfaces(client, sessionId, context, { manualDispatches: true })),
   });
 }

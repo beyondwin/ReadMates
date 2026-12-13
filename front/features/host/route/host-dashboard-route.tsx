@@ -1,3 +1,4 @@
+import { DirectorySection } from "./directory-section";
 // Local-state migration disposition (see plan 2026-05-18 Task 3):
 // - hostSessionVisibilityOverrides: KEPT in `host-dashboard.tsx` as a fallback.
 //   Removing it broke "flips local state on success" tests because the dashboard
@@ -121,6 +122,7 @@ export function HostDashboardRoute({
         hostDashboardReturnTarget={hostDashboardReturnTarget}
         readmatesReturnState={readmatesReturnState}
       />
+      {clubSlug && <DirectorySection key={clubSlug} slug={clubSlug} />}
       <HostNotificationComposerController
         request={composerRequest}
         context={context}

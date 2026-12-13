@@ -36,6 +36,7 @@ export const aiGenerationJobKeys = {
 
 export type UseAiGenerationJobOptions = {
   enabled?: boolean;
+  clubSlug?: string;
 };
 
 export function useAiGenerationJob(
@@ -47,7 +48,7 @@ export function useAiGenerationJob(
   const enabled = enabledOption && typeof jobId === "string" && jobId.length > 0;
 
   return useQuery({
-    ...aiJobDetailQuery(sessionId, jobId ?? ""),
+    ...aiJobDetailQuery(sessionId, jobId ?? "", options.clubSlug),
     enabled,
     refetchInterval: (query) => {
       const status = query.state.data?.status;

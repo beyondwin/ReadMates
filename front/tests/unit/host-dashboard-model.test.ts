@@ -40,19 +40,19 @@ describe("host dashboard model", () => {
   it("builds no-session phase, next action, and checklist guidance", () => {
     expect(getHostDashboardSessionPhase(null)).toMatchObject({
       eyebrow: "EMPTY",
-      title: "열린 세션 없음",
-      status: "세션 필요",
+      title: "열린 모임 없음",
+      status: "모임 필요",
       tone: "default",
     });
     expect(getHostDashboardNextOperationAction(null, emptyDashboard, null)).toMatchObject({
-      title: "새 세션 문서 만들기",
+      title: "새 모임 만들기",
       href: null,
-      unavailableReason: "아래 세션 준비 문서에서 세션 문서 만들기를 사용하세요.",
+      unavailableReason: "아래 모임 준비 문서에서 새 모임 만들기를 사용하세요.",
     });
     expect(getHostDashboardChecklist(null, emptyDashboard).find((item) => item.id === "session-basics")).toMatchObject({
       state: "guidance",
       statusLabel: "안내",
-      helper: "세션을 만들면 상태를 확인할 수 있습니다.",
+      helper: "모임을 만들면 상태를 확인할 수 있습니다.",
     });
   });
 
@@ -64,7 +64,7 @@ describe("host dashboard model", () => {
     expect(formatHostSessionDday(session.date, new Date(2026, 4, 17, 12))).toBe("D-3");
     expect(phase).toMatchObject({
       eyebrow: "No.07 · D-3",
-      title: "다가오는 세션",
+      title: "다가오는 모임",
       status: "준비 중",
       tone: "accent",
     });
@@ -83,7 +83,7 @@ describe("host dashboard model", () => {
   it("builds D-day session phase", () => {
     expect(getHostDashboardSessionPhase(session, new Date(2026, 4, 20, 8))).toMatchObject({
       eyebrow: "No.07 · D-day",
-      title: "오늘 진행 세션",
+      title: "오늘 진행 모임",
       status: "진행 중",
       tone: "warn",
     });
@@ -92,7 +92,7 @@ describe("host dashboard model", () => {
   it("builds overdue session phase", () => {
     expect(getHostDashboardSessionPhase(session, new Date(2026, 4, 23, 8))).toMatchObject({
       eyebrow: "No.07 · D+3",
-      title: "종료일이 지난 열린 세션",
+      title: "종료일이 지난 열린 모임",
       status: "마감 필요",
       tone: "warn",
     });
@@ -110,12 +110,12 @@ describe("host dashboard model", () => {
     expect(getHostDashboardNextOperationAction(session, data, null)).toMatchObject({
       title: "공개 요약 정리",
       href: null,
-      label: "세션 기록에서 선택",
+      label: "모임 기록에서 선택",
     });
     expect(getHostDashboardChecklist(session, data).find((item) => item.id === "publication")).toMatchObject({
       state: "pending",
       statusLabel: "확인 필요",
-      helper: "공개 대기 세션 2개",
+      helper: "공개 대기 모임 2개",
     });
   });
 
@@ -125,13 +125,13 @@ describe("host dashboard model", () => {
     expect(getHostDashboardPublicationFeedbackRows(data)[1]).toEqual({
       label: "피드백 문서",
       value: "3개 대기",
-      helper: "회차 세션 기록 패키지 저장이 필요합니다.",
+      helper: "회차 모임 기록 패키지 저장이 필요합니다.",
       tone: "warn",
     });
     expect(getHostDashboardNextOperationAction(session, data, null)).toMatchObject({
       title: "피드백 문서 등록",
       href: null,
-      label: "세션 기록에서 선택",
+      label: "모임 기록에서 선택",
     });
     expect(getHostDashboardChecklist(session, data).find((item) => item.id === "feedback")).toMatchObject({
       state: "pending",
@@ -155,7 +155,7 @@ describe("host dashboard model", () => {
       members: [{ membershipId: "membership-new-2", displayName: "새 멤버2", email: "new2@example.com" }],
     });
     expect(getHostDashboardNextOperationAction(session, data, getMissingCurrentSessionMembersSummary(data, new Set()))).toMatchObject({
-      title: "새 멤버의 이번 세션 참여 여부 결정",
+      title: "새 멤버의 이번 모임 참여 여부 결정",
       href: null,
       label: "알림에서 처리",
     });

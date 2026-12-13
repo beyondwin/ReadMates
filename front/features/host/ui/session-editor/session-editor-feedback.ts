@@ -12,7 +12,7 @@ export function feedbackPreviewStateForSession(
 
   return readmatesReturnState({
     href: `/app/host/sessions/${encodeURIComponent(session.sessionId)}/edit`,
-    label: "세션 문서로",
+    label: "모임 정보로",
     state: readmatesReturnState(returnTarget),
   });
 }

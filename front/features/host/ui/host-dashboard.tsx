@@ -1,3 +1,4 @@
+import { MeetingActions } from "./dashboard/meeting-actions";
 import { useState } from "react";
 import { useInRouterContext, useLocation } from "react-router";
 import type {
@@ -190,6 +191,7 @@ export default function HostDashboard({
   });
   const ledgerMetrics = getHostDashboardLedgerMetrics(data, recordAttention);
   const checklistView = getHostDashboardChecklistView(checklist);
+  const pending = priorityItems.filter((item) => session || item.id !== "current-session");
   const goingCount = session?.attendees.filter((member) => member.rsvpStatus === "GOING").length ?? 0;
   const noResponseCount = session?.attendees.filter((member) => member.rsvpStatus === "NO_RESPONSE").length ?? 0;
 
@@ -245,16 +247,16 @@ export default function HostDashboard({
     }
 
     setPendingUpcomingAction(key);
-    setUpcomingMessage({ kind: "status", text: "세션을 시작하는 중" });
+    setUpcomingMessage({ kind: "status", text: "모임을 시작하는 중" });
 
     try {
       await actions.openSession(sessionId);
       setLocallyOpenedSessionId(sessionId);
-      setUpcomingMessage({ kind: "status", text: "현재 세션을 시작했습니다." });
+      setUpcomingMessage({ kind: "status", text: "이번 모임을 시작했습니다." });
     } catch {
       setUpcomingMessage({
         kind: "alert",
-        text: "세션을 시작하지 못했습니다. 기존 세션 상태는 유지됩니다. 다시 시도해 주세요.",
+        text: "모임을 시작하지 못했습니다. 기존 모임 상태는 유지됩니다. 다시 시도해 주세요.",
       });
     } finally {
       setPendingUpcomingAction(null);
@@ -267,7 +269,7 @@ export default function HostDashboard({
     }
 
     setIsLoadingMoreHostSessions(true);
-    setUpcomingMessage({ kind: "status", text: "예정 세션을 더 불러오는 중" });
+    setUpcomingMessage({ kind: "status", text: "예정 모임을 더 불러오는 중" });
 
     try {
       const nextPage = await actions.loadHostSessions({ limit: 50, cursor: nextHostSessionsCursor });
@@ -280,7 +282,7 @@ export default function HostDashboard({
     } catch {
       setUpcomingMessage({
         kind: "alert",
-        text: "예정 세션을 더 불러오지 못했습니다. 기존 목록은 유지됩니다.",
+        text: "예정 모임을 더 불러오지 못했습니다. 기존 목록은 유지됩니다.",
       });
     } finally {
       setIsLoadingMoreHostSessions(false);
@@ -300,27 +302,22 @@ export default function HostDashboard({
       <main className="desktop-only rm-host-dashboard-desktop">
         <header className="page-header-compact">
           <div className="container rm-host-dashboard-header">
-            <div className="eyebrow">호스트 원장</div>
+            <div className="eyebrow">{session ? session.sessionNumber + "번째 모임" : "호스트"}</div>
             <h1 className="h1 editorial">모임 운영</h1>
-            <p className="small">
-              {hostName}님, 지금 처리할 일부터 확인하고 세션과 기록을 이어서 관리하세요.
-            </p>
+            <p className="small">{session ? session.bookTitle : hostName + "님, 새 모임을 열어 주세요."}</p>
           </div>
         </header>
 
         <div className="container rm-host-dashboard-ledger">
           <HostTodayBoard
             mobile={false}
-            currentSession={(
+            currentSession={
               <article className="rm-host-current" aria-labelledby="host-current-session-title">
                 <header className="rm-host-current__header">
                   <div>
-                    <div className="eyebrow">현재 세션</div>
-                    <h2 id="host-current-session-title">현재 세션</h2>
+                    <h2 id="host-current-session-title">이번 모임</h2>
                   </div>
-                  <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>
-                    {phase.status}
-                  </span>
+                  <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
                 </header>
                 {session ? (
                   <div className="rm-host-current__body">
@@ -334,11 +331,11 @@ export default function HostDashboard({
                       <SessionTimingIdentity
                         sessionNumber={session.sessionNumber}
                         date={session.date}
-                        phaseLabel="이번 세션"
+                        phaseLabel="이번 모임"
                       />
                       <h3 className="editorial">{session.bookTitle}</h3>
                       <p>
-                        {formatDateOnlyLabel(session.date)} {session.startTime} · {session.locationLabel}
+                        {formatDateOnlyLabel(session.date)} {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)} · {session.locationLabel}
                       </p>
                       <dl className="rm-host-current__metrics">
                         {getHostDashboardSessionMetrics(session).map(([label, value]) => (
@@ -352,7 +349,7 @@ export default function HostDashboard({
                   </div>
                 ) : (
                   <div className="rm-host-current__empty">
-                    <h3>열린 세션이 없습니다</h3>
+                    <h3>열린 모임이 없습니다</h3>
                     <p>{phase.helper}</p>
                   </div>
                 )}
@@ -363,24 +360,27 @@ export default function HostDashboard({
                         참석 <span className="ledger-number">{goingCount}</span>명 · 미응답{" "}
                         <span className="ledger-number">{noResponseCount}</span>명
                       </>
-                    ) : "새 세션을 만들면 RSVP와 질문 작성이 열립니다."}
+                    ) : null}
                   </span>
-                  <LinkComponent
-                    to={sessionEditHref}
-                    state={sessionEditState}
-                    className="btn btn-primary btn-sm"
-                  >
-                    {session ? "세션 문서 편집" : "세션 문서 만들기"}
+                  <LinkComponent to={sessionEditHref} state={sessionEditState} className="btn btn-primary btn-sm">
+                    {session ? "모임 편집" : "새 모임 만들기"}
                   </LinkComponent>
                 </div>
+                {session && (
+                  <MeetingActions
+                    sessionId={session.sessionId}
+                    state={sessionEditState}
+                    LinkComponent={LinkComponent}
+                  />
+                )}
               </article>
-            )}
-            priorityBoard={(
+            }
+            priorityBoard={
               <section className="rm-host-priority" aria-labelledby="host-priority-title">
                 <header className="rm-host-priority__header">
                   <div>
                     <div className="eyebrow">우선순위</div>
-                    <h2 id="host-priority-title">지금 처리할 일</h2>
+                    <h2 id="host-priority-title">지금 할 일</h2>
                   </div>
                   <div className="rm-host-priority__meta">
                     <span className="tiny">최대 3건</span>
@@ -388,9 +388,10 @@ export default function HostDashboard({
                     <HostPrepPaceNote pace={prepPace} />
                   </div>
                 </header>
-                <p className="rm-host-priority__bridge">{nextAction.loopBridge}</p>
+                {session && <p className="rm-host-priority__bridge">{nextAction.loopBridge}</p>}
                 <ol className="rm-host-priority__list">
-                  {priorityItems.map((item) => (
+                  {!pending.length && <li>지금 처리할 다른 일이 없습니다.</li>}
+                  {pending.map((item) => (
                     <li key={item.id} className={`rm-host-priority__item rm-host-priority__item--${item.tone}`}>
                       {item.id === "missing-members" && missingMembers ? (
                         <MissingCurrentSessionMembersAlert
@@ -403,7 +404,9 @@ export default function HostDashboard({
                       ) : (
                         <>
                           <div className="rm-host-priority__copy">
-                            <span className={`badge ${item.tone === "ok" ? "badge-ok" : item.tone === "accent" ? "badge-accent" : "badge-warn"} badge-dot`}>
+                            <span
+                              className={`badge ${item.tone === "ok" ? "badge-ok" : item.tone === "accent" ? "badge-accent" : "badge-warn"} badge-dot`}
+                            >
                               {item.count > 0 ? `${item.count}건` : "안정"}
                             </span>
                             <h3>{item.title}</h3>
@@ -424,7 +427,7 @@ export default function HostDashboard({
                   ))}
                 </ol>
               </section>
-            )}
+            }
           />
 
           <HostPriorityLedger
@@ -439,13 +442,13 @@ export default function HostDashboard({
           />
 
           <HostOperationFlow
-            upcomingSessions={(
-              <section className="rm-host-upcoming" aria-label="예정 세션">
+            upcomingSessions={
+              <section className="rm-host-upcoming" aria-label="예정 모임">
                 <div className="rm-host-upcoming__header">
-                  <h3>앞으로 읽을 세션</h3>
-                  <LinkComponent to={newSessionHref} className="btn btn-quiet btn-sm">
-                    세션 문서 만들기
-                  </LinkComponent>
+                  <h3>앞으로 읽을 모임</h3>
+                  {session && (<LinkComponent to={newSessionHref} className="btn btn-quiet btn-sm">
+                    새 모임 만들기
+                  </LinkComponent>)}
                 </div>
                 {upcomingSessions.length > 0 ? (
                   <>
@@ -463,7 +466,7 @@ export default function HostDashboard({
                     </div>
                   </>
                 ) : (
-                  <p className="small">아직 등록된 예정 세션이 없습니다.</p>
+                  <p className="small">아직 등록된 예정 모임이 없습니다.</p>
                 )}
                 {nextHostSessionsCursor ? (
                   <button
@@ -472,20 +475,18 @@ export default function HostDashboard({
                     disabled={isLoadingMoreHostSessions}
                     onClick={() => void handleLoadMoreHostSessions()}
                   >
-                    {isLoadingMoreHostSessions ? "예정 세션을 더 불러오는 중" : "더 보기"}
+                    {isLoadingMoreHostSessions ? "예정 모임을 더 불러오는 중" : "더 보기"}
                   </button>
                 ) : null}
                 {upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} /> : null}
               </section>
-            )}
+            }
             checklist={checklistView}
           />
 
           <HostOperationsTools
-            notifications={(
-              <HostNotificationLedger notifications={notifications} LinkComponent={LinkComponent} />
-            )}
-            members={(
+            notifications={<HostNotificationLedger notifications={notifications} LinkComponent={LinkComponent} />}
+            members={
               <div className="rm-host-tool">
                 <div>
                   <h3>멤버 관리</h3>
@@ -493,16 +494,16 @@ export default function HostDashboard({
                     {session
                       ? session.attendees.length === 0
                         ? "참석 현황 준비 중"
-                        : `현재 세션 참석 ${goingCount}명 · 미응답 ${noResponseCount}명`
-                      : "현재 세션을 만들면 참여 현황이 연결됩니다."}
+                        : `이번 모임 참석 ${goingCount}명 · 미응답 ${noResponseCount}명`
+                      : "이번 모임을 만들면 참여 현황이 연결됩니다."}
                   </p>
                 </div>
                 <LinkComponent to="/app/host/members" className="btn btn-quiet btn-sm">
                   멤버 보기
                 </LinkComponent>
               </div>
-            )}
-            invitations={(
+            }
+            invitations={
               <div className="rm-host-tool">
                 <div>
                   <h3>멤버 초대</h3>
@@ -512,12 +513,12 @@ export default function HostDashboard({
                   초대 관리
                 </LinkComponent>
               </div>
-            )}
-            quickActions={(
+            }
+            quickActions={
               <div className="rm-host-tool rm-host-tool--actions">
                 <div>
                   <h3>빠른 실행</h3>
-                  <p>회차가 필요한 작업은 세션 기록에서 정확한 대상을 선택합니다.</p>
+                  <p>회차가 필요한 작업은 모임 기록에서 정확한 대상을 선택합니다.</p>
                 </div>
                 <div className="rm-host-tool__actions">
                   {quickActions.map((action, index) => (
@@ -526,8 +527,10 @@ export default function HostDashboard({
                       icon={action.icon}
                       label={action.label}
                       href={action.target === "session-edit" ? sessionSpecificEditHref : null}
-                      unavailableReason={action.target === "session-edit" ? SESSION_REQUIRED_REASON : action.unavailableReason}
-                      disabledStatusLabel={action.target === "session-edit" ? "세션 필요" : action.statusLabel}
+                      unavailableReason={
+                        action.target === "session-edit" ? SESSION_REQUIRED_REASON : action.unavailableReason
+                      }
+                      disabledStatusLabel={action.target === "session-edit" ? "모임 필요" : action.statusLabel}
                       index={index}
                       LinkComponent={LinkComponent}
                       hostDashboardReturnTarget={hostDashboardReturnTarget}
@@ -536,7 +539,7 @@ export default function HostDashboard({
                   ))}
                 </div>
               </div>
-            )}
+            }
           />
 
           {clubOperations ? (

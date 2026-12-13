@@ -1,3 +1,5 @@
+import { feedbackTemplate, type RecordMeeting } from "../../model/record-composition";
+import { RecordEntries } from "./record-entries";
 import type { CSSProperties, JSX } from "react";
 import type { SessionState } from "@/shared/model/readmates-types";
 import {
@@ -72,6 +74,7 @@ function saveStateMessage(state: DraftSaveState) {
 
 export type SessionRecordDraftPanelBodyProps = {
   snapshot: SessionRecordDraftSnapshot;
+  meeting?: RecordMeeting;
   state?: SessionState;
   saveState: DraftSaveState;
   validationIssues: string[];
@@ -86,6 +89,7 @@ export type SessionRecordDraftPanelBodyProps = {
 
 export function SessionRecordDraftPanelBody({
   snapshot,
+  meeting,
   state,
   saveState,
   validationIssues,
@@ -106,19 +110,6 @@ export function SessionRecordDraftPanelBody({
   const errorDescriptionId = (section: ValidationSection) =>
     isSectionInvalid(section) ? validationErrorId(section) : undefined;
   const exposure = sessionExposureFromCompatibility(state ?? "DRAFT", snapshot.visibility);
-  const updateEntry = (
-    key: "highlights" | "oneLineReviews",
-    index: number,
-    text: string,
-  ) => {
-    onSnapshotChange({
-      ...snapshot,
-      [key]: snapshot[key].map((entry, entryIndex) =>
-        entryIndex === index ? { ...entry, text } : entry
-      ),
-    });
-  };
-
   return (
     <div
       role="region"
@@ -132,12 +123,12 @@ export function SessionRecordDraftPanelBody({
         data-navigation-blocked={saveState === "error" || saveState === "stale" || saveState === "dirty"}
         style={{ padding: 14, minWidth: 0, overflowWrap: "anywhere" }}
       >
-        {draftLiveBaseStale ? "세션 기본 정보 또는 현재 적용본이 변경되어 초안을 다시 확인해야 합니다. " : null}
+        {draftLiveBaseStale ? "모임 기본 정보 또는 현재 적용본이 변경되어 초안을 다시 확인해야 합니다. " : null}
         {saveStateMessage(saveState)}
         {draftLiveBaseStale && onRebaseDraft ? (
           <div className="stack" style={{ "--stack": "8px", marginTop: 10 } as CSSProperties}>
             <p className="small" style={{ margin: 0 }}>
-              현재 적용된 기록과 최신 세션 정보를 확인한 뒤 초안의 기준을 갱신해 주세요.
+              현재 적용된 기록과 최신 모임 정보를 확인한 뒤 초안의 기준을 갱신해 주세요.
             </p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button
@@ -260,27 +251,9 @@ export function SessionRecordDraftPanelBody({
             {validationSectionMessages.highlights}
           </p>
         ) : null}
-        {snapshot.highlights.length === 0 ? (
-          <p className="small" style={{ margin: 0 }}>저장된 하이라이트가 없습니다.</p>
-        ) : snapshot.highlights.map((entry, index) => (
-          <label
-            key={`${entry.membershipId}-${index}`}
-            className="stack"
-            style={{ "--stack": "5px", minWidth: 0 } as CSSProperties}
-          >
-            <span className="tiny" style={{ overflowWrap: "anywhere" }}>{entry.authorDisplayName}</span>
-            <textarea
-              className="input"
-              aria-label={`하이라이트 ${index + 1} · ${entry.authorDisplayName}`}
-              aria-invalid={isSectionInvalid("highlights") || undefined}
-              aria-describedby={errorDescriptionId("highlights")}
-              rows={3}
-              value={entry.text}
-              style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
-              onChange={(event) => updateEntry("highlights", index, event.target.value)}
-            />
-          </label>
-        ))}
+        <RecordEntries kind="highlights" entries={snapshot.highlights} attendees={meeting?.attendees ?? []}
+          errorId={errorDescriptionId("highlights")}
+          onChange={entries => onSnapshotChange({ ...snapshot, highlights: entries })} />
       </section>
 
       <section
@@ -299,26 +272,9 @@ export function SessionRecordDraftPanelBody({
             {validationSectionMessages.reviews}
           </p>
         ) : null}
-        {snapshot.oneLineReviews.length === 0 ? (
-          <p className="small" style={{ margin: 0 }}>저장된 한줄평이 없습니다.</p>
-        ) : snapshot.oneLineReviews.map((entry, index) => (
-          <label
-            key={`${entry.membershipId}-${index}`}
-            className="stack"
-            style={{ "--stack": "5px", minWidth: 0 } as CSSProperties}
-          >
-            <span className="tiny" style={{ overflowWrap: "anywhere" }}>{entry.authorDisplayName}</span>
-            <input
-              className="input"
-              aria-label={`한줄평 ${index + 1} · ${entry.authorDisplayName}`}
-              aria-invalid={isSectionInvalid("reviews") || undefined}
-              aria-describedby={errorDescriptionId("reviews")}
-              value={entry.text}
-              style={{ minWidth: 0, maxWidth: "100%" }}
-              onChange={(event) => updateEntry("oneLineReviews", index, event.target.value)}
-            />
-          </label>
-        ))}
+        <RecordEntries kind="oneLineReviews" entries={snapshot.oneLineReviews} attendees={meeting?.attendees ?? []}
+          errorId={errorDescriptionId("reviews")}
+          onChange={entries => onSnapshotChange({ ...snapshot, oneLineReviews: entries })} />
       </section>
 
       <section
@@ -328,6 +284,18 @@ export function SessionRecordDraftPanelBody({
         style={{ "--stack": "8px", minWidth: 0 } as CSSProperties}
       >
         <h3 className="h4" style={{ margin: 0 }}>피드백 문서</h3>
+        <p className="small">피드백은 공개 사이트에 올라가지 않습니다. 참여자가 여럿이면 ‘### 01.’부터 끝까지 복사해 번호와 내용을 바꾸세요.</p>
+        {meeting && !snapshot.feedbackDocument.markdown.trim() && (
+          <button className="btn btn-quiet btn-sm" type="button" onClick={() => {
+            const template = feedbackTemplate(meeting);
+            onSnapshotChange({ ...snapshot, feedbackDocument: {
+              fileName: snapshot.feedbackDocument.fileName || "feedback.md",
+              title: snapshot.feedbackDocument.title || template.title,
+              markdown: template.markdown,
+            } });
+            document.getElementById("record-feedback-body")?.focus();
+          }}>피드백 양식 넣기</button>
+        )}
         {isSectionInvalid("feedback") ? (
           <p
             id={validationErrorId("feedback")}
@@ -371,6 +339,7 @@ export function SessionRecordDraftPanelBody({
           <span className="tiny">Markdown 본문</span>
           <textarea
             className="input"
+            id="record-feedback-body"
             aria-label="피드백 Markdown 본문"
             aria-invalid={isSectionInvalid("feedback") || undefined}
             aria-describedby={errorDescriptionId("feedback")}

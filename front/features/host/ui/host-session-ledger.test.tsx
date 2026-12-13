@@ -52,11 +52,11 @@ describe("HostSessionLedger", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox", { name: "세션 기록 검색" }), "  모비 딕  ");
+    await user.type(screen.getByRole("searchbox", { name: "모임 기록 검색" }), "  모비 딕  ");
     await user.click(screen.getByRole("button", { name: "검색" }));
     expect(onFiltersChange).toHaveBeenCalledWith({ ...filters, search: "모비 딕" });
 
-    fireEvent.change(screen.getByRole("combobox", { name: "세션 상태" }), { target: { value: "CLOSED" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "모임 상태" }), { target: { value: "CLOSED" } });
     expect(onFiltersChange).toHaveBeenCalledWith({ ...filters, state: "CLOSED" });
     fireEvent.change(screen.getByRole("combobox", { name: "기록 상태" }), { target: { value: "INCOMPLETE" } });
     expect(onFiltersChange).toHaveBeenCalledWith({ ...filters, recordStatus: "INCOMPLETE" });
@@ -74,8 +74,12 @@ describe("HostSessionLedger", () => {
       />,
     );
 
-    const table = screen.getByRole("table", { name: "세션 기록 장부" });
+    const table = screen.getByRole("table", { name: "마감과 모임 기록" });
     expect(within(table).getByRole("row", { name: /모비 딕/ })).toBeInTheDocument();
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(4);
+    const details = within(table).getByText("일정·공개 범위").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveTextContent("마지막 수정 2026.07.23 10:00");
     const mobileCard = container.querySelector("article[data-session-id='session-28']");
     expect(mobileCard).toHaveTextContent("모비 딕");
     expect(mobileCard).toHaveTextContent("확인 필요");
@@ -83,7 +87,7 @@ describe("HostSessionLedger", () => {
     expect(mobileCard).toHaveStyle({ minWidth: "0", overflowWrap: "anywhere" });
     expect(screen.getAllByRole("link", { name: "28회차 초안 열기" })).toHaveLength(2);
     expect(screen.getAllByText("마지막 수정 2026.07.23 10:00")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "새 세션 만들기" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "새 모임 만들기" })).toHaveAttribute(
       "href",
       "/app/host/sessions/new",
     );
@@ -151,7 +155,7 @@ describe("HostSessionLedger", () => {
       },
     }} />);
 
-    const ledger = screen.getByRole("list", { name: "확인 필요한 세션 기록" });
+    const ledger = screen.getByRole("list", { name: "확인 필요한 모임 기록" });
     const rows = within(ledger).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     expect(within(rows[0]).getByRole("link", { name: "1회차 기록 열기" })).toHaveClass(
@@ -167,7 +171,7 @@ describe("HostSessionLedger", () => {
     expect(rows[0]).toHaveTextContent("기록 열기");
     expect(screen.queryByText("책 4")).not.toBeInTheDocument();
     expect(container.querySelector("dl")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "세션 기록 전체 보기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "모임 기록 전체 보기" })).not.toBeInTheDocument();
 
     rerender(
       <HostSessionAttentionSummary
@@ -181,7 +185,7 @@ describe("HostSessionLedger", () => {
         }}
       />,
     );
-    expect(screen.getByText("확인 필요한 세션 기록이 없습니다.")).toHaveClass(
+    expect(screen.getByText("확인 필요한 모임 기록이 없습니다.")).toHaveClass(
       "rm-host-attention__empty",
     );
   });

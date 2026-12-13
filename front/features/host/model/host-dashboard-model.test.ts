@@ -15,8 +15,8 @@ describe("getHostUpcomingSessionTiming", () => {
   const now = new Date(2026, 7, 1, 12, 0, 0);
 
   it.each([
-    ["2026-08-20", { state: "upcoming", statusLabel: "예정", editLabel: "세션 편집" }],
-    ["2026-08-01", { state: "today", statusLabel: "오늘", editLabel: "세션 편집" }],
+    ["2026-08-20", { state: "upcoming", statusLabel: "예정", editLabel: "모임 편집" }],
+    ["2026-08-01", { state: "today", statusLabel: "오늘", editLabel: "모임 편집" }],
     ["2026-05-19", { state: "overdue", statusLabel: "일정 지남", editLabel: "날짜 수정" }],
     ["invalid", { state: "unknown", statusLabel: "일정 확인", editLabel: "날짜 수정" }],
   ] as const)("projects the timing state for %s", (date, expected) => {
@@ -67,10 +67,10 @@ describe("getHostDashboardNextOperationAction", () => {
     } satisfies MissingCurrentSessionMembersSummary;
 
     expect(getHostDashboardNextOperationAction(currentSession, cleanDashboard, missingMembers)).toMatchObject({
-      title: "새 멤버의 이번 세션 참여 여부 결정",
+      title: "새 멤버의 이번 모임 참여 여부 결정",
       loopState: "HOST_SETUP_REQUIRED",
-      loopLabel: "호스트 준비 필요",
-      loopBridge: "호스트가 세션 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다.",
+      loopLabel: "운영 준비",
+      loopBridge: "호스트가 모임 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다.",
     });
   });
 
@@ -85,9 +85,9 @@ describe("getHostDashboardNextOperationAction", () => {
         null,
       ),
     ).toMatchObject({
-      title: "RSVP 미응답 확인",
+      title: "참석 의사 미응답 확인",
       loopState: "HOST_SETUP_REQUIRED",
-      loopLabel: "호스트 준비 필요",
+      loopLabel: "운영 준비",
     });
   });
 
@@ -95,7 +95,7 @@ describe("getHostDashboardNextOperationAction", () => {
     expect(getHostDashboardNextOperationAction(currentSession, cleanDashboard, null)).toMatchObject({
       title: "대기 중인 운영 항목 없음",
       loopState: "SESSION_READY",
-      loopLabel: "세션 준비됨",
+      loopLabel: "모임 준비됨",
       loopBridge: "호스트 운영과 멤버 준비가 큰 문제 없이 모임을 기다릴 수 있는 상태입니다.",
     });
   });

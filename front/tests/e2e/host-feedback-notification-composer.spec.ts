@@ -215,7 +215,7 @@ async function waitForDraftSaved(page: Page) {
 }
 
 async function openRecordWorkspace(page: Page) {
-  const tab = page.getByRole("tab", { name: "기록 작업대" });
+  const tab = page.getByRole("tab", { name: "기록 편집" });
   await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");
 }
@@ -320,11 +320,11 @@ test("draft commits stay silent and final apply composes without automatic dispa
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto(`${HOST_PATH}/sessions/new`);
   await page.getByRole("tab", { name: "기본 정보" }).click();
-  await page.getByLabel("세션 제목").fill("Feedback Composer Contract Session");
+  await page.getByLabel("모임 제목").fill("Feedback Composer Contract Session");
   await page.getByLabel("책 제목").fill(RECORD_BOOK);
   await page.getByLabel("저자").fill("Public Fixture Author");
   await page.getByLabel("모임 날짜").fill("2026-08-20");
-  await page.getByRole("button", { name: "세션 문서 저장" }).click();
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
   await expect(page).toHaveURL(/\/app\/host\/sessions\/[^/]+\/edit/);
   const sessionId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
   expect(sessionId).not.toBe("");
@@ -400,7 +400,7 @@ where id = ${sqlValue(sessionId)};
       },
     })),
   });
-  await expect(page.getByRole("region", { name: "세션 기록 미리보기" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "모임 기록 미리보기" })).toBeVisible();
   const importResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST"
@@ -524,7 +524,7 @@ where id = '${stalePreviewPayload.previewId}';
   expect(concurrentApply.composer.contentRevision).toMatch(/^[0-9a-f]{64}$/);
   await page.getByRole("button", { name: "발송 확인" }).click();
   await expect(
-    page.getByText("알림 내용 또는 세션 상태가 변경되었습니다. 최신 저장 결과에서 작성기를 다시 열어 주세요."),
+    page.getByText("알림 내용 또는 모임 상태가 변경되었습니다. 최신 저장 결과에서 작성기를 다시 열어 주세요."),
   ).toBeVisible();
   expect(await readNotificationEventCount(sessionId, "SESSION_RECORD_UPDATED")).toBe(0);
   expect(countManualNotificationEventsForSession(sessionId, "SESSION_RECORD_UPDATED")).toBe(0);

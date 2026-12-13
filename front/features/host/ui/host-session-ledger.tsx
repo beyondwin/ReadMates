@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import {
   hostSessionLedgerActionLabel,
@@ -35,7 +36,11 @@ export type HostSessionLedgerProps = {
 };
 
 function DefaultLink({ to, children, ...props }: LedgerLinkProps) {
-  return <a {...props} href={to}>{children}</a>;
+  return (
+    <a {...props} href={to}>
+      {children}
+    </a>
+  );
 }
 
 function sessionRecordHref(sessionId: string) {
@@ -59,23 +64,17 @@ function exposureLabel(item: HostSessionLedgerItem) {
 
 function LedgerBadges({ item }: { item: HostSessionLedgerItem }) {
   return (
-    <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+    <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
       {hostSessionLedgerBadges(item).map((badge) => (
-        <span
-          key={badge.label}
-          className={`badge${badge.tone === "default" ? "" : ` badge-${badge.tone}`}`}
-        >
+        <span key={badge.label} className={`badge${badge.tone === "default" ? "" : ` badge-${badge.tone}`}`}>
           {badge.label}
         </span>
       ))}
-    </div>
+    </span>
   );
 }
 
-function LedgerFilters({
-  filters,
-  onFiltersChange,
-}: Pick<HostSessionLedgerProps, "filters" | "onFiltersChange">) {
+function LedgerFilters({ filters, onFiltersChange }: Pick<HostSessionLedgerProps, "filters" | "onFiltersChange">) {
   const [search, setSearch] = useState(filters.search);
 
   const submit = (event: FormEvent) => {
@@ -97,29 +96,33 @@ function LedgerFilters({
       }}
     >
       <label className="stack" style={{ "--stack": "6px", minWidth: 0 } as React.CSSProperties}>
-        <span className="tiny">세션 기록 검색</span>
+        <span className="tiny">모임 기록 검색</span>
         <span className="row" style={{ gap: 8, minWidth: 0 }}>
           <input
             className="input"
             type="search"
-            aria-label="세션 기록 검색"
+            aria-label="모임 기록 검색"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             style={{ minWidth: 0 }}
           />
-          <button className="btn btn-primary btn-sm" type="submit">검색</button>
+          <button className="btn btn-primary btn-sm" type="submit">
+            검색
+          </button>
         </span>
       </label>
       <label className="stack" style={{ "--stack": "6px" } as React.CSSProperties}>
-        <span className="tiny">세션 상태</span>
+        <span className="tiny">모임 상태</span>
         <select
           className="input"
-          aria-label="세션 상태"
+          aria-label="모임 상태"
           value={filters.state ?? ""}
-          onChange={(event) => onFiltersChange({
-            ...filters,
-            state: (event.target.value || null) as HostSessionLedgerFilters["state"],
-          })}
+          onChange={(event) =>
+            onFiltersChange({
+              ...filters,
+              state: (event.target.value || null) as HostSessionLedgerFilters["state"],
+            })
+          }
         >
           <option value="">전체</option>
           <option value="DRAFT">예정</option>
@@ -134,10 +137,12 @@ function LedgerFilters({
           className="input"
           aria-label="기록 상태"
           value={filters.recordStatus ?? ""}
-          onChange={(event) => onFiltersChange({
-            ...filters,
-            recordStatus: (event.target.value || null) as HostSessionLedgerFilters["recordStatus"],
-          })}
+          onChange={(event) =>
+            onFiltersChange({
+              ...filters,
+              recordStatus: (event.target.value || null) as HostSessionLedgerFilters["recordStatus"],
+            })
+          }
         >
           <option value="">전체</option>
           <option value="NOT_STARTED">시작 전</option>
@@ -151,10 +156,12 @@ function LedgerFilters({
           className="input"
           aria-label="확인 필요"
           value={filters.needsAttention === null ? "" : String(filters.needsAttention)}
-          onChange={(event) => onFiltersChange({
-            ...filters,
-            needsAttention: event.target.value === "" ? null : event.target.value === "true",
-          })}
+          onChange={(event) =>
+            onFiltersChange({
+              ...filters,
+              needsAttention: event.target.value === "" ? null : event.target.value === "true",
+            })
+          }
         >
           <option value="">전체</option>
           <option value="true">확인 필요</option>
@@ -162,6 +169,21 @@ function LedgerFilters({
         </select>
       </label>
     </form>
+  );
+}
+
+function LedgerDetails({ item }: { item: HostSessionLedgerItem }) {
+  return (
+    <details className="nr-ledger-meta">
+      <summary>
+        <LedgerBadges item={item} />
+        <span>일정·공개 범위</span>
+      </summary>
+      <p>{item.bookAuthor} · {item.title}</p>
+      <p>{item.startTime}–{item.endTime} · {item.locationLabel}</p>
+      <p>{exposureLabel(item)}</p>
+      <p>{hostSessionLedgerModifiedAtLabel(item.lastModifiedAt)}</p>
+    </details>
   );
 }
 
@@ -173,45 +195,33 @@ function DesktopLedger({
   LinkComponent: HostSessionLedgerLinkComponent;
 }) {
   return (
-    <div className="desktop-only rm-document-panel" style={{ overflowX: "auto" }}>
-      <table
-        aria-label="세션 기록 장부"
-        style={{ width: "100%", minWidth: 820, borderCollapse: "collapse", textAlign: "left" }}
-      >
+    <div className="desktop-only nr-ledger-desktop">
+      <table aria-label="마감과 모임 기록">
         <thead>
           <tr>
-            {["회차", "책과 세션", "일정", "상태", "기록", "공개 범위", "마지막 수정", ""].map((label) => (
-              <th key={label} scope="col" className="tiny" style={{ padding: "13px 16px", borderBottom: "1px solid var(--line)" }}>
-                {label}
-              </th>
-            ))}
+            <th scope="col">회차와 책</th>
+            <th scope="col">모임 날짜</th>
+            <th scope="col">기록 상태</th>
+            <th scope="col">다음 작업</th>
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.sessionId}>
-              <td className="ledger-number small" style={{ padding: 16, verticalAlign: "top" }}>No.{item.sessionNumber}</td>
-              <td style={{ padding: 16, minWidth: 220, verticalAlign: "top", overflowWrap: "anywhere" }}>
-                <strong className="body">{item.bookTitle}</strong>
-                <div className="small" style={{ marginTop: 3 }}>{item.bookAuthor} · {item.title}</div>
-              </td>
-              <td className="small" style={{ padding: 16, verticalAlign: "top" }}>
-                {formatDateOnlyLabel(item.date)}
-                <div className="tiny">{item.startTime}–{item.endTime} · {item.locationLabel}</div>
-              </td>
-              <td className="small" style={{ padding: 16, verticalAlign: "top" }}>{stateLabel(item.state)}</td>
-              <td style={{ padding: 16, verticalAlign: "top" }}><LedgerBadges item={item} /></td>
-              <td className="small" style={{ padding: 16, verticalAlign: "top" }}>{exposureLabel(item)}</td>
-              <td className="tiny" style={{ padding: 16, verticalAlign: "top", whiteSpace: "nowrap" }}>
-                {hostSessionLedgerModifiedAtLabel(item.lastModifiedAt)}
-              </td>
-              <td style={{ padding: 16, verticalAlign: "top" }}>
+              <th scope="row">
+                <span className="eyebrow">{item.sessionNumber}회 · {stateLabel(item.state)}</span>
+                <strong>{item.bookTitle}</strong>
+              </th>
+              <td><time dateTime={item.date}>{formatDateOnlyLabel(item.date)}</time></td>
+              <td><LedgerDetails item={item} /></td>
+              <td>
                 <LinkComponent
                   to={sessionRecordHref(item.sessionId)}
-                  className="btn btn-ghost btn-sm"
+                  className="nr-ledger-action"
                   aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
                 >
                   {hostSessionLedgerActionLabel(item)}
+                  <ReaderIcon name="next" size={16} />
                 </LinkComponent>
               </td>
             </tr>
@@ -238,28 +248,21 @@ function MobileLedger({
           className="m-card"
           style={{ minWidth: 0, overflowWrap: "anywhere" }}
         >
-          <div className="row-between" style={{ gap: 10, alignItems: "flex-start" }}>
-            <div style={{ minWidth: 0 }}>
-              <div className="eyebrow">No.{item.sessionNumber} · {stateLabel(item.state)}</div>
-              <h2 className="h4 editorial" style={{ margin: "5px 0 2px", overflowWrap: "anywhere" }}>{item.bookTitle}</h2>
-              <div className="small">{item.bookAuthor}</div>
-            </div>
-            <span className="badge">{exposureLabel(item)}</span>
-          </div>
-          <div className="tiny" style={{ marginTop: 10 }}>
-            {formatDateOnlyLabel(item.date)} · {item.startTime}–{item.endTime} · {item.locationLabel}
-          </div>
-          <div className="tiny" style={{ marginTop: 4 }}>
-            {hostSessionLedgerModifiedAtLabel(item.lastModifiedAt)}
-          </div>
-          <div style={{ marginTop: 12 }}><LedgerBadges item={item} /></div>
           <LinkComponent
             to={sessionRecordHref(item.sessionId)}
-            className="btn btn-primary"
+            className="nr-ledger-link"
             aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
           >
-            {hostSessionLedgerActionLabel(item)}
+            <div>
+              <span className="eyebrow">
+                {item.sessionNumber}회 · {stateLabel(item.state)}
+              </span>
+              <h2>{item.bookTitle}</h2>
+            </div>
+            <time dateTime={item.date}>{formatDateOnlyLabel(item.date)}</time>
+            <ReaderIcon name="next" size={18} />
           </LinkComponent>
+          <LedgerDetails item={item} />
         </article>
       ))}
     </div>
@@ -284,22 +287,38 @@ export function HostSessionLedger({
     <div className="stack" style={{ "--stack": "16px", minWidth: 0 } as React.CSSProperties}>
       <div className="row-between" style={{ gap: 10, flexWrap: "wrap", minWidth: 0 }}>
         <span className="small" style={{ color: "var(--text-2)" }}>
-          회차별 기록과 저장된 초안을 확인합니다.
+          다음 회차
         </span>
         <LinkComponent to={newSessionHref} className="btn btn-primary btn-sm">
-          새 세션 만들기
+          새 모임 만들기
         </LinkComponent>
       </div>
-      <LedgerFilters key={filters.search} filters={filters} onFiltersChange={onFiltersChange} />
+      <details
+        className="nr-host-extra"
+        open={Boolean(filters.search || filters.state || filters.recordStatus || filters.needsAttention !== null)}
+      >
+        <summary>회차 검색과 필터</summary>
+        <LedgerFilters key={filters.search} filters={filters} onFiltersChange={onFiltersChange} />
+      </details>
       {errorMessage ? (
         <div className="surface-quiet" role="alert" style={{ padding: 18 }}>
-          <p className="small" style={{ margin: 0 }}>{errorMessage}</p>
-          {onRetry ? <button className="btn btn-ghost btn-sm" type="button" onClick={onRetry}>다시 시도</button> : null}
+          <p className="small" style={{ margin: 0 }}>
+            {errorMessage}
+          </p>
+          {onRetry ? (
+            <button className="btn btn-ghost btn-sm" type="button" onClick={onRetry}>
+              다시 시도
+            </button>
+          ) : null}
         </div>
       ) : loading ? (
-        <div className="surface-quiet small" role="status" style={{ padding: 18 }}>세션 기록을 불러오는 중입니다.</div>
+        <div className="surface-quiet small" role="status" style={{ padding: 18 }}>
+          모임 기록을 불러오는 중입니다.
+        </div>
       ) : items.length === 0 ? (
-        <div className="surface-quiet small" style={{ padding: 18 }}>조건에 맞는 세션 기록이 없습니다.</div>
+        <div className="surface-quiet small" style={{ padding: 18 }}>
+          조건에 맞는 모임 기록이 없습니다.
+        </div>
       ) : (
         <>
           <DesktopLedger items={items} LinkComponent={LinkComponent} />
@@ -311,7 +330,11 @@ export function HostSessionLedger({
           {loadingMore ? "불러오는 중" : "더 보기"}
         </button>
       ) : null}
-      {loadMoreError ? <p className="small" role="alert">{loadMoreError}</p> : null}
+      {loadMoreError ? (
+        <p className="small" role="alert">
+          {loadMoreError}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -326,11 +349,11 @@ export function HostSessionAttentionSummary({
   const visibleItems = page.items.slice(0, 3);
 
   if (visibleItems.length === 0) {
-    return <p className="rm-host-attention__empty">확인 필요한 세션 기록이 없습니다.</p>;
+    return <p className="rm-host-attention__empty">확인 필요한 모임 기록이 없습니다.</p>;
   }
 
   return (
-    <ol className="rm-host-attention" aria-label="확인 필요한 세션 기록">
+    <ol className="rm-host-attention" aria-label="확인 필요한 모임 기록">
       {visibleItems.map((item) => {
         const status = hostSessionLedgerBadges(item)[0] ?? {
           label: "기록 확인",

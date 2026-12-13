@@ -89,7 +89,7 @@ function contextFromClubSlug(clubSlug?: string): ReadmatesApiContext {
   return { clubSlug };
 }
 
-function useHostSessionEditorLocation(): {
+function useHostSessionEditorLocation(creating=false): {
   location: HostSessionEditorLocation;
   replaceLocation: (next: HostSessionEditorLocation) => void;
 } {
@@ -99,12 +99,26 @@ function useHostSessionEditorLocation(): {
     `${routerLocation.pathname}${routerLocation.search}${routerLocation.hash}`;
   const currentUrlRef = useRef(currentUrl);
   const canonicalizedSourceUrlRef = useRef<string | null>(null);
-  const location = useMemo(
-    () => parseHostSessionEditorLocation(routerLocation.search),
-    [routerLocation.search],
+  const location = useMemo(() => {
+    const parsed = parseHostSessionEditorLocation(routerLocation.search);
+    if (creating && parsed.section === "overview" && !new URLSearchParams(routerLocation.search).has("section")) {
+      return { section: "basic", source: "manual" } as const;
+    }
+    return parsed;
+  }, [creating, routerLocation.search]);
+  const editorUrl = useCallback(
+    (url: string, next: HostSessionEditorLocation) => {
+      const normalized = buildHostSessionEditorUrl(url, next);
+      if (!creating) return normalized;
+      const target = new URL(normalized, "https://readmates.invalid");
+      if (next.section === "overview") target.searchParams.set("section", "overview");
+      if (next.section === "basic" && target.search === "?section=basic") target.search = "";
+      return target.pathname + target.search + target.hash;
+    },
+    [creating],
   );
   const replaceLocation = useCallback((next: HostSessionEditorLocation) => {
-    const nextUrl = buildHostSessionEditorUrl(currentUrlRef.current, next);
+    const nextUrl = editorUrl(currentUrlRef.current, next);
     if (nextUrl === currentUrlRef.current) {
       return;
     }
@@ -113,10 +127,10 @@ function useHostSessionEditorLocation(): {
       replace: true,
       state: routerLocation.state,
     });
-  }, [navigate, routerLocation.state]);
+  }, [editorUrl, navigate, routerLocation.state]);
 
   useEffect(() => {
-    const canonicalUrl = buildHostSessionEditorUrl(currentUrl, location);
+    const canonicalUrl = editorUrl(currentUrl, location);
     if (canonicalUrl === currentUrl) {
       currentUrlRef.current = currentUrl;
       canonicalizedSourceUrlRef.current = null;
@@ -131,7 +145,7 @@ function useHostSessionEditorLocation(): {
       replace: true,
       state: routerLocation.state,
     });
-  }, [currentUrl, location, navigate, routerLocation.state]);
+  }, [editorUrl,currentUrl, location, navigate, routerLocation.state]);
 
   return useMemo(
     () => ({ location, replaceLocation }),
@@ -206,9 +220,9 @@ function HostSessionEditorQueryState({
     <main className="rm-host-session-editor">
       <section className="page-header-compact">
         <div className="container">
-          <div className="eyebrow">세션 운영 문서</div>
+          <div className="eyebrow">모임 운영 문서</div>
           <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
-            세션 문서 편집
+            모임 편집
           </h1>
         </div>
       </section>
@@ -216,12 +230,12 @@ function HostSessionEditorQueryState({
         <div className="container">
           {status === "loading" ? (
             <div className="surface-quiet small" role="status" style={{ padding: 18 }}>
-              세션 기록 편집 정보를 불러오는 중입니다.
+              모임 기록 편집 정보를 불러오는 중입니다.
             </div>
           ) : (
             <div className="surface-quiet stack" role="alert" style={{ padding: 18 }}>
               <p className="small" style={{ margin: 0 }}>
-                세션 기록 편집 정보를 불러오지 못했습니다.
+                모임 기록 편집 정보를 불러오지 못했습니다.
               </p>
               {onRetry ? (
                 <div>
@@ -256,7 +270,25 @@ function useHostSessionEditorActions(
       queryClient.fetchQuery(hostSessionDeletionPreviewQuery(sessionId, context)),
     deleteSession: (sessionId) => deleteSession(sessionId),
     closeSession: (sessionId) => closeSession(sessionId),
-    publishSession: (sessionId) => publishSession(sessionId),
+    publishSession: async (sessionId, reviewed) => {
+      const latest = await queryClient.fetchQuery({
+        ...hostSessionRecordEditorQuery(sessionId, context),
+        staleTime: 0,
+        retry: false,
+      });
+      if (latest.sessionId !== sessionId || latest.liveRevision !== reviewed.liveRevision
+        || latest.liveSessionUpdatedAt !== reviewed.liveSessionUpdatedAt) {
+        await queryClient.invalidateQueries({ queryKey: hostSessionKeys.detail(sessionId, context) });
+        return null;
+      }
+      const response = await publishSession({ sessionId, reviewed });
+      if (response.status !== 409) return response;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: hostSessionKeys.detail(sessionId, context) }),
+        queryClient.invalidateQueries({ queryKey: hostSessionRecordEditorQuery(sessionId, context).queryKey }),
+      ]);
+      return null;
+    },
     saveSession: (sessionId, request) =>
       sessionId === null
         ? createSession(request)
@@ -292,7 +324,7 @@ export function NewHostSessionRoute({
 }: HostSessionEditorRouteProps) {
   const { clubSlug } = useParams<{ clubSlug: string }>();
   const context = useMemo(() => contextFromClubSlug(clubSlug), [clubSlug]);
-  const { location, replaceLocation } = useHostSessionEditorLocation();
+  const { location, replaceLocation } = useHostSessionEditorLocation(true);
   const navigation = useMemo(
     () => ({ location, onChange: replaceLocation }),
     [location, replaceLocation],
@@ -535,7 +567,7 @@ export function EditHostSessionRecordWorkflow({
           }
           if (latest.draftLiveBaseStale) {
             setRebaseError(
-              "재확인 중 세션이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
+              "재확인 중 모임이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
             );
           }
         }
@@ -555,7 +587,7 @@ export function EditHostSessionRecordWorkflow({
       const code = apiErrorCode(error);
       setRebaseError(
         code === "SESSION_RECORD_DRAFT_STALE" || code === "SESSION_RECORD_LIVE_STALE"
-          ? "세션 또는 초안이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요."
+          ? "모임 또는 초안이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요."
           : "재확인 결과를 확인하지 못했습니다. 최신 상태를 불러온 뒤 다시 시도해 주세요.",
       );
     }

@@ -14,12 +14,12 @@ export function HostMembersRoute({ LinkComponent }: { LinkComponent?: HostMember
     <main className="rm-host-members-page">
       <section className="page-header-compact">
         <div className="container">
-          <div className="eyebrow">운영 · 멤버 관리</div>
+          <div className="eyebrow">호스트</div>
           <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
             멤버 관리
           </h1>
           <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-            멤버 상태와 이번 세션 참여 여부를 함께 확인합니다.
+            멤버 상태와 이번 모임 참여 여부를 함께 확인합니다.
           </p>
         </div>
       </section>

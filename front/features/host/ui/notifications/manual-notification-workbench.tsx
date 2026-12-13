@@ -1,6 +1,6 @@
 import { type ChangeEvent, useState } from "react";
 import {
-  buildComposerSelection,
+  buildComposerSelection, composerCanPreview,
   type HostNotificationComposerDraft,
 } from "@/features/host/model/host-notification-composer-model";
 import type {
@@ -14,6 +14,8 @@ import type {
 import { HostNotificationComposer } from "./host-notification-composer";
 import { HostNotificationComposerDialog } from "./host-notification-composer-dialog";
 import {
+  manualAudienceLabels,
+  manualChannelLabels,
   manualSessionStateLabel,
   manualSessionVisibilityLabel,
   manualTemplateDescriptions,
@@ -181,9 +183,20 @@ function ManualNotificationWorkbenchState({
       className="rm-notification-workbench"
       aria-labelledby="manual-notification-title"
     >
+      {selectedSession && currentTemplate && (
+        <section className="nr-host-letter" aria-label="선택한 공지 요약">
+          <p className="eyebrow">{currentTemplate.label} · {manualChannelLabels[draft.requestedChannels]}</p>
+          <strong>{selectedSession.bookTitle}</strong>
+          <p>{selectedSession.date} · {manualAudienceLabels[buildOperationsSelection().audience]}
+            {draft.recipientMode==="SELECTED_MEMBERS" && " "+draft.selectedMembershipIds.length+"명"}</p>
+          <p>{manualTemplateDescriptions[draft.eventType]} 발송할 문안은 미리보기에서 확인하세요.</p>
+          <button type="button" className="btn btn-primary" disabled={busy || !currentTemplate.enabled || !composerCanPreview(draft)}
+            onClick={()=>void onPreview(buildOperationsSelection())}>발송 문안 확인</button>
+        </section>
+      )}
       <header className="rm-notification-workbench__header">
         <div>
-          <span className="eyebrow">운영 · 수동 발송</span>
+
           <h2 id="manual-notification-title">새 알림 발송</h2>
           <p>선택만으로는 발송되지 않습니다. 미리보기에서 최종 확인합니다.</p>
         </div>
@@ -205,15 +218,15 @@ function ManualNotificationWorkbenchState({
           <div className="rm-notification-workbench__decision-control">
             {hostSessions.length === 0 ? (
               <div className="rm-notification-workbench__empty">
-                <p>선택 가능한 세션이 없습니다.</p>
+                <p>선택 가능한 모임이 없습니다.</p>
                 <a className="btn btn-quiet btn-sm" href="/app/host/sessions">
-                  세션 관리로 이동
+                  모임 관리로 이동
                 </a>
               </div>
             ) : (
               <>
                 <label className="label" htmlFor="manual-notification-session">
-                  세션 선택
+                  모임 선택
                 </label>
                 <select
                   id="manual-notification-session"

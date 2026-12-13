@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { HostMembershipId } from "@/features/host/ui/host-club-name";
+import { useContext, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
   AiCommitResponse,
@@ -33,6 +34,7 @@ import {
   clearAigenDraft,
   loadAigenDraft,
   purgeAigenDrafts,
+  scopedDraftId,
   saveAigenDraft,
   type AiGenerationDraftEnvelope,
 } from "@/features/host/aigen/storage/aigen-draft-storage";
@@ -165,9 +167,15 @@ function restoredReviewState(
 
 export function AiGenerateTab({
   sessionId,
+  clubSlug,
   expectedDraftRevision = null,
   onCommitted,
 }: AiGenerateTabProps) {
+  const membershipId = useContext(HostMembershipId);
+  const localDraftId = useCallback(
+    (jobId: string) => membershipId ? scopedDraftId(membershipId, clubSlug, sessionId, jobId) : jobId,
+    [membershipId, clubSlug, sessionId],
+  );
   const [stage, setStage] = useState<Stage>({ tag: "idle", startError: null });
   const [recordVisibility, setRecordVisibility] = useState<AiRecordVisibility>("MEMBER");
   const [submittingStart, setSubmittingStart] = useState(false);
@@ -183,13 +191,13 @@ export function AiGenerateTab({
   const pendingDraftRef = useRef<AiGenerationDraftEnvelope | null>(null);
   const draftTimerRef = useRef<number | null>(null);
 
-  const modelsQuery = useQuery(availableAiModelsQuery(sessionId));
+  const modelsQuery = useQuery(availableAiModelsQuery(sessionId, clubSlug));
   const activeJobId = stage.tag === "active" ? stage.jobId : null;
-  const startMutation = useStartAiJobMutation(sessionId);
-  const cancelMutation = useCancelAiJobMutation(sessionId);
-  const commitMutation = useCommitAiJobMutation(sessionId, activeJobId ?? "");
-  const recentJobQuery = useQuery({ ...recentAiJobQuery(sessionId), enabled: stage.tag === "idle" });
-  const jobQuery = useAiGenerationJob(sessionId, activeJobId);
+  const startMutation = useStartAiJobMutation(sessionId, clubSlug);
+  const cancelMutation = useCancelAiJobMutation(sessionId, clubSlug);
+  const commitMutation = useCommitAiJobMutation(sessionId, activeJobId ?? "", { clubSlug });
+  const recentJobQuery = useQuery({ ...recentAiJobQuery(sessionId, clubSlug), enabled: stage.tag === "idle" });
+  const jobQuery = useAiGenerationJob(sessionId, activeJobId, { clubSlug });
   const jobStatus = jobQuery.data?.status;
   const jobProblemCode = jobQuery.error instanceof AiGenerationApiError
     ? jobQuery.error.problem.code
@@ -231,7 +239,7 @@ export function AiGenerateTab({
     if (data.status !== "SUCCEEDED" || !data.result) return false;
     const grounded = typeof data.revision === "number" && data.groundingStatus === "VALID" && Array.isArray(data.evidence);
     const revision = grounded ? data.revision as number : 0;
-    const restored = loadAigenDraft(jobId, revision);
+    const restored = loadAigenDraft(localDraftId(jobId), revision);
     const draft = restored?.draft ?? data.result;
     const currentEvidence = grounded ? data.evidence ?? [] : [];
     setServerSnapshot(data.result);
@@ -241,7 +249,7 @@ export function AiGenerateTab({
     setRevisionConflict(null);
     adoptedRevisionRef.current = `${jobId}:${revision}`;
     return true;
-  }, []);
+  }, [localDraftId]);
 
   useEffect(() => {
     if (stage.tag !== "active" || jobStatus !== "SUCCEEDED" || !jobQuery.data) return;
@@ -253,18 +261,18 @@ export function AiGenerateTab({
   useEffect(() => {
     if (stage.tag !== "active" || jobStatus !== "CANCELLED") return;
     discardPendingDraft();
-    clearAigenDraft(stage.jobId);
+    clearAigenDraft(localDraftId(stage.jobId));
     adoptedRevisionRef.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- terminal server event resets local workspace
     clearWorkspace();
     setStage({ tag: "idle", startError: null });
-  }, [stage, jobStatus, clearWorkspace, discardPendingDraft]);
+  }, [stage, jobStatus, clearWorkspace, discardPendingDraft, localDraftId]);
 
   useEffect(() => {
     if (stage.tag !== "active" || !serverSnapshot || !editedSnapshot || !reviewState) return;
     pendingDraftRef.current = {
       version: 2,
-      jobId: stage.jobId,
+      jobId: localDraftId(stage.jobId),
       revision: reviewState.revision,
       serverSnapshot,
       draft: editedSnapshot,
@@ -272,7 +280,7 @@ export function AiGenerateTab({
     };
     if (draftTimerRef.current !== null) window.clearTimeout(draftTimerRef.current);
     draftTimerRef.current = window.setTimeout(() => flushPendingDraft(true), 250);
-  }, [stage, serverSnapshot, editedSnapshot, reviewState, flushPendingDraft]);
+  }, [stage, serverSnapshot, editedSnapshot, reviewState, flushPendingDraft, localDraftId]);
 
   useEffect(() => {
     const handlePageHide = () => flushPendingDraft(false);
@@ -289,26 +297,26 @@ export function AiGenerateTab({
       (jobStatus !== "FAILED" && jobProblemCode !== "JOB_EXPIRED")
     ) return;
     discardPendingDraft();
-    clearAigenDraft(stage.jobId);
-  }, [stage, jobStatus, jobProblemCode, discardPendingDraft]);
+    clearAigenDraft(localDraftId(stage.jobId));
+  }, [stage, jobStatus, jobProblemCode, discardPendingDraft, localDraftId]);
 
   useEffect(() => {
     if (stage.tag !== "active" || jobStatus !== "COMMITTED") return;
     discardPendingDraft();
-    clearAigenDraft(stage.jobId);
+    clearAigenDraft(localDraftId(stage.jobId));
     adoptedRevisionRef.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- committed server event clears local draft state
     clearWorkspace();
     setStage({ tag: "committed", result: null });
     onCommitted(null);
-  }, [stage, jobStatus, onCommitted, clearWorkspace, discardPendingDraft]);
+  }, [stage, jobStatus, onCommitted, clearWorkspace, discardPendingDraft, localDraftId]);
 
   const handleStart = useCallback(async (payload: StartGenerationRequest) => {
     setSubmittingStart(true);
     setStage({ tag: "idle", startError: null });
     try {
       const response = await startMutation.mutateAsync(payload);
-      purgeAigenDrafts(response.jobId);
+      purgeAigenDrafts(localDraftId(response.jobId));
       adoptedRevisionRef.current = null;
       clearWorkspace();
       setStage({ tag: "active", jobId: response.jobId, cancelling: false });
@@ -320,17 +328,17 @@ export function AiGenerateTab({
     } finally {
       setSubmittingStart(false);
     }
-  }, [startMutation, clearWorkspace]);
+  }, [startMutation, clearWorkspace, localDraftId]);
 
   const handleCancelJob = useCallback(async (jobId: string) => {
     setStage({ tag: "active", jobId, cancelling: true });
     try { await cancelMutation.mutateAsync(jobId); } catch { /* Return to safe idle even if already terminal. */ }
     discardPendingDraft();
-    clearAigenDraft(jobId);
+    clearAigenDraft(localDraftId(jobId));
     adoptedRevisionRef.current = null;
     clearWorkspace();
     setStage({ tag: "idle", startError: null });
-  }, [cancelMutation, clearWorkspace, discardPendingDraft]);
+  }, [cancelMutation, clearWorkspace, discardPendingDraft, localDraftId]);
 
   const handleSnapshotChange = useCallback((next: SessionImportV1, section?: ReviewSection) => {
     setCommitError(null);
@@ -354,7 +362,7 @@ export function AiGenerateTab({
       !response.result ||
       !Array.isArray(response.evidence)
     ) {
-      setCommitError("최신 revision의 완전한 재생성 결과를 확인하지 못했습니다.");
+      setCommitError("최신 초안의 완전한 재생성 결과를 확인하지 못했습니다.");
       return;
     }
     setServerSnapshot(response.result);
@@ -384,7 +392,7 @@ export function AiGenerateTab({
       };
       const result = await commitMutation.mutateAsync(request);
       discardPendingDraft();
-      clearAigenDraft(stage.jobId);
+      clearAigenDraft(localDraftId(stage.jobId));
       adoptedRevisionRef.current = null;
       clearWorkspace();
       setStage({ tag: "committed", result });
@@ -399,7 +407,7 @@ export function AiGenerateTab({
     } finally {
       setCommitting(false);
     }
-  }, [stage, editedSnapshot, reviewState, serverSnapshot, recordVisibility, expectedDraftRevision, commitMutation, onCommitted, clearWorkspace, jobQuery, discardPendingDraft]);
+  }, [stage, editedSnapshot, reviewState, serverSnapshot, recordVisibility, expectedDraftRevision, commitMutation, onCommitted, clearWorkspace, jobQuery, discardPendingDraft, localDraftId]);
 
   const handleReloadRevision = useCallback(async () => {
     if (stage.tag !== "active") return;
@@ -424,7 +432,7 @@ export function AiGenerateTab({
   if (stage.tag === "active") {
     if (jobStatus === "COMMITTING") return <div className="small" role="status">AI 기록을 초안으로 저장하는 중입니다.</div>;
     if (jobStatus === "COMMIT_RETRY") {
-      return <div className="stack" style={{ "--stack": "8px" } as CSSProperties} role="status"><h2 style={{ margin: 0 }}>커밋 확인 중</h2><p className="small" style={{ color: "var(--text-2)", margin: 0 }}>기록 저장 영수증과 참여 상태 동기화를 확인하고 있습니다. 페이지를 유지하면 안전하게 다시 확인합니다.</p></div>;
+      return <div className="stack" style={{ "--stack": "8px" } as CSSProperties} role="status"><h2 style={{ margin: 0 }}>저장 확인 중</h2><p className="small" style={{ color: "var(--text-2)", margin: 0 }}>기록과 참석 정보가 저장됐는지 확인하고 있어요. 이 화면에서 잠시 기다려 주세요.</p></div>;
     }
     if (jobStatus === "FAILED") return <ErrorState message={jobQuery.data?.error?.message ?? "AI 생성에 실패했습니다."} onRetry={handleRetry} />;
     if (jobStatus === "SUCCEEDED" && editedSnapshot) {

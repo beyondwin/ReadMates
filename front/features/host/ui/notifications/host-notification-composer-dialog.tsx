@@ -102,7 +102,7 @@ export function HostNotificationComposerDialog({
       role="presentation"
       data-testid="host-notification-composer-backdrop"
       className={[
-        "host-notification-composer-scrim",
+        "nr-reader nr-dialog-layer host-notification-composer-scrim",
         variant === "side-sheet" ? "host-notification-composer-scrim--side-sheet" : "",
       ].filter(Boolean).join(" ")}
       onMouseDown={handleBackdrop}

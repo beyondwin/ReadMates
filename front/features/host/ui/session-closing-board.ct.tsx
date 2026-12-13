@@ -4,20 +4,20 @@ import { SessionClosingBoard } from "./session-closing-board";
 
 const blockedView: SessionClosingBoardView = {
   title: "No.07 · 마감 점검 책",
-  subtitle: "2026-06-18 · Public",
+  subtitle: "2026-06-18 · 게스트 열람",
   statusLabel: "차단",
   statusTone: "danger",
   primaryAction: {
-    label: "기록 패키지 검토",
-    reason: "요약, 하이라이트, 한줄평, 피드백 문서가 아직 마감 증거로 충분하지 않습니다.",
+    label: "모임 기록 검토",
+    reason: "모임 요약과 하이라이트, 한줄평, 피드백 문서 중 빠진 내용이 있는지 확인해 주세요.",
     tone: "danger",
     href: "/app/host/sessions/11111111-1111-1111-1111-111111111111/edit?records=json",
   },
   checklist: [
     {
       id: "SESSION_CLOSED",
-      label: "세션 종료",
-      detail: "세션은 닫혔습니다.",
+      label: "회차 마감",
+      detail: "모임은 닫혔습니다.",
       state: "DONE",
       stateLabel: "완료",
       tone: "ok",
@@ -26,7 +26,7 @@ const blockedView: SessionClosingBoardView = {
     },
     {
       id: "RECORD_PACKAGE_SAVED",
-      label: "기록 패키지 저장",
+      label: "모임 기록",
       detail: "공개 요약과 하이라이트를 다시 확인해야 합니다.",
       state: "ACTION_REQUIRED",
       stateLabel: "조치 필요",
@@ -37,7 +37,7 @@ const blockedView: SessionClosingBoardView = {
     {
       id: "FEEDBACK_DOCUMENT_READY",
       label: "피드백 문서 준비",
-      detail: "피드백 문서 parser 상태를 확인해야 합니다.",
+      detail: "피드백 문서를 읽을 수 없어요. 파일 형식을 확인하세요.",
       state: "BLOCKED",
       stateLabel: "차단",
       tone: "danger",
@@ -49,7 +49,7 @@ const blockedView: SessionClosingBoardView = {
     {
       id: "HOST",
       title: "호스트 문서",
-      detail: "호스트가 기록 패키지와 마감 상태를 관리할 수 있습니다.",
+      detail: "호스트가 모임 기록과 마감 상태를 관리할 수 있어요.",
       tone: "danger",
       href: "/app/host/sessions/11111111-1111-1111-1111-111111111111/edit",
       actionLabel: "호스트 문서 확인",
@@ -65,7 +65,7 @@ const blockedView: SessionClosingBoardView = {
     {
       id: "PUBLIC",
       title: "공개 기록",
-      detail: "공개 표면에는 아직 발행되지 않았습니다.",
+      detail: "아직 공개 사이트에 게시되지 않았어요.",
       tone: "muted",
       href: null,
       actionLabel: "공개 기록 확인",
@@ -82,20 +82,20 @@ const blockedView: SessionClosingBoardView = {
 
 const publishedView: SessionClosingBoardView = {
   title: "No.08 · 공개 완료 책",
-  subtitle: "2026-06-25 · Public",
+  subtitle: "2026-06-25 · 게스트 열람",
   statusLabel: "발행 완료",
   statusTone: "ok",
   primaryAction: {
     label: "추가 조치 없음",
-    reason: "마감에 필요한 증거가 준비되어 있고 공개 기록과 멤버 회고 진입이 모두 확인되었습니다.",
+    reason: "모임 기록과 알림 확인을 마쳤어요.",
     tone: "ok",
     href: null,
   },
   checklist: [
     {
       id: "SESSION_CLOSED",
-      label: "세션 종료",
-      detail: "세션은 닫혔습니다.",
+      label: "회차 마감",
+      detail: "모임은 닫혔습니다.",
       state: "DONE",
       stateLabel: "완료",
       tone: "ok",
@@ -104,7 +104,7 @@ const publishedView: SessionClosingBoardView = {
     },
     {
       id: "RECORD_PACKAGE_SAVED",
-      label: "기록 패키지 저장",
+      label: "모임 기록",
       detail: "공개 요약, 하이라이트, 한줄평이 저장되었습니다.",
       state: "DONE",
       stateLabel: "완료",
@@ -127,7 +127,7 @@ const publishedView: SessionClosingBoardView = {
     {
       id: "HOST",
       title: "호스트 문서",
-      detail: "호스트가 기록 패키지와 마감 상태를 관리할 수 있습니다.",
+      detail: "호스트가 모임 기록과 마감 상태를 관리할 수 있어요.",
       tone: "ok",
       href: "/app/host/sessions/22222222-2222-2222-2222-222222222222/edit",
       actionLabel: "호스트 문서 확인",
@@ -143,7 +143,7 @@ const publishedView: SessionClosingBoardView = {
     {
       id: "PUBLIC",
       title: "공개 기록",
-      detail: "공개 기록 표면에서 발행 상태를 확인할 수 있습니다.",
+      detail: "공개 사이트에서 게시한 기록을 확인할 수 있어요.",
       tone: "ok",
       href: "/sessions/22222222-2222-2222-2222-222222222222",
       actionLabel: "공개 기록 확인",
@@ -161,7 +161,7 @@ const publishedView: SessionClosingBoardView = {
 test("SessionClosingBoard renders blocked host closing state", async ({ mount, page }) => {
   await page.setViewportSize({ width: 480, height: 900 });
   const component = await mount(
-    <div style={{ width: "100%" }}>
+    <div className="nr-reader nr-host" style={{ width: "100%" }}>
       <SessionClosingBoard view={blockedView} />
     </div>,
   );
@@ -191,7 +191,7 @@ test("SessionClosingBoard renders blocked host closing state", async ({ mount, p
 test("SessionClosingBoard renders published host closing state", async ({ mount, page }) => {
   await page.setViewportSize({ width: 480, height: 900 });
   const component = await mount(
-    <div style={{ width: "100%" }}>
+    <div className="nr-reader nr-host" style={{ width: "100%" }}>
       <SessionClosingBoard view={publishedView} />
     </div>,
   );

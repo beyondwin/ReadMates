@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties, ReactNode } from "react";
 
 export type SummarySectionProps = {
@@ -22,7 +23,7 @@ export function SummarySection({ value, onChange, onRegenerate, disabled, regene
           disabled={disabled || regenerateDisabled}
           aria-label="요약 재생성"
         >
-          ✨ 재생성
+          <ReaderIcon name="star" size={16} /> 재생성
         </button>
       </header>
       <label className="field-label" htmlFor="aigen-summary-field" style={{ display: "block", marginBottom: 6 }}>

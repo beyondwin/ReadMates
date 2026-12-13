@@ -229,7 +229,10 @@ export function PreviewView(props: PreviewViewProps) {
 
   return (
     <div className="stack" style={{ "--stack": "16px" } as CSSProperties}>
-      <h2 style={{ margin: 0 }}>AI가 생성한 기록 미리보기</h2>
+      <header className="nr-review-title">
+        <div className="eyebrow">호스트 전용 · 초안</div>
+        <h2 className="h2">AI가 생성한 기록 미리보기</h2>
+      </header>
       <p className="small" style={{ color: "var(--text-2)" }}>
         결과는 항상 호스트 검토 초안입니다. 검토가 끝나기 전에는 저장되거나 공개되지 않습니다.
       </p>
@@ -316,11 +319,17 @@ export function PreviewView(props: PreviewViewProps) {
         <label className="small"><input type="radio" name="aigen-visibility" value="PUBLIC" checked={recordVisibility === "PUBLIC"} onChange={() => onVisibilityChange("PUBLIC")} disabled={committing} /> {compatibilityExposureLabel.PUBLIC}</label>
       </fieldset>
 
+      <div className="nr-ai-scope">
+        <strong>{snapshot.sessionNumber}번째 모임 · {snapshot.bookTitle}</strong>
+        <p>호스트 초안 · {compatibilityExposureLabel[recordVisibility]}</p>
+        <p>이 회차의 기록 초안만 저장합니다. 적용 전까지 멤버 열람본과 공개 원고는 바뀌지 않아요.</p>
+        <p>피드백 문서는 참석자 열람용입니다. 공개 전에는 발췌와 작성자 표기를 따로 확인하세요.</p>
+      </div>
       {storageWarning ? <div className="small" role="status">이 브라우저에서 임시저장되지 않음</div> : null}
       {revisionConflict ? (
         <div className="surface-quiet small" role="alert" style={{ padding: 12 }}>
-          서버에 더 최신 revision이 있습니다. 현재 편집은 자동으로 덮어쓰지 않았습니다. 다시 불러오면 검토 상태가 초기화됩니다.
-          <div style={{ marginTop: 8 }}><button type="button" className="btn btn-quiet btn-sm" onClick={onReloadRevision}>최신 revision 다시 불러오기</button></div>
+          서버에 더 최신 초안이 있습니다. 현재 편집은 자동으로 덮어쓰지 않았습니다. 다시 불러오면 검토 상태가 초기화됩니다.
+          <div style={{ marginTop: 8 }}><button type="button" className="btn btn-quiet btn-sm" onClick={onReloadRevision}>최신 초안 다시 불러오기</button></div>
         </div>
       ) : null}
       {commitError ? <div className="small" role="alert" style={{ color: "var(--danger)" }}>{commitError}</div> : null}

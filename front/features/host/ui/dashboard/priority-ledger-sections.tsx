@@ -59,7 +59,7 @@ export function HostPriorityLedger({
       <summary className="rm-host-section-heading">
         <h2 id="host-ledger-title" className="rm-host-desktop-disclosure__summary-heading">
           <span className="eyebrow" aria-hidden="true">기록과 마감</span>
-          <span>처리 대기 원장</span>
+          <span>확인할 항목</span>
           <span className="rm-host-desktop-disclosure__hint" aria-hidden="true">
             마감·공개·피드백 상태
           </span>
@@ -69,7 +69,7 @@ export function HostPriorityLedger({
       <div className="rm-host-desktop-disclosure__body">
         <div className="rm-host-desktop-disclosure__actions">
           <LinkComponent to="/app/host/sessions" className="btn btn-quiet btn-sm">
-            세션 기록 전체 보기
+            모임 기록 전체 보기
           </LinkComponent>
         </div>
         <dl className="rm-host-ledger__metrics">
@@ -89,7 +89,7 @@ export function HostPriorityLedger({
             <div className="rm-host-ledger__error" role="alert">
               <span>기록 상태를 불러오지 못했습니다.</span>
               <LinkComponent to="/app/host/sessions" className="btn btn-quiet btn-sm">
-                세션 기록 열기
+                모임 기록 열기
               </LinkComponent>
             </div>
           ) : recordRows}
@@ -111,9 +111,9 @@ export function HostOperationFlow({
       <summary className="rm-host-section-heading">
         <h2 id="host-flow-title" className="rm-host-desktop-disclosure__summary-heading">
           <span className="eyebrow" aria-hidden="true">다음 순서</span>
-          <span>다음 세션과 운영 흐름</span>
+          <span>다음 모임과 운영 흐름</span>
           <span className="rm-host-desktop-disclosure__hint" aria-hidden="true">
-            예정 세션·운영 일정
+            예정 모임·운영 일정
           </span>
         </h2>
       </summary>

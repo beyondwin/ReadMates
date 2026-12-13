@@ -4,22 +4,22 @@ import {
 
 export const HOST_DASHBOARD_LABELS = {
   attention: "오늘의 운영 판단",
-  upcoming: "세션 준비 문서",
+  upcoming: "모임 준비 문서",
   operationTimeline: "운영 일정",
   memberStatus: "멤버 참여",
   publishFeedback: "공개 · 피드백",
   invitePipeline: "멤버 초대 관리",
   nextActionSection: "우선 처리할 일",
-  nextAction: "다음 운영 액션",
-  quickActions: "운영 액션 목록",
+  nextAction: "다음 할 일",
+  quickActions: "운영 바로가기",
   notifications: "알림 발송",
 } as const;
 
-export const SESSION_REQUIRED_REASON = "현재 세션을 먼저 만든 뒤 사용할 수 있습니다.";
+export const SESSION_REQUIRED_REASON = "이번 모임을 먼저 만든 뒤 사용할 수 있습니다.";
 const AGGREGATE_PUBLICATION_REASON =
-  "공개 대기 건수는 여러 세션을 합산한 값이라 세션 기록에서 정확한 회차를 선택해야 합니다.";
+  "공개 대기 건수는 여러 모임을 합산한 값이라 모임 기록에서 정확한 회차를 선택해야 합니다.";
 const AGGREGATE_FEEDBACK_REASON =
-  "피드백 문서 대기 건수는 여러 세션을 합산한 값이라 세션 기록에서 정확한 회차를 선택해야 합니다.";
+  "피드백 문서 대기 건수는 여러 모임을 합산한 값이라 모임 기록에서 정확한 회차를 선택해야 합니다.";
 
 export const quickActions = [
   {

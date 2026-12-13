@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties } from "react";
 import type { ReadmatesReturnState, ReadmatesReturnTarget } from "@/shared/routing/readmates-route-state";
 import type { HostDashboardLinkComponent, QuickActionIcon } from "./types";
@@ -80,44 +81,6 @@ function Icon({
   size?: number;
   style?: CSSProperties;
 }) {
-  const common = {
-    width: size,
-    height: size,
-    viewBox: "0 0 20 20",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    style,
-  };
-
-  switch (name) {
-    case "arrow-right":
-      return (
-        <svg {...common}>
-          <path d="M4 10h12M11 5l5 5-5 5" />
-        </svg>
-      );
-    case "check":
-      return (
-        <svg {...common}>
-          <path d="M4 10.5l4 4L16 6" />
-        </svg>
-      );
-    case "edit":
-      return (
-        <svg {...common}>
-          <path d="M4 16h3l8-8-3-3-8 8v3zM12 5l3 3" />
-        </svg>
-      );
-    case "notes":
-      return (
-        <svg {...common}>
-          <path d="M5 3h7l3 3v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-          <path d="M12 3v3h3M7 10h6M7 13h4" />
-        </svg>
-      );
-  }
+  const icons = { "arrow-right": "next", edit: "pen", check: "tick", notes: "list" } as const;
+  return <ReaderIcon name={icons[name]} size={size} style={style} />;
 }

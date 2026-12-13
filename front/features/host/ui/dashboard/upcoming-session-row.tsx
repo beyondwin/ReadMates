@@ -8,7 +8,7 @@ import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
 import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import type { HostDashboardLinkComponent, UpcomingActionHandlers } from "./types";
 
-const UPCOMING_START_BLOCKED_MESSAGE = "현재 열린 세션이 있어 예정 세션을 바로 시작할 수 없습니다.";
+const UPCOMING_START_BLOCKED_MESSAGE = "현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.";
 export function UpcomingSessionRow({
   session,
   actions,
@@ -31,7 +31,7 @@ export function UpcomingSessionRow({
     ? `게스트 접근을 저장하는 중 · ${session.bookTitle}`
     : `${session.bookTitle} 게스트 접근을 ${isGuestReadable ? "호스트 전용" : "게스트 공개"}로 변경`;
   const showOpenAction = actions.canOpenSession || openPending;
-  const openLabel = openPending ? "세션을 시작하는 중" : "현재로 시작";
+  const openLabel = openPending ? "모임을 시작하는 중" : "현재로 시작";
 
   return (
     <div
@@ -107,7 +107,7 @@ export function UpcomingSessionMobileCard({
     : `${session.bookTitle} 게스트 접근을 ${isGuestReadable ? "호스트 전용" : "게스트 공개"}로 변경`;
   const showOpenAction = actions.canOpenSession || openPending;
   const editIsPrimary = timing.state === "overdue" || timing.state === "unknown" || !showOpenAction;
-  const openLabel = openPending ? "세션을 시작하는 중" : "현재로 시작";
+  const openLabel = openPending ? "모임을 시작하는 중" : "현재로 시작";
 
   return (
     <div className="m-card-quiet">

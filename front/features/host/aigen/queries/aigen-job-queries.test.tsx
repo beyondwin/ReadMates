@@ -69,9 +69,9 @@ function cacheState(client: QueryClient) {
 function seedCommitSurfaces(client: QueryClient) {
   const context = { clubSlug: "reading-sai" };
   const invalidatedEntries = [
-    [aiJobKeys.recent("session-1"), recentJob("SUCCEEDED")],
-    [aiJobKeys.detail("session-1", "job-1"), { jobId: "job-1", status: "SUCCEEDED" }],
-    [aiJobKeys.models("session-1"), { models: [{ id: "model-1", provider: "test", isDefault: true }] }],
+    [aiJobKeys.recent("session-1", context.clubSlug), recentJob("SUCCEEDED")],
+    [aiJobKeys.detail("session-1", "job-1", context.clubSlug), { jobId: "job-1", status: "SUCCEEDED" }],
+    [aiJobKeys.models("session-1", context.clubSlug), { models: [{ id: "model-1", provider: "test", isDefault: true }] }],
     [hostSessionKeys.detail("session-1", context), { sessionId: "session-1" }],
     [hostSessionKeys.closingStatus("session-1", context), { status: "OPEN" }],
     [hostSessionKeys.list({ limit: 50 }, context), { items: [{ sessionId: "session-1" }] }],
@@ -79,6 +79,7 @@ function seedCommitSurfaces(client: QueryClient) {
     [hostSessionKeys.current(context), { sessionId: "session-1" }],
   ] as const;
   const controlEntries = [
+    [aiJobKeys.detail("session-1", "job-1", "other-club"), { jobId: "job-1", status: "RUNNING" }],
     [hostSessionKeys.manualDispatches({ sessionId: "session-1" }, context), { items: ["dispatch-1"] }],
     [aiJobKeys.recent("session-2"), recentJob("RUNNING")],
     [
