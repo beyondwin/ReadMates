@@ -3,6 +3,7 @@ package com.readmates.session.adapter.`in`.web
 import com.readmates.session.application.HostSessionListQuery
 import com.readmates.session.application.InvalidHostSessionCursorException
 import com.readmates.session.application.model.HostSessionIdCommand
+import com.readmates.session.application.model.PublicationReview
 import com.readmates.session.application.model.UpdateHostSessionCommand
 import com.readmates.session.application.model.UpdateHostSessionVisibilityCommand
 import com.readmates.session.application.port.`in`.HostSessionDraftUseCase
@@ -27,7 +28,19 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import java.time.OffsetDateTime
 import java.util.UUID
+
+data class HostPublicationReviewRequest(
+    val liveRevision: Long?,
+    val liveSessionUpdatedAt: OffsetDateTime,
+) {
+    fun toReview() =
+        PublicationReview(
+            liveRevision?.takeIf { it >= 0 } ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST),
+            liveSessionUpdatedAt,
+        )
+}
 
 data class HostSessionVisibilityRequest(
     val visibility: SessionRecordVisibility,
@@ -139,7 +152,8 @@ class HostSessionController(
     fun publish(
         member: CurrentMember,
         @PathVariable sessionId: String,
-    ) = hostSessionLifecycleUseCase.publish(HostSessionIdCommand(member, parseHostSessionId(sessionId)))
+        @RequestBody(required = false) request: HostPublicationReviewRequest?,
+    ) = hostSessionLifecycleUseCase.publish(HostSessionIdCommand(member, parseHostSessionId(sessionId), request?.toReview()))
 
     @GetMapping("/{sessionId}/deletion-preview")
     fun deletionPreview(

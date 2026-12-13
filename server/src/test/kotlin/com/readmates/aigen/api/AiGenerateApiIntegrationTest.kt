@@ -86,6 +86,9 @@ private const val CLEANUP_SQL = """
     delete from notification_event_outbox where club_id = '$CLUB_ID';
     delete from ai_generation_commit_receipts where club_id = '$CLUB_ID';
     delete from session_record_drafts where club_id = '$CLUB_ID';
+    delete from session_record_apply_receipts where session_id = '$SESSION_ID';
+    delete from session_record_revisions where session_id = '$SESSION_ID';
+    delete from host_session_change_audit where session_id = '$SESSION_ID';
     delete from session_feedback_documents where session_id = '$SESSION_ID';
     delete from public_session_publications where session_id = '$SESSION_ID';
     delete from highlights where session_id = '$SESSION_ID';
@@ -197,6 +200,65 @@ class AiGenerateApiIntegrationTest(
         commitJob(jobId)
         assertTerminalHashRetainedAndPayloadDeleted(jobId)
         assertSessionImportCommitted()
+        assertHostCanShareReviewedDraft()
+    }
+
+    private fun assertHostCanShareReviewedDraft() {
+        val document = "/api/sessions/$SESSION_ID/feedback-document"
+        mockMvc
+            .get(document) { with(user("aigen-member@example.test")) }
+            .andExpect { status { isNotFound() } }
+        val preview =
+            mockMvc
+                .post("/api/host/sessions/$SESSION_ID/record-apply-preview") {
+                    with(user(HOST_EMAIL))
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"expectedDraftRevision":1,"expectedLiveRevision":0}"""
+                }.andExpect { status { isOk() } }
+                .andReturn()
+        val hash = objectMapper.readTree(preview.response.contentAsString).path("expectedDraftHash").asString()
+        val request =
+            objectMapper.createObjectNode().apply {
+                put("applyRequestId", UUID.randomUUID().toString())
+                put("expectedDraftRevision", 1)
+                put("expectedLiveRevision", 0)
+                put("expectedDraftHash", hash)
+            }
+        repeat(2) {
+            mockMvc
+                .post("/api/host/sessions/$SESSION_ID/record-apply") {
+                    with(user(HOST_EMAIL))
+                    contentType = MediaType.APPLICATION_JSON
+                    content = objectMapper.writeValueAsString(request)
+                }.andExpect { status { isOk() } }
+        }
+        mockMvc
+            .get(document) { with(user("aigen-member@example.test")) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.sessionNumber") { value(8861) }
+            }
+        val sources =
+            jdbcTemplate.queryForList(
+                "select source from session_record_revisions where session_id = ? order by version",
+                String::class.java,
+                SESSION_ID,
+            )
+        assertThat(sources).containsExactly("BASELINE", "AI_GENERATED")
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from session_feedback_documents where session_id = ?",
+                Int::class.java,
+                SESSION_ID,
+            ),
+        ).isOne()
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from notification_event_outbox where aggregate_id = ?",
+                Int::class.java,
+                SESSION_ID,
+            ),
+        ).isZero()
     }
 
     @Test
