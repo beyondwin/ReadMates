@@ -77,6 +77,12 @@ data class AdminAnalyticsSeriesRawPoint(
     val aiCost: BigDecimal,
     val notifTerminal: Int,
     val notifSent: Int,
+    val attendance: Int = 0,
+)
+
+data class AttendanceBucket(
+    val bucketStart: LocalDate,
+    val count: Int,
 )
 
 data class AdminAnalyticsOverview(
@@ -86,6 +92,7 @@ data class AdminAnalyticsOverview(
     val kpis: List<AdminAnalyticsKpiCard>,
     val clubBenchmark: AdminAnalyticsBenchmark,
     val series: List<AdminAnalyticsKpiSeries> = emptyList(),
+    val attendance: List<AttendanceBucket> = emptyList(),
 )
 
 data class AdminAnalyticsKpiCard(

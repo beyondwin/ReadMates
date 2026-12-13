@@ -232,7 +232,9 @@ private const val SERIES_COMPLETED_SQL = """
     group by bucket
 """
 private const val SERIES_PARTICIPANTS_SQL = """
-    select floor(datediff(s.session_date, ?) / ?) as bucket, count(*) as v
+    select floor(datediff(s.session_date, ?) / ?) as bucket, count(*) as v,
+           sum(case when sp.attendance_status = 'ATTENDED' and sp.participation_status = 'ACTIVE'
+                    then 1 else 0 end) as attendance
     from session_participants sp
     join sessions s on s.id = sp.session_id and s.club_id = sp.club_id
     where s.session_date >= ? and s.session_date < ?
@@ -300,7 +302,10 @@ private fun JdbcTemplate.series(
 
     val sessions = bucketedInts(SERIES_SESSIONS_SQL, dateArgs)
     val completed = bucketedInts(SERIES_COMPLETED_SQL, dateArgs)
-    val participants = bucketedInts(SERIES_PARTICIPANTS_SQL, dateArgs)
+    val participation =
+        query(SERIES_PARTICIPANTS_SQL, PreparedStatementSetter { bind(it, dateArgs) }) { rs, _ ->
+            rs.getInt("bucket") to (rs.getInt("v") to rs.getInt("attendance"))
+        }.toMap()
     val goingMaybe = bucketedInts(SERIES_GOING_MAYBE_SQL, dateArgs)
     val activeMembers = bucketedInts(SERIES_ACTIVE_MEMBERS_SQL, dateArgs)
     val aiCost = bucketedDecimals(SERIES_AI_COST_SQL, tsArgs)
@@ -312,7 +317,8 @@ private fun JdbcTemplate.series(
             bucketStart = bucketStart,
             sessions = sessions[index] ?: 0,
             completedSessions = completed[index] ?: 0,
-            participants = participants[index] ?: 0,
+            participants = participation[index]?.first ?: 0,
+            attendance = participation[index]?.second ?: 0,
             goingMaybe = goingMaybe[index] ?: 0,
             activeMembers = activeMembers[index] ?: 0,
             aiCost = aiCost[index] ?: BigDecimal.ZERO,

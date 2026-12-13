@@ -4,6 +4,7 @@ package com.readmates.admin.analytics.adapter.`in`.web
 
 import com.readmates.admin.analytics.application.model.AdminAnalyticsOverview
 import com.readmates.admin.analytics.application.model.AnalyticsWindow
+import com.readmates.admin.analytics.application.model.AttendanceBucket
 import com.readmates.admin.analytics.application.port.`in`.GetAdminAnalyticsOverviewUseCase
 import com.readmates.shared.security.CurrentPlatformAdmin
 import org.springframework.web.bind.annotation.GetMapping
@@ -31,6 +32,7 @@ data class AdminAnalyticsOverviewResponse(
     val kpis: Any,
     val clubBenchmark: Any,
     val series: Any,
+    val attendance: List<AttendanceBucket>,
 ) {
     companion object {
         fun from(overview: AdminAnalyticsOverview): AdminAnalyticsOverviewResponse =
@@ -41,6 +43,7 @@ data class AdminAnalyticsOverviewResponse(
                 kpis = overview.kpis,
                 clubBenchmark = overview.clubBenchmark,
                 series = overview.series,
+                attendance = overview.attendance,
             )
     }
 }
