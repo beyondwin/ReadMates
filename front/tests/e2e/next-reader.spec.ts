@@ -207,7 +207,12 @@ test("open meeting keeps the question, club switcher and writing action reachabl
     await paper.getByRole("button",{name:"질문 남기기"}).click();
     await expect(paper.getByText("질문 저장됨")).toBeVisible();
     await paper.getByRole("link",{name:"모임 질문 보기",exact:false}).click();
-    await expect(paper.getByText("어떤 장면이 가장 오래 남을까요? (42쪽)")).toBeVisible();
+    const first = paper.getByRole("article").filter({hasText:"어떤 장면이 가장 오래 남을까요?"});
+    await expect(first.getByText(/· 42쪽/)).toBeVisible();
+    await paper.getByRole("link", { name: "질문 쓰기" }).click();
+    await expect(paper.getByLabel("책 쪽수")).toHaveValue("42");
+    await expect(paper.getByRole("textbox",{name:"질문 1 내용"})).toHaveValue("어떤 장면이 가장 오래 남을까요?");
+    await paper.getByRole("link",{name:"모임 질문 보기"}).click();
     await expect(paper.getByText("다른 결말은 어땠을까요?")).toBeVisible();
     await paper.getByRole("link",{name:/서평/}).click();
     await paper.getByRole("link",{name:"서평 쓰기"}).click();

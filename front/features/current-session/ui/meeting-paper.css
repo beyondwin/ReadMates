@@ -13,6 +13,7 @@
 }
 .nr-paper .is-board {
   text-align: center;
+  margin-top: 6px;
 }
 .nr-paper h1 {
   font-size: clamp(30px, 4vw, 46px);
@@ -232,7 +233,10 @@
   font-size: 14px;
 }
 .nr-question-board .nr-paper-rule h2 {
-  font-size: 19px;
+  font-size: 21px;
+}
+.nr-question-board .nr-paper-rule {
+  min-height: 64px;
 }
 .nr-question-board article {
   gap: 10px;
@@ -243,16 +247,44 @@
 @media (min-width: 900px) {
   .nr-question-board {
     display: grid;
-    grid-template-columns: 34% minmax(0, 1fr);
-    gap: 7%;
-    max-width: 1176px;
-    padding-top: 58px;
+    grid-template-columns: 41.8% minmax(0, 1fr);
+    gap: 9%;
+    max-width: 1220px;
+    padding-top: 44px;
+  }
+  .nr-question-board .is-board {
+    margin-top: 6px;
+  }
+  .nr-question-board h1 {
+    font-size: clamp(40px, 4vw, 54px);
+    line-height: 1.18;
+  }
+  .nr-question-board .nr-paper-rule {
+    min-height: 72px;
+  }
+  .nr-paper .nr-paper-rule h2 {
+    font-size: 26px;
+  }
+  .nr-question-board .nr-paper-rule a {
+    font-size: 17px;
+  }
+  .nr-compose .nr-paper-rule:not(.nr-sheet-tabs) {
+    min-height: 59px;
+  }
+  .nr-paper .nr-write {
+    padding: 14px 29px;
+    min-height: 53px;
+    font-size: 17px;
+  }
+  .nr-question-board article {
+    padding-block: 14px;
+    gap: 16px;
   }
   .nr-question-board header .rm-reader-portrait {
     display: block;
-    width: 52%;
+    width: 51%;
     aspect-ratio: 1;
-    margin: 16px auto;
+    margin: 30px auto 0;
   }
   .nr-question-board article p {
     font-size: 23px;
@@ -263,7 +295,16 @@
 }
 @media (max-width: 768px) {
   .nr-compose header {
-    margin: 0 0 8px;
+    margin: 14px 0 8px;
+  }
+  .nr-compose .nr-paper-rule:not(.nr-sheet-tabs) {
+    min-height: 64px;
+  }
+  .nr-compose > textarea {
+    margin-top: 0;
+    padding-top: 15px;
+    background-position: 0 15px;
+    background-clip: content-box;
   }
   .nr-compose .rm-reader-portrait {
     width: 23%;
