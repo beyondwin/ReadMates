@@ -1,0 +1,136 @@
+.nr-paper {
+  width: var(--nr-width);
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 16px 0 100px;
+  overflow-wrap: anywhere;
+}
+.nr-paper header {
+  margin: 22px 0 36px;
+}
+.nr-paper .is-board {
+  text-align: center;
+}
+.nr-paper h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.22;
+  text-wrap: balance;
+  word-break: keep-all;
+  margin: 8px 0 12px;
+}
+.nr-paper header strong {
+  display: block;
+  font-size: 18px;
+}
+.nr-paper header .nr-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  background: var(--accent);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 30px;
+}
+.nr-paper-back,
+.nr-paper-rule,
+.nr-paper-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-weight: 650;
+}
+.nr-paper-back {
+  width: fit-content;
+  color: var(--accent);
+  margin-block: 8px;
+  text-decoration: none;
+}
+.nr-paper-rule {
+  border-bottom: 2px solid;
+  flex-wrap: wrap;
+}
+.nr-paper-rule h2 {
+  font-size: 21px;
+  margin: 0 auto 0 0;
+}
+.nr-paper-rule :is(button, a),
+.nr-paper-footer button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 15px;
+}
+.nr-paper-rule :is([aria-pressed="true"], .is-active) {
+  box-shadow: inset 0 -4px;
+  color: var(--accent);
+}
+.nr-paper-rule button:last-child:not([aria-pressed]) {
+  margin-left: auto;
+  color: var(--accent);
+}
+.nr-paper article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.nr-paper article b {
+  color: var(--accent);
+  font-size: 15px;
+  align-self: center;
+}
+.nr-paper article p {
+  margin: 4px 0 0;
+  font-weight: 650;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-size: 18px;
+}
+.nr-paper .nr-letter p {
+  grid-column: 1/-1;
+  font-weight: 500;
+  line-height: 1.9;
+}
+.nr-paper > textarea,
+.nr-paper .surface textarea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  line-height: 36px;
+  background: repeating-linear-gradient(transparent 0 35px, var(--line) 35px 36px) local;
+  font-weight: 600;
+  font-size: 18px;
+  margin: 12px 0;
+}
+.nr-paper-footer {
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.nr-paper-footer .btn-primary {
+  margin-left: auto;
+}
+.nr-paper .surface {
+  padding: 24px 0 !important;
+  background: none;
+  border: 0;
+}
+.nr-paper .nr-current-passages {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.nr-reader .nr-paper textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 2px var(--accent);
+}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CurrentSessionResponse } from "@/shared/model/current-session-contracts";
-import { GUEST_READ_SURFACE_CAPABILITIES, VIEWER_READ_SURFACE_CAPABILITIES } from "@/shared/model/read-surface-capabilities";
+import {
+  GUEST_READ_SURFACE_CAPABILITIES,
+  MEMBER_READ_SURFACE_CAPABILITIES,
+  VIEWER_READ_SURFACE_CAPABILITIES,
+} from "@/shared/model/read-surface-capabilities";
 import {
   guestCurrentSessionReadPage,
   memberCurrentSessionReadPage,
@@ -124,8 +128,19 @@ const guestResponse: GuestCurrentSessionReadSource = {
 };
 
 describe("current session read view", () => {
+  it("requires participation in this meeting for writing, independently of club membership", () => {
+    const forMember = (membershipId: string | null) =>
+      memberCurrentSessionReadPage(memberResponse, MEMBER_READ_SURFACE_CAPABILITIES, membershipId)
+        .currentSession?.capabilities;
+    expect(forMember("membership-private")).toEqual(MEMBER_READ_SURFACE_CAPABILITIES);
+    expect(forMember("another-member")).toEqual({ ...MEMBER_READ_SURFACE_CAPABILITIES, canWrite: false });
+    expect(forMember(null)?.canWrite).toBe(false);
+    expect(memberCurrentSessionReadPage(memberResponse, VIEWER_READ_SURFACE_CAPABILITIES, "membership-private")
+      .currentSession?.capabilities.canWrite).toBe(false);
+  });
+
   it("keeps guest session content public while withholding protected and personal fields", () => {
-    const memberView = memberCurrentSessionReadPage(memberResponse, VIEWER_READ_SURFACE_CAPABILITIES);
+    const memberView = memberCurrentSessionReadPage(memberResponse, VIEWER_READ_SURFACE_CAPABILITIES, null);
     const guestView = guestCurrentSessionReadPage(guestResponse);
 
     expect(guestView.currentSession).toMatchObject({

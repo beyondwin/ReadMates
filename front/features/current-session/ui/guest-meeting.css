@@ -1,0 +1,109 @@
+.nr-guest-meeting {
+  width: var(--nr-width);
+  max-width: 1120px;
+  margin: var(--nr-start) auto 0;
+  padding-bottom: 72px;
+}
+.nr-guest-meeting > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1fr);
+  align-items: center;
+  gap: 4%;
+  padding-bottom: 24px;
+  border-bottom: 2px solid;
+}
+.nr-guest-meeting h1 {
+  font: 780 clamp(36px, 4vw, 58px) / 1.17 var(--f-sans);
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+  text-wrap: balance;
+}
+.nr-guest-meeting p {
+  margin: 0;
+  line-height: 1.65;
+}
+.nr-guest-schedule strong {
+  font-size: clamp(17px, 1.6vw, 22px);
+}
+.nr-guest-schedule p {
+  margin-top: 10px;
+  color: var(--text-2);
+}
+.nr-guest-writings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(36px, 6vw, 86px);
+  margin-block: 40px;
+}
+.nr-guest-meeting :is(h2, nav) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nr-guest-meeting h2 {
+  font-size: var(--nr-subtitle);
+  letter-spacing: -0.04em;
+  border-bottom: 2px solid;
+  margin: 0;
+  padding-bottom: 14px;
+}
+.nr-guest-meeting small {
+  font-size: 15px;
+  color: var(--accent);
+}
+.nr-guest-writings article,
+.nr-guest-writings section > p {
+  padding-block: 18px;
+}
+.nr-guest-writings article + article {
+  border-top: 1px solid var(--line);
+}
+.nr-guest-writings article strong,
+.nr-guest-meeting nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.nr-guest-writings article p {
+  margin-top: 6px;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.nr-guest-writings details p {
+  font-size: 16px;
+  color: var(--text-2);
+}
+.nr-guest-writings summary,
+.nr-guest-meeting nav a {
+  line-height: 44px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+.nr-guest-meeting nav {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 800px) {
+  .nr-guest-meeting > header {
+    grid-template-columns: minmax(0, 1fr) 28%;
+    gap: 22px 10px;
+  }
+  .nr-guest-meeting h1 {
+    font-size: clamp(26px, 7.7vw, 40px);
+  }
+  .nr-guest-schedule {
+    grid-column: 1 / -1;
+  }
+  .nr-guest-writings {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 28px;
+    gap: 22px;
+  }
+  .nr-guest-schedule p {
+    font-size: 15px;
+  }
+}

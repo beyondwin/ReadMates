@@ -82,11 +82,17 @@ export function useSaveCurrentSessionLongReviewMutation(context?: ReadmatesApiCo
   });
 }
 
-export function useSaveCurrentSessionOneLineReviewMutation(context?: ReadmatesApiContext) {
+export class MeetingChangedError extends Error {}
+
+export function useSaveCurrentSessionOneLineReviewMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (text: string) => {
-      await requireOk(await saveCurrentSessionOneLineReview(text, context));
+      const response = sessionId
+        ? await saveCurrentSessionOneLineReview(text, context, sessionId)
+        : await saveCurrentSessionOneLineReview(text, context);
+      if (response.status === 409) throw new MeetingChangedError();
+      await requireOk(response);
     },
     onSuccess: () => invalidateCurrentSession(client, context),
   });

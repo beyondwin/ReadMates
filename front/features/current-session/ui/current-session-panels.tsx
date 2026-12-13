@@ -99,7 +99,7 @@ export function RsvpPanel({
       <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "16px" }}>
         <div>
           <div className="eyebrow">
-            RSVP
+            참석 의사
           </div>
           <div className="h4 editorial" style={{ marginTop: "6px" }}>
             이번 모임에 참석하시나요?
@@ -107,22 +107,23 @@ export function RsvpPanel({
         </div>
         <span className="small">변경 가능 · 모임 당일까지</span>
       </div>
-      <div className="row" style={{ gap: "8px", flexWrap: "wrap" }}>
+      <div className="nr-rsvp">
         {rsvpOptions.map((option) => (
           <button
             key={option.status}
+            aria-pressed={rsvp === option.status}
             type="button"
             disabled={disabled || saveStatus === "saving"}
             onClick={() => onRsvp(option.status)}
             style={{
-              height: "40px",
+              minHeight: "44px",
               padding: "0 18px",
               borderRadius: "8px",
               fontSize: "var(--type-size-control)",
               border: `1px solid ${rsvp === option.status ? "var(--accent)" : "var(--line)"}`,
               background: rsvp === option.status ? "var(--accent-soft)" : "var(--bg)",
               color: rsvp === option.status ? "var(--accent)" : "var(--text-2)",
-              fontWeight: rsvp === option.status ? 500 : 400,
+              fontWeight: 700,
             }}
           >
             {option.label}
@@ -200,67 +201,6 @@ export function CheckinPanel({
   );
 }
 
-export function OneLineReviewPanel({
-  oneLineReview,
-  saveStatus,
-  onChange,
-  onSave,
-  disabled = false,
-}: {
-  oneLineReview: string;
-  saveStatus: SaveState;
-  onChange: (value: string) => void;
-  onSave: () => void;
-  disabled?: boolean;
-}) {
-  const reviewId = "desktop-one-line-review";
-
-  return (
-    <section className="surface" style={{ padding: "24px" }}>
-      <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "14px" }}>
-        <div>
-          <div className="eyebrow">한줄평</div>
-          <h2 className="h4 editorial" style={{ margin: "4px 0 0" }}>
-            이 책을 한 문장으로
-          </h2>
-        </div>
-        <span className="badge">언제든 작성 가능</span>
-      </div>
-      <label className="label" htmlFor={reviewId}>
-        한줄평 내용
-      </label>
-      <p className="tiny" style={{ color: "var(--text-3)", margin: "0 0 8px" }}>
-        저장하면 이번 세션 참여자가 함께 볼 수 있습니다.
-      </p>
-      <input
-        id={reviewId}
-        className="input"
-        value={oneLineReview}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="예: 떠난 자리에 남은 온기를 만지는 책."
-      />
-      <div className="row-between" style={{ marginTop: "10px" }}>
-        <div className="tiny" style={{ color: "var(--text-3)" }}>
-          세션 참여자 공개
-        </div>
-        <div className="row" style={{ gap: "10px", justifyContent: "flex-end" }}>
-          <SaveFeedback scope="oneLineReview" status={saveStatus} />
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={disabled || saveStatus === "saving"}
-            aria-disabled={disabled || saveStatus === "saving"}
-            onClick={onSave}
-          >
-            한줄평 저장
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function LongReviewPanel({
   longReview,
   saveStatus,
@@ -285,7 +225,7 @@ export function LongReviewPanel({
             이 책에 남기고 싶은 글
           </h2>
         </div>
-        <span className="badge">언제든 작성 가능</span>
+        <span className="badge">모임 마감 전</span>
       </div>
       <label className="label rm-sr-only" htmlFor={reviewId}>
         서평 내용
@@ -327,7 +267,7 @@ export function MyStatusCard({
   hasOneLineReview: boolean;
 }) {
   const items = [
-    { label: "RSVP", value: rsvpLabel(rsvp), ok: rsvp === "GOING" },
+    { label: "참석 의사", value: rsvpLabel(rsvp), ok: rsvp === "GOING" },
     { label: "읽기 진행률", value: readingProgress >= 100 ? "완독" : `${readingProgress}%`, ok: readingProgress > 0 },
     {
       label: "질문",
@@ -335,7 +275,7 @@ export function MyStatusCard({
       ok: writtenQuestionCount > 0,
     },
     { label: "한줄평", value: hasOneLineReview ? "작성 완료" : "기록 전", ok: hasOneLineReview },
-    { label: "피드백 문서", value: "세션 후", ok: false },
+    { label: "피드백 문서", value: "모임 후", ok: false },
   ];
 
   return (
@@ -374,7 +314,7 @@ export function SessionMeta({ session }: { session: CurrentSession }) {
   return (
     <div className="surface-quiet" style={{ padding: "22px" }}>
       <div className="eyebrow" style={{ marginBottom: "14px" }}>
-        세션 정보
+        모임 정보
       </div>
       <dl className="rm-session-meta-list">
         <div className="rm-session-meta-row">
@@ -406,7 +346,7 @@ export function SessionMeta({ session }: { session: CurrentSession }) {
               </a>
               {session.meetingPasscode ? (
                 <div className="tiny mono" style={{ marginTop: "6px" }}>
-                  Passcode {session.meetingPasscode}
+                  입장 번호 {session.meetingPasscode}
                 </div>
               ) : null}
             </dd>
@@ -475,7 +415,7 @@ export function HostContextPanel({
         멤버 준비를 유지한 채 운영 문서로 이동
       </div>
       <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
-        이 화면에서는 멤버로 RSVP, 진행률, 질문, 서평을 남기고, 운영 화면에서 세션 정보와 참석 확정을 관리합니다.
+        이 화면에서는 멤버로 참석 의사, 진행률, 질문, 서평을 남기고, 운영 화면에서 모임 정보와 참석 확정을 관리합니다.
       </p>
       <InternalLink href={`/app/host/sessions/${sessionId}/edit`} className="btn btn-ghost btn-sm" style={{ marginTop: "14px" }}>
         운영 문서 열기

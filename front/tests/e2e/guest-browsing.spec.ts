@@ -4,6 +4,7 @@ import {
   createOpenSessionFixture,
   loginWithGoogleFixture,
   resetSeedGoogleLogins,
+  runMysql,
 } from "./readmates-e2e-db";
 
 const clubSlug = "reading-sai";
@@ -17,7 +18,13 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeEach(() => {
   cleanupGeneratedSessions();
-  createOpenSessionFixture({ accessScope: "GUEST_READABLE" });
+  const sessionId = createOpenSessionFixture({ accessScope: "GUEST_READABLE" });
+  runMysql(`
+    insert into session_participants (id, club_id, session_id, membership_id, rsvp_status, attendance_status, participation_status)
+    select uuid(), s.club_id, s.id, m.id, 'NO_RESPONSE', 'UNKNOWN', 'ACTIVE'
+    from sessions s join memberships m on m.club_id=s.club_id join users u on u.id=m.user_id
+    where s.id='${sessionId}' and u.email='member1@example.com'
+  `);
   resetSeedGoogleLogins(["member1@example.com"]);
 });
 
@@ -35,13 +42,6 @@ async function expectNoHorizontalOverflow(page: Page) {
 async function expectNoPersistentGuestConversion(page: Page) {
   await expect(page.getByRole("link", { name: "공개 홈으로 나가기" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "멤버로 시작", exact: true })).toHaveCount(0);
-}
-
-async function expectReadOnlyCurrentSessionControls(page: Page) {
-  for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장", "서평 저장"]) {
-    await expect(page.getByRole("button", { name: label }).first()).toBeDisabled();
-  }
-  await expect(page.getByRole("slider", { name: "읽기 진행률" }).first()).toBeDisabled();
 }
 
 async function expectTapTarget(locator: Locator) {
@@ -118,33 +118,41 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await expect(page).toHaveURL(new RegExp(`${appBase}/?$`));
   await expect.poll(() => runtimeErrors).toEqual([]);
   await expect(failedResponses).toEqual([]);
-  await expect(page.locator(".rm-member-home-desktop").getByRole("heading", { name: /게스트님,.*E2E 현재 세션 책.*함께 읽어요/ })).toBeVisible();
-  await expect(page.locator(".rm-member-home-desktop").getByText("다음 달 선정", { exact: true })).toBeVisible();
+  await expect(page.locator(".nr-visit").getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
+  await expect(page.locator(".nr-visit").getByRole("link", { name: /모임 질문/ })).toBeVisible();
   const desktopHeader = page.locator(".desktop-only .topnav");
   await expect(desktopHeader.getByLabel("게스트 계정")).toHaveCount(0);
   await expectNoPersistentGuestConversion(page);
 
   const nav = page.getByRole("navigation", { name: "앱 내비게이션" });
   await expect(nav.getByRole("link", { name: "노트" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "기록" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "모임 기록" })).toBeVisible();
 
   await page.goto(`${appBase}/session/current`);
   await expect(page.getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "세션 준비" })).toBeVisible();
-  await expectReadOnlyCurrentSessionControls(page);
+  await expect(page.getByRole("region", { name: "모임 질문" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "서평" })).toBeVisible();
+  await expect(page.locator("main input, main textarea, main [role=slider]")).toHaveCount(0);
+  await expect(page.getByText(/모임 준비|내 준비|읽기 전용|참석 의사/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", appBase + "/archive");
   await expectNoPersistentGuestConversion(page);
 
   await page.goto(`${appBase}/notes`);
-  await expect(page.getByText("세션을 먼저 고르고, 하이라이트·한줄평·질문을 작성자와 함께 훑는 클럽 기록장입니다.")).toBeVisible();
+  await expect(page.getByRole("heading",{ name: "클럽 노트" })).toBeVisible();
   await expectNoPersistentGuestConversion(page);
 
   await page.goto(`${appBase}/archive`);
-  await expect(page.getByRole("heading", { name: "기록 저장소" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "모임 기록",level:1 })).toBeVisible();
+  await expect(page.getByRole("group", { name: "책등" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "기록 열기" })).toHaveAttribute("href", new RegExp(appBase + "/sessions/"));
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(page.getByRole("link", { name: /No\.1 .* 열기/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "책등으로 보기" }).click();
+  await expect(page.getByRole("group", { name: "책등" })).toBeVisible();
   await expectNoPersistentGuestConversion(page);
 
   await page.goto(seededArchivePath);
-  await expect(page.getByRole("heading", { name: "요약" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "그날의 질문" })).toBeVisible();
   await expect(page.getByRole("button", { name: "피드백 보기", exact: true })).toBeVisible();
   await expectNoPersistentGuestConversion(page);
 
@@ -158,7 +166,7 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
 
   await page.goto(`${appBase}/host`);
   await expect(page).toHaveURL(new RegExp(`${appBase}/?$`));
-  await expect(page.locator(".rm-member-home-desktop").getByRole("heading", { name: /게스트님,.*E2E 현재 세션 책.*함께 읽어요/ })).toBeVisible();
+  await expect(page.locator(".nr-visit").getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
   await expectNoPersistentGuestConversion(page);
 
   await page.goto(`/clubs/sample-book-club/app/sessions/${seededArchiveSessionId}`);
@@ -167,7 +175,13 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
 
   const navBox = await page.locator(".nav-links").boundingBox();
   expect(navBox).not.toBeNull();
-  await expect(page.locator(".topnav-account-actions")).toHaveCount(0);
+  const guestHeader = page.locator(".topnav-account-actions");
+  await expect(guestHeader.locator("button, .rm-account-menu, .rm-workspace-switch")).toHaveCount(0);
+  await expect(guestHeader.getByRole("link")).toHaveCount(2);
+  await expect(guestHeader.getByRole("link", {name: "클럽 소개"})).toHaveAttribute("href", "/clubs/sample-book-club/about");
+  await expect(guestHeader.getByRole("link", {name: "로그인"})).toHaveAttribute(
+    "href", `/login?returnTo=${encodeURIComponent(emptyClubAppBase + "/sessions/" + seededArchiveSessionId)}`,
+  );
   await expectNoHorizontalOverflow(page);
 });
 
@@ -175,14 +189,14 @@ test("guest note session links keep public route continuity without opening a co
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${appBase}/notes?filter=highlights`);
 
-  const nextSession = page.getByRole("link", { name: "No.05 지대넓얕 무한 세션 보기" });
+  const nextSession = page.getByRole("link", { name: "No.05 지대넓얕 무한 모임 보기" });
   await expect(nextSession).toBeVisible();
   await nextSession.click();
 
   await expect(page).toHaveURL(
     `${appBase}/notes?sessionId=00000000-0000-0000-0000-000000000305&filter=highlights`,
   );
-  await expect(page.getByRole("heading", { level: 1, name: "지대넓얕 무한" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "지대넓얕 무한" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "정식 멤버에게 열립니다" })).toHaveCount(0);
   await expectNoPersistentGuestConversion(page);
 });
@@ -190,7 +204,7 @@ test("guest note session links keep public route continuity without opening a co
 test("public club without an open guest session renders the normal empty state", async ({ page }) => {
   await page.goto(`${emptyClubAppBase}/session/current`);
 
-  await expect(page.getByRole("heading", { name: "아직 열린 세션이 없습니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "아직 열린 모임이 없습니다" })).toBeVisible();
   await expect(page.getByText("페이지를 불러오지 못했습니다")).toHaveCount(0);
 });
 
@@ -312,6 +326,11 @@ test("guest lock dialog stays compact and accessible across mobile and desktop",
     const dialog = page.getByRole("dialog", { name: "정식 멤버에게 열립니다" });
     const close = dialog.getByRole("button", { name: "닫기" });
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleDescription(/피드백을 읽을 수 있어요/);
+    await expect(dialog.getByText("모임 피드백")).toBeVisible();
+    expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toEqual(
+      await page.locator(".app-shell").evaluate((el) => getComputedStyle(el).backgroundColor),
+    );
     await expect(close).toBeFocused();
     await expectTapTarget(close);
     const dialogBox = await dialog.boundingBox();
@@ -359,10 +378,10 @@ test("guest lock dialog stays compact and accessible across mobile and desktop",
 test("public entry and every guest reading surface remain responsive at mobile and desktop widths", async ({ page }) => {
   const surfaces = [
     { path: clubBase, target: () => page.getByRole("link", { name: "둘러보기", exact: true }).first(), clearanceTarget: () => page.getByRole("link", { name: "둘러보기", exact: true }).first(), app: false },
-    { path: appBase, target: () => page.locator(".rm-member-home-desktop:visible h1, .rm-member-home-mobile:visible h1").first(), clearanceTarget: () => page.locator(".rm-member-home-desktop:visible h1, .rm-member-home-mobile:visible h1").first(), app: true },
+    { path: appBase, target: () => page.locator(".nr-visit h1").first(), clearanceTarget: () => page.locator(".nr-visit h1").first(), app: true },
     { path: `${appBase}/session/current`, target: () => page.getByRole("heading", { name: "E2E 현재 세션 책" }), clearanceTarget: () => page.getByRole("heading", { name: "E2E 현재 세션 책" }), app: true },
-    { path: `${appBase}/notes`, target: () => page.getByText("세션을 먼저 고르고, 하이라이트·한줄평·질문을 작성자와 함께 훑는 클럽 기록장입니다."), clearanceTarget: () => page.getByRole("button", { name: /^전체/ }).first(), app: true },
-    { path: `${appBase}/archive`, target: () => page.locator(".rm-archive-page h1:visible"), clearanceTarget: () => page.getByRole("link", { name: /No\.1 .* 열기/ }), app: true },
+    { path: `${appBase}/notes`, target: () => page.getByRole("heading",{ name: "클럽 노트" }), clearanceTarget: () => page.getByRole("button", { name: /^전체/ }).first(), app: true },
+    { path: `${appBase}/archive`, target: () => page.locator(".nr-shelf h1:visible"), clearanceTarget: () => page.getByRole("link", { name: "기록 열기" }), app: true },
     { path: seededArchivePath, target: () => page.getByRole("button", { name: "피드백 보기", exact: true }), clearanceTarget: () => page.getByRole("button", { name: "피드백 보기", exact: true }), app: true },
   ];
 
@@ -388,7 +407,7 @@ test("a mounted production read expiry preserves content and offers exact-route 
   await loginWithGoogleFixture(page, "member1@example.com");
   const returnPath = `${appBase}/sessions/${seededArchiveSessionId}?view=summary#questions`;
   await page.goto(returnPath);
-  await expect(page.getByRole("heading", { name: "요약" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "그날의 질문" })).toBeVisible();
 
   let expiredMountedReads = 0;
   await page.route(
@@ -408,7 +427,7 @@ test("a mounted production read expiry preserves content and offers exact-route 
   const recovery = page.getByRole("status").filter({ hasText: "로그인 시간이 만료되었습니다" });
   await expect(recovery).toBeVisible();
   expect(expiredMountedReads).toBeGreaterThan(0);
-  await expect(page.getByRole("heading", { name: "요약" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "그날의 질문" })).toBeVisible();
   await expect(recovery.getByRole("link", { name: "재로그인" })).toHaveAttribute(
     "href",
     `/login?returnTo=${encodeURIComponent(returnPath)}`,
@@ -425,7 +444,7 @@ test("a mounted production read expiry preserves content and offers exact-route 
   await continueAsGuest.click();
 
   await expect(page).toHaveURL(new RegExp(`${seededArchiveSessionId}\\?view=summary#questions$`));
-  await expect(page.getByRole("heading", { name: "요약" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "그날의 질문" })).toBeVisible();
   const guestHeader = page.locator(".desktop-only .topnav");
   await expect(guestHeader.getByLabel("게스트 계정")).toHaveCount(0);
   await expect(guestHeader.getByRole("link", { name: "공개 홈으로 나가기" })).toHaveCount(0);
@@ -456,7 +475,7 @@ test("failed guest conversion places its desktop error on a clean full-width row
   await loginWithGoogleFixture(page, "member1@example.com");
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto(seededArchivePath);
-  await expect(page.getByRole("heading", { name: "요약" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "그날의 질문" })).toBeVisible();
 
   await page.route(
     new RegExp(`/api/bff/api/archive/sessions/${seededArchiveSessionId}(?:\\?|$)`),

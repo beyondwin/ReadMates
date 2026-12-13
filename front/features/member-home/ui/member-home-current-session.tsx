@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { type CSSProperties } from "react";
 import { Link, PlainMemberHomeLink, type MemberHomeLinkComponent } from "@/features/member-home/ui/member-home-link";
 import type { CurrentSessionReadPageData } from "@/shared/model/current-session-read-view";
@@ -87,107 +88,14 @@ function mobilePrepStepsFor(session: CurrentSession, canViewPersonalState: boole
       id: "feedback",
       label: "피드백",
       done: false,
-      hint: "세션 후",
+      hint: "모임 후",
     },
   ];
 }
 
 export function MobileIcon({ name, size = 18, style }: { name: MobileIconName; size?: number; style?: CSSProperties }) {
-  const common = {
-    width: size,
-    height: size,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.7,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    style,
-  };
-
-  if (name === "archive") {
-    return (
-      <svg {...common}>
-        <rect x="3" y="3" width="18" height="4" rx="1" />
-        <path d="M5 7v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7M10 11h4" />
-      </svg>
-    );
-  }
-
-  if (name === "arrow-right") {
-    return (
-      <svg {...common}>
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </svg>
-    );
-  }
-
-  if (name === "arrow-up-right") {
-    return (
-      <svg {...common}>
-        <path d="M7 17 17 7M9 7h8v8" />
-      </svg>
-    );
-  }
-
-  if (name === "book") {
-    return (
-      <svg {...common}>
-        <path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2V4z" />
-        <path d="M5 20a2 2 0 0 0 2-2h12" />
-      </svg>
-    );
-  }
-
-  if (name === "check") {
-    return (
-      <svg {...common}>
-        <path d="M4 12l5 5L20 6" />
-      </svg>
-    );
-  }
-
-  if (name === "chevron-right") {
-    return (
-      <svg {...common}>
-        <path d="M9 5l7 7-7 7" />
-      </svg>
-    );
-  }
-
-  if (name === "host") {
-    return (
-      <svg {...common}>
-        <path d="M4 20V10l8-6 8 6v10a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
-      </svg>
-    );
-  }
-
-  if (name === "link") {
-    return (
-      <svg {...common}>
-        <path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 1 0-7.07-7.07l-1.5 1.5" />
-        <path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 1 0 7.07 7.07l1.5-1.5" />
-      </svg>
-    );
-  }
-
-  if (name === "notes") {
-    return (
-      <svg {...common}>
-        <rect x="4" y="3" width="16" height="18" rx="2" />
-        <path d="M8 8h8M8 12h8M8 16h5" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg {...common}>
-      <path d="M12 3v5M12 16v5M3 12h5M16 12h5" />
-      <path d="M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3" />
-    </svg>
-  );
+  const icons = { archive: "library", "arrow-right": "next", "arrow-up-right": "external", book: "book", check: "tick", "chevron-right": "next", host: "calendar", link: "external", notes: "underline", sparkle: "star" } as const;
+  return <ReaderIcon name={icons[name]} size={size} style={style} />;
 }
 
 export function MobileCurrentSessionCard({
@@ -210,10 +118,10 @@ export function MobileCurrentSessionCard({
       <article className="m-card rm-member-session-card rm-member-session-card--empty">
         <div className="eyebrow">다음 모임</div>
         <h2 className="h3 editorial" style={{ margin: "8px 0 6px" }}>
-          아직 열린 세션이 없습니다
+          아직 열린 모임이 없습니다
         </h2>
         <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-          호스트가 다음 세션을 등록하면 RSVP와 질문 작성이 열립니다.
+          호스트가 다음 모임을 등록하면 참석 의사와 질문 작성이 열립니다.
         </p>
         {isHost ? (
           <Link
@@ -222,7 +130,7 @@ export function MobileCurrentSessionCard({
             style={{ marginTop: 16, width: "100%" }}
             LinkComponent={LinkComponent}
           >
-            세션 문서 만들기
+            새 모임 만들기
           </Link>
         ) : null}
       </article>
@@ -246,7 +154,7 @@ export function MobileCurrentSessionCard({
       <div className="rm-member-session-card__head">
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="rm-member-session-card__meta-line">
-            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 세션" />
+            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 모임" />
           </div>
           <h2 className="h3 editorial rm-member-session-card__title">{bookTitle}</h2>
           <div className="tiny" style={{ color: "var(--text-2)" }}>
@@ -284,13 +192,13 @@ export function MobileCurrentSessionCard({
         </div>
         <div className="small" style={{ color: "var(--text-3)", marginTop: 12 }}>
           참석 {attendance.attended}/{attendance.total}
-          {canViewPersonalState ? ` · 현재 RSVP ${rsvpLabel(session.myRsvpStatus)}` : ""}
+          {canViewPersonalState ? ` · 현재 참석 의사 ${rsvpLabel(session.myRsvpStatus)}` : ""}
         </div>
         {isViewer ? (
           <div className="m-card-quiet" role="note" style={{ marginTop: 12 }}>
             <div className="eyebrow">둘러보기 멤버</div>
             <p className="small" style={{ color: "var(--text-2)", margin: "6px 0 0" }}>
-              정식 멤버가 되면 RSVP, 읽기 진행률, 질문 작성 기능이 열립니다.
+              정식 멤버가 되면 참석 의사, 읽기 진행률, 질문 작성 기능이 열립니다.
             </p>
           </div>
         ) : null}
@@ -299,7 +207,7 @@ export function MobileCurrentSessionCard({
           className={`btn ${canWrite ? "btn-primary" : "btn-quiet"} rm-member-session-card__primary`}
           LinkComponent={LinkComponent}
         >
-          세션 열기 <MobileIcon name="chevron-right" size={14} />
+          모임 열기 <MobileIcon name="chevron-right" size={14} />
         </Link>
         {meetingUrl ? (
           <a className="rm-member-session-card__meeting" href={meetingUrl} target="_blank" rel="noreferrer">
@@ -368,19 +276,19 @@ export function MobileTodayActions({
         </div>
         <div className="m-card-quiet" role="note" style={{ marginBottom: 10 }}>
           <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-            {nextActionMessage ?? "세션 기록은 읽을 수 있어요. 정식 멤버가 되면 참여 기능과 작성 기능이 열립니다."}
+            {nextActionMessage ?? "모임 기록은 읽을 수 있어요. 정식 멤버가 되면 참여 기능과 작성 기능이 열립니다."}
           </p>
         </div>
         <div className="m-action-grid">
           <MobileActionTile
-            label="세션 읽기"
-            sub="준비 보드 보기"
+            label="모임 읽기"
+            sub="준비 화면 보기"
             href="/app/session/current"
             icon="01"
             LinkComponent={LinkComponent}
           />
           <MobileActionTile
-            label="공동 보드 보기"
+            label="함께 읽기 보기"
             sub={`${session.board.questions.length}개 질문`}
             href="/app/session/current"
             icon="02"
@@ -417,7 +325,7 @@ export function MobileTodayActions({
       ) : null}
       <div className="m-action-grid">
         <MobileActionTile
-          label="RSVP"
+          label="참석 의사"
           sub={rsvpLabel(session.myRsvpStatus)}
           href="/app/session/current"
           icon="01"
