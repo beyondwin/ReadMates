@@ -35,6 +35,7 @@ data class InvitationTokenRow(
     val status: InvitationStatus,
     val expiresAt: OffsetDateTime,
     val applyToCurrentSession: Boolean,
+    val firstHost: Boolean = false,
 )
 
 data class CreateHostInvitationCommand(
@@ -82,6 +83,11 @@ interface HostInvitationStorePort {
         tokenHash: String,
         forUpdate: Boolean,
     ): InvitationTokenRow?
+
+    fun canJoinAsFirstHost(
+        clubId: UUID,
+        userId: UUID,
+    ): Boolean
 
     fun upsertActiveMembership(
         clubId: UUID,

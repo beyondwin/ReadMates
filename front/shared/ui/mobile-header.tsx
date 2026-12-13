@@ -1,8 +1,9 @@
+import { ReaderIcon } from "@readmates/design-system";
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router";
-import { usePublicAuthAction } from "./public-auth-action-state";
 import { ReadmatesBrandMark } from "./readmates-brand-mark";
+import { usePublicAuthAction } from "./public-auth-action-state";
 import { READMATES_MOBILE_TAB_LABELS, READMATES_NAV_LABELS, READMATES_WORKSPACE_LABELS } from "./readmates-copy";
 import { TabIcon, type TabIconName } from "./mobile-tab-bar";
 import { WorkspaceSwitchIcon } from "./workspace-switch-icon";
@@ -43,6 +44,7 @@ type ReadmatesNavigationContinuity = {
 };
 
 type MobileHeaderProps = {
+  clubName?: string;
   variant: MobileHeaderVariant;
   showHostEntry?: boolean;
   authenticated?: boolean;
@@ -55,11 +57,11 @@ type MobileHeaderProps = {
 
 const defaultArchiveSessionsReturnTarget: ReadmatesReturnTarget = {
   href: "/app/archive?view=sessions",
-  label: "아카이브로",
+  label: "모임 기록으로",
 };
 const defaultArchiveReportReturnTarget: ReadmatesReturnTarget = {
   href: "/app/archive?view=report",
-  label: "아카이브로 돌아가기",
+  label: "모임 기록으로 돌아가기",
 };
 const defaultPublicRecordsReturnTarget: ReadmatesReturnTarget = {
   href: "/records",
@@ -205,7 +207,7 @@ function publicTitle(pathname: string, publicBasePath = "") {
 
 function appTitle(variant: Exclude<MobileHeaderVariant, "guest">, pathname: string) {
   if (variant === "host" && pathname === "/app/host/sessions") {
-    return "기록";
+    return "마감·기록";
   }
 
   if (
@@ -220,11 +222,11 @@ function appTitle(variant: Exclude<MobileHeaderVariant, "guest">, pathname: stri
   }
 
   if (pathname.startsWith("/app/host/sessions/new")) {
-    return variant === "host" ? "세션" : READMATES_NAV_LABELS.host.sessionEditor;
+    return variant === "host" ? "회차" : READMATES_NAV_LABELS.host.sessionEditor;
   }
 
   if (pathname.startsWith("/app/host/sessions/")) {
-    return variant === "host" ? "세션" : READMATES_NAV_LABELS.host.sessionEditor;
+    return variant === "host" ? "회차" : READMATES_NAV_LABELS.host.sessionEditor;
   }
 
   if (variant === "host" && pathname === "/app/host/notifications") {
@@ -236,11 +238,11 @@ function appTitle(variant: Exclude<MobileHeaderVariant, "guest">, pathname: stri
   }
 
   if (pathname.startsWith("/app/host")) {
-    return variant === "host" ? "오늘" : READMATES_NAV_LABELS.host.operations;
+    return variant === "host" ? "모임 운영" : READMATES_NAV_LABELS.host.operations;
   }
 
   if (pathname.startsWith("/app/sessions/")) {
-    return "지난 세션";
+    return "지난 모임";
   }
 
   if (pathname === "/app/session" || pathname.startsWith("/app/session/")) {
@@ -340,13 +342,7 @@ function appBackTarget(
   return null;
 }
 
-function ChevronLeftIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M15 19 8 12l7-7" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+function ChevronLeftIcon() { return <ReaderIcon name="previous" />; }
 
 function HeaderBackIcon({ icon }: { icon: HeaderBackTarget["icon"] }) {
   if (icon === "brand") {
@@ -389,15 +385,15 @@ function HeaderShell({
           <LinkComponent
             to={backTarget.href}
             state={backTarget.state}
-            className={`m-hdr-back${backTarget.icon ? " m-hdr-back--icon" : ""}`}
+            className={`m-hdr-back${backTarget.icon ? " m-hdr-back--icon" : ""}${backTarget.icon === "brand" ? " m-hdr-brand" : ""}`}
             aria-label="뒤로"
-            style={backTarget.icon ? { width: 44, padding: 0 } : undefined}
+            style={backTarget.icon && backTarget.icon !== "brand" ? { width: 44, padding: 0 } : undefined}
           >
             <HeaderBackIcon icon={backTarget.icon} />
             {backTarget.icon ? null : <span className="m-hdr-back__label">{backTarget.label}</span>}
           </LinkComponent>
         ) : (
-          <LinkComponent to={resolvedBrandHref} className="m-hdr-brand" aria-label="읽는사이 홈">
+          <LinkComponent to={resolvedBrandHref} className="m-hdr-brand" aria-label="ReadMates 홈">
             <ReadmatesBrandMark />
           </LinkComponent>
         )}
@@ -414,7 +410,7 @@ function HeaderShell({
             aria-label={rightAction.ariaLabel}
             title={actionTitle}
           >
-            {rightAction.icon === "workspace-switch" ? <WorkspaceSwitchIcon /> : rightAction.label}
+            {rightAction.icon === "workspace-switch" ? <WorkspaceSwitchIcon host={workspace === "host"} /> : rightAction.label}
           </LinkComponent>
         ) : null}
         {accountControl}
@@ -487,6 +483,7 @@ function appRightAction(variant: Exclude<MobileHeaderVariant, "guest">, showHost
 }
 
 function AppMobileHeader({
+  clubName,
   variant,
   showHostEntry = false,
   appBasePath = "",
@@ -494,6 +491,7 @@ function AppMobileHeader({
   navigationContinuity,
   accountControl,
 }: {
+  clubName?: string;
   variant: Exclude<MobileHeaderVariant, "guest">;
   showHostEntry?: boolean;
   appBasePath?: string;
@@ -509,7 +507,7 @@ function AppMobileHeader({
     <HeaderShell
       workspace={variant}
       kicker={variant === "host" ? "호스트" : null}
-      title={appTitle(variant, appPath)}
+      title={appPath === "/app" && clubName ? clubName : appTitle(variant, appPath)}
       backTarget={scopeAppBackTarget(appBackTarget(variant, appPath, location.state, navigationContinuity), appBasePath)}
       rightAction={appRightAction(variant, showHostEntry, appBasePath)}
       accountControl={accountControl}
@@ -520,6 +518,7 @@ function AppMobileHeader({
 }
 
 export function MobileHeader({
+  clubName,
   variant,
   showHostEntry,
   authenticated,
@@ -542,6 +541,7 @@ export function MobileHeader({
 
   return (
     <AppMobileHeader
+      clubName={clubName}
       variant={variant}
       showHostEntry={showHostEntry}
       appBasePath={appBasePath}

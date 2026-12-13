@@ -45,7 +45,7 @@ const recentReadings: RecentReadingListItem[] = [{
   bookImageUrl: null,
   coverFallbackLabel: "최",
   activityLabels: ["질문 2"],
-  feedbackStatus: "피드백 O",
+  feedbackStatus: "피드백 있음",
   href: "/app/sessions/session-9",
 }];
 

@@ -22,12 +22,12 @@ export type ReadmatesMobileWorkspace = "member" | "host";
 
 export const archiveSessionsReturnTarget: ReadmatesReturnTarget = {
   href: "/app/archive?view=sessions",
-  label: "아카이브로",
+  label: "모임 기록으로",
 };
 
 export const archiveReportReturnTarget: ReadmatesReturnTarget = {
   href: "/app/archive?view=report",
-  label: "아카이브로 돌아가기",
+  label: "모임 기록으로 돌아가기",
 };
 
 export const publicRecordsReturnTarget: ReadmatesReturnTarget = {

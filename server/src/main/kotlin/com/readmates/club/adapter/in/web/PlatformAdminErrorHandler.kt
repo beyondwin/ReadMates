@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
     assignableTypes = [
         PlatformAdminController::class,
         PlatformAdminClubController::class,
+        ClubStewardshipController::class,
+        FirstHostController::class,
         PlatformAdminClubOperationsController::class,
         PlatformAdminSupportWorkbenchController::class,
         SupportAccessGrantController::class,
@@ -29,6 +31,9 @@ private val PLATFORM_ADMIN_ERROR_STATUSES: Map<PlatformAdminError, HttpStatus> =
         PlatformAdminError.CLUB_NOT_FOUND to HttpStatus.NOT_FOUND,
         PlatformAdminError.CLUB_PUBLISH_NOT_ALLOWED to HttpStatus.CONFLICT,
         PlatformAdminError.CLUB_HOST_REQUIRED to HttpStatus.CONFLICT,
+        PlatformAdminError.CLUB_CHANGED to HttpStatus.CONFLICT,
+        PlatformAdminError.FIRST_HOST_CHANGED to HttpStatus.CONFLICT,
+        PlatformAdminError.FIRST_HOST_TARGET_INVALID to HttpStatus.UNPROCESSABLE_CONTENT,
         PlatformAdminError.CLUB_SLUG_CONFLICT to HttpStatus.CONFLICT,
         PlatformAdminError.EXISTING_USER_CONFIRMATION_REQUIRED to HttpStatus.CONFLICT,
         PlatformAdminError.CLUB_DOMAIN_NOT_FOUND to HttpStatus.NOT_FOUND,

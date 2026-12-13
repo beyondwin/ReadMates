@@ -15,6 +15,7 @@ describe("canDo", () => {
   });
 
   it("OWNER can perform every mutating capability", () => {
+    expect(canDo("OWNER", "recover_first_host")).toBe(true);
     expect(canDo("OWNER", "create_club")).toBe(true);
     expect(canDo("OWNER", "edit_club_metadata")).toBe(true);
     expect(canDo("OWNER", "toggle_club_visibility")).toBe(true);
@@ -25,6 +26,7 @@ describe("canDo", () => {
   });
 
   it("OPERATOR can act on clubs and AI but not support grants", () => {
+    expect(canDo("OPERATOR", "recover_first_host")).toBe(false);
     expect(canDo("OPERATOR", "create_club")).toBe(true);
     expect(canDo("OPERATOR", "edit_club_metadata")).toBe(true);
     expect(canDo("OPERATOR", "toggle_club_visibility")).toBe(true);
@@ -35,6 +37,7 @@ describe("canDo", () => {
   });
 
   it("SUPPORT can only view, never mutate", () => {
+    expect(canDo("SUPPORT", "recover_first_host")).toBe(false);
     expect(canDo("SUPPORT", "create_club")).toBe(false);
     expect(canDo("SUPPORT", "edit_club_metadata")).toBe(false);
     expect(canDo("SUPPORT", "toggle_club_visibility")).toBe(false);

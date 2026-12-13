@@ -31,7 +31,7 @@ function renderRoute() {
 describe("AdminSupportRoute", () => {
   it("renders the support workbench shell", () => {
     const { container } = renderRoute();
-    expect(screen.getByRole("heading", { name: "지원", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "지원 권한", level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
     expect(screen.getByRole("heading", { name: "지원 대상 검색" })).toBeInTheDocument();

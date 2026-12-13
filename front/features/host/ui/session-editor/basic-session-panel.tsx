@@ -62,7 +62,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
         <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
           <div>
             <label className="label" htmlFor="session-title">
-              세션 제목
+              모임 제목
             </label>
             <input
               id="session-title"
@@ -98,39 +98,6 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
               />
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "18px", alignItems: "end" }}>
-            <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
-              <div>
-                <label className="label" htmlFor="book-link">
-                  책 링크
-                </label>
-                <input
-                  id="book-link"
-                  className="input"
-                  value={bookLink}
-                  onChange={(event) => onBookLinkChange(event.target.value)}
-                  placeholder="https://product.kyobobook.co.kr/..."
-                />
-                <div className="tiny" style={{ marginTop: "6px", color: "var(--text-3)" }}>
-                  교보·알라딘·예스24·출판사 페이지 등 어디든 괜찮아요. 공개/멤버 페이지에 “책 정보 보기”로
-                  노출돼요.
-                </div>
-              </div>
-              <div>
-                <label className="label" htmlFor="book-image-url">
-                  책 이미지 URL
-                </label>
-                <input
-                  id="book-image-url"
-                  className="input"
-                  value={bookImageUrl}
-                  onChange={(event) => onBookImageUrlChange(event.target.value)}
-                  placeholder="https://image.example.com/book-cover.jpg"
-                />
-              </div>
-            </div>
-            <BookCover title={bookTitle} author={bookAuthor} imageUrl={bookImageUrl} width={96} />
-          </div>
         </div>
       </Panel>
 
@@ -141,7 +108,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
         panelId="host-editor-panel-basic-schedule"
         activeSection={activeSection}
       >
-        <div className="grid-3">
+        <div className="grid-3 nr-session-time">
           <div>
             <label className="label" htmlFor="session-date">
               모임 날짜
@@ -189,6 +156,8 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
             onChange={(event) => onLocationLabelChange(event.target.value)}
           />
         </div>
+        <details className="nr-host-extra" open={Boolean(meetingUrl || meetingPasscode)}>
+          <summary>온라인 모임 링크와 비밀번호</summary>
         <div className="grid-2" style={{ marginTop: "14px" }}>
           <div>
             <label className="label" htmlFor="meeting-url">
@@ -202,12 +171,12 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
               placeholder="https://meet.google.com/..."
             />
             <div className="tiny" style={{ marginTop: "6px" }}>
-              저장 즉시 멤버의 홈과 세션 화면에 링크가 노출됩니다.
+              저장 즉시 멤버의 홈과 모임 화면에 링크가 노출됩니다.
             </div>
           </div>
           <div>
             <label className="label" htmlFor="meeting-passcode">
-              Passcode · 선택
+              입장 번호 · 선택
             </label>
             <input
               id="meeting-passcode"
@@ -218,8 +187,45 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
             />
           </div>
         </div>
+        </details>
+        <details className="nr-host-extra">
+          <summary>책 링크와 표지</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "18px", alignItems: "end" }}>
+            <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
+              <div>
+                <label className="label" htmlFor="book-link">
+                  책 링크
+                </label>
+                <input
+                  id="book-link"
+                  className="input"
+                  value={bookLink}
+                  onChange={(event) => onBookLinkChange(event.target.value)}
+                  placeholder="https://product.kyobobook.co.kr/..."
+                />
+                <div className="tiny" style={{ marginTop: "6px", color: "var(--text-3)" }}>
+                  교보·알라딘·예스24·출판사 페이지 등 어디든 괜찮아요. 공개/멤버 페이지에 “책 정보 보기”로
+                  노출돼요.
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="book-image-url">
+                  책 이미지 URL
+                </label>
+                <input
+                  id="book-image-url"
+                  className="input"
+                  value={bookImageUrl}
+                  onChange={(event) => onBookImageUrlChange(event.target.value)}
+                  placeholder="https://image.example.com/book-cover.jpg"
+                />
+              </div>
+            </div>
+            <BookCover title={bookTitle} author={bookAuthor} imageUrl={bookImageUrl} width={96} />
+          </div>
+        </details>
         <div className="marginalia" style={{ marginTop: "12px" }}>
-          일정과 링크는 저장 즉시 멤버 홈과 현재 세션 화면에 반영됩니다. 자동 안내 발송은 아직 연결되지 않았습니다.
+          일정과 링크는 저장 즉시 멤버 홈과 이번 모임 화면에 반영됩니다. 자동 안내 발송은 아직 연결되지 않았습니다.
         </div>
       </Panel>
     </>

@@ -33,9 +33,9 @@ function renderRoute(initialEntry = "/admin/analytics?window=7d") {
 describe("AdminAnalyticsRoute", () => {
   it("renders the cached analytics overview from the URL window", () => {
     const { container } = renderRoute();
-    expect(screen.getByRole("heading", { name: "분석" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "이용 분석" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
-    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getAllByText("75%")).toHaveLength(2);
   });
 });

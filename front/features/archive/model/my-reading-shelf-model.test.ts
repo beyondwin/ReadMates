@@ -196,7 +196,7 @@ describe("my reading shelf model", () => {
         bookImageUrl: "https://example.com/public-safe-cover.jpg",
         coverFallbackLabel: "첫",
         activityLabels: ["질문 2", "서평 1"],
-        feedbackStatus: "피드백 O",
+        feedbackStatus: "피드백 있음",
       },
       expect.objectContaining({
         sessionId: "second",

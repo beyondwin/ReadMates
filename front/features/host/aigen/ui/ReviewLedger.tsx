@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties } from "react";
 import type { ReviewSection } from "../api/aigen-contracts";
 import type { SectionReviewState } from "../model/aigen-review-state";
@@ -40,7 +41,7 @@ export function ReviewLedger({ states, currentSection, onNavigate }: ReviewLedge
     <aside className="surface-quiet" aria-labelledby="aigen-review-ledger-heading" style={{ padding: 14 }}>
       <div className="row-between" style={{ gap: 8 }}>
         <h2 id="aigen-review-ledger-heading" className="eyebrow" style={{ margin: 0 }}>
-          검토 원장
+          항목별 검토
         </h2>
         <span className="small" aria-live="polite">{reviewed}/4 검토 완료</span>
       </div>
@@ -48,7 +49,7 @@ export function ReviewLedger({ states, currentSection, onNavigate }: ReviewLedge
         className="stack"
         style={{ "--stack": "6px", listStyle: "none", padding: 0, margin: "12px 0 0" } as CSSProperties}
       >
-        {SECTIONS.map((section) => (
+        {SECTIONS.map((section, index) => (
           <li key={section}>
             <button
               type="button"
@@ -57,7 +58,12 @@ export function ReviewLedger({ states, currentSection, onNavigate }: ReviewLedge
               onClick={() => onNavigate(section)}
               style={{ width: "100%", justifyContent: "space-between", textAlign: "left" }}
             >
-              <span>{SECTION_LABEL[section]}</span>
+              <span>
+                {states[section] === "AI_GROUNDED_REVIEWED" || states[section] === "USER_EDITED_CONFIRMED"
+                  ? <ReaderIcon name="tick" size={17} />
+                  : <b aria-hidden="true">0{index + 1}</b>}
+                {SECTION_LABEL[section]}
+              </span>
               <span className="tiny">{STATE_LABEL[states[section]]}</span>
             </button>
           </li>

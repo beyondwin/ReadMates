@@ -3,6 +3,7 @@ package com.readmates.club.application.port.out
 import com.readmates.club.application.model.ClubDomainActualCheckResult
 import com.readmates.club.application.model.PlatformAdminClubDomain
 import com.readmates.club.application.model.PlatformAdminClubListItem
+import com.readmates.club.application.model.PlatformAdminEmailDeliveryStatus
 import com.readmates.club.domain.ClubDomainKind
 import com.readmates.club.domain.ClubDomainStatus
 import com.readmates.club.domain.ClubPublicVisibility
@@ -110,6 +111,11 @@ data class CreatePlatformAdminHostInvitationResult(
 )
 
 interface PlatformAdminOnboardingPort {
+    fun recordDelivery(
+        invitationId: UUID,
+        status: PlatformAdminEmailDeliveryStatus,
+    )
+
     fun slugExists(slug: String): Boolean
 
     fun domainHostnameExists(hostname: String): Boolean
@@ -132,5 +138,5 @@ interface SendPlatformAdminHostInvitationEmailPort {
         to: String,
         clubName: String,
         acceptUrl: String,
-    )
+    ): PlatformAdminEmailDeliveryStatus
 }

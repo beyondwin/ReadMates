@@ -7,6 +7,7 @@ import {
   draftStorageKey,
   loadAigenDraft,
   purgeAigenDrafts,
+  scopedDraftId,
   saveAigenDraft,
   type AiGenerationDraftEnvelope,
 } from "./aigen-draft-storage";
@@ -115,6 +116,24 @@ describe("aigen-draft-storage v2", () => {
 
     expect(loadAigenDraft("job-1", 5)).toBeNull();
     expect(window.localStorage.getItem(draftStorageKey("job-1"))).toBeNull();
+  });
+
+  it("replaces only the same session and clears inaccessible drafts on role loss and logout", () => {
+    const old = scopedDraftId("host-a", "a", "first", "old");
+    const other = scopedDraftId("host-b", "b", "first", "old");
+    const next = scopedDraftId("host-a", "a", "second", "old");
+    for (const jobId of [old, other, next]) saveAigenDraft({ ...envelope(), jobId });
+
+    purgeAigenDrafts(scopedDraftId("host-a", "a", "first", "new"));
+    expect(loadAigenDraft(old, 4)).toBeNull();
+    expect(loadAigenDraft(other, 4)?.jobId).toBe(other);
+    expect(loadAigenDraft(next, 4)?.jobId).toBe(next);
+
+    purgeAigenDrafts(undefined, new Set(["host-a"]));
+    expect(loadAigenDraft(other, 4)).toBeNull();
+    expect(loadAigenDraft(next, 4)?.jobId).toBe(next);
+    purgeAigenDrafts(null);
+    expect(loadAigenDraft(next, 4)).toBeNull();
   });
 
   it("purges malformed and inactive job drafts when a new job starts", () => {

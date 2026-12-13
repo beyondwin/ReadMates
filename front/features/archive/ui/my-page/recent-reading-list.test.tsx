@@ -4,9 +4,7 @@ import type { RecentReadingListItem } from "./recent-reading-list";
 import { RecentReadingList } from "./recent-reading-list";
 import { RecentReadingRow } from "./recent-reading-row";
 
-function recentItem(
-  overrides: Partial<RecentReadingListItem> = {},
-): RecentReadingListItem {
+function recentItem(overrides: Partial<RecentReadingListItem> = {}): RecentReadingListItem {
   return {
     sessionId: "session-9",
     sessionNumberLabel: "No.09",
@@ -32,7 +30,7 @@ describe("RecentReadingList", () => {
             sessionId: "session-12",
             href: "/app/sessions/session-12",
             activityLabels: ["질문 2", "서평 1"],
-            feedbackStatus: "피드백 O",
+            feedbackStatus: "피드백 있음",
           }),
           recentItem({
             sessionId: "session-11",
@@ -50,50 +48,47 @@ describe("RecentReadingList", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", {
-      level: 2,
-      name: "최근 독서 기록",
-    })).toBeVisible();
-    expect(screen.getByRole("list", {
-      name: "최근 독서 기록",
-    }).querySelectorAll("li")).toHaveLength(3);
-    expect(screen.getByRole("link", {
-      name: "샘플 도서 회차 기록",
-    })).toHaveAttribute("href", "/app/sessions/session-12");
-    expect(screen.getAllByRole("link").filter((link) =>
-      link.getAttribute("href")?.includes("/app/sessions/"),
-    )).toHaveLength(3);
-    expect(screen.getByRole("link", {
-      name: "전체 보기",
-    })).toHaveAttribute("href", "/app/archive?view=sessions");
-    expect(screen.getAllByRole("link").some((link) =>
-      link.getAttribute("href")?.endsWith("/app/me/records"),
-    )).toBe(false);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "최근 독서 기록",
+      }),
+    ).toBeVisible();
+    expect(
+      screen
+        .getByRole("list", {
+          name: "최근 독서 기록",
+        })
+        .querySelectorAll("li"),
+    ).toHaveLength(3);
+    expect(
+      screen.getByRole("link", {
+        name: "샘플 도서 회차 기록",
+      }),
+    ).toHaveAttribute("href", "/app/sessions/session-12");
+    expect(
+      screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/app/sessions/")),
+    ).toHaveLength(3);
+    expect(
+      screen.getByRole("link", {
+        name: "전체 보기",
+      }),
+    ).toHaveAttribute("href", "/app/archive?view=sessions");
+    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.endsWith("/app/me/records"))).toBe(
+      false,
+    );
     const readableRow = screen.getByRole("link", {
       name: "샘플 도서 회차 기록",
     });
-    expect(readableRow).toHaveClass(
-      "rm-recent-reading-row",
-      "rm-recent-reading-row--archive-aligned",
-    );
-    expect(readableRow.querySelector(
-      ".rm-recent-reading-row__cover-frame",
-    )).toBeInTheDocument();
+    expect(readableRow).toHaveClass("rm-recent-reading-row", "rm-recent-reading-row--archive-aligned");
+    expect(readableRow.querySelector(".rm-recent-reading-row__cover-frame")).toBeInTheDocument();
     expect(within(readableRow).getByText("질문 2")).toHaveClass("badge");
     expect(within(readableRow).getByText("서평 1")).toHaveClass("badge");
-    expect(within(readableRow).getByText("피드백 O")).toHaveClass(
-      "badge",
-      "badge-ok",
-      "badge-dot",
-    );
+    expect(within(readableRow).getByText("피드백 있음")).toHaveClass("badge", "badge-ok", "badge-dot");
     expect(within(readableRow).queryByText(/참석/)).toBeNull();
     expect(within(readableRow).queryByText("비공개")).toBeNull();
     expect(screen.getByText("피드백 제한")).toBeVisible();
-    expect(screen.getByText("피드백 준비중")).toHaveClass(
-      "badge",
-      "badge-readonly",
-      "badge-dot",
-    );
+    expect(screen.getByText("피드백 준비중")).toHaveClass("badge", "badge-readonly", "badge-dot");
   });
 
   it("keeps covers decorative and replaces a failed remote cover locally", () => {
@@ -114,10 +109,14 @@ describe("RecentReadingList", () => {
   });
 
   it("places the book heading in a flow-content container", () => {
-    render(<RecentReadingRow item={recentItem({
-      activityLabels: ["질문 2"],
-      feedbackStatus: "피드백 O",
-    })} />);
+    render(
+      <RecentReadingRow
+        item={recentItem({
+          activityLabels: ["질문 2"],
+          feedbackStatus: "피드백 있음",
+        })}
+      />,
+    );
 
     const heading = screen.getByRole("heading", {
       level: 3,
@@ -134,15 +133,10 @@ describe("RecentReadingList", () => {
 
   it("matches the public records text link while keeping row navigation chevrons", () => {
     const { container } = render(
-      <RecentReadingList
-        items={[recentItem()]}
-        archiveSessionsHref="/app/archive?view=sessions"
-      />,
+      <RecentReadingList items={[recentItem()]} archiveSessionsHref="/app/archive?view=sessions" />,
     );
 
-    const chevrons = container.querySelectorAll(
-      "svg.rm-recent-reading-chevron",
-    );
+    const chevrons = container.querySelectorAll("svg.rm-recent-reading-chevron");
 
     expect(chevrons).toHaveLength(1);
     chevrons.forEach((chevron) => {
@@ -156,25 +150,22 @@ describe("RecentReadingList", () => {
     expect(allRecordsLink).toBeVisible();
     expect(allRecordsLink).toHaveClass("public-records-link");
     expect(allRecordsLink.querySelector("svg")).toBeNull();
-    expect(screen.getByRole("link", {
-      name: "샘플 도서 회차 기록",
-    })).toBeVisible();
+    expect(
+      screen.getByRole("link", {
+        name: "샘플 도서 회차 기록",
+      }),
+    ).toBeVisible();
   });
 
   it("renders a quiet empty state without a records action", () => {
-    render(
-      <RecentReadingList
-        items={[]}
-        archiveSessionsHref="/app/archive?view=sessions"
-      />,
-    );
+    render(<RecentReadingList items={[]} archiveSessionsHref="/app/archive?view=sessions" />);
 
-    expect(screen.getByText(
-      "첫 모임 이후 이곳에 읽은 기록이 이어집니다.",
-    )).toBeVisible();
+    expect(screen.getByText("첫 모임 이후 이곳에 읽은 기록이 이어집니다.")).toBeVisible();
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.queryByRole("link", {
-      name: "전체 보기",
-    })).toBeNull();
+    expect(
+      screen.queryByRole("link", {
+        name: "전체 보기",
+      }),
+    ).toBeNull();
   });
 });

@@ -70,8 +70,8 @@ describe("MemberHomeNextActionPace", () => {
     );
     expect(screen.getByText(/질문 마감/)).toHaveClass("rm-member-session-card__deadline");
 
-    const sessionLink = screen.getByRole("link", { name: "세션 열기" });
+    const sessionLink = screen.getByRole("link", { name: "모임 열기" });
     expect(sessionLink).toHaveAttribute("href", "/app/session/current");
-    expect(sessionLink.querySelector("path")).toHaveAttribute("d", "M9 5l7 7-7 7");
+    expect(sessionLink.querySelector("svg")).toHaveAttribute("data-reader-icon", "next");
   });
 });

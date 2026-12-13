@@ -1,3 +1,4 @@
+import { routeEmptyRecentChanges } from "./admin-operations-e2e-fixtures";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import type { PlatformAdminRole } from "@/features/platform-admin/api/platform-admin-contracts";
@@ -68,6 +69,7 @@ async function routePlatformAdminToday(page: Page, role: PlatformAdminRole): Pro
     domains: [],
     domainsRequiringAction: [],
   }));
+  await routeEmptyRecentChanges(page);
   await page.route("**/api/bff/api/admin/clubs", (route) => json(route, 200, { items: [] }));
   await page.route("**/api/bff/api/admin/operations/cases**", (route) => {
     const pathname = new URL(route.request().url()).pathname;
@@ -101,9 +103,9 @@ test("owner sees the durable operations queue inside the admin shell", async ({ 
 
   await page.goto("/admin/today?case=case-notification");
 
-  await expect(page.getByRole("heading", { name: "오늘의 운영 케이스" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "운영 케이스 큐" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "오늘의 운영" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
   await expect(page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -114,6 +116,10 @@ test("owner sees the durable operations queue inside the admin shell", async ({ 
     "/admin/notifications",
   );
   await expect(page.getByText("페이지를 불러오지 못했습니다.")).toHaveCount(0);
+  await page.getByRole("link", { name: "일정과 변경 ↓" }).click();
+  await expect(page.getByRole("region", { name: "다가오는 모임" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "최근 변경" })).toContainText("최근 7일 동안 변경된 기록이 없어요.");
+  await expect(page).toHaveURL(/case=case-notification#today-priorities$/);
 });
 
 test("support can inspect a case without lifecycle controls", async ({ page }) => {
@@ -121,7 +127,7 @@ test("support can inspect a case without lifecycle controls", async ({ page }) =
 
   await page.goto("/admin/today?case=case-notification");
 
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
   await expect(page.getByText("현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다.")).toBeVisible();
   await expect(page.getByRole("button", { name: "확인 처리" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "해결 확인" })).toHaveCount(0);

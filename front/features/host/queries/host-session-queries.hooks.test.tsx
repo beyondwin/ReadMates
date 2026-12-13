@@ -127,13 +127,13 @@ const importRequest: SessionImportRequest = {
     meetingDate: "2026-05-20",
   },
   publication: {
-    summary: "세션 요약",
+    summary: "모임 요약",
   },
   highlights: [],
   oneLineReviews: [],
   feedbackDocument: {
     fileName: "session-7.md",
-    markdown: "# 세션 기록",
+    markdown: "# 모임 기록",
   },
   recordVisibility: "MEMBER",
 };
@@ -288,7 +288,6 @@ describe("host session mutation hooks", () => {
   it.each([
     ["open", useOpenHostSessionMutation, openHostSession, false],
     ["close", useCloseHostSessionMutation, closeHostSession, true],
-    ["publish", usePublishHostSessionMutation, publishHostSession, true],
   ] as const)("invalidates session surfaces after %s", async (_name, hook, apiFn, expectsManualDispatches) => {
     vi.mocked(apiFn).mockResolvedValue(new Response("{}", { status: 200 }) as never);
     const { client, Wrapper } = createWrapper();
@@ -312,6 +311,22 @@ describe("host session mutation hooks", () => {
     } else {
       expectFresh(client, [entries.manualDispatches]);
     }
+    expectFresh(client, [entries.otherClubDetail]);
+  });
+
+  it("publishes the reviewed version in its club and refreshes the publication surfaces", async () => {
+    vi.mocked(publishHostSession).mockResolvedValue(new Response("{}") as never);
+    const { client, Wrapper } = createWrapper();
+    const { entries } = seedSurfaces(client);
+    const { result } = renderHook(() => usePublishHostSessionMutation(context), { wrapper: Wrapper });
+    const reviewed = { liveRevision: 2, liveSessionUpdatedAt: "2026-06-01T10:00:00Z" };
+    await act(async () => {
+      await result.current.mutateAsync({ sessionId: "session-7", reviewed });
+    });
+    expect(publishHostSession).toHaveBeenCalledWith("session-7", reviewed, context);
+    expectInvalidated(client, [
+      entries.detail, entries.closingStatus, entries.list, entries.dashboard, entries.current, entries.manualDispatches,
+    ]);
     expectFresh(client, [entries.otherClubDetail]);
   });
 

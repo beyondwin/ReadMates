@@ -73,7 +73,7 @@ describe("UpcomingSessionMobileCard", () => {
     );
 
     expect(screen.getByRole("button", { name: "현재로 시작 · 다음 책" })).toHaveClass("btn-primary");
-    expect(screen.getByRole("link", { name: "세션 편집 · 다음 책" })).not.toHaveClass("btn-primary");
+    expect(screen.getByRole("link", { name: "모임 편집 · 다음 책" })).not.toHaveClass("btn-primary");
     expect(container.querySelectorAll(".btn-primary")).toHaveLength(1);
   });
 
@@ -88,7 +88,7 @@ describe("UpcomingSessionMobileCard", () => {
     );
 
     expect(screen.queryByRole("button", { name: /현재로 시작/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "세션 편집 · 다음 책" })).toHaveClass("btn-primary");
+    expect(screen.getByRole("link", { name: "모임 편집 · 다음 책" })).toHaveClass("btn-primary");
     expect(container.querySelectorAll(".btn-primary")).toHaveLength(1);
   });
 });

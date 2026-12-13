@@ -9,7 +9,7 @@ export function adminSupportLoaderFactory(queryClient: QueryClient) {
     const clubId = url.searchParams.get("clubId") ?? undefined;
     await Promise.all([
       queryClient.fetchQuery(platformAdminClubsQuery()),
-      clubId ? queryClient.fetchQuery(platformAdminSupportLedgerQuery({ clubId })) : Promise.resolve(),
+      clubId ? queryClient.prefetchQuery(platformAdminSupportLedgerQuery({ clubId })) : Promise.resolve(),
     ]);
     return null;
   };

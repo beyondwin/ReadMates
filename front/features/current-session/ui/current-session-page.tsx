@@ -1,5 +1,8 @@
-
-import { type CSSProperties, type KeyboardEvent, useState } from "react";
+import { MeetingHeading } from "./meeting-heading";
+import { MeetingPaper } from "./meeting-paper";
+import { MeetingOverview, type MeetingTarget } from "./meeting-overview";
+import { OneLineReviewPanel } from "./one-line-review-panel";
+import { type CSSProperties, type KeyboardEvent, useEffect, useState } from "react";
 import { MobileCurrentSessionBoard, type MobileSessionTab } from "@/features/current-session/ui/current-session-mobile";
 import { QuestionEditor, type QuestionInput } from "@/features/current-session/ui/current-session-question-editor";
 import { initialQuestionInputs } from "@/features/current-session/ui/current-session-question-editor-utils";
@@ -9,7 +12,6 @@ import {
   CheckinPanel,
   LongReviewPanel,
   MyStatusCard,
-  OneLineReviewPanel,
   RosterList,
   RsvpPanel,
   SessionMeta,
@@ -42,9 +44,7 @@ import {
   getCurrentSessionReadingLoopSummary,
   type CurrentSessionBoardTab,
 } from "@/features/current-session/model/current-session-view-model";
-import { BookCover } from "@/shared/ui/book-cover";
-import { formatDateLabel, formatDeadlineLabel } from "@/shared/ui/readmates-display";
-import { SessionTimingIdentity } from "@/shared/ui/session-identity";
+import { ReaderIcon } from "@readmates/design-system";
 
 const emptySaveStatuses: Record<SaveScope, SaveState> = {
   rsvp: "idle",
@@ -70,7 +70,17 @@ function AnchorInternalLink({ href, children, ...props }: CurrentSessionInternal
   );
 }
 
+type DraftKind = "question" | "longReview" | "oneLineReview";
+type PreparationDrafts = {
+  read: (kind: DraftKind) => string[] | undefined;
+  write: (kind: DraftKind, values: string[]) => void;
+  clear: (kind: DraftKind) => void;
+};
+
 type CurrentSessionPageProps = {
+  panel?: string | null;
+  questionNumber?: number;
+  drafts?: PreparationDrafts;
   auth?: CurrentSessionAuth;
   data: CurrentSessionPageData;
   actions?: CurrentSessionSaveActions;
@@ -78,7 +88,16 @@ type CurrentSessionPageProps = {
   onSaveSuccess?: () => void;
 };
 
-export function CurrentSessionPage({ auth, data, actions, internalLinkComponent, onSaveSuccess }: CurrentSessionPageProps) {
+export function CurrentSessionPage({
+  drafts,
+  panel,
+  questionNumber = 1,
+  auth,
+  data,
+  actions,
+  internalLinkComponent,
+  onSaveSuccess,
+}: CurrentSessionPageProps) {
   if (data.currentSession === null) {
     return <CurrentSessionEmpty auth={auth} internalLinkComponent={internalLinkComponent} />;
   }
@@ -86,6 +105,10 @@ export function CurrentSessionPage({ auth, data, actions, internalLinkComponent,
   return (
     <CurrentSessionBoard
       key={data.currentSession.sessionId}
+      internalLinkComponent={internalLinkComponent}
+      drafts={drafts}
+      panel={panel}
+      questionNumber={questionNumber}
       session={data.currentSession}
       auth={auth}
       actions={actions}
@@ -104,51 +127,93 @@ export function CurrentSessionEmpty({
   internalLinkComponent?: InternalLinkComponent;
 }) {
   return (
-    <main>
-      <section className="page-header-compact rm-current-session-empty-header">
-        <div className="container">
-          <div className="rm-empty-state" style={{ padding: "34px" }}>
-            <p className="eyebrow" style={{ margin: 0 }}>
-              세션 준비
-            </p>
-            <h1 className="h1 editorial" style={{ margin: "8px 0 4px" }}>
-              아직 열린 세션이 없습니다
-            </h1>
-            <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-              새 세션이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다.
-            </p>
-            {auth?.role === "HOST" ? (
-              <InternalLink href="/app/host/sessions/new" className="btn btn-primary" style={{ marginTop: "18px" }}>
-                세션 문서 만들기
-              </InternalLink>
-            ) : null}
-          </div>
+    <main className="nr-between">
+      <header>
+        <div>
+          <p className="eyebrow">이번 모임</p>
+          <h1 className="h1">아직 열린 모임이 없습니다</h1>
+          <p>새 모임이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다.</p>
+          {auth?.role === "HOST" && (
+            <InternalLink href="/app/host/sessions/new" className="nr-write">새 모임 만들기</InternalLink>
+          )}
         </div>
-      </section>
+        <span className="nr-book-fish" aria-hidden="true" />
+      </header>
+      <InternalLink href="/app/archive">모임 기록 보기 <ReaderIcon name="next" size={18} /></InternalLink>
+      <InternalLink href="/app/notes">클럽 노트 <ReaderIcon name="next" size={18} /></InternalLink>
     </main>
   );
 }
 
 export function CurrentSessionBoard({
+  internalLinkComponent: InternalLink = AnchorInternalLink,
+  drafts,
+  panel,
+  questionNumber = 1,
   session,
   auth,
   actions,
   onSaveSuccess,
 }: {
   session: CurrentSession;
+  internalLinkComponent?: InternalLinkComponent;
+  panel?: string | null;
+  questionNumber?: number;
+  drafts?: PreparationDrafts;
   auth?: CurrentSessionAuth;
   actions?: CurrentSessionSaveActions;
   onSaveSuccess?: () => void;
 }) {
   const [rsvp, setRsvp] = useState<RsvpStatus>(session.myRsvpStatus ?? "NO_RESPONSE");
   const [readingProgress, setReadingProgress] = useState(session.myCheckin?.readingProgress ?? 0);
-  const [questionInputs, setQuestionInputs] = useState<QuestionInput[]>(() => initialQuestionInputs(session.myQuestions));
+  const [questionInputs, setQuestionInputs] = useState<QuestionInput[]>(
+    () =>
+      drafts?.read("question")?.map((text, index) => ({ clientId: "draft-" + index, text })) ??
+      initialQuestionInputs(session.myQuestions),
+  );
   const [questionValidationMessage, setQuestionValidationMessage] = useState("");
-  const [longReview, setLongReview] = useState(session.myLongReview?.body ?? "");
-  const [oneLineReview, setOneLineReview] = useState(session.myOneLineReview?.text ?? "");
+  const [longReview, setLongReview] = useState(
+    () => drafts?.read("longReview")?.[0] ?? session.myLongReview?.body ?? "",
+  );
+  const [oneLineReview, setOneLineReview] = useState(
+    () => drafts?.read("oneLineReview")?.[0] ?? session.myOneLineReview?.text ?? "",
+  );
   const [saveStatuses, setSaveStatuses] = useState<Record<SaveScope, SaveState>>(emptySaveStatuses);
-  const [boardTab, setBoardTab] = useState<CurrentSessionBoardTab>("questions");
-  const [mobileTab, setMobileTab] = useState<MobileSessionTab>("prep");
+  const [boardTab, setBoardTab] = useState<CurrentSessionBoardTab>(panel === "reviews" ? "longReviews" : "questions");
+  const [mobileTab, setMobileTab] = useState<MobileSessionTab>(!session.capabilities.canViewPersonalState || panel === "reviews" ? "board" : panel === "after" || panel === "board" ? panel : "prep");
+  useEffect(() => {
+    if (!panel) return;
+    window.scrollTo({top:0,behavior:"instant"});
+    const field = document.querySelector<HTMLTextAreaElement>(".nr-paper textarea");
+    field?.focus({preventScroll:true});
+  }, [panel, questionNumber]);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    // Mobile browsers may resize only the visual viewport when opening the keyboard.
+    let frame = 0;
+    const revealEditor = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+        if (!field.closest(".rm-current-session-mobile, .nr-paper") || viewport.scale !== 1) return;
+        const bounds = field.getBoundingClientRect();
+        const top = viewport.offsetTop + 80;
+        const bottom = viewport.offsetTop + viewport.height - 88;
+        if (bounds.top >= top && bounds.bottom <= bottom) return;
+
+        const target = Math.max(top, (top + bottom - bounds.height) / 2);
+        window.scrollBy({ top: bounds.top - target, behavior: "instant" });
+      });
+    };
+    viewport.addEventListener("resize", revealEditor);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", revealEditor);
+    };
+  }, []);
   const writtenQuestionCount = countWrittenQuestions(questionInputs);
   const accessState = getCurrentSessionAccessState(auth, session.capabilities);
   const { isViewer, canReadFeedback } = accessState;
@@ -186,6 +251,14 @@ export function CurrentSessionBoard({
     return true;
   };
 
+  const changeQuestions = (next: QuestionInput[]) => {
+    drafts?.write(
+      "question",
+      next.map((input) => input.text),
+    );
+    setQuestionInputs(next);
+  };
+
   const updateQuestionInput = (index: number, value: string) => {
     if (!canWrite) {
       return;
@@ -193,8 +266,8 @@ export function CurrentSessionBoard({
 
     resetSaveStatus("question");
     setQuestionValidationMessage("");
-    setQuestionInputs((current) =>
-      current.map((input, currentIndex) => (currentIndex === index ? { ...input, text: value } : input)),
+    changeQuestions(
+      questionInputs.map((input, currentIndex) => (currentIndex === index ? { ...input, text: value } : input)),
     );
   };
 
@@ -211,7 +284,7 @@ export function CurrentSessionBoard({
     }
 
     setQuestionValidationMessage("");
-    setQuestionInputs((current) => [...current, createAddedQuestionInput(current.length, Date.now())]);
+    changeQuestions([...questionInputs, createAddedQuestionInput(questionInputs.length, Date.now())]);
   };
 
   const removeQuestionInput = (index: number) => {
@@ -227,7 +300,7 @@ export function CurrentSessionBoard({
       return;
     }
 
-    setQuestionInputs((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    changeQuestions(questionInputs.filter((_, currentIndex) => currentIndex !== index));
   };
 
   const handleSaveQuestions = () => {
@@ -249,10 +322,20 @@ export function CurrentSessionBoard({
   };
 
   const runSave = async (scope: SaveScope, operation: () => Promise<void> | undefined) => {
+    if (saveStatuses[scope] === "saving") return;
+    const kind = scope === "question" || scope === "longReview" || scope === "oneLineReview" ? scope : null;
+    const submitted = kind && drafts?.read(kind);
     setSaveStatus(scope, "saving");
 
     try {
       await operation();
+      if (kind && drafts) {
+        if (drafts.read(kind) !== submitted) {
+          resetSaveStatus(scope);
+          return;
+        }
+        drafts.clear(kind);
+      }
       setSaveStatus(scope, "saved");
       onSaveSuccess?.();
     } catch {
@@ -265,6 +348,7 @@ export function CurrentSessionBoard({
       return;
     }
 
+    if (saveStatuses.rsvp === "saving") return;
     const previousRsvp = rsvp;
     setRsvp(status);
     setSaveStatus("rsvp", "saving");
@@ -334,6 +418,7 @@ export function CurrentSessionBoard({
     }
 
     resetSaveStatus("longReview");
+    drafts?.write("longReview", [value]);
     setLongReview(value);
   };
 
@@ -343,6 +428,7 @@ export function CurrentSessionBoard({
     }
 
     resetSaveStatus("oneLineReview");
+    drafts?.write("oneLineReview", [value]);
     setOneLineReview(value);
   };
 
@@ -370,9 +456,75 @@ export function CurrentSessionBoard({
     void runSave("oneLineReview", () => actions?.saveOneLineReview(oneLineReview));
   };
 
+  function goToMeetingSection(target: MeetingTarget) {
+    setMobileTab("prep");
+    const selectors = {
+      rsvp: ".nr-rsvp button",
+      progress: 'input[type="range"]',
+    };
+    requestAnimationFrame(() => {
+      const field = Array.from(document.querySelectorAll<HTMLElement>(selectors[target])).find(el => el.offsetWidth);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
+    });
+  }
+  const overview = canWrite && drafts ? (
+    <MeetingOverview session={session} rsvp={rsvp} progress={readingProgress} questions={writtenQuestionCount}
+      go={goToMeetingSection} internalLinkComponent={InternalLink} />
+  ) : null;
+  const passagesLink = canWrite && drafts ? (
+    <InternalLink className="nr-current-passages" href={"/app/me/reading?book="+session.sessionId}>
+      <ReaderIcon name="underline" size={17} />내 밑줄에서 가져오기
+    </InternalLink>
+  ) : null;
+  const linesLink = canWrite && saveStatuses.oneLineReview === "saved" ? (
+    <InternalLink className="nr-back-to-lines" href="/app?panel=lines">모두의 한줄평 보기</InternalLink>
+  ) : null;
+
+  if (!canWrite && session.capabilities.canViewPersonalState &&
+    (panel === "write" || panel === "review" || panel === "after")) {
+    return (
+      <main className="nr-paper">
+        <InternalLink className="nr-paper-back" href="/app/session/current">← 이번 모임</InternalLink>
+        <header>
+          <p className="eyebrow">{session.bookTitle}</p>
+          <h1>이번 모임은 읽기 전용입니다.</h1>
+          <p>{memberNotice?.message ?? "이 모임에 참여한 독자만 글을 남길 수 있어요."}</p>
+        </header>
+        <InternalLink className="nr-paper-back" href="/app/session/current?panel=board">모임 질문 보기 →</InternalLink>
+      </main>
+    );
+  }
+  if (panel === "board" || panel === "reviews" ||
+      (canWrite && (panel === "write" || panel === "after" || panel === "review"))) {
+    return (
+      <MeetingPaper
+        key={panel + questionNumber}
+        panel={panel}
+        session={session}
+        link={InternalLink}
+        writable={canWrite}
+        questionNumber={questionNumber}
+        passages={passagesLink}
+        questions={{
+          questionInputs, writtenQuestionCount, validationMessage: questionValidationMessage,
+          saveStatus: saveStatuses.question, onChangeQuestion: updateQuestionInput,
+          onAddQuestion: addQuestionInput, onRemoveQuestion: removeQuestionInput, onSaveQuestions: handleSaveQuestions,
+        }}
+        line={<OneLineReviewPanel linesLink={linesLink} oneLineReview={oneLineReview} saveStatus={saveStatuses.oneLineReview}
+          onChange={handleOneLineReviewChange} onSave={handleSaveOneLineReview} />}
+        review={<LongReviewPanel longReview={longReview} saveStatus={saveStatuses.longReview}
+          onChange={handleLongReviewChange} onSave={handleSaveLongReview} />}
+      />
+    );
+  }
+
   return (
     <>
       <MobileCurrentSessionBoard
+        overview={overview}
+        linesLink={linesLink}
+        passagesLink={passagesLink}
         session={session}
         rsvp={rsvp}
         readingProgress={readingProgress}
@@ -406,67 +558,39 @@ export function CurrentSessionBoard({
         readingLoopSummary={readingLoopSummary}
       />
 
-      <main className="desktop-only rm-current-session-desktop">
-        <section className="page-header-compact" style={{ padding: "28px 0 0" }}>
+      <main className="desktop-only rm-current-session-desktop" data-guest={!session.capabilities.canViewPersonalState}>
+        <MeetingHeading session={session} />
+        {session.locationLabel && <p className="container">{session.locationLabel}</p>}
+        {overview}
+        <section className="nr-preparation" aria-labelledby="current-session-prep-heading">
           <div className="container">
-            <div className="row-between" style={{ alignItems: "flex-start" }}>
-              <div className="row" style={{ alignItems: "flex-start", gap: "16px", minWidth: 0 }}>
-                <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={72} />
-                <div style={{ minWidth: 0 }}>
-                  <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 세션" />
-                  <h1 className="h1 editorial" style={{ margin: "8px 0 4px" }}>
-                    {session.bookTitle}
-                  </h1>
-                  <div className="small">
-                    {session.bookAuthor} · {formatDateLabel(session.date)} · {session.startTime} – {session.endTime}
-                    {session.locationLabel ? ` · ${session.locationLabel}` : ""}
-                  </div>
-                </div>
-              </div>
-              <span className="badge badge-accent badge-dot">
-                질문 제출 마감 · {formatDeadlineLabel(session.questionDeadlineAt)}
-              </span>
+            <div className="nr-prepare-head">
+              <h2 id="current-session-prep-heading" className="h2">모임 준비</h2>
+              {session.capabilities.canViewPersonalState && <div role="status">
+                {readingLoopSummary.label !== "모임 준비" && <strong>{readingLoopSummary.label}</strong>}
+                <span>{readingLoopSummary.body}</span>
+              </div>}
             </div>
-          </div>
-        </section>
-
-        <section style={{ padding: "28px 0 24px" }} aria-labelledby="current-session-prep-heading">
-          <div className="container">
-            <div style={{ marginBottom: "18px" }}>
-              <span className="eyebrow">현재 세션</span>
-              <h2 id="current-session-prep-heading" className="h3 editorial" style={{ margin: "6px 0 0" }}>
-                세션 준비
-              </h2>
-              <p className="small" style={{ color: "var(--text-2)", margin: "6px 0 0" }}>
-                참석 여부, 읽은 분량, 질문을 모임 전에 정리합니다.
-              </p>
-              <div className="surface-quiet" role="status" style={{ padding: "14px 16px", marginTop: "14px" }}>
-                <span className="badge badge-accent badge-dot">{readingLoopSummary.label}</span>
-                <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
-                  {readingLoopSummary.body}
-                </p>
-              </div>
-            </div>
-
             <div className="ws-grid">
               <div className="stack" style={{ "--stack": "20px" } as CSSProperties}>
-                {!canWrite ? <ReadOnlyMemberNotice message={memberNotice?.message ?? "현재 세션은 읽기 전용입니다."} /> : null}
+                {!canWrite ? (
+                  <ReadOnlyMemberNotice message={memberNotice?.message ?? "이번 모임은 읽기 전용입니다."} />
+                ) : null}
                 <fieldset
                   className="stack"
                   disabled={!canWrite}
                   aria-describedby={!canWrite ? "current-session-read-only-note" : undefined}
                   style={{ "--stack": "20px", border: 0, margin: 0, padding: 0, minWidth: 0 } as CSSProperties}
                 >
-
                   <section aria-labelledby="attendance-rsvp-heading">
-                    <div className="eyebrow" id="attendance-rsvp-heading" style={{ marginBottom: "10px" }}>
+                    <div className="rm-sr-only" id="attendance-rsvp-heading" style={{ marginBottom: "10px" }}>
                       참석 여부
                     </div>
                     <RsvpPanel rsvp={rsvp} saveStatus={saveStatuses.rsvp} onRsvp={handleRsvp} disabled={!canWrite} />
                   </section>
 
                   <section aria-labelledby="reading-record-heading">
-                    <div className="eyebrow" id="reading-record-heading" style={{ marginBottom: "10px" }}>
+                    <div className="rm-sr-only" id="reading-record-heading" style={{ marginBottom: "10px" }}>
                       읽기 진행률
                     </div>
                     <CheckinPanel
@@ -483,6 +607,10 @@ export function CurrentSessionBoard({
                     <div className="eyebrow" id="discussion-questions-heading" style={{ marginBottom: "10px" }}>
                       토론 질문
                     </div>
+                    {drafts && canWrite && (
+                      <p className="nr-draft-note">작성 중인 글은 이 탭에 잠시 보관돼요. 저장을 눌러 제출해 주세요.</p>
+                    )}
+                    {passagesLink}
                     <QuestionEditor
                       variant="desktop"
                       questionInputs={questionInputs}
@@ -497,18 +625,14 @@ export function CurrentSessionBoard({
                     />
                   </section>
 
-                  <section aria-labelledby="one-line-review-heading">
-                    <div className="eyebrow" id="one-line-review-heading" style={{ marginBottom: "10px" }}>
-                      한줄평
-                    </div>
-                    <OneLineReviewPanel
-                      oneLineReview={oneLineReview}
-                      saveStatus={saveStatuses.oneLineReview}
-                      onChange={handleOneLineReviewChange}
-                      onSave={handleSaveOneLineReview}
-                      disabled={!canWrite}
-                    />
-                  </section>
+                  <OneLineReviewPanel
+                    linesLink={linesLink}
+                    oneLineReview={oneLineReview}
+                    saveStatus={saveStatuses.oneLineReview}
+                    onChange={handleOneLineReviewChange}
+                    onSave={handleSaveOneLineReview}
+                    disabled={!canWrite}
+                  />
 
                   <LongReviewPanel
                     longReview={longReview}
@@ -538,18 +662,18 @@ export function CurrentSessionBoard({
 
         <hr className="divider" style={{ margin: "48px 0 0" }} />
 
-        <section style={{ padding: "48px 0 80px", background: "var(--bg-sub)" }}>
+        <section className="nr-shared-reading">
           <div className="container">
             <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "18px" }}>
               <div className="row" style={{ gap: "10px", flexWrap: "wrap" }}>
-                <span className="eyebrow">단계 02</span>
+                <ReaderIcon name="talk" />
                 <span className="small" style={{ color: "var(--text-3)" }}>
-                  공동 보드 · 다른 멤버의 기록
+                  함께 읽기 · 다른 멤버의 기록
                 </span>
               </div>
               <div
                 className="row"
-                aria-label="공동 보드"
+                aria-label="함께 읽기"
                 onKeyDown={handleBoardTabKeyDown}
                 style={{
                   gap: "4px",
@@ -569,13 +693,13 @@ export function CurrentSessionBoard({
                     aria-pressed={boardTab === tab.key}
                     onClick={() => handleBoardTab(tab.key)}
                     style={{
-                      height: "30px",
+                      minHeight: "44px",
                       padding: "0 14px",
                       fontSize: "var(--type-size-control)",
                       borderRadius: "999px",
                       background: boardTab === tab.key ? "var(--accent-soft)" : "transparent",
                       color: boardTab === tab.key ? "var(--accent)" : "var(--text-2)",
-                      fontWeight: boardTab === tab.key ? 500 : 400,
+                      fontWeight: boardTab === tab.key ? 720 : 540,
                     }}
                   >
                     {tab.label}

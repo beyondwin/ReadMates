@@ -6,7 +6,7 @@ import { platformAdminAuditLedgerQuery } from "@/features/platform-admin/queries
 export function adminAuditLoaderFactory(queryClient: QueryClient) {
   return async function loadAdminAudit(args?: LoaderFunctionArgs) {
     const filters = args ? adminAuditFiltersFromSearchParams(new URL(args.request.url).searchParams) : { range: "7d" as const };
-    await queryClient.fetchQuery(platformAdminAuditLedgerQuery(filters));
+    await queryClient.prefetchQuery(platformAdminAuditLedgerQuery(filters));
     return null;
   };
 }

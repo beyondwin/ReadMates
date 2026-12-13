@@ -189,27 +189,27 @@ test("operator views /admin/health grid", async ({ page }) => {
 
   await page.goto("/admin/health");
 
-  await expect(page.getByRole("heading", { name: "Platform Health" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Outbox backlog" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Kafka consumer lag" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서비스 상태" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "발송 대기 요청" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "메시지 처리 지연" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Redis" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "DB pool" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Notification dispatch success" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "AI provider availability" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "최근 deploy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "데이터베이스 연결" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "알림 발송 성공률" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI 서비스 연결" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "최근 배포" })).toBeVisible();
   await expect(page.getByText("readmates-api:dev-20260526")).toBeVisible();
-  await expect(page.getByText("redis_metrics_unavailable")).toBeVisible();
+  await expect(page.getByText("캐시 상태를 확인할 수 없습니다.")).toBeVisible();
   await expect(
-    page.locator("article", { hasText: "Outbox backlog" }).getByRole("link", { name: /자세히/ }),
+    page.locator("article", { hasText: "발송 대기 요청" }).getByRole("link", { name: /자세히/ }),
   ).toHaveAttribute("href", "/admin/notifications?focus=outbox_backlog");
-  await page.locator("article", { hasText: "Outbox backlog" }).getByRole("link", { name: /자세히/ }).click();
+  await page.locator("article", { hasText: "발송 대기 요청" }).getByRole("link", { name: /자세히/ }).click();
   await expect(page).toHaveURL(/\/admin\/notifications\?focus=outbox_backlog/);
-  await expect(page.getByText(/Health outbox backlog/)).toBeVisible();
+  await expect(page.getByText(/발송 지연이 감지/)).toBeVisible();
   await page.goto("/admin/health");
   await expect(page.getByRole("button", { name: "새로고침" })).toBeVisible();
   await page.getByRole("button", { name: "새로고침" }).click();
   await expect(
-    page.locator("article", { hasText: "AI provider availability" }).getByRole("link", { name: /자세히/ }),
+    page.locator("article", { hasText: "AI 서비스 연결" }).getByRole("link", { name: /자세히/ }),
   ).toHaveAttribute("href", "/admin/ai-ops");
   await expect(page.getByText(/NaN/)).toHaveCount(0);
 });
@@ -247,7 +247,7 @@ for (const fixture of HEALTH_REFRESH_FIXTURES) {
     await page.goto("/admin/health");
 
     await expect(page.getByText(fixture.expected)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Outbox backlog" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "최근 deploy" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "발송 대기 요청" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "최근 배포" })).toBeVisible();
   });
 }

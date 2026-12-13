@@ -286,49 +286,52 @@ class JdbcCurrentSessionAdapter(
                 member.membershipId.dbString(),
             ).firstOrNull()
 
-    private fun findBoardOneLineReviews(
-        jdbcTemplate: JdbcTemplate,
-        sessionId: UUID,
+    override fun loadOneLineReviews(
         member: CurrentMember,
-    ): List<BoardOneLineReview> =
-        jdbcTemplate.query(
-            """
-            select
-              case when memberships.status = 'LEFT' then '탈퇴한 멤버' else coalesce(memberships.short_name, users.name) end as author_name,
-              case when memberships.status = 'LEFT' then '탈퇴한 멤버' else coalesce(memberships.short_name, users.name) end as author_short_name,
-              one_line_reviews.text
-            from one_line_reviews
-            join memberships on memberships.id = one_line_reviews.membership_id
-              and memberships.club_id = one_line_reviews.club_id
-            join users on users.id = memberships.user_id
-            join session_participants on session_participants.session_id = one_line_reviews.session_id
-              and session_participants.club_id = one_line_reviews.club_id
-              and session_participants.membership_id = one_line_reviews.membership_id
-              and session_participants.participation_status = 'ACTIVE'
-            where one_line_reviews.session_id = ?
-              and one_line_reviews.club_id = ?
-              and one_line_reviews.visibility in ('SESSION', 'PUBLIC')
-              and exists (
-                select 1
-                from session_participants requester_participants
-                where requester_participants.session_id = one_line_reviews.session_id
-                  and requester_participants.club_id = one_line_reviews.club_id
-                  and requester_participants.membership_id = ?
-                  and requester_participants.participation_status = 'ACTIVE'
-              )
-            order by one_line_reviews.created_at, users.name
-            """.trimIndent(),
-            { resultSet, _ ->
-                BoardOneLineReview(
-                    authorName = resultSet.getString("author_name"),
-                    authorShortName = resultSet.getString("author_short_name"),
-                    text = resultSet.getString("text"),
-                )
-            },
-            sessionId.dbString(),
-            member.clubId.dbString(),
-            member.membershipId.dbString(),
-        )
+        sessionId: UUID,
+    ): List<BoardOneLineReview>? {
+        // A permitted empty board has a requester row with no matching review.
+        val rows =
+            jdbcTemplate.query(
+                """
+                select shared_lines.text, shared_lines.author_name, shared_lines.avatar_key, shared_lines.membership_id = reader.id as mine
+                from sessions s
+                join session_participants participant on participant.session_id = s.id and participant.club_id = s.club_id
+                  and participant.participation_status = 'ACTIVE'
+                join memberships reader on reader.id = participant.membership_id and reader.club_id = s.club_id
+                  and reader.status = 'ACTIVE'
+                left join (
+                  select r.club_id, r.session_id, r.membership_id, r.id, r.created_at, r.text,
+                         coalesce(m.short_name, u.name) as author_name, m.avatar_key
+                  from one_line_reviews r
+                  join memberships m on m.id = r.membership_id and m.club_id = r.club_id and m.status = 'ACTIVE'
+                  join users u on u.id = m.user_id
+                  join session_participants author on author.membership_id = r.membership_id
+                    and author.club_id = r.club_id and author.session_id = r.session_id
+                    and author.participation_status = 'ACTIVE'
+                  where r.visibility in ('SESSION', 'PUBLIC')
+                ) shared_lines on shared_lines.club_id = s.club_id and shared_lines.session_id = s.id
+                where s.id = ? and s.club_id = ? and s.state = 'OPEN' and reader.id = ?
+                order by mine desc, shared_lines.created_at, shared_lines.id
+                """.trimIndent(),
+                { rs, _ ->
+                    rs.getString("text")?.let { text ->
+                        BoardOneLineReview(
+                            authorName = rs.getString("author_name"),
+                            avatarKey =
+                                BookClubAvatarKey.fromWireValue(rs.getString("avatar_key"))?.wireValue
+                                    ?: BookClubAvatarKey.fallback.wireValue,
+                            mine = rs.getBoolean("mine"),
+                            text = text,
+                        )
+                    }
+                },
+                sessionId.dbString(),
+                member.clubId.dbString(),
+                member.membershipId.dbString(),
+            )
+        return rows.takeIf { it.isNotEmpty() }?.filterNotNull()
+    }
 
     private fun findBoardLongReviews(
         jdbcTemplate: JdbcTemplate,

@@ -36,7 +36,7 @@ function operationCase(overrides: Partial<AdminOperationCaseView> = {}): AdminOp
       authoritative: true,
     },
     summary: {
-      title: "긴 한글 운영 케이스 제목이 작은 화면에서도 안전하게 줄바꿈됩니다",
+      title: "긴 한글 처리할 일 제목이 작은 화면에서도 안전하게 줄바꿈됩니다",
       description: "같은 원인의 실패를 확인하세요.",
     },
     severityLabel: "경고",
@@ -97,14 +97,14 @@ describe("AdminOperationMobileDetail", () => {
 
     render(<MemoryRouter><Harness /></MemoryRouter>);
 
-    const row = screen.getByRole("button", { name: /긴 한글 운영 케이스 제목/ });
-    expect(screen.getByRole("region", { name: "운영 케이스 큐" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "운영 케이스 상세" })).not.toBeInTheDocument();
+    const row = screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ });
+    expect(screen.getByRole("region", { name: "처리할 일 목록" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).not.toBeInTheDocument();
 
     await user.click(row);
 
-    expect(screen.queryByRole("region", { name: "운영 케이스 큐" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "운영 케이스 상세" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "처리할 일 목록" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "처리할 일 상세" })).toBeInTheDocument();
     expect(screen.getByText(selected.id)).toHaveClass("admin-operation-wrap");
     expect(screen.getByRole("button", { name: "목록으로" })).toHaveFocus();
 
@@ -113,13 +113,13 @@ describe("AdminOperationMobileDetail", () => {
 
     await user.click(screen.getByRole("button", { name: "목록으로" }));
 
-    expect(screen.getByRole("region", { name: "운영 케이스 큐" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "운영 케이스 상세" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /긴 한글 운영 케이스 제목/ })).toHaveAttribute(
+    expect(screen.getByRole("region", { name: "처리할 일 목록" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ })).toHaveAttribute(
       "data-scroll-marker",
       "selected",
     );
-    expect(screen.getByRole("button", { name: /긴 한글 운영 케이스 제목/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ })).toHaveFocus();
     expect(window.scrollTo).toHaveBeenCalledWith({ behavior: "auto", left: 12, top: 320 });
   });
 
@@ -144,7 +144,7 @@ describe("AdminOperationMobileDetail", () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("button", { name: /긴 한글 운영 케이스 제목/ }));
+    await user.click(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ }));
 
     expect(screen.getByText("현재 상태 · 해결됨")).toBeInTheDocument();
     expect(screen.getByText("해결 후 재개방 2회")).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe("AdminOperationMobileDetail", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("현재 조건에 맞는 운영 케이스가 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("현재 조건에 맞는 처리할 일이 없습니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

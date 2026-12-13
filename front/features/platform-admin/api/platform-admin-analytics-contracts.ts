@@ -61,6 +61,7 @@ export const AdminAnalyticsWireOverviewSchema = import.meta.env.DEV
       window: z.enum(["7d", "30d", "90d"]),
       kpis: z.array(KpiSchema),
       clubBenchmark: BenchmarkSchema,
+      attendance:z.array(z.object({bucketStart:z.string(),count:z.number().int().nonnegative()})).optional(),
       series: SeriesSchema.optional().default([]),
     })
   : (null as never);

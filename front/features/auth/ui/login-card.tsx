@@ -1,4 +1,6 @@
 
+import { InvitationGuide } from "@/shared/ui/invitation-guide";
+import { clubMembershipStatus, useAuth } from "@/shared/auth/auth-state";
 import { useState } from "react";
 import { MemberStartLink } from "@/shared/ui/member-start-link";
 
@@ -20,6 +22,7 @@ export function LoginCard({
   copyStatus = null,
   onCopyLoginUrl,
   onDevLogin,
+  requestedReturnTo,
   joinClub,
   joinReturnTo,
   chooseAccount = false,
@@ -35,10 +38,16 @@ export function LoginCard({
   copyStatus?: string | null;
   onCopyLoginUrl?: () => Promise<void>;
   onDevLogin?: (email: string, defaultRedirectPath?: string) => Promise<void>;
+  requestedReturnTo?: string | null;
   joinClub?: string;
   joinReturnTo?: string;
   chooseAccount?: boolean;
 }) {
+  const auth = useAuth();
+  const signedIn = auth.status === "ready" && auth.auth.authenticated;
+  const status = signedIn && joinClub ? clubMembershipStatus(auth.auth, joinClub) : null;
+  const alreadyJoined = status === "ACTIVE" || status === "VIEWER" || status === "SUSPENDED";
+  const resume = signedIn && !chooseAccount && !initialError && (!requestedReturnTo || !joinClub || alreadyJoined);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(initialError);
 
@@ -56,18 +65,24 @@ export function LoginCard({
 
   return (
     <section className="surface auth-card auth-card--club">
-      <p className="eyebrow">둘러보기부터 멤버 참여까지</p>
-      <h1 className="h1 editorial">읽는사이 들어가기</h1>
+
+      <h1 className="h1 editorial">다시 만나 반가워요.</h1>
       <p className="body auth-card__lede">
-        로그인 없이 공개된 클럽 기록을 둘러볼 수 있습니다. 멤버로 시작하면 Google 계정으로 참여 대기 상태가 열리고,
-        호스트 승인 뒤 활동 권한이 생깁니다.
+        {resume ? "참여 중인 클럽에서 읽기를 이어 가세요."
+          : signedIn && joinClub ? "이 클럽에 참여할 계정을 확인하세요." : "Google 계정으로 내 클럽을 확인하세요."}
       </p>
       {error ? (
         <p className="small auth-card__error" role="alert">
           {error}
         </p>
       ) : null}
-      {!showGoogleLogin ? (
+      {resume ? (
+        <div className="auth-card__actions auth-card__actions--primary">
+          <a className="btn btn-primary btn-lg" href={requestedReturnTo ?? "/app"}>
+            {requestedReturnTo ? "이어서 보기" : "내 클럽 열기"}
+          </a>
+        </div>
+      ) : !showGoogleLogin ? (
         <aside className="auth-browser-guidance" role="note" aria-label="로컬 Google 로그인 설정 안내">
           <p className="eyebrow">Local development only</p>
           <h2 className="h3 editorial">Google 로그인은 명시적으로 활성화합니다</h2>
@@ -91,7 +106,7 @@ export function LoginCard({
             </button>
             {browseHref ? (
               <a className="btn btn-ghost btn-lg" href={browseHref}>
-                둘러보기
+                게스트로 둘러보기
               </a>
             ) : null}
             {joinClub && joinReturnTo ? (
@@ -108,16 +123,19 @@ export function LoginCard({
         </aside>
       ) : (
         <div className="auth-card__actions auth-card__actions--primary">
-          {browseHref ? (
-            <a className="btn btn-primary btn-lg" href={browseHref}>
-              둘러보기
-            </a>
-          ) : null}
           {joinClub && joinReturnTo ? (
-            <MemberStartLink className={browseHref ? "btn btn-ghost btn-lg" : "btn btn-primary btn-lg"} returnTo={joinReturnTo} clubSlug={joinClub} chooseAccount={chooseAccount}>
+            <MemberStartLink className="btn btn-primary btn-lg" returnTo={joinReturnTo} clubSlug={joinClub} chooseAccount={chooseAccount}>
               {googleLoginLabel}
             </MemberStartLink>
-          ) : <a className={browseHref ? "btn btn-ghost btn-lg" : "btn btn-primary btn-lg"} href={googleLoginHref}>{googleLoginLabel}</a>}
+          ) : <a className="btn btn-primary btn-lg" href={googleLoginHref}>{googleLoginLabel}</a>}
+          <InvitationGuide>
+            <a href="/">클럽 둘러보기</a>
+          </InvitationGuide>
+          {browseHref ? (
+            <a className="btn btn-ghost btn-lg" href={browseHref}>
+              게스트로 둘러보기
+            </a>
+          ) : null}
         </div>
       )}
       {showDevLogin ? (

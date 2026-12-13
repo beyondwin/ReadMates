@@ -61,7 +61,7 @@ export type SupportGrantRiskSummaryInput = {
 
 export const SUPPORT_REASON_PRESETS = [
   "고객 문의 재현 지원",
-  "호스트 온보딩 상태 확인",
+  "첫 호스트 상태 확인",
   "알림 전달 상태 확인",
   "클럽 공개 준비 지원",
 ] as const;
@@ -112,15 +112,15 @@ export function buildSupportGrantRiskSummary(input: SupportGrantRiskSummaryInput
       label: "발급 권한",
       state: input.canCreateGrant ? "PASS" : "BLOCKED",
       detail: input.canCreateGrant
-        ? "OWNER 권한으로 발급합니다."
-        : "OWNER만 지원 접근 권한을 발급할 수 있습니다.",
+        ? "소유자 권한으로 발급합니다."
+        : "소유자만 지원 접근 권한을 발급할 수 있습니다.",
     },
     {
       id: "eligibility",
       label: "대상 적격성",
       state: input.selectedResult?.grantEligible ? "PASS" : "BLOCKED",
       detail: input.selectedResult?.grantEligible
-        ? "대상자가 support grant 발급 조건을 만족합니다."
+        ? "지원 권한을 받을 수 있는 계정입니다."
         : eligibilityBlockedReason,
     },
     {

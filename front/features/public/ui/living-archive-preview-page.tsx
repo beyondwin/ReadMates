@@ -4,7 +4,7 @@ import { formatDateLabel, getPublicSessionListItemDisplay } from "@/features/pub
 import { publicRecordsHref, publicSessionHref } from "@/features/public/model/public-paths";
 import { PublicEntryActions } from "@/features/public/ui/public-entry-actions";
 import { Link } from "@/features/public/ui/public-link";
-import { bookClubAvatarSrc } from "@/shared/ui/book-club-avatar";
+import { AvatarChip } from "@/shared/ui/avatar-chip";
 import "./living-archive-preview.css";
 
 type LivingArchivePreviewPageProps = {
@@ -122,7 +122,7 @@ function ReaderTraces({ traces }: { traces: LivingArchivePreviewModel["readerTra
           key={trace.id}
         >
           <span className="lap-reader-trace__portrait">
-            <img src={bookClubAvatarSrc(trace.avatarKey)} alt={`${trace.authorName} 아바타`} />
+            <span role="img" aria-label={`${trace.authorName} 초상`}><AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="profile" /></span>
           </span>
           <span className="lap-reader-trace__copy">
             <strong>{trace.authorName}</strong>
@@ -181,12 +181,12 @@ function FeaturedVolume({
             <span className="lap-featured-volume__participants" aria-hidden="true">
               {model.readerTraces.map((trace) => (
                 <span key={trace.id}>
-                  <img src={bookClubAvatarSrc(trace.avatarKey)} alt="" />
+                  <AvatarChip avatarKey={trace.avatarKey} name={trace.authorName} sizeRole="author" />
                 </span>
               ))}
             </span>
           ) : null}
-          <span className="lap-featured-volume__promise">기록은 대화에서 시작되고, 문장은 책장을 넘어 이어집니다.</span>
+          <span className="lap-featured-volume__promise">기록 펼치기</span>
         </div>
       </Link>
     </li>
@@ -206,7 +206,7 @@ function InvitationBoundary({ publicBasePath }: { publicBasePath: string }) {
   return (
     <aside className="lap-invitation-boundary" aria-label="멤버 참여 안내">
       <span className="lap-invitation-boundary__label">다음 자리</span>
-      <h2>기록은 누구나 읽고, 참여는 초대받은 멤버와 이어갑니다</h2>
+      <h2>다음 책은 함께 읽어요.</h2>
       <div className="lap-invitation-boundary__actions">
         <PublicEntryActions publicBasePath={publicBasePath} />
       </div>
@@ -230,7 +230,7 @@ function EditorialStrip({
     <section className="lap-editorial-strip" aria-label="공개 기록 안내">
       <div className="lap-editorial-strip__archive">
         <div className="lap-archive-index">
-          <p>기록 아카이브</p>
+          <p>우리의 책장</p>
           <strong>{model.sessions.length > 0 ? `최근 공개 기록 ${model.sessions.length}권` : "비어 있는 첫 서가"}</strong>
           <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
         </div>
@@ -275,20 +275,16 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
     >
       <header className="living-archive-preview__header">
         <div className="living-archive-preview__identity">
-          <span className="living-archive-preview__wordmark">ReadMates</span>
+          <span className="living-archive-preview__wordmark" role="img" aria-label="ReadMates" />
           <span className="living-archive-preview__club-name">{model.clubName}</span>
         </div>
         <div className="living-archive-preview__navigation">
           <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
-          <span className="living-archive-preview__menu" role="img" aria-label="메뉴">
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-          </span>
         </div>
       </header>
 
       <section className="living-archive-preview__statement">
-        <h1 id="living-archive-preview-title">책 사이에<br />사람이 남습니다</h1>
+        <h1 id="living-archive-preview-title">책 사이에<br /><span>사람이</span> 남습니다</h1>
         <p>서로 다른 문장이 한 권의 기억이 됩니다</p>
       </section>
 

@@ -77,3 +77,21 @@ test("FeedSections keeps the mobile section heading in the semantic eyebrow role
   expect(avatarSizes.every((size) => size === 36)).toBe(true);
   expect(await component.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
+
+test("a long question opens and closes in place at narrow widths", async ({ page, mount }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const text = "마지막으로 다시 읽고 싶었던 문장이 무엇인지 궁금합니다. ".repeat(7) + "함께 읽어 볼까요?";
+  const component = await mount(
+    <div className="nr-reader">
+      <FeedSections items={[{ ...items[1], text }]} filter="questions" selectedSession={selectedSession} hasNoteSessions />
+    </div>,
+  );
+  const button = component.getByRole("button", { name: "질문 펼쳐 읽기" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(component.getByText(text)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(button).toBeFocused();
+  await expect(component.getByText(text)).toHaveCount(0);
+});

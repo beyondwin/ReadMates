@@ -758,6 +758,18 @@ describe("Cloudflare BFF function", () => {
 });
 
 describe("Cloudflare BFF cache layer", () => {
+  it("checks club access upstream even when the old public cache has a response", async () => {
+    const match = vi.fn(async () => new Response("stale"));
+    vi.stubGlobal("caches", { default: { match, put: vi.fn() } });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
+    const response = await onRequest(context(
+      new Request("https://readmates.pages.dev/api/bff/api/public/clubs/reading-sai"),
+      { path: ["api", "public", "clubs", "reading-sai"] },
+    ));
+    expect(match).not.toHaveBeenCalled();
+    expect(response.status).toBe(404);
+  });
+
   it("returns cached response on cache hit without calling upstream fetch", async () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -772,8 +784,8 @@ describe("Cloudflare BFF cache layer", () => {
 
     const response = await onRequest(
       context(
-        new Request("https://readmates.pages.dev/api/bff/api/public/clubs/reading-sai"),
-        { path: ["api", "public", "clubs", "reading-sai"] },
+        new Request("https://readmates.pages.dev/api/bff/api/public/records/sample"),
+        { path: ["api", "public", "records", "sample"] },
       ),
     );
 
@@ -796,8 +808,8 @@ describe("Cloudflare BFF cache layer", () => {
     const cacheMatch = vi.fn(async () => undefined);
     const cachePut = vi.fn(async () => undefined);
     const ctx = context(
-      new Request("https://readmates.pages.dev/api/bff/api/public/clubs/reading-sai"),
-      { path: ["api", "public", "clubs", "reading-sai"] },
+      new Request("https://readmates.pages.dev/api/bff/api/public/records/sample"),
+      { path: ["api", "public", "records", "sample"] },
     );
     vi.stubGlobal("caches", { default: { match: cacheMatch, put: cachePut } });
 
@@ -826,8 +838,8 @@ describe("Cloudflare BFF cache layer", () => {
     const cacheMatch = vi.fn(async () => undefined);
     const cachePut = vi.fn(async () => undefined);
     const ctx = context(
-      new Request("https://readmates.pages.dev/api/bff/api/public/clubs/reading-sai"),
-      { path: ["api", "public", "clubs", "reading-sai"] },
+      new Request("https://readmates.pages.dev/api/bff/api/public/records/sample"),
+      { path: ["api", "public", "records", "sample"] },
     );
     vi.stubGlobal("caches", { default: { match: cacheMatch, put: cachePut } });
 
@@ -882,7 +894,7 @@ describe("Cloudflare BFF cache layer", () => {
       "RM_SESSION=first-placeholder",
       "RM_SESSION=second-placeholder",
     ]);
-    expect(cacheMatch).toHaveBeenCalledTimes(2);
+    expect(cacheMatch).not.toHaveBeenCalled();
     expect(cachePut).not.toHaveBeenCalled();
     expect(firstContext.waitUntil).not.toHaveBeenCalled();
     expect(secondContext.waitUntil).not.toHaveBeenCalled();

@@ -66,7 +66,7 @@ class PublicControllerDbTest(
                 jsonPath("$.highlights.length()") { value(3) }
                 jsonPath("$.highlights[0].text") { value("6회차 예시 1: 어려운 장을 함께 다시 읽고 각자 이해한 내용을 짧게 요약했다.") }
                 jsonPath("$.highlights[*].authorName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
-                jsonPath("$.highlights[*].authorShortName") { value(hasItems("멤버5", "멤버2", "호스트")) }
+                jsonPath("$.highlights[*].authorShortName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
                 jsonPath("$.highlights[*].avatarKey") { value(hasItem("apple-green-book")) }
                 jsonPath("$.oneLiners.length()") { value(3) }
             }

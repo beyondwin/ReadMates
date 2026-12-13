@@ -89,22 +89,6 @@ function renderRouterWithQueryClient(router: ReturnType<typeof createMemoryRoute
   );
 }
 
-function getDesktop(container: HTMLElement) {
-  const desktop = container.querySelector(".desktop-only");
-  expect(desktop).not.toBeNull();
-  return within(desktop as HTMLElement);
-}
-
-function getMobile(container: HTMLElement) {
-  const mobile = container.querySelector(".mobile-only");
-  expect(mobile).not.toBeNull();
-  return within(mobile as HTMLElement);
-}
-
-function badgeTexts(scope: HTMLElement) {
-  return Array.from(scope.querySelectorAll(".badge")).map((badge) => badge.textContent);
-}
-
 function LocationStateEcho() {
   const location = useLocation();
   const state = location.state as {
@@ -153,52 +137,22 @@ describe("MemberSessionDetailPage", () => {
     expect(guest).not.toBeNull();
 
     const memberRender = render(<MemberSessionDetailPage session={member} />);
-    const memberDesktop = memberRender.container.querySelector(".desktop-only");
-    expect(memberDesktop).not.toBeNull();
-    const memberHeadings = Array.from(
-      (memberDesktop as HTMLElement).querySelectorAll("#summary > h2, #highlights > h2, #questions > h2, #long-reviews > h2"),
-    )
-      .map((heading) => heading.textContent);
-    const memberMobileHeadings = Array.from(
-      memberRender.container.querySelectorAll("#mobile-summary h2, #mobile-highlights h2, #mobile-questions h2, #mobile-long-reviews h2"),
-    ).map((heading) => heading.textContent);
-    expect(within(memberDesktop as HTMLElement).getByText("공개 서평", { selector: "p" })).toBeVisible();
+    const sections = (root: HTMLElement) => Array.from(root.querySelectorAll(".nr-record-text > section[id]"), el => el.id);
+    expect(sections(memberRender.container)).toEqual(["summary", "questions", "highlights", "long-reviews"]);
+    expect(screen.getByText("공개 서평", { selector: "p" })).toBeVisible();
     memberRender.unmount();
-
     const guestRender = render(
-      <MemberSessionDetailPage
-        session={guest as SessionDetailReadView}
-        feedbackLockedAction={<button type="button">피드백 보기</button>}
-      />,
+      <MemberSessionDetailPage session={guest as SessionDetailReadView}
+        feedbackLockedAction={<button type="button">피드백 보기</button>} />,
     );
-    const guestDesktop = guestRender.container.querySelector(".desktop-only");
-    expect(guestDesktop).not.toBeNull();
-    const guestHeadings = Array.from(
-      (guestDesktop as HTMLElement).querySelectorAll("#summary > h2, #highlights > h2, #questions > h2, #long-reviews > h2"),
-    )
-      .map((heading) => heading.textContent);
-    const guestMobileHeadings = Array.from(
-      guestRender.container.querySelectorAll("#mobile-summary h2, #mobile-highlights h2, #mobile-questions h2, #mobile-long-reviews h2"),
-    ).map((heading) => heading.textContent);
-    expect(within(guestDesktop as HTMLElement).getByText("공개 서평", { selector: "p" })).toBeVisible();
-    expect(within(guestDesktop as HTMLElement).getByText("전체 이름")).toBeVisible();
-    const guestOneLinerAvatar = within(guestDesktop as HTMLElement)
-      .getByText("한 줄 감상")
-      .closest("article")
-      ?.querySelector(".rm-avatar-chip");
-    expect(guestOneLinerAvatar?.querySelector("img")).toHaveAttribute("aria-hidden", "true");
-    expect(guestOneLinerAvatar).toHaveAttribute("data-avatar-size-role", "dense");
-    expect(
-      within(guestDesktop as HTMLElement)
-        .getByText("공개 서평", { selector: "p" })
-        .closest("article")
-        ?.querySelector(".rm-avatar-chip"),
-    ).toHaveAttribute("data-avatar-size-role", "dense");
-
-    expect(memberHeadings).toEqual(["요약", "회차 기록", "함께 남긴 질문", "공개 서평"]);
-    expect(guestHeadings).toEqual(memberHeadings);
-    expect(memberMobileHeadings).toEqual(memberHeadings);
-    expect(guestMobileHeadings).toEqual(memberHeadings);
+    expect(sections(guestRender.container)).toEqual(["summary", "questions", "highlights", "long-reviews"]);
+    expect(screen.getByText("전체 이름")).toBeVisible();
+    for (const text of ["한 줄 감상", "공개 서평"]) {
+      const row = screen.getByText(text, { selector: "p" }).closest("article");
+      expect(row?.querySelector(".rm-avatar-chip img")).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(screen.queryByText("나의 한줄평")).not.toBeInTheDocument();
+    expect(screen.queryByText(/나의 참석 상태/)).not.toBeInTheDocument();
     expect(guest?.capabilities).toBe(GUEST_READ_SURFACE_CAPABILITIES);
   });
 
@@ -221,14 +175,10 @@ describe("MemberSessionDetailPage", () => {
       />,
     );
 
-    for (const scope of [getDesktop(container), getMobile(container)]) {
-      expect(scope.getByText("정식 멤버 전용")).toBeVisible();
-      expect(scope.getByText("피드백 문서는 정식 멤버에게만 열립니다.")).toBeVisible();
-      expect(scope.getByRole("button", { name: "피드백 보기" })).toBeVisible();
-      expect(scope.queryByText("내부 피드백")).not.toBeInTheDocument();
-      expect(scope.queryByText(/등록$/)).not.toBeInTheDocument();
-      expect(scope.queryByText(/피드백 O|피드백 잠김|피드백 없음/)).not.toBeInTheDocument();
-    }
+    const scope = within(container);
+    expect(scope.getByRole("button", { name: "피드백 보기" })).toBeVisible();
+    expect(scope.queryByText("내부 피드백")).not.toBeInTheDocument();
+    expect(scope.queryByText(/등록$|피드백 있음|피드백 잠김|피드백 없음/)).not.toBeInTheDocument();
   });
 
   it("renders the existing unavailable boundary for an invalid guest session state", () => {
@@ -256,7 +206,7 @@ describe("MemberSessionDetailPage", () => {
       />,
     );
 
-    expect(screen.getAllByText("지난 세션을 찾을 수 없습니다.")).toHaveLength(2);
+    expect(screen.getByText("지난 모임을 찾을 수 없습니다.")).toBeVisible();
   });
 
   it("redirects anonymous direct session-detail navigation to login with returnTo", async () => {
@@ -328,133 +278,39 @@ describe("MemberSessionDetailPage", () => {
 
   it("renders readable feedback actions without the public guest CTA", () => {
     const { container } = renderDetail();
-    const desktop = getDesktop(container);
-    const mobile = getMobile(container);
-
-    expect(desktop.getByText("팩트풀니스")).toBeInTheDocument();
-    expect(desktop.getByText(/한스 로슬링/)).toBeInTheDocument();
-    expect(desktop.getByRole("group", { name: "No.01 · 비공개" })).toBeInTheDocument();
-    const desktopBadges = badgeTexts(container.querySelector(".desktop-only") as HTMLElement);
-    expect(desktopBadges).toContain("2025.11.26");
-    expect(desktopBadges).toContain("참석 5/6");
-    expect(desktopBadges).toContain("피드백 O");
-    const desktopAttendanceBadge = desktop.getByText("참석 5/6");
-    const desktopFeedbackBadge = desktop.getByText("피드백 O");
-    expect(desktopAttendanceBadge.compareDocumentPosition(desktopFeedbackBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(desktopBadges).not.toContain("온라인");
-    expect(desktopBadges).not.toContain("피드백 공개");
-    expect(desktop.queryByRole("link", { name: "아카이브로" })).not.toBeInTheDocument();
-    const returnLink = desktop.getByRole("link", { name: "아카이브로 돌아가기" });
-    expect(returnLink).toHaveAttribute("href", "/app/archive?view=sessions");
-    expect(returnLink).toHaveTextContent("← 아카이브");
-    expect(returnLink.closest(".rm-session-detail-kicker")).toHaveTextContent(/^← 아카이브$/);
-    expect(desktop.queryByText("아카이브 세션 · No.01 · 2025.11.26")).not.toBeInTheDocument();
-    expect(desktop.getByRole("link", { name: "요약" })).toBeInTheDocument();
-    expect(desktop.getByRole("link", { name: "회차 기록" })).toBeInTheDocument();
-    expect(desktop.getByRole("link", { name: "함께 남긴 질문" })).toBeInTheDocument();
-    expect(desktop.queryByRole("link", { name: "피드백" })).not.toBeInTheDocument();
-    expect(desktop.queryByRole("link", { name: "내 기록" })).not.toBeInTheDocument();
-    expect(desktop.queryAllByRole("heading", { name: "요약" })).toHaveLength(1);
-    expect(desktop.getByRole("heading", { name: "회차 기록" })).toBeInTheDocument();
-    expect(desktop.getByRole("heading", { name: "회차 하이라이트 · 1" })).toBeInTheDocument();
-    const desktopHighlightRow = desktop
-      .getByText("세계는 생각보다 나아지고 있지만, 우리의 감각은 느리게 따라온다.")
-      .closest(".rm-session-highlight-row");
-    expect(desktopHighlightRow).not.toBeNull();
-    expect(within(desktopHighlightRow as HTMLElement).getByText("안멤버1")).toBeInTheDocument();
-    expect((desktopHighlightRow as HTMLElement).querySelector(".rm-avatar-chip img")).toHaveAttribute(
-      "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
-    );
-    expect((desktopHighlightRow as HTMLElement).querySelector(".rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
-    expect((desktopHighlightRow as HTMLElement).querySelector(".rm-avatar-chip")).toHaveAttribute(
-      "data-avatar-size-role",
-      "dense",
-    );
-    expect(desktop.getByRole("heading", { name: "한줄평 · 1" })).toBeInTheDocument();
-    expect(
-      desktop.getByText("낙관이 아니라 정확함의 문제였다.").closest("article")?.querySelector(".rm-avatar-chip"),
-    ).toHaveAttribute("data-avatar-size-role", "dense");
-    expect(desktop.getByRole("heading", { name: "함께 남긴 질문" })).toBeInTheDocument();
-    expect(desktop.getByText("Q1 · 이멤버5")).toHaveStyle({ color: "var(--text-3)" });
-    expect(desktop.queryByText("함께 남긴 질문 Q1 · 이멤버5")).not.toBeInTheDocument();
-    expect(desktop.getAllByText("2026.04.20 등록").length).toBeGreaterThan(0);
-    expect(mobile.getByText("팩트풀니스")).toBeInTheDocument();
-    expect(mobile.getByText(/한스 로슬링/)).toBeInTheDocument();
-    expect(mobile.queryByText("No.01 · 2025.11.26")).not.toBeInTheDocument();
-    const mobileDateBadge = mobile.getByText("2025.11.26");
-    const mobileAttendanceBadge = mobile.getByText("참석 5/6");
-    const mobileFeedbackBadge = mobile.getByText("피드백 O");
-    expect(mobileDateBadge.compareDocumentPosition(mobileAttendanceBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(mobileAttendanceBadge.compareDocumentPosition(mobileFeedbackBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const mobileBadges = badgeTexts(container.querySelector(".mobile-only") as HTMLElement);
-    expect(mobileBadges).toContain("2025.11.26");
-    expect(mobileBadges).toContain("참석 5/6");
-    expect(mobileBadges).toContain("피드백 O");
-    expect(mobileBadges).not.toContain("피드백 공개");
-    expect(mobile.getByRole("group", { name: "No.01 · 비공개" })).toBeInTheDocument();
-    expect(mobile.getByRole("link", { name: "회차 기록" })).toBeInTheDocument();
-    expect(mobile.getByRole("link", { name: "질문" })).toBeInTheDocument();
-    expect(mobile.queryByRole("link", { name: "피드백" })).not.toBeInTheDocument();
-    expect(container.querySelector(".mobile-only .rm-session-detail-mobile-tabs")).not.toBeNull();
-    expect(mobile.getByRole("link", { name: "요약" })).toHaveClass("rm-session-detail-mobile-tab");
-    expect(mobile.getByRole("link", { name: "회차 기록" })).toHaveClass("rm-session-detail-mobile-tab");
-    expect(mobile.getByRole("link", { name: "질문" })).toHaveClass("rm-session-detail-mobile-tab");
-    expect(mobile.queryByRole("link", { name: "내 기록" })).not.toBeInTheDocument();
-    expect(mobile.queryAllByRole("heading", { name: "요약" })).toHaveLength(1);
-    expect(mobile.getByRole("heading", { name: "회차 기록" })).toBeInTheDocument();
-    const mobileHighlightHeading = mobile.getByRole("heading", { name: "회차 하이라이트 · 1" });
-    expect(mobileHighlightHeading).toHaveClass("h4");
-    expect(mobileHighlightHeading).not.toHaveClass("small", "mono");
-    const mobileHighlightRow = mobile
-      .getByText("세계는 생각보다 나아지고 있지만, 우리의 감각은 느리게 따라온다.")
-      .closest(".rm-session-highlight-row");
-    expect(mobileHighlightRow).not.toBeNull();
-    expect(within(mobileHighlightRow as HTMLElement).getByText("안멤버1")).toBeInTheDocument();
-    expect((mobileHighlightRow as HTMLElement).querySelector(".rm-avatar-chip img")).toHaveAttribute(
-      "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
-    );
-    const mobileOneLinerHeading = mobile.getByRole("heading", { name: "한줄평 · 1" });
-    expect(mobileOneLinerHeading).toHaveClass("h4");
-    expect(mobileOneLinerHeading).not.toHaveClass("small", "mono");
-    expect(mobile.getByRole("heading", { name: "함께 남긴 질문" })).toBeInTheDocument();
-    expect(mobile.getByText("Q1 · 이멤버5")).toHaveStyle({ color: "var(--text-3)" });
-    expect(mobile.queryByText("함께 남긴 질문 Q1 · 이멤버5")).not.toBeInTheDocument();
-    expect(mobile.getByText("2026.04.20 등록")).toBeInTheDocument();
-    for (const scope of [desktop, mobile]) {
-      const summary = scope.getByText("데이터로 세상을 더 정확하게 보는 태도를 이야기했습니다.");
-      const highlight = scope.getByText("세계는 생각보다 나아지고 있지만, 우리의 감각은 느리게 따라온다.");
-      const question = scope.getByRole("heading", {
-        name: "이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요?",
-      });
-      const questionContext = scope.getByText("데이터 기반 사고가 일상 판단과 멀어지는 순간을 묻는다.");
-      const oneLiner = scope.getByText("낙관이 아니라 정확함의 문제였다.");
-
-      expect(summary).toHaveClass("body-lg");
-      expect(highlight).toHaveClass("body-lg", "editorial");
-      expect(question).toHaveClass("body-lg", "editorial");
-      expect(questionContext).toHaveClass("body");
-      expect(oneLiner).toHaveClass("body", "editorial");
-      for (const readingNode of [summary, highlight, question, questionContext, oneLiner]) {
-        expect(readingNode).not.toHaveClass("reading-editorial");
-      }
-      expect(scope.getByRole("heading", { name: "회차 기록" })).not.toHaveClass("reading-editorial");
+    expect(screen.getByRole("heading", { level: 1, name:"팩트풀니스" })).toBeVisible();
+    expect(screen.getByText(/한스 로슬링/)).toBeVisible();
+    expect(screen.getByText("2025.11.26", {selector:"time"})).toBeVisible();
+    expect(screen.getByText("참석 5/6")).toBeVisible();
+    expect(screen.getByRole("link", { name: "모임 기록으로 돌아가기" })).toHaveAttribute("href", "/app/archive?view=sessions");
+    expect(screen.getByRole("link", { name: "피드백 보기" })).toHaveAttribute("href", "/app/feedback/00000000-0000-0000-0000-000000000301");
+    expect(screen.queryByRole("link", { name: "PDF 저장" })).not.toBeInTheDocument();
+    expect(container.querySelector(".badge, .m-card, .desktop-only, .mobile-only")).toBeNull();
+    for (const item of [readableSession.publicHighlights[0], readableSession.clubQuestions[0], readableSession.clubOneLiners[0]]) {
+      const row = screen.getByText(item.text).closest("article")!;
+      expect(within(row).getByText(item.authorName!)).toBeVisible();
+      expect(row.querySelector(".rm-avatar-chip img")).toHaveAttribute("aria-hidden", "true");
     }
-    expect(container).not.toHaveTextContent("Join the reading");
-    expect(container).not.toHaveTextContent("하이라이트와 한줄평");
-    expect(container).not.toHaveTextContent("내 질문");
-    expect(container.querySelector(".desktop-only #feedback")).toBeNull();
-    expect(container.querySelector(".mobile-only #mobile-feedback")).toBeNull();
+    expect(screen.getByText("데이터 기반 사고가 일상 판단과 멀어지는 순간을 묻는다.")).toBeVisible();
+    expect(screen.queryByText(/^Q1 · /)).not.toBeInTheDocument();
+  });
 
-    for (const scope of [desktop, mobile]) {
-      expect(scope.getByRole("link", { name: "피드백 보기" })).toHaveAttribute(
-        "href",
-        "/app/feedback/00000000-0000-0000-0000-000000000301",
-      );
-      expect(scope.queryByRole("link", { name: "피드백 문서 열기" })).not.toBeInTheDocument();
-      expect(scope.queryByRole("link", { name: "PDF 저장" })).not.toBeInTheDocument();
-    }
+  it("keeps the full story, own line and all questions without repeating the first question", async () => {
+    const user = userEvent.setup();
+    const question = readableSession.clubQuestions[0];
+    const { container } = renderDetail({ ...readableSession,
+      publicSummary: "첫 문장입니다. 두 번째 문장입니다.",
+      myOneLineReview: { text: "나의 기록" },
+      clubQuestions: [question, { ...question, text: "다른 질문입니다.", priority: 2 }],
+    });
+    expect(screen.getByRole("heading", {name:"첫 문장입니다."})).toBeVisible();
+    expect(screen.getByText("두 번째 문장입니다.")).toBeVisible();
+    expect(screen.getByText("나의 기록")).toBeVisible();
+    expect(screen.getByText(question.text)).toBeVisible();
+    expect(screen.getByText("다른 질문입니다.")).not.toBeVisible();
+    await user.click(screen.getByText("다른 질문 1개"));
+    expect(screen.getByText("다른 질문입니다.")).toBeVisible();
+    expect(container.querySelectorAll("#questions .rm-avatar-chip")).toHaveLength(2);
   });
 
   it("does not label closed sessions with saved summaries as published", () => {
@@ -464,8 +320,7 @@ describe("MemberSessionDetailPage", () => {
       publicSummary: "멤버에게 보일 요약은 있지만 아직 공개 완료 전입니다.",
     });
 
-    expect(getDesktop(container).getByRole("group", { name: "No.01 · 비공개" })).toBeInTheDocument();
-    expect(getMobile(container).getByRole("group", { name: "No.01 · 비공개" })).toBeInTheDocument();
+    expect(within(container).getByText("1회 · 모임 마감")).toBeInTheDocument();
     expect(container).not.toHaveTextContent("공개됨");
   });
 
@@ -476,11 +331,10 @@ describe("MemberSessionDetailPage", () => {
       publicSummary: "멤버에게 공개된 최종 기록입니다.",
     });
 
-    expect(getDesktop(container).getByRole("group", { name: "No.01 · 공개" })).toBeInTheDocument();
-    expect(getMobile(container).getByRole("group", { name: "No.01 · 공개" })).toBeInTheDocument();
+    expect(within(container).getByText("1회 · 기록 발행")).toBeInTheDocument();
   });
 
-  it("does not render the archive return link above the session detail", async () => {
+  it("preserves the active archive filter in the return link", async () => {
     installRouterRequestShim();
     vi.stubGlobal(
       "fetch",
@@ -526,7 +380,7 @@ describe("MemberSessionDetailPage", () => {
           path: "/app/sessions/:sessionId",
           element: <MemberSessionDetailRoutePage />,
           loader: memberSessionDetailLoaderFactory(queryClient),
-          hydrateFallbackElement: <div>지난 세션 기록을 불러오는 중</div>,
+          hydrateFallbackElement: <div>지난 모임 기록을 불러오는 중</div>,
         },
       ],
       {
@@ -535,7 +389,7 @@ describe("MemberSessionDetailPage", () => {
             pathname: "/app/sessions/session-1",
             state: {
               readmatesReturnTo: "/app/archive?view=reviews",
-              readmatesReturnLabel: "아카이브로",
+              readmatesReturnLabel: "모임 기록으로",
             },
           },
         ],
@@ -544,7 +398,7 @@ describe("MemberSessionDetailPage", () => {
     const { container } = renderRouterWithQueryClient(router, queryClient);
 
     expect((await screen.findAllByText("팩트풀니스")).length).toBeGreaterThan(0);
-    expect(getDesktop(container).queryByRole("link", { name: "아카이브로" })).not.toBeInTheDocument();
+    expect(within(container).getByRole("link", { name: "모임 기록으로 돌아가기" })).toHaveAttribute("href", "/app/archive?view=reviews");
   });
 
   it("passes session-detail return state to feedback actions while preserving archive return state", async () => {
@@ -594,7 +448,7 @@ describe("MemberSessionDetailPage", () => {
           path: "/app/sessions/:sessionId",
           element: <MemberSessionDetailRoutePage />,
           loader: memberSessionDetailLoaderFactory(queryClient),
-          hydrateFallbackElement: <div>지난 세션 기록을 불러오는 중</div>,
+          hydrateFallbackElement: <div>지난 모임 기록을 불러오는 중</div>,
         },
         { path: "/app/feedback/:sessionId", element: <LocationStateEcho /> },
       ],
@@ -604,7 +458,7 @@ describe("MemberSessionDetailPage", () => {
             pathname: "/app/sessions/session-1",
             state: {
               readmatesReturnTo: "/app/archive?view=reviews",
-              readmatesReturnLabel: "아카이브로",
+              readmatesReturnLabel: "모임 기록으로",
             },
           },
         ],
@@ -614,14 +468,14 @@ describe("MemberSessionDetailPage", () => {
 
     expect((await screen.findAllByText("팩트풀니스")).length).toBeGreaterThan(0);
 
-    await user.click(getDesktop(container).getByRole("link", { name: "피드백 보기" }));
+    await user.click(within(container).getByRole("link", { name: "피드백 보기" }));
 
     expect(screen.getByTestId("return-to")).toHaveTextContent(
       "/app/sessions/00000000-0000-0000-0000-000000000301",
     );
-    expect(screen.getByTestId("return-label")).toHaveTextContent("세션으로 돌아가기");
+    expect(screen.getByTestId("return-label")).toHaveTextContent("모임으로 돌아가기");
     expect(screen.getByTestId("nested-return-to")).toHaveTextContent("/app/archive?view=reviews");
-    expect(screen.getByTestId("nested-return-label")).toHaveTextContent("아카이브로");
+    expect(screen.getByTestId("nested-return-label")).toHaveTextContent("모임 기록으로");
   });
 
   it("encodes feedback document links from session details", () => {
@@ -629,13 +483,13 @@ describe("MemberSessionDetailPage", () => {
       ...readableSession,
       sessionId: "session 1/slash",
     });
-    const desktop = getDesktop(container);
+    const record = within(container);
 
-    expect(desktop.getByRole("link", { name: "피드백 보기" })).toHaveAttribute(
+    expect(record.getByRole("link", { name: "피드백 보기" })).toHaveAttribute(
       "href",
       "/app/feedback/session%201%2Fslash",
     );
-    expect(desktop.queryByRole("link", { name: "PDF 저장" })).not.toBeInTheDocument();
+    expect(record.queryByRole("link", { name: "PDF 저장" })).not.toBeInTheDocument();
   });
 
   it("shows locked feedback copy for non-active members without feedback document links", () => {
@@ -651,21 +505,14 @@ describe("MemberSessionDetailPage", () => {
       },
     });
 
-    const feedbackHelpers = screen.getAllByText("피드백 문서는 active 정식 멤버에게만 열립니다.");
-    expect(feedbackHelpers.length).toBeGreaterThan(0);
-    feedbackHelpers.forEach((helper) => {
-      expect(helper).toHaveClass("small");
-      expect(helper).not.toHaveClass("tiny");
-    });
+    expect(screen.getByText("피드백 문서는 정식 멤버에게만 열립니다.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "피드백 보기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "PDF 저장" })).not.toBeInTheDocument();
     expect(container.querySelector('a[href="/app/feedback/00000000-0000-0000-0000-000000000301"]')).toBeNull();
     expect(container.querySelector('a[href="/app/feedback/00000000-0000-0000-0000-000000000301/print"]')).toBeNull();
 
-    const lockedBadges = Array.from(container.querySelectorAll(".badge")).filter((badge) => badge.textContent === "피드백 잠김");
-    expect(lockedBadges).toHaveLength(2);
-    expect(container.querySelectorAll(".rm-locked-state")).toHaveLength(1);
-    expect(container.querySelector(".surface-quiet.rm-state--locked")).toHaveTextContent("피드백 잠김");
+    expect(container).not.toHaveTextContent("독서모임 1차 피드백");
+    expect(container).not.toHaveTextContent("2026.04.20");
   });
 
   it("shows missing feedback copy when no feedback document is available", () => {
@@ -683,11 +530,7 @@ describe("MemberSessionDetailPage", () => {
     expect(screen.getAllByText("호스트가 피드백 문서를 등록하면 이 회차에서 확인할 수 있습니다.").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "피드백 보기" })).not.toBeInTheDocument();
 
-    const readonlyBadges = Array.from(container.querySelectorAll(".badge")).filter((badge) => badge.textContent === "피드백 없음");
-    expect(readonlyBadges.length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("피드백 X")).not.toBeInTheDocument();
-    expect(container.querySelectorAll(".rm-empty-state.rm-state--readonly")).toHaveLength(1);
-    expect(container.querySelector(".surface-quiet.rm-state--readonly")).toHaveTextContent("피드백 없음");
+    expect(container.querySelector(".nr-record-feedback")).toBeNull();
   });
 
   it("does not render personal question records on the session detail", () => {
@@ -709,18 +552,16 @@ describe("MemberSessionDetailPage", () => {
     expect(screen.queryByText("내 질문")).not.toBeInTheDocument();
   });
 
-  it("renders mobile highlight and question cards in spaced lists", () => {
-    const { container } = renderDetail();
-    const mobileHighlights = container.querySelector(".mobile-only #mobile-highlights");
-    const mobileQuestions = container.querySelector(".mobile-only #mobile-questions");
-
-    expect(mobileHighlights).not.toBeNull();
-    expect(mobileQuestions).not.toBeNull();
-    expect(mobileHighlights?.querySelector(":scope > .rm-mobile-record-list")).not.toBeNull();
-    expect(mobileQuestions?.querySelector(":scope > .rm-mobile-record-list")).not.toBeNull();
-    expect(mobileHighlights?.querySelectorAll(".rm-session-highlight-row").length).toBeGreaterThanOrEqual(1);
-    expect(mobileHighlights?.querySelectorAll(".m-card, .m-card-quiet").length).toBeGreaterThanOrEqual(1);
-    expect(mobileQuestions?.querySelectorAll(".m-card, .m-card-quiet").length).toBeGreaterThanOrEqual(1);
+  it("opens all questions on a legacy mobile bookmark", async () => {
+    const original = window.location.href;
+    try {
+      history.replaceState(null, "", "#mobile-questions");
+      const question = readableSession.clubQuestions[0];
+      renderDetail({ ...readableSession, clubQuestions: [question, { ...question, text: "두 번째 질문" }] });
+      await vi.waitFor(() => expect(screen.getByText("두 번째 질문")).toBeVisible());
+    } finally {
+      history.replaceState(null, "", original);
+    }
   });
 
   it("removes club checkins and shows club one-line records", () => {
@@ -744,21 +585,21 @@ describe("MemberSessionDetailPage", () => {
       ],
     });
 
-    expect(screen.queryByText("체크인")).not.toBeInTheDocument();
+    expect(screen.queryByText("읽기 진행률")).not.toBeInTheDocument();
     expect(screen.getAllByText("낙관이 아니라 정확함의 문제였다.").length).toBeGreaterThan(0);
-    const authorAvatars = screen.getAllByText("김호스트").map((name) => name.parentElement?.querySelector(".rm-avatar-chip img"));
-    expect(authorAvatars.length).toBeGreaterThan(0);
-    expect(authorAvatars.every((avatar) => avatar?.getAttribute("src") === "/assets/avatars/book-club/cloud-green-book.webp")).toBe(true);
+    const row = screen.getByText("낙관이 아니라 정확함의 문제였다.").closest("article")!;
+    expect(within(row).getByText("김호스트")).toBeVisible();
+    expect(row.querySelector(".rm-avatar-chip img")).toHaveAttribute("src", "/assets/reader/letters.webp#14");
   });
 
-  it("shows a host edit link in the desktop rail for hosts", () => {
+  it("shows a host edit link in the record footer for hosts", () => {
     const { container } = renderDetail({
       ...readableSession,
       isHost: true,
     });
 
-    const desktop = getDesktop(container);
-    expect(desktop.getByRole("link", { name: "세션 문서 편집" })).toHaveAttribute(
+    const record = within(container);
+    expect(record.getByRole("link", { name: "모임 편집" })).toHaveAttribute(
       "href",
       "/app/host/sessions/00000000-0000-0000-0000-000000000301/edit",
     );

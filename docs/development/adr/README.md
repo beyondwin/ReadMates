@@ -29,6 +29,17 @@ ReadMates의 주요 기술 의사결정을 기록한다. 새 결정을 내릴 �
 | [0015](0015-notification-outbox-dedupe-policy.md) | Notification Outbox dedupeKey 정책 | Accepted | 2026-05-12 | server |
 | [0016](0016-deploy-ledger-event-schema.md) | Deploy ledger NDJSON 스키마 | Accepted | 2026-05-12 | ops |
 | [0072](0072-feedback-document-template-v2.md) | 피드백 문서 템플릿 v2 — 모임 단위 섹션과 회차 누적 흐름 선택 섹션 | Accepted | 2026-09-25 | server, front |
+| [0073](0073-reader-surfaces.md) | 다음 사람 화면의 적용 범위 | Accepted | 2026-12-13 | front, design |
+| [0074](0074-admin-workflows.md) | 플랫폼 운영의 작업 범위와 확인 절차 | Accepted | 2026-12-13 | front, design |
+| [0075](0075-first-host-recovery.md) | 설정 중인 클럽의 첫 호스트 복구 | Accepted | 2026-12-13 | club, auth, front |
+| [0076](0076-reader-portraits.md) | 클럽 프로필의 독자 초상 | Accepted | 2026-12-13 | front, design |
+| [0077](0077-notification-replay-outcome.md) | 알림 재처리 결과 확인 | Accepted | 2026-12-13 | notification, front |
+| [0078](0078-reviewed-publication.md) | 검토한 원고만 게시 | Accepted | 2026-12-13 | session, front |
+| [0079](0079-session-lines.md) | 이번 모임 참여자의 한줄평 | Accepted | 2026-12-13 | session, front |
+| [0080](0080-club-directory.md) | 클럽 소개 목록 동의 | Accepted | 2026-12-13 | server, front |
+| [0081](0081-club-stewardship.md) | 클럽 정지와 복구 및 운영권 이관 | Accepted | 2026-12-13 | server, front |
+| [0082](0082-private-passages.md) | 개인 밑줄과 내 기록 보관 | Accepted | 2026-12-13 | server, front |
+| [0083](0083-reading-year.md) | 개인 연간 결산 | Accepted | 2026-12-13 | server, front |
 
 ADR 본문의 경로·명령·검증 결과는 결정 당시 기록입니다. 현재 실행 명령은 [테스트 가이드](../test-guide.md)를 따릅니다. 특히 서버의 기본 `test` task는 비활성화되어 있으므로 `unitTest`, `integrationTest`, `architectureTest` 중 맞는 lane을 선택합니다.
 

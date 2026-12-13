@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import type { HostMemberListItem, MembershipStatus } from "@/features/host/model/host-view-types";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
@@ -31,14 +32,14 @@ function statusBadgeClass(status: MembershipStatus) {
 
 function currentSessionBadge(member: HostMemberListItem) {
   if (member.currentSessionParticipationStatus === "ACTIVE") {
-    return { label: "이번 세션 참여", className: "badge badge-ok badge-dot" };
+    return { label: "이번 모임 참여", className: "badge badge-ok badge-dot" };
   }
 
   if (member.currentSessionParticipationStatus === "REMOVED") {
-    return { label: "이번 세션 제외", className: "badge badge-warn badge-dot" };
+    return { label: "이번 모임 제외", className: "badge badge-warn badge-dot" };
   }
 
-  return { label: "이번 세션 미포함", className: "badge" };
+  return { label: "이번 모임 미포함", className: "badge" };
 }
 
 export function MemberActionButton({
@@ -92,7 +93,7 @@ export function CurrentSessionAction({
   const isParticipating = member.currentSessionParticipationStatus === "ACTIVE";
   const path: HostMemberLifecyclePath = isParticipating ? "/current-session/remove" : "/current-session/add";
   const enabled = isParticipating ? member.canRemoveFromCurrentSession : member.canAddToCurrentSession;
-  const label = isParticipating ? "세션 제외" : "이번 세션 추가";
+  const label = isParticipating ? "모임 제외" : "이번 모임 추가";
   const rowPending = isMembershipPending(member.membershipId, pendingActions);
   const reasonId = `current-session-action-reason-${member.membershipId}`;
   const reason = rowPending ? memberActionPendingReason : !enabled ? disabledCurrentSessionReason(member, isParticipating) : null;
@@ -153,12 +154,12 @@ export function MemberList({
         {sectionDescription}
       </p>
       {members.map((member) => (
-        <article key={member.membershipId} className="surface" style={{ padding: "18px 22px" }}>
-          <div className="row-between" style={{ alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-            <div style={{ minWidth: 0 }}>
-              <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <article key={member.membershipId} className="surface nr-member-row">
+          <div className="row-between nr-member-body">
+            <div className="nr-member-identity">
+              <div className="nr-member-summary">
                 <AvatarChip
-                  avatarKey={member.status === "LEFT" ? "cloud-green-book" : member.avatarKey}
+                  avatarKey={member.status === "LEFT" ? null : member.avatarKey}
                   name={member.displayName}
                   label=""
                   sizeRole="member"
@@ -166,18 +167,26 @@ export function MemberList({
                 <h2 className="h4 editorial" style={{ margin: 0 }}>
                   {member.displayName}
                 </h2>
-                <span className={statusBadgeClass(member.status)}>{statusBadgeLabels[member.status]}</span>
-                <span className={renderCurrentSessionBadge(member).className}>{renderCurrentSessionBadge(member).label}</span>
                 {member.role === "HOST" ? <span className="badge badge-accent badge-dot">호스트</span> : null}
               </div>
+              {member.currentSessionParticipationStatus === "REMOVED" && member.status === "ACTIVE" && <small>이번 모임 제외</small>}
+            </div>
+            <details className="nr-member-tools" open={member.status === "VIEWER"}>
+              <summary aria-label={member.displayName + " 관리"}>
+                관리 <ReaderIcon name="next" size={16} />
+              </summary>
+              <div className="nr-member-contact">
+                <span className={statusBadgeClass(member.status)}>{statusBadgeLabels[member.status]}</span>
+                {!(member.currentSessionParticipationStatus === "REMOVED" && member.status === "ACTIVE") && <span className={renderCurrentSessionBadge(member).className}>{renderCurrentSessionBadge(member).label}</span>}
               <p className="small" style={{ margin: "4px 0 0", color: "var(--text-2)" }}>
                 {renderMeta(member)}
               </p>
-            </div>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {renderProfileAction(member)}
-              {renderActions(member)}
-            </div>
+              </div>
+              <div className="row nr-member-actions">
+                {renderProfileAction(member)}
+                {renderActions(member)}
+              </div>
+            </details>
           </div>
         </article>
       ))}
@@ -187,12 +196,12 @@ export function MemberList({
 
 function disabledCurrentSessionReason(member: HostMemberListItem, isParticipating: boolean) {
   if (isParticipating) {
-    return member.role === "HOST" ? null : "이 멤버는 현재 정책상 이번 세션에서 제외할 수 없습니다.";
+    return member.role === "HOST" ? null : "이 멤버는 현재 정책상 이번 모임에서 제외할 수 없습니다.";
   }
 
   if (member.status !== "ACTIVE") {
-    return "정식 활성 멤버만 이번 세션에 추가할 수 있습니다.";
+    return "정식 활성 멤버만 이번 모임에 추가할 수 있습니다.";
   }
 
-  return "현재 세션이 없거나 이미 다음 세션부터 반영되도록 처리되었습니다.";
+  return "이번 모임이 없거나 이미 다음 모임부터 반영되도록 처리되었습니다.";
 }

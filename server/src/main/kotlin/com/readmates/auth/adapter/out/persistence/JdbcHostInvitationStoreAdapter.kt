@@ -156,7 +156,7 @@ class JdbcHostInvitationStoreAdapter(
                     and memberships.status = 'ACTIVE'
                   ) as has_active_membership
                 from invitations
-                join clubs on clubs.id = invitations.club_id
+                join clubs on clubs.id = invitations.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 left join (
                   select club_id, min(hostname) as hostname
                   from club_domains
@@ -214,7 +214,7 @@ class JdbcHostInvitationStoreAdapter(
                     and memberships.status = 'ACTIVE'
                   ) as has_active_membership
                 from invitations
-                join clubs on clubs.id = invitations.club_id
+                join clubs on clubs.id = invitations.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 left join (
                   select club_id, min(hostname) as hostname
                   from club_domains
@@ -253,6 +253,17 @@ class JdbcHostInvitationStoreAdapter(
         tokenHash: String,
         forUpdate: Boolean,
     ): InvitationTokenRow? {
+        if (forUpdate) {
+            // Take the same club lock as recovery before locking the invitation row.
+            jdbcTemplate.queryForList(
+                """
+                select id from clubs where id = (
+                  select club_id from invitations where token_hash = ? and role = 'HOST'
+                ) for update
+                """.trimIndent(),
+                tokenHash,
+            )
+        }
         val lockClause = if (forUpdate) "for update" else ""
         return jdbcTemplate
             .query(
@@ -267,15 +278,19 @@ class JdbcHostInvitationStoreAdapter(
                   invitations.role,
                   invitations.status,
                   invitations.expires_at,
-                  invitations.apply_to_current_session
+                  invitations.apply_to_current_session,
+                  invitations.invited_by_platform_admin_user_id
                 from invitations
-                join clubs on clubs.id = invitations.club_id
+                join clubs on clubs.id = invitations.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where invitations.token_hash = ?
                 $lockClause
                 """.trimIndent(),
                 { resultSet, _ ->
                     InvitationTokenRow(
                         id = resultSet.uuid("id"),
+                        firstHost =
+                            resultSet.getString("invited_by_platform_admin_user_id") != null &&
+                                resultSet.getString("role") == "HOST",
                         clubId = resultSet.uuid("club_id"),
                         clubSlug = resultSet.getString("club_slug"),
                         clubName = resultSet.getString("club_name"),
@@ -290,6 +305,24 @@ class JdbcHostInvitationStoreAdapter(
                 tokenHash,
             ).firstOrNull()
     }
+
+    override fun canJoinAsFirstHost(
+        clubId: UUID,
+        userId: UUID,
+    ): Boolean =
+        jdbcTemplate
+            .queryForList(
+                """
+                select id from clubs where id = ? and status='SETUP_REQUIRED'
+                  and not exists (select 1 from memberships where club_id=? and (role='HOST' or user_id=?) for update)
+                  and not exists (select 1 from invitations where club_id=? and role='HOST' and status='ACCEPTED')
+                for update
+                """.trimIndent(),
+                clubId.dbString(),
+                clubId.dbString(),
+                userId.dbString(),
+                clubId.dbString(),
+            ).isNotEmpty()
 
     override fun upsertActiveMembership(
         clubId: UUID,
@@ -417,7 +450,7 @@ class JdbcHostInvitationStoreAdapter(
                   memberships.avatar_key
                 from memberships
                 join users on users.id = memberships.user_id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where memberships.id = ?
                   and memberships.status = 'ACTIVE'
                 """.trimIndent(),

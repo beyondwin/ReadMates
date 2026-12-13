@@ -88,7 +88,7 @@ export function AdminOperationStateActions({
         </p>
       ) : null}
 
-      {resolveOpen ? (
+      {resolveOpen && allowedActions.includes("RESOLVE") ? (
         <div
           className="admin-operation-actions__backdrop"
           data-testid="resolve-backdrop"
@@ -98,7 +98,7 @@ export function AdminOperationStateActions({
         >
           <div className="admin-operation-actions__dialog" role="dialog" aria-modal="true" aria-labelledby="resolve-title">
             <h4 id="resolve-title">해결 상태 확인</h4>
-            <p>현재 source를 다시 검증해 신호가 사라졌을 때만 해결됩니다.</p>
+            <p>원인을 다시 확인하고 문제가 사라졌을 때만 해결된 것으로 표시합니다.</p>
             <div className="admin-operation-actions__dialog-buttons">
               <button type="button" className="btn btn-secondary" onClick={() => setResolveOpen(false)}>
                 닫기

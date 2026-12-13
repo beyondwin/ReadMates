@@ -69,33 +69,33 @@ describe("getSessionClosingBoardView", () => {
   it.each([
     [
       "CLOSE_SESSION",
-      "세션 종료 확인",
-      "열린 세션을 먼저 닫아야 기록 패키지와 알림 상태를 판단할 수 있습니다.",
+      "모임 종료 확인",
+      "출석을 확인하고 모임을 마감하면 기록을 정리하고 알림을 보낼 수 있어요.",
     ],
     [
       "IMPORT_RECORDS",
-      "기록 패키지 검토",
-      "요약, 하이라이트, 한줄평, 피드백 문서가 아직 마감 증거로 충분하지 않습니다.",
+      "모임 기록 검토",
+      "모임 요약과 하이라이트, 한줄평, 피드백 문서 중 빠진 내용이 있는지 확인해 주세요.",
     ],
     [
       "PUBLISH_RECORDS",
       "기록 공개 범위 확인",
-      "멤버 또는 공개 표면에 기록을 열기 전 공개 범위를 점검해야 합니다.",
+      "게스트에게 보여 줄 내용과 공개 사이트에 올릴 글을 확인해 주세요.",
     ],
     [
       "SEND_NOTIFICATION",
       "멤버 알림 확인",
-      "멤버가 지난 모임 회고로 돌아갈 알림 흐름이 아직 완성되지 않았습니다.",
+      "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
     ],
     [
       "REVIEW_PUBLIC_PAGE",
       "공개 기록 확인",
-      "공개 표면에 발행된 기록이 의도대로 보이는지 최종 확인합니다.",
+      "공개 사이트에서 제목과 발췌문, 작성자 표기를 확인해 주세요.",
     ],
     [
       "NONE",
       "추가 조치 없음",
-      "마감에 필요한 증거가 준비되어 있습니다.",
+      "모임 기록과 알림 확인을 마쳤어요.",
     ],
   ] satisfies Array<[SessionClosingStatusInput["overall"]["primaryAction"], string, string]>)(
     "maps %s to Korean operating copy",
@@ -114,7 +114,7 @@ describe("getSessionClosingBoardView", () => {
     const view = getSessionClosingBoardView({
       ...baseStatus,
       checklist: [
-        { id: "done", state: "DONE", label: "세션 종료", detail: "닫힘", href: "/app/host/sessions/s1/edit" },
+        { id: "done", state: "DONE", label: "모임 종료", detail: "닫힘", href: "/app/host/sessions/s1/edit" },
         { id: "needed", state: "ACTION_REQUIRED", label: "멤버 알림", detail: "대기", href: "/app/host/notifications" },
         { id: "blocked", state: "BLOCKED", label: "피드백 문서", detail: "확인 필요", href: null },
         { id: "na", state: "NOT_APPLICABLE", label: "공개 기록", detail: "비공개", href: null },
@@ -132,7 +132,7 @@ describe("getSessionClosingBoardView", () => {
       expect.objectContaining({
         id: "HOST",
         title: "호스트 문서",
-        detail: "호스트가 기록 패키지와 마감 상태를 관리할 수 있습니다.",
+        detail: "호스트가 모임 기록과 마감 상태를 관리할 수 있어요.",
         actionLabel: "호스트 문서 확인",
       }),
       expect.objectContaining({
@@ -144,7 +144,7 @@ describe("getSessionClosingBoardView", () => {
       expect.objectContaining({
         id: "PUBLIC",
         title: "공개 기록",
-        detail: "공개 기록 표면에서 발행 상태를 확인할 수 있습니다.",
+        detail: "공개 사이트에서 게시한 기록을 확인할 수 있어요.",
         actionLabel: "공개 기록 확인",
       }),
     ]);
@@ -168,7 +168,7 @@ describe("getSessionClosingBoardView", () => {
     );
     expect(view.surfaces.find((surface) => surface.id === "PUBLIC")).toEqual(
       expect.objectContaining({
-        detail: "공개 표면에는 아직 발행되지 않았습니다.",
+        detail: "아직 공개 사이트에 게시되지 않았어요.",
         href: null,
       }),
     );

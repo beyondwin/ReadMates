@@ -125,12 +125,16 @@ function guestAttendanceStatus(value: string): AttendanceStatus {
 export function memberCurrentSessionReadPage(
   response: CurrentSessionResponse,
   capabilities: ReadSurfaceCapabilities,
+  membershipId: string | null,
 ): CurrentSessionReadPageData {
   if (response.currentSession === null) {
     return { currentSession: null };
   }
 
   const session = response.currentSession;
+  const participates = session.attendees.some(
+    (attendee) => attendee.membershipId === membershipId && (attendee.participationStatus ?? "ACTIVE") === "ACTIVE",
+  );
   return {
     currentSession: {
       sessionId: session.sessionId,
@@ -162,7 +166,7 @@ export function memberCurrentSessionReadPage(
         attendanceStatus: attendee.attendanceStatus,
         participationStatus: attendee.participationStatus ?? "ACTIVE",
       })),
-      capabilities,
+      capabilities: capabilities.canWrite && !participates ? { ...capabilities, canWrite: false } : capabilities,
     },
   };
 }

@@ -12,24 +12,24 @@ describe("AvatarPicker", () => {
     );
 
     const choices = screen.getAllByRole("button", { name: /선택$/ });
-    expect(choices).toHaveLength(30);
+    expect(choices).toHaveLength(6);
     const selected = screen.getByRole("button", {
-      name: "한 장 더 읽는 바나나, 초록 책을 읽는 바나나 선택",
+      name: "헤드폰, 헤드폰을 쓴 독자 선택",
     });
     expect(selected).toHaveAttribute("aria-pressed", "true");
-    expect(within(selected).getByText("한 장 더 읽는 바나나")).toHaveClass(
+    expect(within(selected).getByText("헤드폰")).toHaveClass(
       "rm-avatar-picker__label",
     );
     expect(selected.querySelector(".rm-avatar-chip")).toHaveAttribute(
       "data-avatar-size-role",
       "picker",
     );
-    expect(selected.querySelector(".rm-avatar-picker__check")).toBeNull();
-    expect(container.querySelector("svg")).toBeNull();
-    expect(screen.getAllByText(/./, { selector: ".rm-avatar-picker__label" })).toHaveLength(30);
+    expect(selected.querySelector(".rm-avatar-picker__check")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelectorAll('[data-reader-icon="tick"]')).toHaveLength(1);
+    expect(screen.getAllByText(/./, { selector: ".rm-avatar-picker__label" })).toHaveLength(6);
 
     await user.click(screen.getByRole("button", {
-      name: "문장 사이의 구름, 초록 책을 읽는 구름 선택",
+      name: "책 읽는 독자, 빨간 책을 펼친 독자 선택",
     }));
     expect(onChange).toHaveBeenCalledWith("cloud-green-book");
   });

@@ -22,12 +22,14 @@ class PublicQueryService(
     override fun getClub(clubSlug: String): PublicClubResult? {
         val clubId = resolveClubId(clubSlug)
         if (clubId != null) {
-            return cache.getClub(clubId) ?: loadPublishedPublicDataPort.loadClub(clubSlug)?.also {
+            cache.getClub(clubId)?.let { return it.takeIf { loadPublishedPublicDataPort.allowsCachedRead(clubSlug) } }
+            return loadPublishedPublicDataPort.loadClub(clubSlug)?.also {
                 cache.putClub(clubId, it)
             }
         }
 
-        return cache.getClub(clubSlug) ?: loadPublishedPublicDataPort.loadClub(clubSlug)?.also {
+        cache.getClub(clubSlug)?.let { return it.takeIf { loadPublishedPublicDataPort.allowsCachedRead(clubSlug) } }
+        return loadPublishedPublicDataPort.loadClub(clubSlug)?.also {
             cache.putClub(clubSlug, it)
         }
     }
@@ -38,12 +40,14 @@ class PublicQueryService(
     ): PublicSessionDetailResult? {
         val clubId = resolveClubId(clubSlug)
         if (clubId != null) {
-            return cache.getSession(clubId, sessionId) ?: loadPublishedPublicDataPort.loadSession(clubSlug, sessionId)?.also {
+            cache.getSession(clubId, sessionId)?.let { return it.takeIf { loadPublishedPublicDataPort.allowsCachedRead(clubSlug) } }
+            return loadPublishedPublicDataPort.loadSession(clubSlug, sessionId)?.also {
                 cache.putSession(clubId, sessionId, it)
             }
         }
 
-        return cache.getSession(clubSlug, sessionId) ?: loadPublishedPublicDataPort.loadSession(clubSlug, sessionId)?.also {
+        cache.getSession(clubSlug, sessionId)?.let { return it.takeIf { loadPublishedPublicDataPort.allowsCachedRead(clubSlug) } }
+        return loadPublishedPublicDataPort.loadSession(clubSlug, sessionId)?.also {
             cache.putSession(clubSlug, sessionId, it)
         }
     }

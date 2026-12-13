@@ -125,7 +125,7 @@ describe("member home record reflection cards", () => {
 
     expect(container.querySelector(".rm-member-activity-card__author .rm-avatar-chip img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
     );
     expect(container.querySelector(".rm-member-activity-card__author .rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
     expect(screen.getByText("회차 하이라이트")).toBeVisible();
@@ -155,7 +155,7 @@ describe("member home record reflection cards", () => {
     );
     expect(container).not.toHaveTextContent("→");
     expect(container.querySelectorAll(".rm-recent-record__destination-chevron")).toHaveLength(2);
-    expect(container.querySelectorAll(".rm-recent-record__destination-chevron")[0]).toHaveTextContent("›");
+    expect(container.querySelectorAll(".rm-recent-record__destination-chevron")[0]).toContainHTML('data-reader-icon="next"');
   });
 
   it("renders locked feedback state without a feedback action", () => {
@@ -164,13 +164,13 @@ describe("member home record reflection cards", () => {
         entry={{
           ...entry,
           feedbackState: "LOCKED",
-          feedbackStatusLabel: "참석 멤버에게만 피드백 문서가 열립니다.",
+          feedbackStatusLabel: "피드백 문서는 정식 멤버에게만 열립니다.",
         }}
       />,
     );
 
     expect(screen.getByText("피드백 문서 보기")).toBeInTheDocument();
-    expect(screen.getByText("참석 멤버에게만 피드백 문서가 열립니다.")).toBeInTheDocument();
+    expect(screen.getByText("피드백 문서는 정식 멤버에게만 열립니다.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /피드백 문서 보기/ })).not.toBeInTheDocument();
   });
 
@@ -320,7 +320,7 @@ describe("member home record reflection cards", () => {
     const roster = container.querySelector(".rm-member-home-roster");
     expect(roster).toBeInTheDocument();
     expect(roster).toHaveAttribute("role", "list");
-    expect(roster).toHaveAttribute("aria-label", "RSVP 참석자");
+    expect(roster).toHaveAttribute("aria-label", "참석 의사 참석자");
     expect(roster?.querySelectorAll(".rm-member-home-roster__item")).toHaveLength(9);
     expect(
       Array.from(

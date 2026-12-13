@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
+import { Link, isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
+import { useAuth } from "@/shared/auth/auth-state";
 import { isReadmatesApiError } from "@/shared/api/errors";
 import { recordFrontendRuntimeError } from "@/shared/observability/frontend-observability";
 import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
@@ -67,7 +68,7 @@ function classifyStatus(
     return {
       eyebrow: "로그인 필요",
       heading: "로그인을 다시 시작해 주세요.",
-      body: "인증 흐름이 끝났거나 현재 세션을 확인할 수 없습니다.",
+      body: "인증 흐름이 끝났거나 이번 모임을 확인할 수 없습니다.",
       reassurance: "기존 기록과 입력한 내용은 그대로 유지됩니다.",
       actionHref,
       actionLabel,
@@ -261,5 +262,23 @@ export function RouteErrorBoundary({ variant }: { variant: RouteErrorVariant }) 
 }
 
 export function NotFoundRoute({ variant }: { variant: RouteErrorVariant }) {
-  return <RouteErrorPage variant={variant} status={404} />;
+  const state = useAuth();
+  const location = useLocation();
+  if (variant !== "public") return <RouteErrorPage variant={variant} status={404} />;
+
+  const signedIn = state.status === "ready" && state.auth.authenticated;
+  const club = /^\/clubs\/([^/]+)/.exec(location.pathname)?.[1];
+  const joined = signedIn && state.auth.joinedClubs?.some((item) => item.clubSlug === club);
+  return (
+    <>
+      <PageMetadataHead metadata={metadataForRouteError("public", 404)!} />
+      <main className="nr-quiet">
+        <h1>이 페이지를 찾지 못했어요.</h1>
+        <p>주소를 다시 확인해 주세요.</p>
+        <Link className="nr-write" to={joined ? `/clubs/${club}/app` : signedIn ? "/app" : "/"}>
+          {signedIn ? "모임으로" : "공개 홈으로"} <i className="nr-icon nr-next" aria-hidden="true" />
+        </Link>
+      </main>
+    </>
+  );
 }

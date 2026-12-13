@@ -205,13 +205,13 @@ const JOINED_MONTH_PATTERN = /^(\d{4})-(\d{2})$/;
 const UNKNOWN_PROFILE_SAVE_ERROR_MESSAGE = "이름 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
 
 export const archiveTabs: Array<{ key: ArchiveView; label: string }> = [
-  { key: "sessions", label: "세션" },
+  { key: "sessions", label: "모임" },
   { key: "report", label: "피드백 문서" },
   { key: "questions", label: "내 질문" },
   { key: "reviews", label: "내 서평" },
 ];
 
-export const mobileArchiveTabs: Array<{ key: ArchiveView; label: string }> = archiveTabs;
+
 
 export function archiveViewFromSearchParam(value: string | null): ArchiveView {
   if (value === "reviews" || value === "questions" || value === "report") {
@@ -239,7 +239,7 @@ export function feedbackDocumentStatusFromList(
 }
 
 export type ArchiveFeedbackDocumentCopy = {
-  badge: "피드백 O" | "피드백 잠김" | "피드백 없음";
+  badge: "피드백 있음" | "피드백 잠김" | "피드백 없음";
   ariaLabel: string;
   helper: string;
 };
@@ -247,7 +247,7 @@ export type ArchiveFeedbackDocumentCopy = {
 export function feedbackDocumentCopy(status: ArchiveFeedbackDocumentStatus): ArchiveFeedbackDocumentCopy {
   if (status.readable) {
     return {
-      badge: "피드백 O",
+      badge: "피드백 있음",
       ariaLabel: "열람 가능한 피드백 문서가 있습니다.",
       helper: status.title ? `${status.title}을 열람할 수 있습니다.` : "피드백 문서를 열람할 수 있습니다.",
     };
@@ -257,7 +257,7 @@ export function feedbackDocumentCopy(status: ArchiveFeedbackDocumentStatus): Arc
     return {
       badge: "피드백 잠김",
       ariaLabel: "등록된 피드백 문서가 있지만 이 계정에는 열람 권한이 없습니다.",
-      helper: "피드백 문서는 active 정식 멤버에게만 열립니다.",
+      helper: "피드백 문서는 정식 멤버에게만 열립니다.",
     };
   }
 
@@ -356,15 +356,11 @@ export function archiveSummary({
 }
 
 export function feedbackReportActionLabel(report: FeedbackDocumentListItem, action: "읽기" | "PDF로 저장") {
-  return `No.${String(report.sessionNumber).padStart(2, "0")} ${report.bookTitle} 피드백 문서 ${action}`;
+  return `${report.sessionNumber}회 ${report.bookTitle} 피드백 문서 ${action}`;
 }
 
-export function publicationLabel(published: boolean, variant: "desktop" | "mobile" = "desktop") {
-  if (variant === "mobile") {
-    return published ? "공개" : "비공개";
-  }
-
-  return published ? "공개" : "비공개";
+export function publicationLabel(published: boolean) {
+  return published ? "공개 사이트 게시" : "공개 사이트 미게시";
 }
 
 export function feedbackArchiveLabel(feedbackDocument: ArchiveFeedbackDocumentStatus) {
@@ -414,7 +410,7 @@ export function selectedArchiveSectionMeta(view: ArchiveView) {
   }
 
   return {
-    title: "세션 기록",
+    title: "모임 기록",
     contextLabel: "함께 읽은 흔적",
     body: "지난 회차의 책과 기록을 한곳에 모아둔 독서모임 기록입니다.",
   };

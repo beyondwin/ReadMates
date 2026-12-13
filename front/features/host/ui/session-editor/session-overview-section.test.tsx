@@ -87,8 +87,8 @@ describe("SessionOverviewSection", () => {
     const onCloseSession = vi.fn().mockResolvedValue(undefined);
     renderOverview({ sessionState: "OPEN", onCloseSession });
 
-    expect(screen.getByText("모임이 끝났다면 세션을 마감한 뒤 기록을 정리하세요.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "세션 마감" }));
+    expect(screen.getByText("모임이 끝났다면 모임을 마감한 뒤 기록을 정리하세요.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "모임 마감" }));
     expect(onCloseSession).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: /게스트 공개/ })).not.toBeInTheDocument();
   });
@@ -103,20 +103,22 @@ describe("SessionOverviewSection", () => {
       onPublishSession,
     });
 
-    expect(screen.getByText(/모임은 마감되었습니다/)).toHaveTextContent("기록 작업대");
-    await user.click(screen.getByRole("button", { name: "기록 작업대" }));
+    expect(screen.getByText(/모임은 마감되었습니다/)).toHaveTextContent("기록 편집");
+    await user.click(screen.getByRole("button", { name: "기록 편집" }));
     expect(onNextAction).toHaveBeenCalledWith({ section: "records", source: "manual" });
-    await user.click(screen.getByRole("button", { name: "세션 공개" }));
+    await user.click(screen.getByText("게시 전 미리보기"));
+    expect(onPublishSession).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "게스트 앱에만 게시" }));
     expect(onPublishSession).toHaveBeenCalledTimes(1);
   });
 
   it("explains that a published session remains editable", () => {
     renderOverview({ sessionState: "PUBLISHED" });
 
-    expect(screen.getByText("공개된 세션입니다. 공개 후에도 기본 정보와 기록 초안을 수정할 수 있습니다."))
+    expect(screen.getByText("기본 정보와 기록을 수정할 수 있습니다. 반영한 내용은 즉시 적용됩니다."))
       .toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "세션 마감" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "세션 공개" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "모임 마감" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "모임 공개" })).not.toBeInTheDocument();
   });
 });
 
@@ -138,6 +140,10 @@ function renderOverview({
       <SessionEditorSectionNav activeSection="overview" onSectionChange={() => {}} />
       <SessionOverviewSection
         overview={overview}
+        liveSnapshot={{
+          schema:"readmates-session-record:v1", visibility:"MEMBER", publicationSummary:"현재 기록",
+          highlights:[], oneLineReviews:[], feedbackDocument:{fileName:"",title:"",markdown:""},
+        }}
         sessionState={sessionState}
         onNextAction={onNextAction}
         onCloseSession={onCloseSession}

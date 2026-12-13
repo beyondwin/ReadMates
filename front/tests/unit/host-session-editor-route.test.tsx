@@ -60,10 +60,10 @@ vi.mock("@/features/host/ui/host-session-editor", () => ({
           props.actions.commitSessionImport("session-7", {
             format: "readmates-session-import:v1",
             session: { number: 7, bookTitle: "테스트 책", meetingDate: "2026-05-20" },
-            publication: { summary: "세션 요약" },
+            publication: { summary: "모임 요약" },
             highlights: [],
             oneLineReviews: [],
-            feedbackDocument: { fileName: "session-7.md", markdown: "# 세션 기록" },
+            feedbackDocument: { fileName: "session-7.md", markdown: "# 모임 기록" },
             recordVisibility: "MEMBER",
           } as never)
         }
@@ -180,9 +180,9 @@ describe("EditHostSessionRoute query actions", () => {
     renderEditRoute(client);
 
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("세션 기록 편집 정보를 불러오는 중입니다.");
+    expect(status).toHaveTextContent("모임 기록 편집 정보를 불러오는 중입니다.");
     expect(status.closest("main")).toHaveClass("rm-host-session-editor");
-    expect(screen.getByRole("heading", { name: "세션 문서 편집" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "모임 편집" })).toBeInTheDocument();
     expect(routeUnitMocks.capturedProps).toBeNull();
   });
 
@@ -197,7 +197,7 @@ describe("EditHostSessionRoute query actions", () => {
     renderEditRoute(client);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "세션 기록 편집 정보를 불러오지 못했습니다.",
+      "모임 기록 편집 정보를 불러오지 못했습니다.",
     );
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
 

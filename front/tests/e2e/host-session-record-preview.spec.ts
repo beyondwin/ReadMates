@@ -12,7 +12,7 @@ const CLUB_SLUG = "club-a";
 const LONG_FEEDBACK_FILE =
   "session-7-feedback-아주-긴-한글-English-archive-record-name-without-breaking-layout.md";
 const LONG_PUBLIC_URL =
-  "https://example.test/public-safe/archive/very-long-path-segment-without-natural-breaks/세션-기록-검토";
+  "https://example.test/public-safe/archive/very-long-path-segment-without-natural-breaks/모임-기록-검토";
 
 async function json(route: Route, status: number, body: unknown): Promise<void> {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -74,7 +74,7 @@ function importJson() {
   return {
     format: "readmates-session-import:v1",
     session: { number: 7, bookTitle: "E2E 책", meetingDate: "2026-05-16" },
-    publication: { summary: "공개 가능한 세션 요약입니다." },
+    publication: { summary: "공개 가능한 모임 요약입니다." },
     highlights: [{ authorName: "독자A", text: "하이라이트입니다." }],
     oneLineReviews: [{ authorName: "독자B", text: "한줄평입니다." }],
     feedbackDocument: {
@@ -92,7 +92,7 @@ function previewResponse(): SessionImportPreviewResponse {
   return {
     valid: true,
     session: { sessionNumber: 7, bookTitle: "E2E 책", meetingDate: "2026-05-16" },
-    publication: { summary: "공개 가능한 세션 요약입니다." },
+    publication: { summary: "공개 가능한 모임 요약입니다." },
     highlights: [
       {
         authorName: "독자A",
@@ -180,7 +180,7 @@ async function routeHostSessionEditor(page: Page): Promise<void> {
             snapshot: {
               schema: "readmates-session-record:v1",
               visibility: "MEMBER",
-              publicationSummary: "공개 가능한 세션 요약입니다.",
+              publicationSummary: "공개 가능한 모임 요약입니다.",
               highlights: [
                 { membershipId: "member-a", authorDisplayName: "독자A", text: "하이라이트입니다." },
               ],
@@ -274,7 +274,7 @@ async function expectMobileEditorChrome(page: Page): Promise<void> {
   const sectionNav = page.getByRole("tablist", { name: "호스트 편집 섹션" });
   const sectionTabs = sectionNav.getByRole("tab");
   await expect(sectionTabs).toHaveCount(5);
-  await expect(page.getByRole("tab", { name: "기록 작업대" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "기록 편집" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".rm-host-session-editor__aside:visible")).toHaveCount(0);
   await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1);
   const sectionNavMetrics = await sectionNav.evaluate((element) => ({
@@ -296,7 +296,7 @@ async function expectMobileEditorChrome(page: Page): Promise<void> {
 }
 
 async function expectSessionRecordPreviewPublicSafe(page: Page): Promise<void> {
-  const review = page.getByRole("region", { name: "세션 기록 미리보기" });
+  const review = page.getByRole("region", { name: "모임 기록 미리보기" });
   await expect(review).toBeVisible();
   await expect(review.getByText("저장 가능")).toBeVisible();
   await expect(review.getByText("7회차 · E2E 책 · 2026-05-16")).toBeVisible();
@@ -317,7 +317,7 @@ async function expectSavedManualDraftPublicSafe(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "공통 초안 편집기" })).toBeVisible();
   await expect(page.getByRole("region", { name: "작업 중인 초안" })).toContainText("작성 방식 · 외부 JSON");
   await expect(page.getByText(LONG_FEEDBACK_FILE).first()).toBeVisible();
-  await expect(page.getByLabel("공개 요약")).toHaveValue("공개 가능한 세션 요약입니다.");
+  await expect(page.getByLabel("공개 요약")).toHaveValue("공개 가능한 모임 요약입니다.");
   await expect(page.getByLabel("피드백 Markdown 본문")).toHaveValue(new RegExp(LONG_PUBLIC_URL));
   await expect(page.getByText("member1@example.com")).toHaveCount(0);
   await expect(page.getByText("private.example.com")).toHaveCount(0);
@@ -332,8 +332,8 @@ test("host captures public-safe session record preview evidence on desktop and m
     `/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/edit?section=records&source=json`,
   );
   await expect(page).toHaveURL(/\?section=records&source=json$/);
-  await expect(page.getByRole("tab", { name: "기록 작업대" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: "기록 작업대" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "기록 편집" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "기록 편집" })).toBeVisible();
   await expect(page.getByLabel("AI 결과 JSON 가져오기")).toBeVisible({ timeout: 15000 });
   const previewPost = page.waitForResponse(
     (response) =>
@@ -345,7 +345,7 @@ test("host captures public-safe session record preview evidence on desktop and m
   await expectSessionRecordPreviewPublicSafe(page);
   await page.setViewportSize({ width: 320, height: 720 });
   const jsonCreationPanel = page.locator(".rm-session-record-workspace__creation-panel:visible");
-  const jsonPreview = page.getByRole("region", { name: "세션 기록 미리보기" });
+  const jsonPreview = page.getByRole("region", { name: "모임 기록 미리보기" });
   await expect(jsonCreationPanel).toBeVisible();
   await expect(jsonPreview).toBeVisible();
   const narrowJsonMetrics = await page.evaluate(() => {
@@ -353,7 +353,7 @@ test("host captures public-safe session record preview evidence on desktop and m
       ".rm-session-record-workspace__creation-panel:not([hidden])",
     );
     const preview = Array.from(document.querySelectorAll<HTMLElement>('[role="region"]'))
-      .find((element) => element.getAttribute("aria-label") === "세션 기록 미리보기");
+      .find((element) => element.getAttribute("aria-label") === "모임 기록 미리보기");
     return {
       documentFits: document.documentElement.scrollWidth <= window.innerWidth,
       panelFits: panel ? panel.scrollWidth <= panel.clientWidth : false,
@@ -391,7 +391,7 @@ test("host captures public-safe session record preview evidence on desktop and m
   expect(desktopScreenshot.byteLength).toBeGreaterThan(10_000);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("tab", { name: "기록 작업대" }).click();
+  await page.getByRole("tab", { name: "기록 편집" }).click();
   await expectSavedManualDraftPublicSafe(page);
   await expectMobileEditorChrome(page);
   const mobileScreenshot = await page.screenshot({
@@ -422,7 +422,7 @@ test("host captures public-safe session record preview evidence on desktop and m
   await expect(
     page.getByText("운영 확인본 · 이 미리보기 경로는 멤버에게 공개되지 않습니다."),
   ).toBeVisible();
-  await expect(page.getByText("보존 문서 · 참석자 열람본")).toHaveCount(0);
+  await expect(page.getByText("정식 멤버용 피드백")).toHaveCount(0);
   await expect(page.getByText("공개 안전한 호스트 미리보기입니다.")).toBeVisible();
   expect(previewMutations).toEqual([]);
   page.off("request", trackPreviewMutation);
@@ -432,13 +432,13 @@ test("host captures public-safe session record preview evidence on desktop and m
   await page.goto(`/clubs/${CLUB_SLUG}/app`);
   const recentRecord = page.getByRole("region", { name: "지난 모임 회고" });
   await expect(recentRecord).toBeVisible();
-  await expect(recentRecord.getByText("No.07 · E2E 책")).toBeVisible();
-  await expect(recentRecord.getByText("E2E 책의 기록과 피드백을 이어 읽을 수 있어요.")).toBeVisible();
-  await expect(recentRecord.getByText("한줄평")).toBeVisible();
+  await expect(recentRecord.getByText("지난 모임에서 · 7회")).toBeVisible();
+  await expect(recentRecord.getByText(/E2E 책/)).toBeVisible();
+  await expect(recentRecord.getByRole("heading",{name:"기존 live 한줄평입니다."})).toBeVisible();
   await expect(page.getByText("기존 live 한줄평입니다.", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("공개 가능한 세션 요약입니다.")).toHaveCount(0);
+  await expect(page.getByText("공개 가능한 모임 요약입니다.")).toHaveCount(0);
   await expect(page.getByText("한줄평입니다.", { exact: true })).toHaveCount(0);
-  await expect(recentRecord.getByText("피드백 문서는 열람 화면에서 확인합니다.")).toBeVisible();
+  await expect(recentRecord.getByText("피드백 있음")).toHaveCount(0);
   await expect(recentRecord.getByRole("link", { name: /모임 기록 보기/ })).toHaveAttribute(
     "href",
     `/clubs/${CLUB_SLUG}/app/sessions/${SESSION_ID}`,
@@ -457,7 +457,7 @@ test("legacy records=json URL canonicalizes once and opens the JSON source", asy
   await page.goto(`/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/edit?records=json`);
 
   await expect(page).toHaveURL(/\?section=records&source=json$/);
-  await expect(page.getByRole("tab", { name: "기록 작업대" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "기록 편집" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "외부 JSON" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByLabel("AI 결과 JSON 가져오기")).toBeVisible();
 });

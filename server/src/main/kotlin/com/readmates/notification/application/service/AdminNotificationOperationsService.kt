@@ -6,6 +6,7 @@ import com.readmates.notification.application.model.AdminNotificationOperationsS
 import com.readmates.notification.application.model.AdminNotificationOutboxEvent
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmCommand
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmResult
+import com.readmates.notification.application.model.AdminNotificationReplayOutcome
 import com.readmates.notification.application.model.AdminNotificationReplayPreview
 import com.readmates.notification.application.model.AdminNotificationReplayPreviewRequest
 import com.readmates.notification.application.port.`in`.ManageAdminNotificationOperationsUseCase
@@ -14,6 +15,7 @@ import com.readmates.shared.paging.CursorPage
 import com.readmates.shared.paging.PageRequest
 import com.readmates.shared.security.CurrentPlatformAdmin
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 @Service
 class AdminNotificationOperationsService(
@@ -46,6 +48,12 @@ class AdminNotificationOperationsService(
         admin: CurrentPlatformAdmin,
         request: AdminNotificationReplayPreviewRequest,
     ): AdminNotificationReplayPreview = replayService.preview(admin, request)
+
+    override fun replayOutcome(
+        admin: CurrentPlatformAdmin,
+        previewId: UUID,
+        clubId: UUID?,
+    ): AdminNotificationReplayOutcome = replayService.outcome(admin, previewId, clubId)
 
     override fun confirmReplay(
         admin: CurrentPlatformAdmin,

@@ -100,7 +100,7 @@ describe("club selection entry", () => {
     expect(screen.getByRole("heading", { name: "클럽을 선택하세요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /읽는사이/ })).toHaveAttribute("href", "/clubs/reading-sai/app");
     expect(screen.getByRole("link", { name: /샘플 북클럽/ })).toHaveAttribute("href", "/clubs/sample-book-club/app");
-    expect(screen.getByText("HOST")).toBeInTheDocument();
-    expect(screen.getByText("VIEWER")).toBeInTheDocument();
+    expect(screen.getByText("호스트")).toBeInTheDocument();
+    expect(screen.getByText("승인 전 열람")).toBeInTheDocument();
   });
 });

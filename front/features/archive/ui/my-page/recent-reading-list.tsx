@@ -22,7 +22,6 @@ export function RecentReadingList({
     >
       <header className="rm-recent-readings__header">
         <div>
-          <p className="rm-member-space-kicker">나의 독서 기록</p>
           <h2 id="recent-readings-heading">최근 독서 기록</h2>
         </div>
         {items.length > 0 ? (

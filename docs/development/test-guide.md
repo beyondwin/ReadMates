@@ -337,7 +337,7 @@ python3 -B scripts/check-flyway-migration-immutability.py \
 
 CI의 scripts job만 `fetch-depth: 0`을 사용합니다. Pull request는 `github.event.pull_request.base.sha`, `main` push는 `github.event.before`를 immutable base로 선택합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
 
-Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 41개 production migration(`V1`, `V9`~`V48`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
+Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 44개 production migration(`V1`, `V9`~`V51`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
 
 ```bash
 ./server/gradlew -p server integrationTest \
@@ -597,3 +597,17 @@ READMATES_SMOKE_BASE_URL=https://<pages-origin> \
 READMATES_SMOKE_AUTH_BASE_URL=https://<pages-origin> \
 ./scripts/smoke-production-integrations.sh
 ```
+
+## 선택형 외부 제공자 검사
+
+기본 CI와 로컬 E2E는 실제 발송이나 유료 생성을 보증하지 않습니다. 승인된 테스트 환경에서만 아래 검사를 개별 실행합니다. 값은 문서나 실행 기록에 남기지 않습니다.
+
+- 메일은 전용 발신함의 Spring Mail 호스트·포트·사용자명·비밀번호와 `READMATES_NOTIFICATION_SENDER_EMAIL`이 필요합니다. `READMATES_SMTP_LIVE_CONTRACT`가 true일 때만 STARTTLS로 발신 주소 자신에게 합성 메시지 한 건을 보냅니다. SMTP 접수까지만 확인하며 수신함 도착은 별도 확인합니다.
+- Gemini는 `READMATES_AIGEN_GEMINI_API_KEY`와 유료 등급의 데이터 보관 정책 확인 및 호출 동의가 필요합니다. 두 플래그 `READMATES_AIGEN_GOOGLE_PAID_TIER_RETENTION_CONFIRMED`, `READMATES_AIGEN_LIVE_CONTRACT`가 모두 true인 경우에만 합성 JSON 응답을 요청합니다.
+
+```bash
+./server/gradlew -p server unitTest --rerun-tasks --tests '*SmtpLiveContractTest'
+./server/gradlew -p server unitTest --rerun-tasks --tests '*GoogleGenAiSpringAiLiveContractTest'
+```
+
+테스트 결과 XML에서 skipped 여부를 확인합니다. 생략된 검사를 성공으로 집계하지 않습니다.

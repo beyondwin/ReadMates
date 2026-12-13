@@ -78,7 +78,8 @@ data class CurrentSessionBoard(
 
 data class BoardOneLineReview(
     val authorName: String,
-    val authorShortName: String,
+    val avatarKey: String,
+    val mine: Boolean,
     val text: String,
 )
 

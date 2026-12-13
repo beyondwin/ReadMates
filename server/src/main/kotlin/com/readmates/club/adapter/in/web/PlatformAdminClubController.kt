@@ -115,6 +115,9 @@ data class PlatformAdminClubResponse(
     val notificationFailureCount: Int,
     val aiFailureCount: Int,
     val firstHostOnboardingState: String,
+    val firstHostIssue: String? = null,
+    val nextMeetingAt: String? = null,
+    val activeMemberCount: Int = 0,
 ) {
     companion object {
         fun from(item: PlatformAdminClubListItem): PlatformAdminClubResponse =
@@ -131,6 +134,9 @@ data class PlatformAdminClubResponse(
                 notificationFailureCount = item.notificationFailureCount,
                 aiFailureCount = item.aiFailureCount,
                 firstHostOnboardingState = item.firstHostOnboardingState.name,
+                firstHostIssue = item.firstHostIssue?.name,
+                nextMeetingAt = item.nextMeetingAt?.toString(),
+                activeMemberCount = item.activeMemberCount,
             )
     }
 }

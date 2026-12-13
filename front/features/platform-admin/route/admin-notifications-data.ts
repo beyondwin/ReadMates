@@ -1,3 +1,4 @@
+import type { LoaderFunctionArgs } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   platformAdminNotificationDeliveriesQuery,
@@ -6,11 +7,13 @@ import {
 } from "@/features/platform-admin/queries/platform-admin-notifications-queries";
 
 export function adminNotificationsLoaderFactory(queryClient: QueryClient) {
-  return async function loadAdminNotifications() {
+  return async function loadAdminNotifications(args?: LoaderFunctionArgs) {
+    const clubId = args && new URL(args.request.url).searchParams.get("clubId");
+    const filter = clubId ? {clubId} : undefined;
     await Promise.all([
-      queryClient.fetchQuery(platformAdminNotificationSnapshotQuery()),
-      queryClient.fetchQuery(platformAdminNotificationEventsQuery()),
-      queryClient.fetchQuery(platformAdminNotificationDeliveriesQuery()),
+      queryClient.prefetchQuery(platformAdminNotificationSnapshotQuery()),
+      queryClient.prefetchQuery(platformAdminNotificationEventsQuery(filter)),
+      queryClient.prefetchQuery(platformAdminNotificationDeliveriesQuery(filter)),
     ]);
     return null;
   };

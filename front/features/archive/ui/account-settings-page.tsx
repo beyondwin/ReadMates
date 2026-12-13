@@ -1,3 +1,7 @@
+import { ReaderAction } from "@readmates/design-system";
+import { clubDisplayName } from "../model/archive-model";
+import { readerPortrait } from "@/shared/ui/book-club-avatar";
+import { Link } from "./archive-link";
 import type { MyPageProfile } from "@/features/archive/model/archive-model";
 import { DangerZone } from "./my-page/danger-zone";
 import {
@@ -18,9 +22,18 @@ export function AccountSettingsPage({
     <main className="rm-account-settings-page">
       <header className="rm-account-settings-page__header">
         <h1>계정 설정</h1>
-        <p>현재 계정과 현재 클럽의 멤버십 정보를 확인합니다.</p>
+        <p className="eyebrow">{clubDisplayName(data)}</p>
       </header>
       <div className="rm-account-settings-page__content">
+        <nav className="nr-settings-menu" aria-label="내 프로필">
+          <h2>내 프로필</h2>
+          {data.membershipStatus==="ACTIVE" && <>
+            <Link to="/app/me?edit=profile"><ReaderAction detail={data.displayName} end="pen">클럽에서 쓸 이름</ReaderAction></Link>
+            <Link to="/app/me?edit=avatar"><ReaderAction detail={readerPortrait(data.avatarKey).label}>내 초상</ReaderAction></Link>
+          </>}
+          <a href="#club-membership-heading"><ReaderAction detail={clubDisplayName(data)}>내 클럽</ReaderAction></a>
+          <Link to="/app/notifications/settings"><ReaderAction>알림 설정</ReaderAction></Link>
+        </nav>
         <AccountInformation data={data} />
         <MembershipIdentity data={data} />
         <div className="rm-account-settings-page__boundary">

@@ -1,8 +1,10 @@
+import { refreshAdminViews } from "./refresh-admin-views";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   confirmAdminNotificationReplay,
   fetchAdminNotificationDeliveries,
   fetchAdminNotificationEvents,
+  fetchAdminNotificationReplayOutcome,
   fetchAdminNotificationSnapshot,
   previewAdminNotificationReplay,
 } from "@/features/platform-admin/api/platform-admin-notifications-api";
@@ -62,6 +64,25 @@ export function useConfirmAdminNotificationReplayMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: AdminNotificationReplayConfirmRequest) => confirmAdminNotificationReplay(request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformAdminNotificationsKeys.all }),
+    onSuccess: () => {
+      refreshAdminViews(queryClient);
+      return queryClient.invalidateQueries({ queryKey: platformAdminNotificationsKeys.all });
+    },
+  });
+}
+
+export function platformAdminReplayOutcomeQuery(previewId: string, clubId?: string) {
+  return queryOptions({
+    queryKey: [...platformAdminNotificationsKeys.all, "outcome", clubId ?? null, previewId],
+    queryFn: () => fetchAdminNotificationReplayOutcome(previewId, clubId),
+    enabled: Boolean(previewId),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: ({ state }) => {
+      const result = state.data;
+      if (!result || state.status === "error" || state.dataUpdateCount >= 12) return false;
+      return result.pending + result.sending + result.failed > 0 ? 5000 : false;
+    },
   });
 }

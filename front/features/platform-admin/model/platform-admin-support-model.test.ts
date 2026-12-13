@@ -51,7 +51,7 @@ describe("buildSupportGrantRiskSummary", () => {
 
     expect(result.status).toBe("BLOCKED");
     expect(result.items.find((item) => item.id === "permission")?.detail).toBe(
-      "OWNER만 지원 접근 권한을 발급할 수 있습니다.",
+      "소유자만 지원 접근 권한을 발급할 수 있습니다.",
     );
   });
 
@@ -96,7 +96,7 @@ describe("SUPPORT_REASON_PRESETS", () => {
   it("uses only public-safe preset labels", () => {
     expect(SUPPORT_REASON_PRESETS).toEqual([
       "고객 문의 재현 지원",
-      "호스트 온보딩 상태 확인",
+      "첫 호스트 상태 확인",
       "알림 전달 상태 확인",
       "클럽 공개 준비 지원",
     ]);

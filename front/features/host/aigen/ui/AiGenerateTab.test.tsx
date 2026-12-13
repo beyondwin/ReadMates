@@ -175,7 +175,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByText("AI로 세션 기록 생성")).toBeInTheDocument();
+    expect(await screen.findByText("AI로 모임 기록 생성")).toBeInTheDocument();
     expect(screen.getByLabelText(/대본 파일/)).toBeInTheDocument();
     expect(mockedModels).toHaveBeenCalledWith("s1");
   });
@@ -228,7 +228,7 @@ describe("AiGenerateTab", () => {
     await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(submit);
 
-    expect(await screen.findByText("커밋 확인 중")).toBeInTheDocument();
+    expect(await screen.findByText("저장 확인 중")).toBeInTheDocument();
     expect(screen.queryByText(/AI가 생성한 기록 미리보기/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^취소$/ })).not.toBeInTheDocument();
   });
@@ -270,7 +270,7 @@ describe("AiGenerateTab", () => {
     );
 
     // Wait for club default to populate so submit is enabled.
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
 
     const file = new File(["transcript body"], "transcript.txt", { type: "text/plain" });
     const fileInput = screen.getByLabelText(/대본 파일/) as HTMLInputElement;
@@ -312,7 +312,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -348,7 +348,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -447,7 +447,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -483,7 +483,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -526,7 +526,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -617,7 +617,7 @@ describe("AiGenerateTab", () => {
     mockedCommit.mockRejectedValue(
       new AiGenerationApiError(409, {
         code: "STALE_GENERATION_REVISION",
-        detail: "최신 revision을 확인해 주세요.",
+        detail: "최신 초안을 확인해 주세요.",
         currentRevision: 4,
       }),
     );
@@ -641,7 +641,7 @@ describe("AiGenerateTab", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/현재 편집은 자동으로 덮어쓰지 않았습니다/);
     expect(screen.getByDisplayValue("호스트가 직접 수정한 요약")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "최신 revision 다시 불러오기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "최신 초안 다시 불러오기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "초안으로 저장" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "요약 재생성" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "초안으로 저장" }));
@@ -748,7 +748,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -779,7 +779,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });
@@ -827,7 +827,7 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    await screen.findByText("AI로 세션 기록 생성");
+    await screen.findByText("AI로 모임 기록 생성");
     const file = new File(["t"], "transcript.txt", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/대본 파일/), { target: { files: [file] } });

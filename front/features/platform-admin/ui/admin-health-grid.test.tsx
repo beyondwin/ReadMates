@@ -128,6 +128,13 @@ function renderGrid(
 }
 
 describe("AdminHealthGrid", () => {
+  it("explains missing deployment history without exposing internal codes", () => {
+    renderGrid({ snapshot: { ...HEALTH_SNAPSHOT, cards: [
+      { ...HEALTH_SNAPSHOT.cards[6], id: "deploy_attempts_strip", reason: "ledger_unavailable", deployStrip: null },
+    ] } });
+    expect(screen.getByText("배포 이력을 불러오지 못했습니다.")).toBeInTheDocument();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -135,13 +142,13 @@ describe("AdminHealthGrid", () => {
   it("renders six health cards plus a separate deploy strip from the seven-card snapshot", () => {
     renderGrid();
 
-    expect(screen.getByText("Outbox backlog")).toBeInTheDocument();
-    expect(screen.getByText("Kafka consumer lag")).toBeInTheDocument();
+    expect(screen.getByText("발송 대기 요청")).toBeInTheDocument();
+    expect(screen.getByText("메시지 처리 지연")).toBeInTheDocument();
     expect(screen.getByText("Redis")).toBeInTheDocument();
-    expect(screen.getByText("DB pool")).toBeInTheDocument();
-    expect(screen.getByText("Notification dispatch success")).toBeInTheDocument();
-    expect(screen.getByText("AI provider availability")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "최근 deploy" })).toBeInTheDocument();
+    expect(screen.getByText("데이터베이스 연결")).toBeInTheDocument();
+    expect(screen.getByText("알림 발송 성공률")).toBeInTheDocument();
+    expect(screen.getByText("AI 서비스 연결")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "최근 배포" })).toBeInTheDocument();
     expect(screen.getByText(/readmates-api:dev-20260526/)).toBeInTheDocument();
   });
 

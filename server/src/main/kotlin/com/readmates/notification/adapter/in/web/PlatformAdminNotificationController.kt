@@ -78,6 +78,13 @@ class PlatformAdminNotificationController(
             .previewReplay(admin, AdminNotificationReplayPreviewRequest(request.toFilter()))
             .toResponse()
 
+    @GetMapping("/replay-outcome")
+    fun outcome(
+        admin: CurrentPlatformAdmin,
+        @RequestParam previewId: UUID,
+        @RequestParam(required = false) clubId: UUID?,
+    ): AdminNotificationReplayOutcomeResponse = useCase.replayOutcome(admin, previewId, clubId).toResponse()
+
     @PostMapping("/replay-confirm")
     fun confirm(
         admin: CurrentPlatformAdmin,

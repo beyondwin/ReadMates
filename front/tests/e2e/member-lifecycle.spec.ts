@@ -17,11 +17,11 @@ function resetLifecycleState() {
 async function createOpenSessionThroughUi(page: Page) {
   await page.goto("/app/host/sessions/new");
   await page.getByRole("tab", { name: "기본 정보" }).click();
-  await page.getByLabel("세션 제목").fill("7회차 모임 · 생명주기 테스트");
+  await page.getByLabel("모임 제목").fill("7회차 모임 · 생명주기 테스트");
   await page.getByLabel("책 제목").fill(lifecycleBookTitle);
   await page.getByLabel("저자").fill("테스트 저자");
   await page.getByLabel("모임 날짜").fill("2026-05-20");
-  await page.getByRole("button", { name: "세션 문서 저장" }).click();
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
 
   await expect(page).toHaveURL(/\/app\/host\/sessions\/.+\/edit/);
   await page.goto("/app/host");
@@ -53,11 +53,14 @@ test("host suspends member and member cannot save current session activity", asy
   await page.getByRole("tab", { name: "활성 멤버" }).click();
 
   const memberRow = page.getByRole("article").filter({ hasText: lifecycleMemberEmail });
-  await expect(memberRow).toContainText("이번 세션 참여");
+  await expect(memberRow).toContainText("이번 모임 참여");
 
+  await expect(memberRow.getByRole("button", { name: "이름 변경" })).toBeHidden();
+  await memberRow.locator("summary").click();
   await memberRow.getByRole("button", { name: "정지" }).click();
   const dialog = page.getByRole("dialog", { name: /정지할까요/ });
-  await dialog.getByLabel("이번 세션부터 바로 정지").check();
+  await expect(dialog).toHaveCSS("background-color", "rgb(255, 244, 216)");
+  await dialog.getByLabel("이번 모임부터 바로 정지").check();
 
   const suspendResponse = page.waitForResponse(
     (response) => response.url().includes("/api/bff/api/host/members/") && response.url().includes("/suspend") && response.status() === 200,

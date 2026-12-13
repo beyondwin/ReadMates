@@ -1,3 +1,4 @@
+import { RecordManuscript } from "./session-editor/record-publication";
 import {
   type ChangeEvent,
   type CSSProperties,
@@ -149,12 +150,18 @@ function dialogFocusableElements(container: HTMLElement) {
 function SessionRecordApplyDialog({
   open,
   preview,
+  published,
+  liveVisibility,
+  draft,
   submitting,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   preview: HostSessionRecordApplyReview | null;
+  published: boolean;
+  liveVisibility: SessionRecordVisibility;
+  draft: SessionRecordDraftSnapshot;
   submitting: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -178,7 +185,7 @@ function SessionRecordApplyDialog({
 
   return createPortal(
     <div
-      className="rm-host-action-dialog-backdrop"
+      className="nr-reader nr-dialog-layer rm-host-action-dialog-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !submitting) {
           onCancel();
@@ -253,6 +260,16 @@ function SessionRecordApplyDialog({
             <strong className="small">{recordVisibilityLabel(preview.visibility)}</strong>
           </div>
         </section>
+        <div className="nr-apply-impact">
+          <strong>{!published ? "반영 후 개요에서 게시할 수 있습니다."
+            : preview.visibility === "PUBLIC" ? "공개 클럽에서는 사이트에도 즉시 반영됩니다."
+            : liveVisibility === "PUBLIC" ? "사이트에서 이 기록을 내립니다. 게스트 앱에서는 계속 읽을 수 있습니다."
+            : "게스트 앱에 반영됩니다. 공개 사이트는 숨김 상태입니다."}</strong>
+          <details>
+            <summary>요약과 작성자 표기 확인</summary>
+            <RecordManuscript snapshot={draft} />
+          </details>
+        </div>
         <p className="small" style={{ margin: 0 }}>
           이 단계에서는 알림을 만들거나 보내지 않습니다
         </p>
@@ -280,7 +297,7 @@ function SessionRecordApplyDialog({
   );
 }
 
-const emptyManagementMessage = "세션을 만든 뒤 참석과 피드백 문서를 관리할 수 있습니다.";
+const emptyManagementMessage = "모임을 만든 뒤 참석과 피드백 문서를 관리할 수 있습니다.";
 
 const defaultHostDashboardReturnTarget: ReadmatesReturnTarget = {
   href: "/app/host",
@@ -454,11 +471,11 @@ export default function HostSessionEditor({
     readmatesReturnState,
   );
   const isNewSession = session === null || session === undefined;
-  const editorTitle = isNewSession ? "세션 문서 만들기" : "세션 문서 편집";
+  const editorTitle = isNewSession ? "새 모임 만들기" : "모임 편집";
   const basicSaveLabel = saveState === "saving"
     ? "기본 정보를 저장하는 중"
     : isNewSession
-      ? "세션 문서 저장"
+      ? "모임 정보 저장"
       : "기본 정보 저장";
   const showReturnLink =
     returnTarget.href !== hostDashboardReturnTarget.href || returnTarget.label !== hostDashboardReturnTarget.label;
@@ -489,6 +506,14 @@ export default function HostSessionEditor({
     [isNewSession, recordWorkflow],
   );
 
+  const closed = sessionState === "CLOSED";
+  const exposureLabel = closed && recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC"
+    ? "사이트 게시 예정" : overview.applied.visibilityLabel;
+  const headerScope = sessionState === "PUBLISHED" && recordWorkflow?.editor.liveSnapshot.visibility !== "HOST_ONLY"
+    ? (recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC" ? "게스트 앱과 사이트" : "게스트 앱만")
+    : exposureLabel;
+  const showDraft = overview.draft.exists || (!closed && sessionState !== "PUBLISHED");
+
   // ---------------------------------------------------------------------------
   // Stable dispatch helpers
   // ---------------------------------------------------------------------------
@@ -518,12 +543,12 @@ export default function HostSessionEditor({
 
   const deletionErrorMessage = (status?: number) => {
     if (status === 404) {
-      return "세션을 찾을 수 없습니다.";
+      return "모임을 찾을 수 없습니다.";
     }
     if (status === 409) {
-      return "이미 닫히거나 공개된 세션은 삭제할 수 없습니다.";
+      return "이미 닫히거나 공개된 모임은 삭제할 수 없습니다.";
     }
-    return "세션 삭제에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
+    return "모임 삭제에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
   };
 
   const closeDeleteModal = useCallback(() => {
@@ -656,41 +681,49 @@ export default function HostSessionEditor({
 
       if (!response.ok) {
         setLifecycleSaveState("error");
-        flash("세션 마감에 실패했습니다. 상태를 확인한 뒤 다시 시도해 주세요");
+        flash("모임 마감에 실패했습니다. 상태를 확인한 뒤 다시 시도해 주세요");
         return;
       }
 
       const nextSession = await response.json();
       dispatch({ type: "SESSION_LIFECYCLE_UPDATED", snapshot: nextSession });
       setLifecycleSaveState("idle");
-      flash("세션을 마감했습니다.");
+      flash("모임을 마감했습니다.");
     } catch {
       setLifecycleSaveState("error");
-      flash("세션 마감에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요");
+      flash("모임 마감에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요");
     }
   }, [session, lifecycleSaveState, actions, flash]);
 
   const publishSessionFromOverview = useCallback(async () => {
-    if (!session || lifecycleSaveState === "saving") {
+    if (!session || !recordWorkflow || lifecycleSaveState === "saving") {
       return;
     }
 
     setLifecycleSaveState("saving");
     try {
-      const response = await actions.publishSession(session.sessionId);
-      if (!response.ok) {
+      const { liveRevision, liveSessionUpdatedAt } = recordWorkflow.editor;
+      const response = await actions.publishSession(session.sessionId, { liveRevision, liveSessionUpdatedAt });
+      if (!response) {
         setLifecycleSaveState("error");
-        flash("세션 공개에 실패했습니다. 적용된 기록과 세션 상태를 확인해 주세요");
+        flash("기록이 바뀌어 게시하지 않았습니다. 최신 원고를 다시 확인하세요.");
         return;
       }
-      dispatch({ type: "SESSION_LIFECYCLE_UPDATED", snapshot: await response.json() });
+      if (!response.ok) {
+        setLifecycleSaveState("error");
+        flash("모임 공개에 실패했습니다. 적용된 기록과 모임 상태를 확인해 주세요");
+        return;
+      }
+      const next = await response.json();
+      dispatch({ type: "SESSION_LIFECYCLE_UPDATED", snapshot: next });
       setLifecycleSaveState("idle");
-      flash("세션을 공개했습니다.");
+      flash(next.siteVisibility === "PUBLIC_RECORD" || next.publication?.visibility === "PUBLIC"
+        ? "공개 사이트 게시를 설정했습니다." : "게스트 앱에만 게시했습니다.");
     } catch {
       setLifecycleSaveState("error");
-      flash("세션 공개에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요");
+      flash("게시 결과를 확인하지 못했습니다. 새로고침해 게시 범위를 확인하세요.");
     }
-  }, [actions, flash, lifecycleSaveState, session]);
+  }, [actions, flash, lifecycleSaveState, recordWorkflow, session]);
 
   const updateAttendance = useCallback(
     async (membershipId: string, attendanceStatus: AttendanceStatus) => {
@@ -905,7 +938,7 @@ export default function HostSessionEditor({
       setSessionImportPreview(null);
       setSessionImportRequest(null);
       setSessionImportCommitResult(commitResult);
-      flash("가져온 세션 기록을 초안으로 저장했습니다");
+      flash("가져온 모임 기록을 초안으로 저장했습니다");
     } catch {
       setSessionImportStatus("error");
       setSessionImportError(sessionImportFailureMessage("commit-network"));
@@ -924,7 +957,7 @@ export default function HostSessionEditor({
   ]);
 
   return (
-    <main className="rm-host-session-editor">
+    <main className="rm-host-session-editor" data-creating={isNewSession && activeSection==="basic"}>
       <section className="page-header-compact">
         <div className="container">
           <div>
@@ -933,14 +966,14 @@ export default function HostSessionEditor({
                 {returnTarget.label}
               </LinkComponent>
             ) : null}
-            <div className="eyebrow">세션 운영 문서</div>
+            <div className="eyebrow">{isNewSession ? "호스트 · 다음 모임" : closed || sessionState==="PUBLISHED" ? "호스트 · 지난 모임" : "호스트 · 이번 모임"}</div>
             <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
               {editorTitle}
             </h1>
             <div
               className="desktop-only rm-host-session-editor__desktop-metadata"
               role="group"
-              aria-label="데스크톱 세션 상태"
+              aria-label="데스크톱 모임 상태"
             >
               {displaySession ? (
                 <SessionIdentity
@@ -951,19 +984,19 @@ export default function HostSessionEditor({
                 />
               ) : (
                 <div className="rm-session-identity">
-                  <span className="rm-session-identity__chip">새 예정 세션</span>
+                  <span className="rm-session-identity__chip">새 예정 모임</span>
                 </div>
               )}
               <div className="row rm-host-session-editor__record-status">
-                <span className="badge">{overview.applied.visibilityLabel}</span>
-                <span className="badge">{overview.draft.statusLabel}</span>
+                <span className="badge">{headerScope}</span>
+                {showDraft && <span className="badge">{overview.draft.statusLabel}</span>}
               </div>
             </div>
 
             <div
               className="mobile-only rm-host-session-editor__mobile-metadata"
               role="group"
-              aria-label="모바일 세션 상태"
+              aria-label="모바일 모임 상태"
             >
               {displaySession?.sessionNumber ? (
                 <span className="rm-session-identity__chip">
@@ -973,8 +1006,8 @@ export default function HostSessionEditor({
               <span className="rm-session-identity__chip">
                 {compactSessionLifecycleLabel(displaySession?.state ?? null)}
               </span>
-              <span className="rm-session-identity__chip">{overview.applied.visibilityLabel}</span>
-              <span className="rm-session-identity__chip">{overview.draft.statusLabel}</span>
+              <span className="rm-session-identity__chip">{headerScope}</span>
+              {showDraft && <span className="rm-session-identity__chip">{overview.draft.statusLabel}</span>}
             </div>
           </div>
         </div>
@@ -982,7 +1015,26 @@ export default function HostSessionEditor({
 
       <section className="rm-host-session-editor__content">
         <div className="container">
+          {displaySession && activeSection==="overview" && (
+            <section className="nr-edit-index">
+              <h2>{displaySession.bookTitle}</h2>
+              <p>{locationLabel || "장소 미정"} · {date} · {time.slice(0,5)}</p>
+              {closed || sessionState==="PUBLISHED" ? (
+                <button type="button" onClick={()=>changeSection("records")}>기록과 공개 범위 <span>{headerScope} →</span></button>
+              ) : (
+                <button type="button" onClick={()=>changeSection("basic")}>모임 일정 <span>수정 →</span></button>
+              )}
+              <button type="button" onClick={()=>changeSection("basic")}>
+                {closed || sessionState==="PUBLISHED" ? "도서와 일정" : "장소와 접속 정보"} <span>{meetingUrl ? "링크 등록됨" : "수정"} →</span>
+              </button>
+              <LinkComponent to={"/app/host/sessions/"+encodeURIComponent(displaySession.sessionId)+"/closing"}>
+                마감과 공개 <span>확인하기 →</span>
+              </LinkComponent>
+              <LinkComponent to="/app/host">운영으로 돌아가기 <span>→</span></LinkComponent>
+            </section>
+          )}
           <SessionEditorSectionNav
+            creating={isNewSession && activeSection==="basic"}
             activeSection={activeSection}
             onSectionChange={changeSection}
           />
@@ -991,10 +1043,15 @@ export default function HostSessionEditor({
             {visitedSections.has("overview") ? (
               <div hidden={activeSection !== "overview"}>
                 <SessionOverviewSection
-                  overview={overview}
+                  overview={{...overview, applied:{...overview.applied, visibilityLabel:exposureLabel}}}
                   sessionState={sessionState}
                   onNextAction={changeLocation}
                   onCloseSession={session ? closeSession : undefined}
+                  liveSnapshot={recordWorkflow?.editor.liveSnapshot}
+                  publicHref={session && clubSlug ? `/clubs/${encodeURIComponent(clubSlug)}/sessions/${encodeURIComponent(session.sessionId)}` : undefined}
+                  reviewKey={recordWorkflow && JSON.stringify([
+                    session?.sessionId, recordWorkflow.editor.liveRevision, recordWorkflow.editor.liveSessionUpdatedAt,
+                  ])}
                   onPublishSession={session ? publishSessionFromOverview : undefined}
                   lifecyclePending={lifecycleSaveState === "saving"}
                 />
@@ -1066,7 +1123,7 @@ export default function HostSessionEditor({
                         ? "기본 정보를 저장하고 있습니다."
                         : saveState === "saved"
                           ? isNewSession
-                            ? "저장되었습니다. 세션 문서 편집 화면으로 이동합니다."
+                            ? "저장되었습니다. 모임 편집 화면으로 이동합니다."
                             : "저장되었습니다."
                           : saveState === "error"
                             ? "저장에 실패했습니다. 입력값을 확인한 뒤 다시 시도하세요."
@@ -1085,7 +1142,7 @@ export default function HostSessionEditor({
                           onClick={openDeleteModal}
                           style={{ color: "var(--danger)" }}
                         >
-                          세션 삭제
+                          모임 삭제
                         </button>
                         <div className="tiny" style={{ marginTop: "8px" }}>
                           {destructiveActionAvailability.guidance}
@@ -1110,7 +1167,8 @@ export default function HostSessionEditor({
               <div hidden={activeSection !== "records"} className="stack" style={{ "--stack": "18px" } as CSSProperties}>
                 {session ? (
                   <SessionRecordWorkspace
-                      state={session.state}
+                      meeting={session}
+                      state={sessionState ?? session.state}
                       accessScope={session.accessScope}
                       siteVisibility={session.siteVisibility}
                       source={activeSource}
@@ -1155,7 +1213,7 @@ export default function HostSessionEditor({
                     />
                 ) : (
                   <div className="surface-quiet small" style={{ padding: 18 }}>
-                    기본 정보를 저장한 뒤 기록 작업대를 사용할 수 있습니다.
+                    기본 정보를 저장한 뒤 기록 편집을 사용할 수 있습니다.
                   </div>
                 )}
               </div>
@@ -1204,6 +1262,9 @@ export default function HostSessionEditor({
         <SessionRecordApplyDialog
           open={recordWorkflow.confirmation.open}
           preview={recordWorkflow.confirmation.preview}
+          published={sessionState === "PUBLISHED"}
+          liveVisibility={recordWorkflow.editor.liveSnapshot.visibility}
+          draft={recordWorkflow.snapshot}
           submitting={recordWorkflow.confirmation.submitting}
           onCancel={recordWorkflow.confirmation.onCancel}
           onConfirm={() => void recordWorkflow.confirmation.onConfirm()}

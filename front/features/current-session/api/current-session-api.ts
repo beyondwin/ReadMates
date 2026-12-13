@@ -74,10 +74,10 @@ export async function saveCurrentSessionQuestions(questions: QuestionListItem[],
   );
 }
 
-export async function saveCurrentSessionOneLineReview(text: string, context?: ReadmatesApiContext) {
+export async function saveCurrentSessionOneLineReview(text: string, context?: ReadmatesApiContext, sessionId?: string) {
   return readmatesFetchResponse(
     "/api/sessions/current/one-line-reviews",
-    jsonRequest({ method: "POST" }, { text }),
+    jsonRequest({ method: "POST" }, { text, sessionId }),
     context,
     RECOVER_WRITE_SESSION_EXPIRY,
   );

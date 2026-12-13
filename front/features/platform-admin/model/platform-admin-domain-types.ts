@@ -78,6 +78,9 @@ export type PlatformAdminClub = {
   notificationFailureCount: number;
   aiFailureCount: number;
   firstHostOnboardingState: FirstHostOnboardingState;
+  nextMeetingAt?: string | null;
+  activeMemberCount?: number;
+  firstHostIssue?: "EXPIRED" | "REVOKED" | "FAILED" | null;
 };
 
 export type PlatformAdminClubListResponse = {

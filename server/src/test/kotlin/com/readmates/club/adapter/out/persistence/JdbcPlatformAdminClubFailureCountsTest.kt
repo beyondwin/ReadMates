@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 
 private const val CLUB_ID = "00000000-0000-0000-0000-0000000fc001"
@@ -24,6 +26,7 @@ private const val CLEANUP_SQL = """
     delete from ai_generation_audit_log where club_id = '$CLUB_ID';
     delete from notification_deliveries where club_id = '$CLUB_ID';
     delete from notification_event_outbox where club_id = '$CLUB_ID';
+    delete from sessions where club_id = '$CLUB_ID';
     delete from memberships where id = '$MEMBERSHIP_ID';
     delete from users where id = '$USER_ID';
     delete from clubs where id = '$CLUB_ID';
@@ -37,6 +40,28 @@ class JdbcPlatformAdminClubFailureCountsTest(
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
     @param:Autowired private val adapter: JdbcPlatformAdminClubAdapter,
 ) : ReadmatesMySqlIntegrationTestSupport() {
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    fun `reports only the nearest upcoming time and active club size`() {
+        seedClubWithMember()
+        jdbcTemplate.update(
+            """
+            insert into sessions (
+                id, club_id, number, title, book_title, book_author, session_date,
+                start_time, end_time, location_label, question_deadline_at, state
+            )
+            select uuid(), ?, n, '모임', '책', '저자', date_add(utc_date(), interval n day),
+                '20:00:00', '22:00:00', '온라인', utc_timestamp(), if(n=1,'CLOSED','OPEN')
+            from (select 1 n union all select 2 union all select 3) dates
+            """.trimIndent(),
+            CLUB_ID,
+        )
+        val listed = adapter.listClubs(100).first { it.clubId == UUID.fromString(CLUB_ID) }
+        val today = LocalDate.now(ZoneOffset.UTC)
+        assertThat(listed.nextMeetingAt).isEqualTo(today.plusDays(2).atTime(20, 0))
+        assertThat(listed.activeMemberCount).isEqualTo(1)
+    }
+
     @Test
     fun `counts only recent failed notification deliveries and failed ai generations`() {
         seedClubWithMember()

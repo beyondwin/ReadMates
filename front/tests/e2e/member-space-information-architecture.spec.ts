@@ -23,7 +23,7 @@ async function expectPracticalTapTarget(locator: Locator) {
 async function expectProfileEditorDialog(page: Page, viewportWidth: number) {
   const dialog = page.getByRole("dialog", { name: "프로필 편집" });
   const input = dialog.getByRole("textbox", { name: "표시 이름" });
-  const avatar = dialog.getByRole("button", { name: /^아바타 선택, 현재 / });
+  const avatar = dialog.getByRole("button", { name: /^초상 선택, 현재 / });
   const save = dialog.getByRole("button", { name: "변경사항 저장" });
   const cancel = dialog.getByRole("button", { name: "취소" });
 
@@ -107,6 +107,11 @@ async function expectMemberSpaceSemanticOrder(page: Page) {
     shelf.getByText("읽는사이 · 멤버", { exact: true }),
     shelf.getByText("2025.11부터 함께", { exact: true }),
     shelf.getByRole("button", { name: "프로필 편집" }),
+    recentReadings,
+    shelf.getByRole("heading", { level: 2, name: "최근 독서 기록" }),
+    shelf.getByRole("link", {
+      name: /responsive reading shelf 회차 기록/,
+    }),
     shelf.getByRole("heading", { level: 2, name: "읽고, 묻고, 기록해 온 시간" }),
     shelf.getByText("참여한 모임", { exact: true }),
     shelf.getByText("완독한 책", { exact: true }),
@@ -114,11 +119,6 @@ async function expectMemberSpaceSemanticOrder(page: Page) {
     shelf.getByText("대화를 연 질문", { exact: true }),
     shelf.getByText("남긴 서평", { exact: true }),
     utilities,
-    recentReadings,
-    shelf.getByRole("heading", { level: 2, name: "최근 독서 기록" }),
-    shelf.getByRole("link", {
-      name: /responsive reading shelf 회차 기록/,
-    }),
   );
   await expect(shelf.getByRole("link", { name: "기록 보기" })).toHaveCount(0);
 }
@@ -210,7 +210,7 @@ test("member space keeps the profile-first semantic order and usable actions acr
 
     const layout = await overview.evaluate((element) => {
       const profile = element.querySelector(".rm-member-profile")!;
-      const achievement = element.querySelector(".rm-reading-achievement")!;
+      const achievement = element.parentElement!.querySelector(".rm-reading-achievement")!;
       const overviewBox = element.getBoundingClientRect();
       const profileBox = profile.getBoundingClientRect();
       const achievementBox = achievement.getBoundingClientRect();
@@ -370,7 +370,7 @@ test("unknown latest attendance stays visible without a current streak claim", a
   await page.goto("/app/me");
 
   const shelf = page.locator(".rm-member-space");
-  await expect(shelf).not.toContainText("?");
+  await expect(shelf.locator(".rm-reading-achievement")).not.toContainText("?");
   await expect(shelf).not.toContainText("미확인");
   await expect(shelf.locator(".rm-reading-achievement")).not.toContainText("최근");
   await expect(shelf).not.toContainText("연속");
@@ -431,7 +431,7 @@ test("club-scoped account and notification routes preserve navigation current st
   await expect(page).toHaveURL(
     new RegExp(`${scopedAppPath}/archive\\?view=sessions$`),
   );
-  await expect(page.getByRole("button", { name: "세션" }))
+  await expect(page.getByRole("button", { name: "모임" }))
     .toHaveAttribute("aria-pressed", "true");
 
   await page.goto(`${scopedAppPath}/me`);
@@ -533,11 +533,45 @@ test("archive navigation waits for every list response before asserting its acti
     await expect(page).toHaveURL(new RegExp(`${scopedAppPath}/archive\\?view=sessions$`));
     await expect(page.getByText("멤버 공간을 불러오는 중", { exact: true })).toBeVisible();
     expect(archiveReady).toBe(false);
-    await expect(page.getByRole("button", { name: "세션" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "모임" })).toHaveCount(0);
   } finally {
     releaseFeedback.resolve();
   }
 
   await archiveResponses;
-  await expect(page.getByRole("button", { name: "세션" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "모임" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("책등과 목록에서 선택한 책을 다시 찾고 개인 검색어는 주소에 남기지 않는다", async ({ page }) => {
+  await loginWithGoogleFixture(page, memberEmail);
+  const archive = scopedAppPath + "/archive";
+  for (const width of [390, 1360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(archive);
+    const spines = page.getByRole("group", { name: "책등" });
+    const book = spines.getByRole("button").last();
+    await book.click();
+    const title = await book.getAttribute("aria-label");
+    expect(title).toBeTruthy();
+    await page.getByRole("button", {name:"검색", exact:true}).click();
+    await page.getByRole("searchbox", { name: "제목과 저자 검색" }).fill(title!);
+    await page.getByRole("button", { name: "목록", exact: true }).click();
+    const search = page.getByRole("searchbox", { name: "기록 검색" });
+    await expect(search).toHaveValue(title!);
+    await expect(page).toHaveURL(archive + "?view=sessions");
+    await page.getByRole("link", { name: /No\.\d+ .* 열기/ }).first().click();
+    await expect(page).toHaveURL(/\/app\/sessions\//);
+    await page.goBack();
+    await expect(search).toHaveValue(title!);
+    await page.getByRole("button", { name: "책등으로 보기" }).click();
+    await expect(spines.getByRole("button", { pressed: true })).toHaveAccessibleName(title!);
+    await page.getByRole("link", { name: "피드백 모아보기" }).click();
+    await expect(page.getByRole("heading", { name: "모임 피드백", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "내 질문" }).click();
+    await expect(page).toHaveURL(archive + "?view=questions");
+    await search.fill("해당하는 질문 없음");
+    await expect(page.getByText("검색 결과가 없어요.")).toBeVisible();
+    await expect(page).toHaveURL(archive + "?view=questions");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

@@ -111,7 +111,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where users.id = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
                 order by memberships.joined_at is null, memberships.joined_at desc, memberships.created_at desc
@@ -143,7 +143,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where users.id = ?
                   and clubs.id = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
@@ -176,7 +176,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where lower(users.email) = ?
                   and clubs.id = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
@@ -200,7 +200,7 @@ class JdbcMemberAccountAdapter(
               memberships.status,
               primary_domains.hostname as primary_host
             from memberships
-            join clubs on clubs.id = memberships.club_id
+            join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
             left join (
               select club_id, min(hostname) as hostname
               from club_domains
@@ -266,7 +266,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where users.google_subject_id = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
                 order by memberships.joined_at is null, memberships.joined_at desc, memberships.created_at desc
@@ -498,7 +498,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where users.id = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
                 order by memberships.joined_at is null, memberships.joined_at desc, memberships.created_at desc
@@ -558,7 +558,7 @@ class JdbcMemberAccountAdapter(
                   memberships.avatar_key
                 from users
                 join memberships on memberships.user_id = users.id
-                join clubs on clubs.id = memberships.club_id
+                join clubs on clubs.id = memberships.club_id and clubs.status in ('ACTIVE','SETUP_REQUIRED')
                 where lower(users.email) = ?
                   and memberships.status in ('ACTIVE', 'SUSPENDED', 'VIEWER')
                 order by memberships.joined_at is null, memberships.joined_at desc, memberships.created_at desc

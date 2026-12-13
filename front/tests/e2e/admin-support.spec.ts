@@ -63,6 +63,7 @@ async function routeSupport(page: Page): Promise<void> {
     grantEligible: true,
     grantBlockedReason: null,
   }]));
+  let revoked = false;
   await page.route("**/api/bff/api/admin/support/grants**", async (route) => {
     if (route.request().method() === "DELETE") {
       await route.fallback();
@@ -76,13 +77,13 @@ async function routeSupport(page: Page): Promise<void> {
         granteeUserId: SUBJECT_ID,
         scope: "HOST_SUPPORT_READ",
         reason: "ticket",
-        expiresAt: "2026-05-27T12:00:00Z",
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
         revokedAt: null,
         createdAt: "2026-05-27T10:00:00Z",
       });
       return;
     }
-    await json(route, 200, [{
+    await json(route, 200, revoked ? [] : [{
       grantId: "grant-1",
       clubId: CLUB_ID,
       clubName: "읽는사이",
@@ -91,7 +92,7 @@ async function routeSupport(page: Page): Promise<void> {
       granteeMaskedEmail: "a***@example.com",
       scope: "HOST_SUPPORT_READ",
       reason: "ticket",
-      expiresAt: "2026-05-27T12:00:00Z",
+      expiresAt: new Date(Date.now() + 3600000).toISOString(),
       createdAt: "2026-05-27T10:00:00Z",
       revokedAt: null,
       status: "ACTIVE",
@@ -99,6 +100,7 @@ async function routeSupport(page: Page): Promise<void> {
     }]);
   });
   await page.route("**/api/bff/api/admin/support/grants/grant-1", async (route) => {
+    revoked = true;
     await route.fulfill({ status: 204 });
   });
 }
@@ -118,6 +120,9 @@ test("owner searches support subject then creates and revokes grant", async ({ p
   await page.getByRole("button", { name: "발급" }).click();
   await expect(page.getByRole("button", { name: "권한 취소" })).toBeVisible();
   await page.getByRole("button", { name: "권한 취소" }).click();
+  await page.getByRole("button", { name: "권한 취소 확정" }).click();
+  await expect(page.getByText("지원 권한을 취소했습니다.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "권한 취소" })).toHaveCount(0);
 });
 
 async function expectNoSupportPrivateSentinels(page: Page): Promise<void> {
@@ -158,4 +163,38 @@ test("owner captures support grant risk visual evidence on desktop and mobile", 
     fullPage: true,
   });
   expect(mobileScreenshot.byteLength).toBeGreaterThan(10_000);
+});
+
+test("changing the club clears the grant recipient, search and reason", async ({ page }) => {
+  await routeSupport(page);
+  await page.goto(`/admin/support?clubId=${CLUB_ID}`);
+  await page.getByPlaceholder("이름 또는 이메일").fill("지원");
+  await page.getByRole("button", {name: "검색"}).click();
+  await page.getByRole("button", {name: /지원관리자/}).click();
+  await page.getByRole("textbox", {name: "사유"}).fill("문의 확인");
+  await page.getByRole("combobox", { name: "클럽" }).selectOption("");
+  await expect(page.getByPlaceholder("이름 또는 이메일")).toHaveValue("");
+  await expect(page.getByRole("button", {name: "발급"})).toHaveCount(0);
+  await expect(page.getByRole("textbox", {name: "사유"})).toHaveCount(0);
+});
+
+test("expiry closes a pending revoke confirmation without sending a request", async ({page}) => {
+  await page.clock.install();
+  await routeSupport(page);
+  const expiresAt = new Date(Date.now() + 120000).toISOString();
+  let deletes = 0;
+  await page.route("**/api/bff/api/admin/support/grants**", route => {
+    if (route.request().method() === "DELETE") deletes++;
+    return json(route, 200, [{
+      grantId: "grant-1", clubId: CLUB_ID, clubName: "읽는사이", granteeDisplayName: "지원관리자",
+      expiresAt, revokedAt: null, status: "ACTIVE", reason: "문의 확인",
+    }]);
+  });
+  await page.goto(`/admin/support?clubId=${CLUB_ID}`);
+  await page.getByRole("button", {name:"권한 취소"}).click();
+  await expect(page.getByRole("button", {name:"권한 취소 확정"})).toBeVisible();
+  await page.clock.fastForward(121000);
+  await expect(page.getByText(/· 만료 ·/)).toBeVisible();
+  await expect(page.getByRole("button", {name:"권한 취소 확정"})).toHaveCount(0);
+  expect(deletes).toBe(0);
 });

@@ -20,10 +20,10 @@ function publicRouteContext(params: LoaderFunctionArgs["params"]) {
   return { clubSlug, publicBasePath };
 }
 
-export function publicClubLoaderFactory(queryClient: QueryClient) {
+export function publicClubLoaderFactory(queryClient: QueryClient, mode: "page" | "directory" = "page") {
   return async function publicClubLoader({ params }: LoaderFunctionArgs): Promise<PublicClubRouteData> {
     const context = publicRouteContext(params);
-    await queryClient.ensureQueryData(publicClubQuery(context.clubSlug));
+    if (mode === "page") await queryClient.fetchQuery({ ...publicClubQuery(context.clubSlug), staleTime: 0 });
 
     return context;
   };
@@ -38,7 +38,7 @@ export function publicSessionLoaderFactory(queryClient: QueryClient) {
       return { ...context, sessionId: null };
     }
 
-    await queryClient.ensureQueryData(publicSessionQuery(context.clubSlug, sessionId));
+    await queryClient.fetchQuery({ ...publicSessionQuery(context.clubSlug, sessionId), staleTime: 0 });
 
     return { ...context, sessionId };
   };

@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { useCallback, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLoaderData, useLocation, useParams, useRevalidator, useSearchParams } from "react-router";
@@ -74,10 +75,11 @@ export function GuestScopedAppRoute({
     return <GuestMySpace returnTo={returnTo} LinkComponent={LinkComponent} />;
   }
 
-  if (capability === "LOCKED") {
+  const report = appPath === "/app/archive" && new URLSearchParams(location.search).get("view") === "report";
+  if (capability === "LOCKED" || report) {
     return (
       <GuestLockedPage
-        kind={lockKind(appPath)}
+        kind={report ? "feedback" : lockKind(appPath)}
         returnTo={returnTo}
         LinkComponent={LinkComponent}
       />
@@ -149,19 +151,12 @@ function guestBrowseContent(
         feedbackLockedAction={(
           <LinkComponent
             className="btn btn-quiet btn-sm rm-feedback-lock-trigger"
+            aria-label="피드백 보기"
             to={`${appBasePath}/feedback/${encodeURIComponent(detail.sessionId)}`}
           >
             <span>피드백 보기</span>
-            <svg
-              className="rm-feedback-lock-trigger__icon"
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              width="18"
-              height="18"
-              fill="none"
-            >
-              <path d="m7 4.5 5 5.5-5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <span aria-hidden="true">정식 멤버 전용</span>
+            <ReaderIcon name="lock" className="rm-feedback-lock-trigger__icon" />
           </LinkComponent>
         )}
       />

@@ -179,8 +179,8 @@ describe("SPA AppRouteLayout", () => {
     expect(screen.queryByText("pending page")).not.toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", { name: "앱 내비게이션" });
-    expect(within(nav).getByRole("link", { name: "오늘" })).toHaveAttribute("href", "/app");
-    expect(within(nav).getByRole("link", { name: "오늘" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "홈" })).toHaveAttribute("href", "/app");
+    expect(within(nav).getByRole("link", { name: "이번 모임" })).toHaveAttribute("aria-current", "page");
   });
 
   it("keeps host users on member chrome while they are in the member workspace", async () => {
@@ -211,9 +211,10 @@ describe("SPA AppRouteLayout", () => {
 
     const nav = screen.getByRole("navigation", { name: "앱 내비게이션" });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "오늘",
+      "홈",
+      "이번 모임",
       "노트",
-      "기록",
+      "모임 기록",
       "내 공간",
     ]);
     expect(screen.getAllByRole("link", { name: "호스트 화면" }).map((link) => link.getAttribute("href"))).toEqual([
@@ -229,12 +230,13 @@ describe("SPA AppRouteLayout", () => {
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
     expect(within(tabs).getAllByRole("link").map((tab) => tab.textContent)).toEqual([
-      "오늘",
+      "홈",
+      "이번 모임",
       "노트",
-      "기록",
+      "모임 기록",
       "내 공간",
     ]);
-    expect(within(tabs).queryByRole("link", { name: "세션" })).not.toBeInTheDocument();
+    expect(within(tabs).queryByRole("link", { name: "모임" })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith("/api/bff/api/sessions/current", expect.anything());
 
     const appContent = document.querySelector(".app-content");
@@ -302,8 +304,8 @@ describe("SPA AppRouteLayout", () => {
     render(<RouterProvider router={router} />);
 
     expect(await screen.findByText("guest archive child")).toBeInTheDocument();
-    expect(document.querySelector(".desktop-only .topnav")).toBeInTheDocument();
-    expect(document.querySelector(".mobile-only .m-hdr")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+    expect(document.querySelector(".m-tabbar")).toBeNull();
     expect(screen.queryByLabelText("게스트 계정")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "공개 홈으로 나가기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "멤버로 시작" })).not.toBeInTheDocument();
@@ -412,16 +414,17 @@ describe("SPA AppRouteLayout", () => {
     expect(await screen.findByText("member child")).toBeInTheDocument();
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
-    await user.click(within(tabs).getByRole("link", { name: "기록" }));
+    await user.click(within(tabs).getByRole("link", { name: "모임 기록" }));
 
     expect(await screen.findByText("archive child")).toBeInTheDocument();
     expect(within(tabs).getAllByRole("link").map((tab) => tab.textContent)).toEqual([
-      "오늘",
+      "홈",
+      "이번 모임",
       "노트",
-      "기록",
+      "모임 기록",
       "내 공간",
     ]);
-    expect(within(tabs).getByRole("link", { name: "기록" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "모임 기록" })).toHaveAttribute("aria-current", "page");
     expect(screen.getAllByRole("link", { name: "호스트 화면" }).map((link) => link.getAttribute("href"))).toEqual([
       "/app/host",
       "/app/host",
@@ -467,13 +470,13 @@ describe("SPA AppRouteLayout", () => {
     expect(await screen.findByText("archive child")).toBeInTheDocument();
 
     const desktopNav = screen.getByRole("navigation", { name: "앱 내비게이션" });
-    expect(within(desktopNav).getByRole("link", { name: "기록" })).toHaveAttribute("aria-current", "page");
+    expect(within(desktopNav).getByRole("link", { name: "모임 기록" })).toHaveAttribute("aria-current", "page");
     await waitFor(() => {
       expect(screen.getAllByRole("link", { name: "호스트 화면" })).toHaveLength(1);
     });
     expect(screen.getByRole("link", { name: "호스트 화면" })).toHaveAttribute("href", "/app/host");
 
-    expect(screen.getAllByText("기록")).toHaveLength(3);
+    expect(screen.getByText("모임 기록")).toBeInTheDocument();
     const memberReturn = screen.getByRole("link", { name: "멤버 화면으로" });
     expect(memberReturn).toHaveAttribute("href", "/app");
     expect(memberReturn).toHaveClass("m-hdr-link--icon");
@@ -482,17 +485,17 @@ describe("SPA AppRouteLayout", () => {
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
     await waitFor(() => {
       expect(within(tabs).getAllByRole("link").map((tab) => tab.textContent)).toEqual([
-        "오늘",
-        "세션",
+        "모임 운영",
+        "회차",
         "멤버",
-        "기록",
+        "마감·기록",
       ]);
     });
-    expect(within(tabs).getByRole("link", { name: "세션" })).toHaveAttribute(
+    expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
       "href",
       "/app/host/sessions/session-6/edit",
     );
-    expect(within(tabs).getByRole("link", { name: "기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
   });
 
   it("keeps active hosts on host mobile chrome for feedback document routes", async () => {
@@ -547,13 +550,13 @@ describe("SPA AppRouteLayout", () => {
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
     await waitFor(() => {
       expect(within(tabs).getAllByRole("link").map((tab) => tab.textContent)).toEqual([
-        "오늘",
-        "세션",
+        "모임 운영",
+        "회차",
         "멤버",
-        "기록",
+        "마감·기록",
       ]);
     });
-    expect(within(tabs).getByRole("link", { name: "기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
   });
 
   it("keeps host edit disabled while the current session tab target is loading", async () => {
@@ -595,8 +598,8 @@ describe("SPA AppRouteLayout", () => {
     ]);
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
-    expect(within(tabs).queryByRole("link", { name: "세션" })).not.toBeInTheDocument();
-    expect(within(tabs).getByLabelText("세션 불러오는 중")).toHaveAttribute("aria-disabled", "true");
+    expect(within(tabs).queryByRole("link", { name: "회차" })).not.toBeInTheDocument();
+    expect(within(tabs).getByLabelText("모임 불러오는 중")).toHaveAttribute("aria-disabled", "true");
     expect(within(tabs).getByText("확인 중")).toBeInTheDocument();
 
     currentSession.resolve(
@@ -608,7 +611,7 @@ describe("SPA AppRouteLayout", () => {
     );
 
     await waitFor(() => {
-      expect(within(tabs).getByRole("link", { name: "세션" })).toHaveAttribute(
+      expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
         "href",
         "/app/host/sessions/session-6/edit",
       );
@@ -654,8 +657,8 @@ describe("SPA AppRouteLayout", () => {
     });
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
-    expect(within(tabs).queryByRole("link", { name: "세션" })).not.toBeInTheDocument();
-    expect(await within(tabs).findByRole("button", { name: "세션 다시 확인" })).toBeEnabled();
+    expect(within(tabs).queryByRole("link", { name: "회차" })).not.toBeInTheDocument();
+    expect(await within(tabs).findByRole("button", { name: "모임 다시 확인" })).toBeEnabled();
   });
 
   it("renders a shell-aware member loading skeleton while auth is unresolved", () => {

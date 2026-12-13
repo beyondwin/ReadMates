@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import {
   type ComponentType,
   type MouseEventHandler,
@@ -20,6 +21,7 @@ export type AccountMenuLinkComponent = ComponentType<AccountMenuLinkProps>;
 
 export type AccountMenuProps = {
   memberName: string;
+  mobileLabel?: string;
   avatarKey?: string | null;
   membershipLabel: string;
   notificationsHref: string;
@@ -30,6 +32,7 @@ export type AccountMenuProps = {
 
 export function AccountMenu({
   memberName,
+  mobileLabel,
   avatarKey,
   membershipLabel,
   notificationsHref,
@@ -106,19 +109,19 @@ export function AccountMenu({
         ref={triggerRef}
         type="button"
         className="rm-account-menu__trigger"
-        aria-label={`${memberName} 계정 메뉴`}
+        aria-label={`${mobileLabel ? mobileLabel + " · " : ""}${memberName} 계정 메뉴`}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={dialogId}
         onClick={() => setOpen((current) => !current)}
       >
         <span className="rm-account-menu__trigger-avatar" aria-hidden="true">
-          <AvatarChip avatarKey={avatarKey} name={memberName} label="" sizeRole="navigation" />
+          <AvatarChip className="nr-account-reader" avatarKey={avatarKey} name={memberName} label="" sizeRole="navigation" />
         </span>
         <span className="rm-account-menu__trigger-name">{memberName}</span>
-        <span className="rm-account-menu__trigger-mobile-label">계정</span>
+        <span className="rm-account-menu__trigger-mobile-label">{mobileLabel || "계정"}</span>
         <span className="rm-account-menu__chevron" aria-hidden="true">
-          {open ? "▴" : "▾"}
+          <ReaderIcon name="more" size={15} />
         </span>
       </button>
       {open ? (
@@ -130,6 +133,7 @@ export function AccountMenu({
           aria-labelledby={dialogLabelId}
         >
           <div className="rm-account-menu__identity">
+            <AvatarChip avatarKey={avatarKey} name={memberName} label="" sizeRole="navigation" />
             <strong id={dialogLabelId} className="rm-account-menu__member-name">
               {memberName}
             </strong>
@@ -137,10 +141,10 @@ export function AccountMenu({
           </div>
           <div className="rm-account-menu__items">
             <LinkComponent to={notificationsHref} className="rm-account-menu__item" onClick={closeMenu}>
-              알림
+              <ReaderIcon name="bell" size={18} />알림
             </LinkComponent>
             <LinkComponent to={settingsHref} className="rm-account-menu__item" onClick={closeMenu}>
-              계정 설정
+              <ReaderIcon name="person" size={18} />계정 설정
             </LinkComponent>
           </div>
           <div className="rm-account-menu__logout-control">{LogoutControl}</div>

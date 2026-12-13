@@ -8,6 +8,7 @@ import { LogoutButton } from "@/features/auth/route/logout-button";
 
 export type AccountMenuControllerProps = {
   auth: AuthMeResponse;
+  mobileLabel?: string;
   appBasePath: string;
   LinkComponent: AccountMenuLinkComponent;
   onLoggedOut: () => void;
@@ -19,17 +20,22 @@ function scopedAccountPath(appBasePath: string, suffix: "/notifications" | "/me/
 
 export function AccountMenuController({
   auth,
+  mobileLabel,
   appBasePath,
   LinkComponent,
   onLoggedOut,
 }: AccountMenuControllerProps) {
-  const memberName = auth.displayName ?? auth.accountName ?? "멤버";
+  const current = auth.currentMembership ?? auth;
+  const memberName = auth.displayName ?? current.displayName ?? auth.accountName ?? "멤버";
 
   return (
     <AccountMenu
       memberName={memberName}
-      avatarKey={auth.currentMembership?.avatarKey ?? auth.avatarKey}
-      membershipLabel={accountMembershipLabel(auth.membershipStatus)}
+      mobileLabel={mobileLabel}
+      avatarKey={current.avatarKey}
+      membershipLabel={current.role === "HOST" && current.membershipStatus === "ACTIVE"
+        ? "클럽 호스트"
+        : accountMembershipLabel(current.membershipStatus)}
       notificationsHref={scopedAccountPath(appBasePath, "/notifications")}
       settingsHref={scopedAccountPath(appBasePath, "/me/settings")}
       LinkComponent={LinkComponent}

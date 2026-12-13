@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ReaderIcon } from "@readmates/design-system";
+import { purgeAigenDrafts } from "@/features/host/aigen/storage/aigen-draft-storage";
+import { HostClubName, HostMembershipId } from "@/features/host/ui/host-club-name";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { logout } from "@/features/auth/api/auth-api";
@@ -39,7 +42,7 @@ import { canUseHostApp } from "@/shared/auth/member-app-access";
 import { loginPathForReturnTo } from "@/shared/auth/login-return";
 import { MobileHeader } from "@/shared/ui/mobile-header";
 import { MobileTabBar } from "@/shared/ui/mobile-tab-bar";
-import { PublicFooter } from "@/shared/ui/public-footer";
+
 import { TopNav } from "@/shared/ui/top-nav";
 
 const readmatesNavigationContinuity = {
@@ -86,11 +89,7 @@ type GuestContinuationTarget = {
   href: string;
 };
 
-function normalizedGuestContinuationTarget(
-  pathname: string,
-  search: string,
-  hash: string,
-): GuestContinuationTarget {
+function normalizedGuestContinuationTarget(pathname: string, search: string, hash: string): GuestContinuationTarget {
   const url = new URL(`${pathname}${search}${hash}`, "https://readmates.local");
   return {
     pathname: url.pathname,
@@ -152,45 +151,59 @@ async function verifyGuestReadableRoute(clubSlug: string, target: GuestContinuat
 function clubSwitcherTargetPath({
   clubSlug,
   appPath,
-  search,
-  hash,
   canOpenHostPath,
 }: {
   clubSlug: string;
   appPath: string;
-  search: string;
-  hash: string;
   canOpenHostPath: boolean;
 }) {
-  const nextAppPath = appPath.startsWith("/app/host") && !canOpenHostPath ? "/app" : appPath;
-  return `/clubs/${encodeURIComponent(clubSlug)}${nextAppPath}${search}${hash}`;
+  // Resource IDs, filters and drafts belong to the previous club.
+  const reusable = ["/app", "/app/archive", "/app/notes", "/app/me", "/app/session/current", "/app/notifications"];
+  const nextAppPath =
+    appPath === "/app/host" && canOpenHostPath ? appPath : reusable.includes(appPath) ? appPath : "/app";
+  return `/clubs/${encodeURIComponent(clubSlug)}${nextAppPath}`;
+}
+
+const wideNavigation = "(min-width: 1160px)";
+
+function subscribeNavigationWidth(notify: () => void, media = wideNavigation) {
+  const query = window.matchMedia?.(media);
+  query?.addEventListener?.("change", notify);
+  return () => query?.removeEventListener?.("change", notify);
+}
+
+const mobileNavigation = "(max-width: 768px)";
+function subscribeMobile(notify: () => void) {
+  return subscribeNavigationWidth(notify, mobileNavigation);
 }
 
 function ClubSwitcher({
   auth,
   currentClubSlug,
   appPath,
-  search,
-  hash,
 }: {
   auth: AuthMeResponse | null;
   currentClubSlug: string | null;
   appPath: string;
-  search: string;
-  hash: string;
 }) {
   const navigate = useNavigate();
   const clubs = usableJoinedClubs(auth?.joinedClubs ?? []);
 
+  const club = clubs.find((item) => item.clubSlug === currentClubSlug);
   if (clubs.length < 2) {
-    return null;
+    return club ? (
+      <div className="club-switcher">
+        <span>{club.clubName}</span>
+      </div>
+    ) : null;
   }
 
   return (
     <div className="club-switcher" aria-live="polite">
-      <label className="club-switcher__label" htmlFor="club-switcher-select">
+      <label className="rm-sr-only" htmlFor="club-switcher-select">
         클럽
       </label>
+      <span aria-hidden="true" className="club-switcher__current">{club?.clubName ?? "클럽 선택"}</span>
       <select
         id="club-switcher-select"
         aria-label="클럽 전환"
@@ -206,8 +219,6 @@ function ClubSwitcher({
             clubSwitcherTargetPath({
               clubSlug: nextSlug,
               appPath,
-              search,
-              hash,
               canOpenHostPath: nextClub?.role === "HOST" && nextClub.status === "ACTIVE",
             }),
           );
@@ -216,7 +227,14 @@ function ClubSwitcher({
         {!currentClubSlug ? <option value="">클럽 선택</option> : null}
         {clubs.map((club) => (
           <option key={club.membershipId} value={club.clubSlug}>
-            {club.clubName}
+            {club.clubName} ·{" "}
+            {club.status === "SUSPENDED"
+              ? "활동 정지"
+              : club.status === "VIEWER"
+                ? "열람"
+                : club.role === "HOST"
+                  ? "호스트"
+                  : "멤버"}
           </option>
         ))}
       </select>
@@ -226,9 +244,11 @@ function ClubSwitcher({
 
 export function AppRouteLayout({
   scopedAuth,
+  guestClubName,
   audience,
 }: {
   scopedAuth?: AuthMeResponse;
+  guestClubName?: string;
   audience?: ClubAppAudience;
 } = {}) {
   const state = useAuth();
@@ -245,12 +265,29 @@ export function AppRouteLayout({
   const returnTo = guestTarget.href;
   const basePath = appBasePath(pathname);
   const clubSlug = appClubSlug(pathname);
-  const auth = clubSlug
-    ? (scopedAuth ?? null)
-    : state.status === "ready"
-      ? state.auth
-      : null;
+  const auth = clubSlug ? (scopedAuth ?? null) : state.status === "ready" ? state.auth : null;
+  const clubName = guestClubName ?? auth?.joinedClubs?.find((club) => club.clubSlug === clubSlug)?.clubName;
   const isGuestAudience = audience === "GUEST";
+  useEffect(() => {
+    if (auth?.authenticated && auth.userId) {
+      if (auth.joinedClubs) {
+        const hosts = auth.joinedClubs.filter((club) => club.status === "ACTIVE" && club.role === "HOST");
+        purgeAigenDrafts(undefined, new Set(hosts.map((club) => club.membershipId)));
+      }
+      const available = new Set(
+        auth.joinedClubs?.filter((club) => club.status === "ACTIVE").map((club) => club.clubSlug),
+      );
+      queryClient.removeQueries({
+        queryKey: ["preparation"],
+        predicate: (query) =>
+          query.queryKey[1] !== auth.userId ||
+          (auth.joinedClubs !== undefined && !available.has(String(query.queryKey[2]))) ||
+          (query.queryKey[2] === clubSlug && auth.membershipStatus !== "ACTIVE"),
+      });
+    } else if (isGuestAudience) {
+      queryClient.removeQueries({ queryKey: ["preparation"] });
+    }
+  }, [auth, clubSlug, isGuestAudience, queryClient]);
   const AppLinkComponent = isGuestAudience ? GuestNavigationLink : Link;
   const isHostWorkspace = appPath.startsWith("/app/host");
   const isHostRecordRoute =
@@ -312,13 +349,9 @@ export function AppRouteLayout({
   }, [isActiveHost, mobileWorkspace]);
 
   const sessionExpiry =
-    !isGuestAudience && state.status === "session_expired" && state.cause
-      ? { ...state, cause: state.cause }
-      : null;
+    !isGuestAudience && state.status === "session_expired" && state.cause ? { ...state, cause: state.cause } : null;
   const guestReadableExpiry = Boolean(
-    sessionExpiry?.cause === "read"
-      && clubSlug
-      && guestNavigationCapability(pathname) === "OPEN",
+    sessionExpiry?.cause === "read" && clubSlug && guestNavigationCapability(pathname) === "OPEN",
   );
   const guestContinuationKey =
     guestReadableExpiry && clubSlug && sessionExpiry?.episode
@@ -397,8 +430,68 @@ export function AppRouteLayout({
     navigate(0);
   };
 
+  const wide = useSyncExternalStore(
+    subscribeNavigationWidth,
+    () => window.matchMedia?.(wideNavigation)?.matches ?? false,
+    () => false,
+  );
+  const mobile = useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia?.(mobileNavigation)?.matches ?? false,
+    () => false,
+  );
+  const accountControl = auth?.authenticated ? (
+    <AccountMenuController
+      auth={auth}
+      mobileLabel={usableJoinedClubs(auth.joinedClubs ?? []).length === 1 ? clubName : undefined}
+      appBasePath={basePath}
+      LinkComponent={Link}
+      onLoggedOut={() => {
+        queryClient.clear();
+        markLoggedOut();
+      }}
+    />
+  ) : null;
+  const guestHome = appPath.replace(/\/$/, "") === "/app";
+  const guestPreview = guestNavigationCapability(appPath) !== "OPEN" ||
+    (appPath === "/app/archive" && new URLSearchParams(location.search).get("view") === "report");
+  if (isGuestAudience && (guestHome || guestPreview || appPath === "/app/session/current")) {
+    return (
+      <div className="nr-reader nr-guest-shell" data-audience={audience}>
+        <header className="nr-header">
+          <Link to={guestHome ? basePath.replace(/\/app$/, "") + "/about" : basePath}>
+            <ReaderIcon name="previous" size={18} />
+            {guestHome ? clubName || "클럽 소개" : "둘러보기"}
+          </Link>
+          {accountControl ?? <Link to={loginPathForReturnTo(returnTo)}>로그인</Link>}
+        </header>
+        <HostClubName.Provider value={clubName}><RouteOutlet /></HostClubName.Provider>
+      </div>
+    );
+  }
+  const guestEntry = isGuestAudience && !auth?.authenticated ? (
+    <div className="nr-guest-entry">
+      <Link to={basePath.replace(/\/app$/, "") + "/about"}>클럽 소개</Link>
+      <Link to={loginPathForReturnTo(returnTo)}>로그인</Link>
+    </div>
+  ) : null;
+  const clubTools = (
+    <div className="nr-club-tools">
+      {auth?.authenticated && !isHostWorkspace && !isGuestAudience && (
+        <Link className="nr-inbox" to="/app/notifications" aria-label="받은 알림 열기">
+          <ReaderIcon name="bell" size={22} />
+        </Link>
+      )}
+      <ClubSwitcher
+        auth={auth}
+        currentClubSlug={clubSlug ?? auth?.currentMembership?.clubSlug ?? null}
+        appPath={appPath}
+      />
+    </div>
+  );
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell nr-reader ${isHostWorkspace ? "nr-host" : "nr-member"}`} data-audience={audience}>
       <div className="desktop-only">
         <TopNav
           variant={desktopVariant}
@@ -411,33 +504,34 @@ export function AppRouteLayout({
           onRetryCurrentSession={desktopVariant === "host" ? retryCurrentSession : undefined}
           LinkComponent={AppLinkComponent}
           accountControl={
-            auth?.authenticated ? (
-              <AccountMenuController
-                auth={auth}
-                appBasePath={basePath}
-                LinkComponent={Link}
-                onLoggedOut={markLoggedOut}
-              />
-            ) : null
+            wide && accountControl ? (
+              <>
+                {clubTools}
+                {accountControl}
+              </>
+            ) : (
+              accountControl ?? (wide && guestEntry)
+            )
           }
         />
       </div>
       <div className="mobile-only">
         <MobileHeader
+          clubName={clubName}
           variant={mobileVariant}
           showHostEntry={showHostEntry}
           appBasePath={basePath}
           LinkComponent={AppLinkComponent}
           navigationContinuity={readmatesNavigationContinuity}
           accountControl={
-            auth?.authenticated ? (
-              <AccountMenuController
-                auth={auth}
-                appBasePath={basePath}
-                LinkComponent={Link}
-                onLoggedOut={markLoggedOut}
-              />
-            ) : null
+            mobile && accountControl ? (
+              <>
+                {clubTools}
+                {accountControl}
+              </>
+            ) : (
+              accountControl ?? (mobile && guestEntry)
+            )
           }
         />
       </div>
@@ -451,21 +545,13 @@ export function AppRouteLayout({
             onContinueAsGuest={continueAsGuest}
           />
         ) : null}
-        <ClubSwitcher
-          auth={auth}
-          currentClubSlug={clubSlug ?? auth?.currentMembership?.clubSlug ?? null}
-          appPath={appPath}
-          search={location.search}
-          hash={location.hash}
-        />
-        <RouteOutlet />
-      </div>
-      <div className="desktop-only">
-        <PublicFooter
-          publicBasePath={isGuestAudience && clubSlug ? `/clubs/${encodeURIComponent(clubSlug)}` : ""}
-          showGuestMemberActions={false}
-          LinkComponent={AppLinkComponent}
-        />
+        {!wide && !mobile && guestEntry}
+        {!wide && !mobile && clubTools}
+        <HostClubName.Provider value={clubName}>
+          <HostMembershipId.Provider value={auth?.membershipId ?? null}>
+            <RouteOutlet />
+          </HostMembershipId.Provider>
+        </HostClubName.Provider>
       </div>
       <div className="mobile-only">
         <MobileTabBar

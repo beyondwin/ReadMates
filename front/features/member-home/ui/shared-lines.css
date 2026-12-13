@@ -1,0 +1,127 @@
+.nr-lines {
+  width: min(100%, 1060px);
+  margin: 50px auto auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.nr-lines header,
+.nr-lines li,
+.nr-lines footer {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.nr-lines header {
+  border-bottom: 2px solid;
+  padding: 8px 0 30px;
+}
+.nr-lines .rm-reader-portrait {
+  width: 16%;
+  background-image: url(/assets/reader/letters.webp);
+}
+.nr-lines h1 {
+  margin: 0;
+  font: 780 clamp(28px, 2.9vw, 50px)/1.28 var(--f-sans);
+  letter-spacing: -.045em;
+}
+.nr-lines header p {
+  color: var(--text-2);
+  margin: 6px 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.nr-lines .nr-write {
+  margin-left: auto;
+}
+.nr-lines .nr-write i {
+  mask-image: url(/assets/reader/pen.svg);
+}
+.nr-lines ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 7%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nr-lines li {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+  font: 650 clamp(18px, 1.6vw, 25px)/1.5 var(--f-sans);
+  letter-spacing: -.035em;
+}
+.nr-lines li div {
+  min-width: 0;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+.nr-lines li strong {
+  display: block;
+  font-size: 15px;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.nr-lines li .rm-avatar-chip--artwork {
+  width: 18%;
+  max-width: 100px;
+  height: auto;
+  flex: none;
+  aspect-ratio: 1;
+}
+.nr-lines > :is([role="status"], [role="alert"]) {
+  padding-block: 40px;
+  margin: 0;
+  text-align: center;
+  line-height: 1.6;
+}
+.nr-lines [role="alert"] button {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.nr-lines footer {
+  justify-content: space-between;
+  padding: 20px 0 40px;
+}
+.nr-lines footer i {
+  width: 16px;
+  margin-left: 8px;
+}
+@media (max-width: 760px) {
+  .nr-lines {
+    margin-top: 22px;
+  }
+  .nr-lines header {
+    display: grid;
+    grid-template-columns: 1fr 26%;
+    gap: 12px 4px;
+    padding: 0 0 20px;
+  }
+  .nr-lines h1 {
+    font-size: clamp(22px, 6vw, 28px);
+  }
+  .nr-lines header p {
+    font-size: 13px;
+  }
+  .nr-lines .rm-reader-portrait {
+    width: 100%;
+    max-width: 108px;
+    grid-area: 1/2/3;
+    justify-self: end;
+  }
+  .nr-lines .nr-write {
+    margin: 0;
+  }
+  .nr-lines ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nr-lines li {
+    padding: 21px 0;
+    gap: 14px;
+  }
+  .nr-lines footer {
+    gap: 4px;
+  }
+  .nr-table .nr-lines footer a:not(.nr-write) {
+    font-size: 14px;
+  }
+}

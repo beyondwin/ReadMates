@@ -1069,7 +1069,7 @@ describe("host session editor route navigation", () => {
     [
       "an absent query",
       "/app/host/sessions/new",
-      { section: "overview", source: "manual" },
+      { section: "basic", source: "manual" },
       "",
       "POP",
     ],

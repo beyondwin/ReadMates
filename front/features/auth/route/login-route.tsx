@@ -85,6 +85,7 @@ export function LoginRouteContent() {
 
   return (
     <LoginCard
+      requestedReturnTo={requestedReturnTo}
       devAccounts={devAccounts}
       browseHref={joinClub ? returnTo ?? undefined : undefined}
       googleLoginHref={oauthHrefForReturnTo(returnTo, { chooseAccount: recovery.chooseAccount, joinClub: joinClub ?? undefined })}

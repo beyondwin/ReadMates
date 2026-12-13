@@ -99,10 +99,12 @@ test("living archive preview stays direct-only and leaves the public home unchan
 
   await preview.getByRole("link", { name: "공개 기록 보기" }).first().click();
   await expect(page).toHaveURL("/records");
-  await page.getByRole("navigation", { name: "공개 내비게이션" }).getByRole("link", { name: "홈", exact: true }).click();
+  await page.getByRole("link", { name: "뒤로" }).click();
+  await expect(page).toHaveURL("/about");
+  await page.getByRole("link", { name: "뒤로" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "읽는사이" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "같은 책, 다른 질문." })).toBeVisible();
   await expect(page.locator(previewRobotsSelector)).toHaveCount(0);
 
   const topNavigation = page.getByRole("navigation", { name: "공개 내비게이션" });

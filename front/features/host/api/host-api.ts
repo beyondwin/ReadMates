@@ -333,10 +333,14 @@ export function closeHostSession(sessionId: string) {
   }) as Promise<Response & { json(): Promise<HostSessionDetailResponse> }>;
 }
 
-export function publishHostSession(sessionId: string) {
+export type ReviewedPublication = { liveRevision: number; liveSessionUpdatedAt: string };
+
+export function publishHostSession(sessionId: string, reviewed: ReviewedPublication, context?: ReadmatesApiContext) {
   return readmatesFetchResponse(`/api/host/sessions/${encodeURIComponent(sessionId)}/publish`, {
     method: "POST",
-  }) as Promise<Response & { json(): Promise<HostSessionDetailResponse> }>;
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(reviewed),
+  }, context) as Promise<Response & { json(): Promise<HostSessionDetailResponse> }>;
 }
 
 export function previewHostSessionImport(sessionId: string, request: SessionImportRequest) {

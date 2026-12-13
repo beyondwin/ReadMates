@@ -11,7 +11,7 @@ for (const viewport of viewports) {
     const dialog = page.getByRole("dialog", { name: "프로필 편집" });
     const input = dialog.getByRole("textbox", { name: "표시 이름" });
     const action = dialog.getByRole("button", {
-      name: "아바타 선택, 현재 한 장 더 읽는 바나나",
+      name: "초상 선택, 현재 헤드폰",
     });
     const avatar = action.locator('.rm-avatar-chip[data-avatar-size-role="editor"]');
     await input.focus();
@@ -38,7 +38,7 @@ test("profile editor remains contained at 200 percent zoom", async ({ mount, pag
   await mount(<ProfileEditorDialog profile={{ displayName: "멤버", avatarKey: "banana-green-book" }} opener={null} onClose={() => undefined} onSaveProfile={async (profile) => ({ ...profile, accountName: "member-one" })} />);
   const dialog = page.getByRole("dialog", { name: "프로필 편집" });
   const action = dialog.getByRole("button", {
-    name: "아바타 선택, 현재 한 장 더 읽는 바나나",
+    name: "초상 선택, 현재 헤드폰",
   });
   const avatar = action.locator('.rm-avatar-chip[data-avatar-size-role="editor"]');
   expect((await avatar.boundingBox())?.width).toBe(72);
@@ -64,19 +64,19 @@ for (const viewport of pickerViewports) {
     await mount(<ProfileEditorDialog profile={{ displayName: "멤버", avatarKey: "banana-green-book" }} opener={null} onClose={() => undefined} onSaveProfile={async (profile) => ({ ...profile, accountName: "member-one" })} />);
 
     const avatarAction = page.getByRole("button", {
-      name: "아바타 선택, 현재 한 장 더 읽는 바나나",
+      name: "초상 선택, 현재 헤드폰",
     });
     await avatarAction.focus();
     await page.keyboard.press("Enter");
 
-    const dialog = page.getByRole("dialog", { name: "아바타 선택" });
+    const dialog = page.getByRole("dialog", { name: "초상 선택" });
     const body = dialog.locator(".rm-profile-editor__body");
     const grid = dialog.locator(".rm-avatar-picker__grid");
     const footer = dialog.locator(".rm-profile-editor__footer");
     const choices = dialog.getByRole("button", { name: /선택$/ });
     const labels = dialog.locator(".rm-avatar-picker__label");
-    await expect(choices).toHaveCount(30);
-    await expect(labels).toHaveCount(30);
+    await expect(choices).toHaveCount(6);
+    await expect(labels).toHaveCount(6);
 
     const labelGeometry = await labels.evaluateAll((elements) => elements.map((element) => {
       const label = element as HTMLElement;
@@ -124,10 +124,10 @@ for (const viewport of pickerViewports) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
     const selected = dialog.getByRole("button", {
-      name: "한 장 더 읽는 바나나, 초록 책을 읽는 바나나 선택",
+      name: "헤드폰, 헤드폰을 쓴 독자 선택",
     });
     await expect(selected).toHaveAttribute("aria-pressed", "true");
-    await expect(selected.locator(".rm-avatar-picker__check")).toHaveCount(0);
+    await expect(selected.locator(".rm-avatar-picker__check")).toBeVisible();
     const selectedBox = await selected.boundingBox();
     expect(selectedBox!.height).toBeLessThanOrEqual(viewport.width < 768 ? 126 : 136);
     await selected.focus();

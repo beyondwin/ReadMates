@@ -15,7 +15,7 @@ ReadMates 문서의 진입점입니다. 하려는 일에 맞는 문서를 고릅
 | frontend/server/BFF/auth/persistence를 함께 바꾼다 | [`development/vertical-slice-checklist.md`](development/vertical-slice-checklist.md) |
 | AI 세션 생성, JSON 가져오기, 피드백 문서 템플릿 형식을 확인한다 | [`development/session-import-generator.md`](development/session-import-generator.md) |
 | 기술 결정의 배경을 찾는다 | [`development/adr/README.md`](development/adr/README.md) |
-| 디자인 시스템과 gallery catalog를 본다 | [`../design/README.md`](../design/README.md) |
+| 통합 시안과 디자인 시스템을 본다 | [`../design/README.md`](../design/README.md) |
 | 배포하거나 배포 절차를 확인한다 | [`deploy/README.md`](deploy/README.md) |
 | 배포 진단, 관측성, 사후 보고 절차를 본다 | [`operations/README.md`](operations/README.md) |
 | 비자명한 문제의 deep-dive를 읽는다 | [`case-studies/README.md`](case-studies/README.md) |

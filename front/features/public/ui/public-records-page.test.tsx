@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import PublicRecordsPage from "./public-records-page";
 
 describe("PublicRecordsPage showcase", () => {
-  it("renders record density labels without private surfaces", () => {
+  it("keeps the shelf to date, title and author", () => {
     const { container } = render(
       <PublicRecordsPage
         routePathname="/records"
@@ -15,7 +15,7 @@ describe("PublicRecordsPage showcase", () => {
           stats: { sessions: 1, books: 1, members: 3 },
           recentSessions: [
             {
-              sessionId: "s1",
+              sessionId: "session 6/slash",
               sessionNumber: 7,
               bookTitle: "E2E 책",
               bookAuthor: "저자",
@@ -30,13 +30,13 @@ describe("PublicRecordsPage showcase", () => {
       />,
     );
 
+    expect(screen.getByRole("link", {name: /E2E 책/})).toHaveAttribute("href", "/sessions/session%206%2Fslash");
     expect(screen.queryByText("기록 준비됨")).toBeNull();
     expect(screen.queryByText("요약 중심 기록")).toBeNull();
-    expect(screen.getByText("하이라이트 3 · 한줄평 2")).toBeVisible();
+    expect(screen.queryByText(/하이라이트|한줄평|공개 요약/)).toBeNull();
+    expect(screen.getByText(/7회.*06월 18일/)).toBeVisible();
     expect(container.querySelector(".public-record-index-row__title")).toHaveClass("editorial");
     expect(container.querySelector(".public-record-index-row__title")).not.toHaveClass("reading-editorial");
-    expect(container.querySelector(".public-record-index-row__summary")).toHaveClass("body");
-    expect(container.querySelector(".public-record-index-row__summary")).not.toHaveClass("reading-editorial");
     expect(screen.getByRole("heading", { name: "공개 기록" })).not.toHaveClass("reading-editorial");
     expect(screen.getByRole("heading", { name: "발행된 기록" })).not.toHaveClass("reading-editorial");
     expect(screen.queryByText(/피드백 문서/)).toBeNull();

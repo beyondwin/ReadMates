@@ -33,13 +33,13 @@ async function loginHost(page: Page) {
 
 async function openRecordEditor(page: Page) {
   await page.goto(`${HOST_PATH}/sessions/${recordSessionId}/edit`);
-  await expect(page.getByRole("heading", { name: /세션 문서 편집/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /모임 편집/ })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/sessions/${recordSessionId}/edit$`));
   await expect(page.getByRole("tab", { name: "개요" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "개요" })).toBeVisible();
 }
 
-async function openEditorSection(page: Page, name: "기본 정보" | "출석" | "기록 작업대" | "변경 기록") {
+async function openEditorSection(page: Page, name: "기본 정보" | "출석" | "기록 편집" | "변경 기록") {
   const section = page.getByRole("tab", { name });
   await section.click();
   await expect(section).toHaveAttribute("aria-selected", "true");
@@ -167,11 +167,11 @@ test("1. host finds and opens a past session at the default overview", async ({ 
   await loginHost(page);
   await page.goto(`${HOST_PATH}/sessions/new`);
   await openEditorSection(page, "기본 정보");
-  await page.getByLabel("세션 제목").fill("Revision Workflow Session");
+  await page.getByLabel("모임 제목").fill("Revision Workflow Session");
   await page.getByLabel("책 제목").fill(RECORD_BOOK);
   await page.getByLabel("저자").fill("Public Fixture Author");
   await page.getByLabel("모임 날짜").fill("2026-05-20");
-  await page.getByRole("button", { name: "세션 문서 저장" }).click();
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
   await expect(page).toHaveURL(/\/app\/host\/sessions\/[^/]+\/edit/);
   recordSessionId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
   expect(recordSessionId).not.toBe("");
@@ -207,8 +207,9 @@ where id = '${recordSessionId}';
 `);
 
   await page.goto(`${HOST_PATH}/sessions`);
-  await expect(page.getByRole("heading", { name: "세션 기록 장부" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "세션 기록 검색" }).fill(RECORD_BOOK);
+  await expect(page.getByRole("heading", { name: "회차 관리" })).toBeVisible();
+  if (!await page.getByRole("searchbox", { name: "모임 기록 검색" }).isVisible()) await page.getByText("회차 검색과 필터").click()
+  await page.getByRole("searchbox", { name: "모임 기록 검색" }).fill(RECORD_BOOK);
   await page.getByRole("button", { name: "검색" }).click();
   const rowAction = page.getByRole("link", { name: new RegExp(`^${recordSessionNumber}회차`) }).first();
   await expect(rowAction).toBeVisible();
@@ -230,7 +231,7 @@ test("2. basic information and attendance save immediately with metadata-only au
   await openRecordEditor(page);
   await openEditorSection(page, "기본 정보");
 
-  await page.getByLabel("세션 제목").fill("Revision Workflow Session Updated");
+  await page.getByLabel("모임 제목").fill("Revision Workflow Session Updated");
   const basicSave = page.waitForResponse(
     (response) =>
       response.request().method() === "PATCH" &&
@@ -239,6 +240,7 @@ test("2. basic information and attendance save immediately with metadata-only au
   );
   await page.getByRole("button", { name: "기본 정보 저장" }).click();
   expect((await basicSave).ok()).toBe(true);
+  await expect(page.getByText("저장되었습니다.", { exact: true })).toBeVisible();
 
   await openEditorSection(page, "출석");
   const attendanceButtons = page.getByRole("button", { name: / (참석|불참)$/ });
@@ -248,8 +250,7 @@ test("2. basic information and attendance save immediately with metadata-only au
   const attendanceSave = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      response.url().includes(`/host/sessions/${recordSessionId}/attendance`) &&
-      response.ok(),
+      response.url().includes(`/host/sessions/${recordSessionId}/attendance`),
   );
   await attendanceTarget.click();
   expect((await attendanceSave).ok()).toBe(true);
@@ -269,7 +270,7 @@ where session_id = '${recordSessionId}';
 test("3. JSON import saves the shared draft while member and public live content stay unchanged", async ({ page }) => {
   await loginHost(page);
   await openRecordEditor(page);
-  await openEditorSection(page, "기록 작업대");
+  await openEditorSection(page, "기록 편집");
   const detail = await fetchHostSession(page, recordSessionId);
   const authors = readSessionImportAuthorNames(recordSessionId);
   expect(authors.length).toBeGreaterThanOrEqual(1);
@@ -307,7 +308,7 @@ test("3. JSON import saves the shared draft while member and public live content
       },
     })),
   });
-  const importPreview = page.getByRole("region", { name: "세션 기록 미리보기" });
+  const importPreview = page.getByRole("region", { name: "모임 기록 미리보기" });
   await expect(importPreview).toBeVisible();
   const importButton = page.getByRole("button", { name: "초안으로 가져오기" });
   await expect(importButton, await importPreview.innerText()).toBeEnabled();
@@ -346,8 +347,8 @@ test("4. stale draft requires an exact live metadata review before apply", async
   expect((await basicSave).ok()).toBe(true);
 
   await page.reload();
-  await openEditorSection(page, "기록 작업대");
-  await expect(page.getByText(/세션 기본 정보 또는 현재 적용본이 변경되어/)).toBeVisible();
+  await openEditorSection(page, "기록 편집");
+  await expect(page.getByText(/모임 기본 정보 또는 현재 적용본이 변경되어/)).toBeVisible();
   const reviewButton = page.getByRole("button", { name: "반영 검토" });
   await expect(reviewButton).toBeDisabled();
   const staleScreenshot = await page.screenshot({
@@ -383,7 +384,7 @@ test("4. stale draft requires an exact live metadata review before apply", async
 test("5. apply then composer skip creates a revision without a notification event", async ({ page }) => {
   await loginHost(page);
   await openRecordEditor(page);
-  await openEditorSection(page, "기록 작업대");
+  await openEditorSection(page, "기록 편집");
   const before = await readSessionRecordRevisionCount(recordSessionId);
   await waitForDraftSaved(page);
   await reviewAndApply(page);
@@ -394,12 +395,18 @@ test("5. apply then composer skip creates a revision without a notification even
   expect(await readNotificationEventCount(recordSessionId, "FEEDBACK_DOCUMENT_PUBLISHED")).toBe(0);
   expect(await readNotificationEventCount(recordSessionId, "SESSION_RECORD_UPDATED")).toBe(0);
   await expect(page.getByRole("region", { name: "현재 적용본" })).toContainText(RECORD_SUMMARY);
+  await loginWithGoogleFixture(page, "member1@example.com");
+  await page.goto(`/clubs/${CLUB_SLUG}/app/feedback/${recordSessionId}`);
+  await expect(page.locator(".rm-feedback-participant-document").first()).toBeVisible();
+  await page.emulateMedia({media: "print"});
+  await expect(page.getByText("공개 안전한 E2E 관찰 기록입니다.").first()).toBeVisible();
+  await expect(page.locator(".club-switcher:visible,.m-tabbar:visible")).toHaveCount(0);
 });
 
 test("6. apply then composer confirm creates exactly one session-record event", async ({ page }) => {
   await loginHost(page);
   await openRecordEditor(page);
-  await openEditorSection(page, "기록 작업대");
+  await openEditorSection(page, "기록 편집");
   const before = await readSessionRecordRevisionCount(recordSessionId);
   await page.getByLabel("공개 요약").fill(UPDATED_SUMMARY);
   await waitForDraftSaved(page);
@@ -459,8 +466,9 @@ where id = '${recordSessionId}';
 `);
   await loginHost(page);
   await page.goto(`${HOST_PATH}/sessions`);
-  await expect(page.getByRole("heading", { name: "세션 기록 장부" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "세션 기록 검색" }).fill(RECORD_BOOK);
+  await expect(page.getByRole("heading", { name: "회차 관리" })).toBeVisible();
+  if (!await page.getByRole("searchbox", { name: "모임 기록 검색" }).isVisible()) await page.getByText("회차 검색과 필터").click()
+  await page.getByRole("searchbox", { name: "모임 기록 검색" }).fill(RECORD_BOOK);
   await page.getByRole("button", { name: "검색" }).click();
   await page.getByRole("link", { name: new RegExp(`^${recordSessionNumber}회차`) }).first().click();
   const sectionNav = page.getByRole("tablist", { name: "호스트 편집 섹션" });
@@ -480,7 +488,7 @@ where id = '${recordSessionId}';
   expect(Math.max(...tabBoxes.map((box) => box.width)) - Math.min(...tabBoxes.map((box) => box.width)))
     .toBeLessThanOrEqual(1);
   expect(tabBoxes.every((box) => box.height >= 44 && box.justifyContent === "center")).toBe(true);
-  const mobileMetadata = page.getByRole("group", { name: "모바일 세션 상태" });
+  const mobileMetadata = page.getByRole("group", { name: "모바일 모임 상태" });
   await expect(mobileMetadata).toBeVisible();
   await expect(mobileMetadata.getByText("호스트 전용")).toHaveCount(1);
   const metadataLines = await mobileMetadata.locator(":scope > *").evaluateAll((items) =>
@@ -491,7 +499,7 @@ where id = '${recordSessionId}';
   const overviewPanel = page.locator(".rm-host-session-editor__overview");
   await expect(overviewPanel).toHaveCSS("padding-left", "14px");
   await expect(overviewPanel).toHaveCSS("padding-right", "14px");
-  await openEditorSection(page, "기록 작업대");
+  await openEditorSection(page, "기록 편집");
   await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1);
   await expect(page.locator(".rm-host-session-editor__aside:visible")).toHaveCount(0);
   const refreshDraft = page.getByRole("button", { name: "최신 정보 확인 완료" });
@@ -505,11 +513,11 @@ where id = '${recordSessionId}';
   const refreshed = await refreshResponse;
   expect(refreshed.status(), await refreshed.text()).toBe(200);
   await expect(refreshDraft).toHaveCount(0);
-  await expect(page.getByText(/세션 기본 정보 또는 현재 적용본이 변경되어/)).toHaveCount(0);
+  await expect(page.getByText(/모임 기본 정보 또는 현재 적용본이 변경되어/)).toHaveCount(0);
 
   const longMobileSummary =
     "모바일 확인용 미적용 초안 EnglishVeryLongWordWithoutNaturalBreaks "
-    + "https://example.test/public-safe/very-long-segment-without-breaks/세션-기록";
+    + "https://example.test/public-safe/very-long-segment-without-breaks/모임-기록";
   await page.getByLabel("공개 요약").fill(longMobileSummary);
   await waitForDraftSaved(page);
   await expect(page.getByRole("button", { name: "반영 검토" })).toBeEnabled();
@@ -544,8 +552,8 @@ where id = '${recordSessionId}';
   await openRecordEditor(page);
   await expect(overviewPanel).toHaveCSS("padding-left", "16px");
   await expect(overviewPanel).toHaveCSS("padding-right", "16px");
-  const wideMobileMetadata = page.getByRole("group", { name: "모바일 세션 상태" });
-  const wideDesktopMetadata = page.locator('[aria-label="데스크톱 세션 상태"]');
+  const wideMobileMetadata = page.getByRole("group", { name: "모바일 모임 상태" });
+  const wideDesktopMetadata = page.locator('[aria-label="데스크톱 모임 상태"]');
   await expect(wideMobileMetadata).toHaveCSS("display", "flex");
   await expect(wideMobileMetadata).toHaveCSS("gap", "5px");
   await expect(wideDesktopMetadata).toHaveCSS("display", "none");
@@ -564,7 +572,7 @@ where id = '${recordSessionId}';
     fullPage: true,
   });
   expect(overviewScreenshot.byteLength).toBeGreaterThan(10_000);
-  await openEditorSection(page, "기록 작업대");
+  await openEditorSection(page, "기록 편집");
   await page.getByRole("button", { name: "반영 검토" }).click();
   await expect(dialog).toBeVisible();
   const wideMobileBox = await sheet.boundingBox();
@@ -582,8 +590,8 @@ where id = '${recordSessionId}';
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await openRecordEditor(page);
-  const desktopMetadata = page.getByRole("group", { name: "데스크톱 세션 상태" });
-  const desktopMobileMetadata = page.locator('[aria-label="모바일 세션 상태"]');
+  const desktopMetadata = page.getByRole("group", { name: "데스크톱 모임 상태" });
+  const desktopMobileMetadata = page.locator('[aria-label="모바일 모임 상태"]');
   await expect(desktopMetadata).toHaveCSS("display", "grid");
   await expect(desktopMetadata).toHaveCSS("gap", "10px");
   await expect(desktopMobileMetadata).toHaveCSS("display", "none");

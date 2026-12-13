@@ -1068,8 +1068,8 @@ class ArchiveAndNotesDbTest(
                 with(user("member5@example.com"))
             }.andExpect {
                 status { isOk() }
-                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorName") { value(hasItems("멤버5", "멤버2", "호스트")) }
-                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorShortName") { value(hasItems("멤버5", "멤버2", "호스트")) }
+                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
+                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorShortName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
             }
     }
 
@@ -1273,7 +1273,7 @@ class ArchiveAndNotesDbTest(
                 with(user("member5@example.com"))
             }.andExpect {
                 status { isOk() }
-                jsonPath("$.displayName") { value("멤버5") }
+                jsonPath("$.displayName") { value("이멤버5") }
                 jsonPath("$.accountName") { value("이멤버5") }
                 jsonPath("$.avatarKey") { value("apple-green-book") }
                 jsonPath("$.profileImageUrl") { doesNotExist() }
@@ -2081,7 +2081,7 @@ class ArchiveAndNotesDbTest(
         private const val RESET_MEMBER5_DISPLAY_NAME_SQL = """
             update memberships
             join users on users.id = memberships.user_id
-            set memberships.short_name = '멤버5'
+            set memberships.short_name = '이멤버5'
             where users.email = 'member5@example.com'
               and memberships.club_id = '00000000-0000-0000-0000-000000000001';
         """
