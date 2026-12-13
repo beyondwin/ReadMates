@@ -1,29 +1,37 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import { readerIconNames } from "@readmates/design-system";
 import { App } from "./app";
 
-describe("Design system docs app", () => {
-  it("renders the editorial gallery sections before component metadata", () => {
-    render(<App />);
+it("presents one component collection with the complete shared icon set", () => {
+  render(<App />);
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole("heading", { name: "다음 사람" })).toBeVisible();
+  expect(screen.getAllByRole("listitem")).toHaveLength(readerIconNames.length);
+  expect(screen.getByText("BookCover")).toBeVisible();
+  expect(screen.getByText("ReaderAction")).toBeVisible();
+  expect(screen.getByText("승인 대기")).toBeVisible();
+});
 
-    expect(screen.getByRole("heading", { name: /ReadMates should feel calm/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Public" })).toHaveAttribute("href", "#public");
-    expect(screen.getByRole("link", { name: "Member" })).toHaveAttribute("href", "#member");
-    expect(screen.getByRole("heading", { name: "Public Literary Page" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Member Reading Desk" })).toBeInTheDocument();
-  });
+it("previews real reader components and changes the task with the role", () => {
+  render(<App />);
+  const section = screen.getByRole("region", { name: "역할별 구성 요소" });
+  expect(section.querySelectorAll(".rm-reader-portrait")).toHaveLength(6);
+  expect(within(section).getByText(/참여할 계획/)).toBeVisible();
+  fireEvent.click(within(section).getByRole("button", { name: "플랫폼 운영자" }));
+  fireEvent.click(within(section).getByRole("button", { name: /지원 권한/ }));
+  expect(within(section).getByText(/소유자만/)).toBeVisible();
+  expect(section.querySelector('[data-reader-icon="lock"]')).toBeInTheDocument();
+});
 
-  it("renders real design-system gallery components and migration status", () => {
-    render(<App />);
-
-    const publicSection = screen.getByRole("region", { name: "Public Literary Page" });
-    expect(within(publicSection).getByText("조용한 페이지들")).toBeInTheDocument();
-    expect(within(publicSection).getByText("멤버 전용")).toHaveClass("badge");
-
-    const memberSection = screen.getByRole("region", { name: "Member Reading Desk" });
-    expect(within(memberSection).getByLabelText("민서 독자")).toBeInTheDocument();
-    expect(screen.getAllByText("BookCover").length).toBeGreaterThan(0);
-    expect(screen.getByText("TopNav / MobileHeader / MobileTabBar")).toBeInTheDocument();
-    expect(screen.getByText("legacy")).toBeInTheDocument();
-  });
+it("lets a reader review a draft locally and clears the review when it changes", () => {
+  render(<App />);
+  const field = screen.getByRole("textbox", { name: "모임 질문" });
+  const review = screen.getByRole("button", { name: "미리 보기" });
+  expect(review).toBeDisabled();
+  fireEvent.change(field, { target: { value: "가장 오래 남은 장면은?" } });
+  fireEvent.click(review);
+  expect(screen.getByRole("region", { name: "질문 미리 보기" })).toHaveTextContent("가장 오래 남은 장면은?");
+  fireEvent.change(field, { target: { value: "" } });
+  expect(screen.queryByRole("region", { name: "질문 미리 보기" })).toBeNull();
 });
