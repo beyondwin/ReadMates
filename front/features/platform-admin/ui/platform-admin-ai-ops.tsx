@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type PlatformAdminAiOpsRole = "OWNER" | "OPERATOR" | "SUPPORT";
 
 export type PlatformAdminAiOpsSummaryView = {
@@ -39,6 +41,11 @@ export type PlatformAdminAiOpsJobView = {
 };
 
 type PlatformAdminAiOpsProps = {
+  scope?: ReactNode;
+  confirmation?: ReactNode;
+  decision?: string;
+  jobsFailed?: boolean;
+  busy?: boolean;
   role: PlatformAdminAiOpsRole;
   summary: PlatformAdminAiOpsSummaryView | null;
   jobs: PlatformAdminAiOpsJobView[];
@@ -54,7 +61,7 @@ type PlatformAdminAiOpsProps = {
 };
 
 export function PlatformAdminAiOps({
-  role,
+  scope, decision, confirmation, jobsFailed, busy, role,
   summary,
   jobs,
   loading = false,
@@ -74,9 +81,9 @@ export function PlatformAdminAiOps({
     <section className="platform-admin-ai-ops" aria-labelledby="platform-admin-ai-ops-title">
       <div className="platform-admin-ai-ops__header">
         <div>
-          <p className="eyebrow">AI Ops</p>
+          <p className="eyebrow">전체 클럽 집계</p>
           <h2 id="platform-admin-ai-ops-title" className="h3 editorial">
-            AI 운영
+            생성과 비용
           </h2>
         </div>
         {loading ? <span className="platform-admin-domain-status">동기화 중</span> : null}
@@ -88,15 +95,16 @@ export function PlatformAdminAiOps({
         </p>
       ) : null}
 
+      {summary && <>
       <div className="platform-admin-ai-ops__metrics">
-        <Metric label="Active" value={String(summary?.activeJobCount ?? 0)} />
-        <Metric label="Failed 24h" value={String(summary?.failedLast24h ?? 0)} />
-        <Metric label="Cost MTD" value={`$${summary?.monthToDateCostEstimateUsd ?? "0.0000"}`} />
-        <Metric label="Stale" value={String(summary?.staleCandidateCount ?? 0)} />
+        <Metric label="진행 중" value={String(summary?.activeJobCount ?? 0)} />
+        <Metric label="24시간 내 실패" value={String(summary?.failedLast24h ?? 0)} />
+        <Metric label="이번 달 예상 비용" value={`$${summary?.monthToDateCostEstimateUsd ?? "0.0000"}`} />
+        <Metric label="지연 의심" value={String(summary?.staleCandidateCount ?? 0)} />
       </div>
 
-      <div className="platform-admin-ai-ops__trend" aria-label="cost trend">
-        <div className="platform-admin-ai-ops__window" role="group" aria-label="cost window">
+      <div className="platform-admin-ai-ops__trend" aria-label="비용 추이">
+        <div className="platform-admin-ai-ops__window" role="group" aria-label="비용 조회 기간">
           {(["7d", "30d", "90d"] as const).map((w) => (
             <button
               key={w}
@@ -105,7 +113,7 @@ export function PlatformAdminAiOps({
               aria-pressed={(window ?? summary?.costTrend.window) === w}
               onClick={() => onSelectWindow?.(w)}
             >
-              {w}
+              {w.replace("d", "일")}
             </button>
           ))}
         </div>
@@ -114,7 +122,7 @@ export function PlatformAdminAiOps({
         ) : (
           <p className="small">
             <span>${summary?.costTrend.currentCostUsd ?? "0.0000"}</span>{" "}
-            <span aria-label="cost trend direction">{directionGlyph(summary?.costTrend.deltaDirection)}</span>{" "}
+            <span aria-label="비용 증감">{directionGlyph(summary?.costTrend.deltaDirection)}</span>{" "}
             <span style={{ color: "var(--text-3)" }}>직전 ${summary?.costTrend.priorCostUsd ?? "0.0000"}</span>
           </p>
         )}
@@ -127,32 +135,34 @@ export function PlatformAdminAiOps({
           onSelect={onSelectFailureCode}
         />
         <SmallList
-          title="Provider cost"
+          title="공급자별 비용"
           items={(summary?.providerCosts ?? []).map((item) => `${item.provider} / ${item.model} $${item.costEstimateUsd}`)}
           emptyText="비용 집계 없음"
         />
       </div>
 
-      {filterActive ? (
+      </>}
+      {scope}
+      {activeFilter?.errorCode ? (
         <div className="platform-admin-ai-ops__filter-banner" role="status">
           <span className="tiny muted">
             필터: {activeFilter?.errorCode ?? activeFilter?.clubId}
           </span>
           <button type="button" className="btn btn-quiet btn-sm" onClick={() => onClearFilter?.()}>
-            전체 보기
+            오류 필터 해제
           </button>
         </div>
       ) : null}
 
       <div className="platform-admin-ai-ops__jobs">
-        {jobs.length > 0 ? (
+        {jobsFailed || loading ? null : jobs.length > 0 ? (
           jobs.map((job) => (
             <article key={job.jobId} className="platform-admin-ai-ops__job">
               <div className="platform-admin-ai-ops__job-main">
                 <div className="platform-admin-ai-ops__badges">
-                  <span className="platform-admin-domain-status">{job.status}</span>
-                  {job.stage ? <span className="platform-admin-domain-status">{job.stage}</span> : null}
-                  {job.staleCandidate ? <span className="platform-admin-domain-status">STALE</span> : null}
+                  <span className="platform-admin-domain-status">{jobLabels[job.status] ?? job.status}</span>
+                  {job.stage ? <span className="platform-admin-domain-status">{jobLabels[job.stage] ?? job.stage}</span> : null}
+                  {job.staleCandidate ? <span className="platform-admin-domain-status">지연 의심</span> : null}
                 </div>
                 <p className="platform-admin-ai-ops__job-title">
                   {job.club.name ?? job.club.slug ?? job.club.clubId} ·{" "}
@@ -163,25 +173,25 @@ export function PlatformAdminAiOps({
                 </p>
                 {job.revision != null ? (
                   <p className="tiny muted">
-                    revision {job.revision} · {job.cleanupPending ? "cleanup pending" : "cleanup complete"}
+                    버전 {job.revision} · {job.cleanupPending ? "정리 대기" : "정리 완료"}
                   </p>
                 ) : null}
                 {job.errorCode ? (
                   <p className="platform-admin-ai-ops__job-error">
-                    {job.errorCode}: {job.safeErrorMessage ?? "safe error"}
+                    {job.errorCode}: {job.safeErrorMessage ?? "오류 내용 없음"}
                   </p>
                 ) : null}
               </div>
-              {canAct ? (
+              {canAct && decision === job.jobId && confirmation ? confirmation : canAct ? (
                 <div className="platform-admin-ai-ops__job-actions">
                   {job.availableActions.includes("FORCE_CANCEL") ? (
-                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => onForceCancel?.(job.jobId)}>
-                      Force cancel
+                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onForceCancel?.(job.jobId)}>
+                      강제 취소
                     </button>
                   ) : null}
                   {job.availableActions.includes("RETRY_COMMIT") ? (
-                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => onRetryCommit?.(job.jobId)}>
-                      Retry commit
+                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onRetryCommit?.(job.jobId)}>
+                      저장 재시도
                     </button>
                   ) : null}
                 </div>
@@ -190,13 +200,23 @@ export function PlatformAdminAiOps({
           ))
         ) : (
           <p className="muted platform-admin-domain-empty">
-            {filterActive ? "이 필터에 해당하는 AI job이 없습니다." : "표시할 AI job이 없습니다."}
+            {filterActive ? "이 필터에 해당하는 AI 작업이 없습니다." : "표시할 AI 작업이 없습니다."}
           </p>
         )}
       </div>
     </section>
   );
 }
+
+const jobLabels: Record<string, string> = {
+  RUNNING: "생성 중", FAILED: "실패", CANCELLED: "취소됨", CANCELED: "취소됨", PENDING: "대기",
+  QUEUED: "대기", SUCCEEDED: "생성 완료", COMPLETED: "완료", COMMITTING: "저장 중", READY: "준비 완료",
+  COMMIT_RETRY: "저장 재시도 필요", COMMITTED: "초안 저장됨",
+  PREPARING_TRANSCRIPT: "대화 준비", GENERATING_RECORD: "기록 작성", VALIDATING_GROUNDING: "근거 확인",
+  REPAIRING_RECORD: "기록 보완", TRANSCRIPT_LOADED: "대화 준비 완료", VALIDATING: "결과 확인",
+  GENERATING_SUMMARY: "요약 생성", GENERATING_HIGHLIGHTS: "주요 장면 정리",
+  GENERATING_FEEDBACK_DOCUMENT: "피드백 문서 작성", GENERATING_ONE_LINE_REVIEWS: "한줄평 정리",
+};
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -218,7 +238,7 @@ function FailureCodeList({
 }) {
   return (
     <div className="surface platform-admin-ai-ops__small-list">
-      <p className="tiny muted">Failure codes</p>
+      <p className="tiny muted">실패 코드</p>
       {items.length > 0 ? (
         <ul>
           {items.map((item) => (

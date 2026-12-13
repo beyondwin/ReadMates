@@ -19,11 +19,11 @@ import type { ReadmatesApiContext } from "@/shared/api/client";
 
 export const aiJobKeys = {
   all: ["host", "aigen", "jobs"] as const,
-  session: (sessionId: string) => [...aiJobKeys.all, "session", sessionId] as const,
-  recent: (sessionId: string) => [...aiJobKeys.session(sessionId), "recent"] as const,
-  detail: (sessionId: string, jobId: string) =>
-    [...aiJobKeys.session(sessionId), "detail", jobId] as const,
-  models: (sessionId: string) => [...aiJobKeys.session(sessionId), "models"] as const,
+  session: (sessionId: string, clubSlug?: string) => [...aiJobKeys.all, ...(clubSlug ? ["club", clubSlug] : []), "session", sessionId] as const,
+  recent: (sessionId: string, clubSlug?: string) => [...aiJobKeys.session(sessionId, clubSlug), "recent"] as const,
+  detail: (sessionId: string, jobId: string, clubSlug?: string) =>
+    [...aiJobKeys.session(sessionId, clubSlug), "detail", jobId] as const,
+  models: (sessionId: string, clubSlug?: string) => [...aiJobKeys.session(sessionId, clubSlug), "models"] as const,
 } as const;
 
 const RECENT_JOB_POLL_INTERVAL_MS = 4000;
@@ -34,9 +34,9 @@ const RECENT_JOB_STABLE_STATUSES: ReadonlySet<AiGenerationJobResponse["status"]>
   "CANCELLED",
 ]);
 
-export function recentAiJobQuery(sessionId: string) {
+export function recentAiJobQuery(sessionId: string, clubSlug?: string) {
   return queryOptions({
-    queryKey: aiJobKeys.recent(sessionId),
+    queryKey: aiJobKeys.recent(sessionId, clubSlug),
     queryFn: () => getRecentJob(sessionId),
     refetchInterval: (query) => {
       const data = query.state.data;
@@ -47,41 +47,41 @@ export function recentAiJobQuery(sessionId: string) {
   });
 }
 
-export function aiJobDetailQuery(sessionId: string, jobId: string) {
+export function aiJobDetailQuery(sessionId: string, jobId: string, clubSlug?: string) {
   return queryOptions({
-    queryKey: aiJobKeys.detail(sessionId, jobId),
+    queryKey: aiJobKeys.detail(sessionId, jobId, clubSlug),
     queryFn: () => getJob(sessionId, jobId),
   });
 }
 
-export function availableAiModelsQuery(sessionId: string) {
+export function availableAiModelsQuery(sessionId: string, clubSlug?: string) {
   return queryOptions({
-    queryKey: aiJobKeys.models(sessionId),
+    queryKey: aiJobKeys.models(sessionId, clubSlug),
     queryFn: () => getAvailableModels(sessionId),
   });
 }
 
-export function useStartAiJobMutation(sessionId: string) {
+export function useStartAiJobMutation(sessionId: string, clubSlug?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (request: StartGenerationRequest) => startGeneration(sessionId, request),
-    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId, clubSlug) }),
   });
 }
 
-export function useCancelAiJobMutation(sessionId: string) {
+export function useCancelAiJobMutation(sessionId: string, clubSlug?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (jobId: string) => cancelGeneration(sessionId, jobId),
-    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId, clubSlug) }),
   });
 }
 
-export function useRegenerateAiItemMutation(sessionId: string, jobId: string) {
+export function useRegenerateAiItemMutation(sessionId: string, jobId: string, clubSlug?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (request: RegenerateRequest) => regenerateItem(sessionId, jobId, request),
-    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.detail(sessionId, jobId) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: aiJobKeys.detail(sessionId, jobId, clubSlug) }),
   });
 }
 
@@ -95,7 +95,7 @@ export function useCommitAiJobMutation(
     mutationFn: (request: CommitGenerationRequest) => commitGeneration(sessionId, jobId, request),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId) }),
+        client.invalidateQueries({ queryKey: aiJobKeys.session(sessionId, context?.clubSlug) }),
         invalidateHostSessionRecordSurfaces(client, sessionId, context),
       ]);
     },

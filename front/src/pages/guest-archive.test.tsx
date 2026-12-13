@@ -5,32 +5,36 @@ import { describe, expect, it, vi } from "vitest";
 import { GuestArchiveContent } from "./guest-archive";
 
 const guestArchivePage = {
-  items: [{
-    sessionId: "session-1",
-    sessionNumber: 1,
-    title: "첫 기록",
-    bookTitle: "파도",
-    bookAuthor: "작가",
-    bookImageUrl: null,
-    date: "2026-08-02",
-    attendance: 4,
-    total: 5,
-    state: "CLOSED",
-  }],
+  items: [
+    {
+      sessionId: "session-1",
+      sessionNumber: 1,
+      title: "첫 기록",
+      bookTitle: "파도",
+      bookAuthor: "작가",
+      bookImageUrl: null,
+      date: "2026-08-02",
+      attendance: 4,
+      total: 5,
+      state: "CLOSED",
+    },
+  ],
   nextCursor: "next-page",
 };
 
 describe("GuestArchiveContent", () => {
   it.each([
-    ["desktop", ".desktop-only"],
-    ["mobile", ".mobile-only"],
+    ["shelf", "/clubs/alpha/app/archive"],
+    ["sessions", "/clubs/alpha/app/archive?view=sessions"],
+    ["private link", "/clubs/alpha/app/archive?view=questions"],
   ])("recovers the %s archive after a rejected load-more request", async (_variant, selector) => {
-    const onLoadMoreSessions = vi.fn()
+    const onLoadMoreSessions = vi
+      .fn()
       .mockRejectedValueOnce(new Error("temporary guest archive failure"))
       .mockResolvedValueOnce(undefined);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
-      <MemoryRouter initialEntries={["/clubs/alpha/app/archive"]}>
+      <MemoryRouter initialEntries={[selector]}>
         <QueryClientProvider client={client}>
           <GuestArchiveContent
             data={guestArchivePage}
@@ -42,8 +46,12 @@ describe("GuestArchiveContent", () => {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    const scope = within(container.querySelector(selector) as HTMLElement);
+    const scope = within(container);
+    expect(container.querySelector(_variant === "shelf" ? ".nr-shelf" : ".nr-index")).toBeInTheDocument();
 
+    expect(scope.queryByText("내 질문")).toBeNull();
+    expect(scope.queryByText("내 서평")).toBeNull();
+    expect(scope.queryByText("피드백 문서")).toBeNull();
     fireEvent.click(scope.getByRole("button", { name: "더 보기" }));
 
     expect(await scope.findByText("기록을 더 불러오지 못했습니다. 다시 시도해 주세요.")).toBeVisible();

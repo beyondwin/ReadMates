@@ -1,3 +1,4 @@
+import { MeetingHeading } from "../meeting-heading";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Icon } from "@/features/current-session/ui/current-session-primitives";
 import type { QuestionInput } from "@/features/current-session/ui/current-session-question-editor";
@@ -7,9 +8,6 @@ import type {
   getCurrentSessionMemberNotice,
 } from "@/features/current-session/model/current-session-view-model";
 import { safeExternalHttpsUrl } from "@/shared/security/safe-external-url";
-import { BookCover } from "@/shared/ui/book-cover";
-import { formatDateLabel } from "@/shared/ui/readmates-display";
-import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import { MobileBoardSegment } from "./mobile-board-segment";
 import { MobilePrepSegment } from "./mobile-prep-segment";
 import { MobileRecordsSegment } from "./mobile-records-segment";
@@ -89,6 +87,7 @@ function MobileReadOnlyNotice({ message }: { message: string }) {
 }
 
 export function MobileCurrentSessionBoard({
+  overview,
   session,
   rsvp,
   readingProgress,
@@ -107,6 +106,8 @@ export function MobileCurrentSessionBoard({
   checkinSaveStatus,
   questionSaveStatus,
   longReviewSaveStatus,
+  linesLink,
+  passagesLink,
   oneLineReviewSaveStatus,
   rsvpSaveStatus,
   onRsvpChange,
@@ -121,6 +122,7 @@ export function MobileCurrentSessionBoard({
   isViewer,
   readingLoopSummary,
 }: {
+  overview?: ReactNode;
   session: CurrentSession;
   rsvp: RsvpStatus;
   readingProgress: number;
@@ -139,6 +141,8 @@ export function MobileCurrentSessionBoard({
   checkinSaveStatus: SaveState;
   questionSaveStatus: SaveState;
   longReviewSaveStatus: SaveState;
+  linesLink?: ReactNode;
+  passagesLink?: ReactNode;
   oneLineReviewSaveStatus: SaveState;
   rsvpSaveStatus: SaveState;
   onRsvpChange: (status: RsvpUpdateStatus) => void;
@@ -156,7 +160,7 @@ export function MobileCurrentSessionBoard({
   const tabs: Array<{ key: MobileSessionTab; label: string }> = [
     { key: "prep", label: "내 준비" },
     { key: "after", label: "내 기록" },
-    { key: "board", label: "공동 보드" },
+    { key: "board", label: "함께 읽기" },
   ];
   const meetingUrl = safeExternalHttpsUrl(session.meetingUrl);
   const isSuspended = memberNotice?.kind === "suspended";
@@ -164,20 +168,8 @@ export function MobileCurrentSessionBoard({
   return (
     <main className="mobile-only rm-current-session-mobile m-body" data-testid="current-session-mobile">
       <section className="rm-current-session-mobile__hero">
-        <div className="m-row rm-current-session-mobile__hero-row">
-          <div className="rm-current-session-mobile__hero-copy">
-            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 세션" />
-            <h1 className="h2 editorial rm-current-session-mobile__title">{session.bookTitle}</h1>
-            <div className="tiny" style={{ color: "var(--text-2)" }}>
-              {session.bookAuthor}
-            </div>
-            <div className="tiny mono rm-current-session-mobile__meta-line">
-              {formatDateLabel(session.date)} · {session.startTime} – {session.endTime}
-              {session.locationLabel ? ` · ${session.locationLabel}` : ""}
-            </div>
-          </div>
-          <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={68} />
-        </div>
+        <MeetingHeading session={session} />
+        {session.locationLabel && <p>{session.locationLabel}</p>}
         {meetingUrl ? (
           <a className="rm-current-session-mobile__meeting" href={meetingUrl} target="_blank" rel="noreferrer">
             <span className="m-row" style={{ gap: 6 }}>
@@ -186,27 +178,28 @@ export function MobileCurrentSessionBoard({
             </span>
             {session.meetingPasscode ? (
               <span className="tiny mono" style={{ color: "var(--text-3)" }}>
-                Passcode {session.meetingPasscode}
+                입장 번호 {session.meetingPasscode}
               </span>
             ) : null}
           </a>
         ) : null}
       </section>
 
-      <section className="m-sec" role="status">
+      {overview}
+      {session.capabilities.canViewPersonalState && <section className="m-sec" role="status">
         <div className="m-card-quiet">
           <div className="eyebrow">{readingLoopSummary.label}</div>
           <p className="small" style={{ color: "var(--text-2)", margin: "6px 0 0" }}>
             {readingLoopSummary.body}
           </p>
         </div>
-      </section>
+      </section>}
 
       <div className="rm-current-session-mobile__seg-wrap">
         <div
           className="m-seg"
           role="group"
-          aria-label="세션 보기"
+          aria-label="모임 보기"
           onKeyDown={(event) => handleMobileSessionTabKeyDown(event, mobileTab, onMobileTabChange, tabs)}
         >
           {tabs.map((tab) => (
@@ -225,11 +218,12 @@ export function MobileCurrentSessionBoard({
       </div>
 
       {memberNotice?.kind === "suspended" ? <MobileSuspendedMemberNotice message={memberNotice.message} /> : null}
-      {!canWrite ? <MobileReadOnlyNotice message={memberNotice?.message ?? "현재 세션은 읽기 전용입니다."} /> : null}
+      {!canWrite ? <MobileReadOnlyNotice message={memberNotice?.message ?? "이번 모임은 읽기 전용입니다."} /> : null}
 
       {mobileTab === "prep" ? (
         <ReadOnlyFieldset disabled={!canWrite}>
           <MobilePrepSegment
+            passagesLink={passagesLink}
             session={session}
             rsvp={rsvp}
             readingProgress={readingProgress}
@@ -254,6 +248,7 @@ export function MobileCurrentSessionBoard({
       {mobileTab === "after" ? (
         <ReadOnlyFieldset disabled={!canWrite}>
           <MobileRecordsSegment
+            linesLink={linesLink}
             longReview={longReview}
             onLongReviewChange={onLongReviewChange}
             oneLineReview={oneLineReview}

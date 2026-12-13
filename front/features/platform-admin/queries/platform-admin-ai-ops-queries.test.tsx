@@ -82,7 +82,7 @@ beforeEach(() => {
   vi.mocked(retryCommitPlatformAdminAiJob).mockReset();
 });
 
-describe("platform admin AI Ops query keys", () => {
+describe("platform admin AI 작업 query keys", () => {
   it("normalizes filters into stable query keys", () => {
     expect(platformAdminAiOpsKeys.summary()).toEqual(["platform-admin", "ai-ops", "summary", null]);
     expect(platformAdminAiOpsKeys.summary("7d")).toEqual([
@@ -105,7 +105,7 @@ describe("platform admin AI Ops query keys", () => {
     ]);
   });
 
-  it("query functions call AI Ops API wrappers", async () => {
+  it("query functions call AI 작업 API wrappers", async () => {
     vi.mocked(fetchPlatformAdminAiGenerationCapabilities).mockResolvedValue({ enabled: false });
     vi.mocked(fetchPlatformAdminAiOpsSummary).mockResolvedValue(summary);
     vi.mocked(fetchPlatformAdminAiOpsJobs).mockResolvedValue(jobs);
@@ -120,7 +120,7 @@ describe("platform admin AI Ops query keys", () => {
   });
 });
 
-describe("platform admin AI Ops mutation cache behavior", () => {
+describe("platform admin AI 작업 mutation cache behavior", () => {
   it("invalidates summary and ledger queries after force cancel", async () => {
     vi.mocked(forceCancelPlatformAdminAiJob).mockResolvedValue({
       jobId: "job-1",

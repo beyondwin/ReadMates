@@ -156,9 +156,9 @@ test.describe("/admin shell", () => {
 
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin\/today(?:\?.*)?$/);
-    await expect(page.getByRole("heading", { name: "오늘의 운영 케이스" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "오늘의 운영" })).toBeVisible();
 
-    await page.getByRole("link", { name: "클럽", exact: true }).click();
+    await page.getByRole("link", { name: "클럽 목록", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/clubs$/);
 
     await page.getByRole("banner").getByRole("link", { name: "새 클럽" }).click();
@@ -178,13 +178,13 @@ test.describe("/admin shell", () => {
 
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/clubs\/reading-sai\/app$/);
-    await expect(page.getByRole("heading", { name: /호스트님/ })).toBeVisible();
+    await expect(page.getByText(/호스트님의 독서모임/)).toBeVisible();
   });
 
   test("analytics route renders the ready analytics overview", async ({ page }) => {
     await loginWithDevShortcut(page, "플랫폼 관리자 · OWNER");
     await page.goto("/admin/analytics");
-    await expect(page.getByRole("heading", { name: "분석" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이용 분석" })).toBeVisible();
     await expect(page.getByText(/준비 중 · S8/)).toHaveCount(0);
   });
 
@@ -201,4 +201,40 @@ test.describe("/admin shell", () => {
     await expect(page).toHaveURL(/\/clubs\/reading-sai\/app\/host$/);
     await expect(page.getByRole("heading", { name: "모임 운영" })).toBeVisible();
   });
+});
+
+test("mobile club setup reviews the host and recovers from a failed creation", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await loginWithDevShortcut(page, "플랫폼 관리자 · OWNER");
+  await page.route("**/api/bff/api/admin/clubs/onboarding/preview", route => route.fulfill({
+    json: {
+      club: { slug: "reading", available: true },
+      firstHost: { kind: "EXISTING_USER", email: "reader@example.com", existingUserId: "reader",
+        existingUserName: "첫 독자", requiredConfirmation: "confirmed" },
+      domain: null,
+    },
+  }));
+  let attempts = 0;
+  await page.route("**/api/bff/api/admin/clubs/onboarding", route => {
+    expect(route.request().postDataJSON().existingUserConfirmation).toBe("confirmed");
+    attempts++;
+    return route.fulfill({ status: 409, json: {} });
+  });
+  await page.getByRole("button", { name: "메뉴", exact: true }).click();
+  await page.getByRole("link", { name: "새 클럽" }).click();
+  const dialog = page.getByRole("dialog");
+  for (const [label, value] of [["클럽 이름", "저녁 독서"], ["클럽 주소", "reading"], ["한 줄 소개", "소설 읽기"],
+    ["클럽 소개", "매주 만납니다"], ["첫 호스트 이메일", "reader@example.com"], ["첫 호스트 이름", "첫 독자"]]) {
+    await dialog.getByLabel(label, { exact: true }).fill(value);
+  }
+  await dialog.getByRole("button", { name: "미리 확인" }).click();
+  await expect(dialog.getByText(/reader@example.com/)).toBeInViewport();
+  const create = dialog.getByRole("button", { name: "클럽 생성 및 호스트 지정" });
+  await expect(create).toBeDisabled();
+  await dialog.getByRole("checkbox").check();
+  await create.click();
+  await expect(dialog.getByRole("alert")).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "클럽 생성" })).toBeDisabled();
+  await expect(dialog.getByLabel("클럽 주소")).toHaveValue("reading");
+  expect(attempts).toBe(1);
 });

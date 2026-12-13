@@ -183,19 +183,41 @@ function readStoredEnvelope(store: Storage, key: string): StoredAiGenerationDraf
   }
 }
 
-export function purgeAigenDrafts(activeJobId?: string): void {
+// Only browser storage uses a composite identity. API requests keep the server job ID.
+export function scopedDraftId(membershipId: string, clubSlug: string | undefined, sessionId: string, jobId: string) {
+  return JSON.stringify([membershipId, clubSlug, sessionId, jobId]);
+}
+
+function draftScope(key: string) {
+  try {
+    const parts: unknown = JSON.parse(key);
+    if (Array.isArray(parts) && parts.length === 4 && typeof parts[0] === "string") {
+      return { membership: parts[0], session: JSON.stringify(parts.slice(0, 3)) };
+    }
+  } catch {
+    // Legacy job IDs have no membership scope.
+  }
+  return null;
+}
+
+export function purgeAigenDrafts(activeJobId?: string | null, hostMemberships?: ReadonlySet<string>): void {
   const store = storage();
   if (!store) return;
+  const activeScope = activeJobId ? draftScope(activeJobId) : null;
   const keys = Array.from({ length: store.length }, (_, index) => store.key(index))
     .filter((key): key is string => key?.startsWith(KEY_PREFIX) === true);
   for (const key of keys) {
     const envelope = readStoredEnvelope(store, key);
     const keyJobId = key.slice(KEY_PREFIX.length);
+    const scope = draftScope(keyJobId);
+    const replaced = activeJobId != null && keyJobId !== activeJobId && scope?.session === activeScope?.session;
     if (
       !envelope ||
       envelope.jobId !== keyJobId ||
       isExpired(envelope) ||
-      (activeJobId !== undefined && envelope.jobId !== activeJobId)
+      activeJobId === null ||
+      replaced ||
+      (hostMemberships && (!scope || !hostMemberships.has(scope.membership)))
     ) {
       removeStoredDraft(store, key);
     }

@@ -27,8 +27,9 @@ describe("AdminHealthCard", () => {
         <AdminHealthCard card={card()} />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Outbox backlog")).toBeInTheDocument();
-    expect(screen.getByText("42 rows")).toBeInTheDocument();
+    expect(screen.getByText("발송 대기 요청")).toBeInTheDocument();
+    expect(screen.getByText("주의 ≥ 100 · 위험 ≥ 1,000")).toBeInTheDocument();
+    expect(screen.getByText("42 건")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /자세히/ })).toHaveAttribute(
       "href",
       "/admin/notifications?focus=outbox_backlog",
@@ -41,7 +42,7 @@ describe("AdminHealthCard", () => {
         <AdminHealthCard card={card({ status: "UNKNOWN", metric: null, reason: "prometheus_unreachable" })} />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/prometheus_unreachable/)).toBeInTheDocument();
+    expect(screen.getByText(/모니터링 서비스에 연결/)).toBeInTheDocument();
   });
 
   it("does not render drill link when drill is null", () => {
@@ -61,5 +62,20 @@ describe("AdminHealthCard", () => {
     );
     expect(screen.queryByText(/NaN/)).toBeNull();
     expect(screen.getByText(/확인 시각 없음/)).toBeInTheDocument();
+  });
+
+  it.each(["ai_provider_availability", "notification_dispatch_success"])("uses lower bounds even when %s has no reading", (id) => {
+    render(<MemoryRouter>
+      <AdminHealthCard card={card({ id, status: "UNKNOWN", metric: null, thresholds: { warn: 0.99, crit: 0.95 }, reason: "no_data" })} />
+    </MemoryRouter>);
+    expect(screen.getByText("주의 < 99% · 위험 < 95%")).toBeInTheDocument();
+    expect(screen.getByText("측정된 값이 없습니다.")).toBeInTheDocument();
+  });
+
+  it("shows only the critical threshold when warning cannot occur", () => {
+    render(<MemoryRouter>
+      <AdminHealthCard card={card({ id: "outbound_resilience", thresholds: { warn: 1, crit: 1 } })} />
+    </MemoryRouter>);
+    expect(screen.getByText("위험 ≥ 1")).toBeInTheDocument();
   });
 });

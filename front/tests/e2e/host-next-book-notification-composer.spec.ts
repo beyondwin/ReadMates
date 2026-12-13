@@ -27,11 +27,11 @@ async function createDraftAndPublishNextBook(
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto(`${HOST_PATH}/sessions/new`);
   await page.getByRole("tab", { name: "기본 정보" }).click();
-  await page.getByLabel("세션 제목").fill(`Next Book Composer Session ${suffix}`);
+  await page.getByLabel("모임 제목").fill(`Next Book Composer Session ${suffix}`);
   await page.getByLabel("책 제목").fill(bookTitle);
   await page.getByLabel("저자").fill("Public Fixture Author");
   await page.getByLabel("모임 날짜").fill("2026-08-20");
-  await page.getByRole("button", { name: "세션 문서 저장" }).click();
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
   await expect(page).toHaveURL(/\/app\/host\/sessions\/[^/]+\/edit/);
   const sessionId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
   expect(sessionId).not.toBe("");

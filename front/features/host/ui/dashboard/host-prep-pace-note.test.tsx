@@ -10,7 +10,7 @@ describe("HostPrepPaceNote", () => {
           tier: "URGENT",
           daysRemaining: 1,
           label: "임박",
-          message: "RSVP 미응답 2명 — 이미 준비 마감창(D-3)을 넘겼어요. 지금 처리하세요.",
+          message: "참석 의사 미응답 2명 — 이미 준비 마감창(D-3)을 넘겼어요. 지금 처리하세요.",
           mostUrgentItem: { id: "rsvp", daysRemaining: 1, threshold: 3, slack: -2 },
         }}
       />,
@@ -18,6 +18,6 @@ describe("HostPrepPaceNote", () => {
 
     expect(screen.getByText("임박")).toBeInTheDocument();
     expect(screen.getByLabelText("준비 페이스: 임박")).toBeInTheDocument();
-    expect(screen.getByText(/RSVP 미응답 2명/)).toBeInTheDocument();
+    expect(screen.getByText(/참석 의사 미응답 2명/)).toBeInTheDocument();
   });
 });

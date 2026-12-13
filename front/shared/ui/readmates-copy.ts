@@ -8,16 +8,16 @@ export const READMATES_NAV_LABELS = {
   },
   member: {
     home: "홈",
-    currentSession: "이번 세션",
+    currentSession: "이번 모임",
     clubNotes: "클럽 노트",
-    archive: "아카이브",
+    archive: "모임 기록",
     notifications: "알림",
     mySpace: "내 공간",
   },
   host: {
     operations: "운영",
-    sessionEditor: "세션 문서",
-    sessionRecords: "세션 기록",
+    sessionEditor: "모임 정보",
+    sessionRecords: "모임 기록",
     notifications: "알림 발송",
     invitations: "멤버 초대",
     memberApproval: "멤버 승인",
@@ -31,25 +31,26 @@ export const READMATES_WORKSPACE_LABELS = {
 } as const;
 
 export const READMATES_MOBILE_TAB_LABELS = {
-  hostToday: "오늘",
-  hostSession: "세션",
+  hostToday: "모임 운영",
+  hostSession: "회차",
   hostSessionPending: "확인 중",
   hostNotifications: "알림",
   hostMembers: "멤버",
-  hostRecords: "기록",
+  hostRecords: "마감·기록",
 } as const;
 
 export const READMATES_PRIMARY_NAV_LABELS = {
   member: {
-    today: "오늘",
+    today: "홈",
+    current: "이번 모임",
     notes: "노트",
-    records: "기록",
+    records: "모임 기록",
     mySpace: "내 공간",
   },
   host: {
-    today: "오늘",
-    session: "세션",
+    today: "모임 운영",
+    session: "회차",
     members: "멤버",
-    records: "기록",
+    records: "마감·기록",
   },
 } as const;

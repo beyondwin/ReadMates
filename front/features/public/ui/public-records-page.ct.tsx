@@ -48,9 +48,10 @@ const publicRecordsView: PublicClubView = {
   ],
 };
 
-test("PublicRecordsPage renders public record index", async ({ mount }) => {
+test("PublicRecordsPage renders public record index", async ({ mount, page }) => {
+  await page.setViewportSize({ width: 480, height: 860 });
   const component = await mount(
-    <div style={{ width: 480 }}>
+    <div className="nr-reader nr-public" style={{ width: 480 }}>
       <PublicRecordsPage
         data={publicRecordsView}
         publicBasePath="/clubs/reading-sai"
@@ -70,25 +71,34 @@ for (const viewport of [
   test(`PublicRecordsPage keeps public record typography readable on ${viewport.name}`, async ({ mount, page }) => {
     await page.setViewportSize({ width: viewport.width, height: 800 });
     const component = await mount(
-      <PublicRecordsPage
-        data={publicRecordsView}
-        publicBasePath="/clubs/reading-sai"
-        routePathname="/clubs/reading-sai/records"
-        routeSearch=""
-      />,
+      <div className="nr-reader nr-public">
+        <PublicRecordsPage
+          data={publicRecordsView}
+          publicBasePath="/clubs/reading-sai"
+          routePathname="/clubs/reading-sai/records"
+          routeSearch=""
+        />
+      </div>,
     );
     const title = component.locator(".public-record-index-row__title").first();
-    const summary = component.locator(".public-record-index-row__summary").first();
+    await expect(component.locator(".public-record-index-row__summary, .public-record-index-row__counts")).toHaveCount(0);
+    await expect(component.locator(".public-record-index-row__meta").first()).toHaveText(/회.*월.*일/);
+    const author = component.locator(".public-record-index-row__author").first();
     const interfaceHeading = component.getByRole("heading", { name: "발행된 기록" });
 
     await expect(title).toHaveClass(/editorial/);
     await expect(title).not.toHaveClass(/reading-editorial/);
-    await expect(summary).toHaveClass(/body/);
-    await expect(summary).not.toHaveClass(/reading-editorial/);
+    await expect(author).toHaveClass(/body/);
+    await expect(author).not.toHaveClass(/reading-editorial/);
     await expect(interfaceHeading).not.toHaveClass(/reading-editorial/);
 
     const publicCopyMetrics = await Promise.all(
-      ([["title", title], ["summary", summary]] as const).map(async ([name, locator]) => ({
+      (
+        [
+          ["title", title],
+          ["author", author],
+        ] as const
+      ).map(async ([name, locator]) => ({
         name,
         ...(await locator.evaluate((element) => {
           const node = element as HTMLElement;
@@ -107,10 +117,11 @@ for (const viewport of [
       expect(metrics.fontFamily, metrics.name).toContain("Pretendard");
       expect(metrics.fontFamily, metrics.name).not.toContain("Iowan Old Style");
       expect(metrics.fontSize, metrics.name).toBeGreaterThanOrEqual(16);
-      if (metrics.name === "summary") {
+      if (metrics.name === "author") {
         expect(metrics.fontSize, metrics.name).toBeLessThanOrEqual(17);
       }
-      expect(metrics.lineHeightRatio, metrics.name).toBeGreaterThanOrEqual(1.6);
+      const ratio = metrics.name === "title" ? 1.16 : 1.46;
+      expect(metrics.lineHeightRatio, metrics.name).toBeCloseTo(ratio, 2);
       expect(metrics.scrollWidth, metrics.name).toBeLessThanOrEqual(metrics.clientWidth);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

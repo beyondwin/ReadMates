@@ -1,0 +1,130 @@
+.nr-record, .nr-record-missing {
+  width: var(--nr-width, 90%);
+  margin: var(--nr-start, 32px) auto 112px;
+  max-width: 1220px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.nr-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  align-items: start;
+  gap: 8vw;
+}
+.nr-record-missing { max-width: 680px; }
+.nr-record .nr-detail-cover { padding-top: 24px; text-align: center; }
+.nr-record .nr-detail-cover .rm-book-cover {
+  margin: 0 auto 38px;
+  max-width: min(19vw, 28svh);
+  transform: rotate(-3deg);
+  box-shadow: 3px 6px 12px #371d0e1a;
+}
+.nr-record .nr-detail-cover h1 {
+  margin: 14px 0;
+  font: 790 clamp(32px, 3vw, 48px)/1.2 var(--f-sans);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.nr-record .nr-detail-cover p { margin: 0; font-weight: 650; }
+.nr-record .nr-detail-cover .eyebrow { font-weight: 760; }
+.nr-record-text { min-width: 0; }
+.nr-record-text :is(p,h2,h3) { margin: 0; white-space: pre-wrap; }
+.nr-record-text p {
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+.nr-record-text h2 {
+  padding-bottom: 20px;
+  margin: 40px 0 20px;
+  border-bottom: 2px solid;
+  font: 780 var(--nr-subtitle, 24px)/1.35 var(--f-sans);
+  letter-spacing: -.045em;
+}
+.nr-record-text h2.nr-record-lead {
+  font-size: clamp(29px, 3vw, 48px);
+  margin: 16px 0 22px;
+  border: 0;
+  padding: 0;
+  text-wrap: pretty;
+}
+.nr-record-text h2.nr-record-lead-long { font-size: clamp(25px, 2.45vw, 38px); }
+.nr-record-text .nr-record-return, .nr-record-missing .nr-record-return,
+.nr-record-text footer a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 740;
+  text-decoration: none;
+}
+.nr-record-text :is(a, summary):hover { text-decoration: underline; text-underline-offset: 5px; }
+.nr-record-voice {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding-block: 6px 12px;
+}
+.nr-record-voice + .nr-record-voice { border-top: 1px solid var(--line); padding-block: 22px; }
+.nr-record-voice .rm-avatar-chip { flex: none; }
+.nr-record-voice div { min-width: 0; }
+.nr-record-voice small { display: block; margin-bottom: 5px; color: var(--accent); font-weight: 740; font-size: 14px; }
+.nr-record-voice h3 { font: 720 clamp(18px, 1.5vw, 22px)/1.6 var(--f-sans); letter-spacing: -.035em; }
+.nr-record-voice h3 + p { margin-top: 12px; color: var(--text-2); font-size: 16px; }
+.nr-other-questions summary { cursor: pointer; color: var(--accent); font-weight: 700; padding-block: 13px; }
+.nr-other-questions[open] summary { margin-bottom: 12px; }
+.nr-record-feedback { margin-top: 28px; border-bottom: 1px solid var(--line); }
+.nr-record-feedback :is(a,button.btn) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  min-height: 58px;
+  color: inherit;
+  font: 720 17px/1.5 var(--f-sans);
+  letter-spacing: -.025em;
+  text-align: left;
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  scroll-margin-bottom: 100px;
+}
+.nr-record-feedback :is(a,button.btn):hover { color: var(--accent); background: transparent; }
+.nr-record-feedback :is(button span + span, a span) {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 14px;
+}
+.nr-record-text .nr-record-note, .nr-record-feedback p { color: var(--text-3); font-size: 16px; margin-block: 22px; }
+.nr-record-text footer {
+  display: flex;
+  gap: 6px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 36px 0 12px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--text-2);
+}
+.nr-record-text footer strong { width: 100%; }
+.nr-record-text footer a { margin-left: auto; }
+@media (min-width: 881px) and (min-height: 740px) {
+  .nr-record .nr-detail-cover { position: sticky; top: 100px; }
+}
+@media (max-width: 880px) {
+  .nr-record { display: block; max-width: 640px; }
+  .nr-record .nr-detail-cover { padding-top: 0; margin-bottom: 36px; }
+  .nr-record .nr-detail-cover .rm-book-cover { max-width: min(34vw, 23svh); margin-bottom: 28px; }
+  .nr-record .nr-detail-cover .eyebrow { font-size: 14px; }
+  .nr-record-voice { gap: 14px; }
+  .nr-record-text h2 { margin-top: 32px; padding-bottom: 16px; }
+  .nr-record-text h2.nr-record-lead { margin: 16px 0 18px; }
+}
+@media (max-width: 480px) {
+  .nr-record-voice .rm-avatar-chip { --avatar-mobile-size: 48px !important; }
+}

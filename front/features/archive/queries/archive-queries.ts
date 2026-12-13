@@ -108,6 +108,44 @@ export async function fetchArchiveListQueryData(
   return { sessions, questions, reviews, reports };
 }
 
+// Cursors belong to one collection. Never send a question cursor to the session or feedback API.
+export async function nextArchivePage(
+  context: ReadmatesApiContext,
+  surface: keyof ArchiveListQueryData,
+  cursor: string,
+  policy?: ReadmatesRequestPolicy,
+) {
+  const fetchPage = {
+    sessions: fetchArchiveSessions,
+    questions: fetchMyArchiveQuestions,
+    reviews: fetchMyArchiveReviews,
+    reports: fetchMyFeedbackDocuments,
+  }[surface];
+  const result = await fetchPage(context, { cursor, limit: ARCHIVE_NEXT_PAGE_LIMIT }, policy);
+  return { ...emptyArchiveListQueryData(), [surface]: result };
+}
+
+export function appendArchiveSurface(
+  current: ArchiveListQueryData,
+  surface: keyof ArchiveListQueryData,
+  cursor: string,
+  next: ArchiveListQueryData,
+): ArchiveListQueryData {
+  if (current[surface].nextCursor !== cursor) return current;
+  const combined = combineArchiveListPages([current, next])[surface];
+  const rows = new Map(combined.items.map((item) => [
+    "priority" in item ? item.sessionId + "/" + item.priority : item.sessionId,
+    item,
+  ]));
+  return {
+    ...current,
+    [surface]: {
+      items: Array.from(rows.values()),
+      nextCursor: combined.nextCursor === cursor ? null : combined.nextCursor,
+    },
+  };
+}
+
 export async function fetchMemberArchiveSessionQueryData(
   sessionId: string,
   context?: ReadmatesApiContext,
@@ -160,8 +198,11 @@ export function memberArchiveSessionQuery(
 }
 
 export function combineArchiveListPages(pages: ArchiveListQueryData[]): ArchiveListQueryData {
+  const sessions = combineCursorPages(pages.map(page=>page.sessions));
+  const unique = Array.from(new Map(sessions.items.map(session=>[session.sessionId,session])).values());
+  const previousCursor = pages.at(-2)?.sessions.nextCursor;
   return {
-    sessions: combineCursorPages(pages.map((page) => page.sessions)),
+    sessions: {items:unique, nextCursor: previousCursor === sessions.nextCursor ? null : sessions.nextCursor},
     questions: combineCursorPages(pages.map((page) => page.questions)),
     reviews: combineCursorPages(pages.map((page) => page.reviews)),
     reports: combineCursorPages(pages.map((page) => page.reports)),

@@ -8,7 +8,7 @@ export function adminAnalyticsLoaderFactory(queryClient: QueryClient) {
     const window = args
       ? analyticsWindowFromSearchParams(new URL(args.request.url).searchParams)
       : "30d";
-    await queryClient.fetchQuery(platformAdminAnalyticsOverviewQuery(window));
+    await queryClient.prefetchQuery(platformAdminAnalyticsOverviewQuery(window));
     return null;
   };
 }

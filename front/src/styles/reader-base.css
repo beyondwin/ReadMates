@@ -1,0 +1,252 @@
+/* Screen-only palette. The independent archive preview and print retain their own tokens. */
+@media screen {
+  .nr-reader {
+    --bg: var(--nr-paper);
+    --bg-sub: #f8eac7;
+    --bg-softer: var(--bg-sub);
+    --bg-deep: #efdfb7;
+    --bg-raised: var(--bg);
+    --text: var(--nr-ink);
+    --text-1: var(--text);
+    --text-2: #443a2b;
+    --text-3: #695d48;
+    --text-4: var(--text-3);
+    --line: #211d1538;
+    --line-soft: var(--line);
+    --line-strong: #211d1580;
+    --accent: var(--nr-red);
+    --accent-hover: #9a210e;
+    --accent-soft: #fff0ce;
+    --accent-line: #b52a185c;
+    --on-accent: #fff7dd;
+    --focus-ring: var(--text);
+    --focus-ring-soft: transparent;
+    --pending: var(--accent);
+    --pending-soft: var(--accent-soft);
+    --pending-line: var(--accent-line);
+    --nr-title: clamp(38px, 4vw, 64px);
+    --nr-subtitle: clamp(22px, 1.9vw, 30px);
+    --nr-gap: 40px;
+    --nr-start: clamp(32px, 4svh, 56px);
+    --nr-width: 90%;
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--text);
+    font: 540 16px/1.46 var(--f-sans);
+    letter-spacing: -0.025em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .nr-reader :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .nr-reader :is(.h1, .h2, .h3, .editorial, .body, .body-lg) {
+    font-family: var(--f-sans);
+  }
+  .nr-reader :is(.h1, .h2, .h3) {
+    font-weight: 760;
+    letter-spacing: -0.04em;
+    line-height: 1.16;
+  }
+  .nr-reader .h1 {
+    font-size: var(--nr-title);
+  }
+  .nr-reader .h2 {
+    font-size: var(--nr-subtitle);
+  }
+  .nr-reader .eyebrow {
+    color: var(--accent);
+    font: 740 15px/1.46 var(--f-sans);
+    letter-spacing: -0.025em;
+  }
+  .nr-reader .body {
+    font-weight: 540;
+  }
+  .nr-reader .btn {
+    min-height: 44px;
+    height: auto;
+    font-weight: 700;
+    border-radius: 30px;
+    white-space: normal;
+  }
+  .nr-reader .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: transparent;
+  }
+  .nr-reader .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .nr-reader :is(.rm-document-panel, .surface):where(:not([role="dialog"])) {
+    box-shadow: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* Portals inherit the reader palette without turning the scrim into a page. */
+  .nr-reader.nr-dialog-layer {
+    min-height: 0;
+    background: #211d1566;
+  }
+  .nr-reader :is(.surface[role="dialog"], .rm-host-action-dialog-sheet) {
+    min-width: 0;
+    background: var(--bg);
+    color: var(--text);
+    border: 2px solid var(--text);
+    border-radius: 0;
+    box-shadow: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .nr-reader .surface[role="dialog"]:where(:not(.host-notification-composer-dialog)) {
+    max-height: calc(100dvh - 40px);
+  }
+  .nr-reader .rm-route-reveal {
+    animation: none;
+  }
+  @media (max-width: 880px) {
+    .nr-reader {
+      --nr-start: 24px;
+      --nr-gap: 30px;
+      --nr-title: 36px;
+      --nr-subtitle: 22px;
+    }
+  }
+  @media (max-width: 650px) {
+    .nr-reader {
+      --nr-start: 22px;
+      --nr-gap: 28px;
+      --nr-title: clamp(29px, 8.2vw, 36px);
+      --nr-subtitle: 21px;
+      --nr-width: 89%;
+    }
+  }
+  @media (max-width: 370px) {
+    .nr-reader {
+      --nr-title: 28px;
+      --nr-subtitle: 19px;
+    }
+  }
+}
+.nr-icon {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url(/assets/reader/letter.svg) center/contain no-repeat;
+}
+.nr-next {
+  mask-image: url(/assets/reader/next.svg);
+}
+.nr-prev {
+  mask-image: url(/assets/reader/previous.svg);
+}
+.nr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--nr-width);
+  max-width: 1540px;
+  margin: auto;
+  height: clamp(88px, 12svh, 120px);
+}
+.nr-header img {
+  width: 205px;
+  transform: rotate(-3deg);
+}
+.nr-header a,
+.nr-entry a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  min-height: 44px;
+  font-weight: 675;
+  text-decoration: none;
+}
+.nr-header a:hover,
+.nr-entry a:not(.btn):hover {
+  color: var(--accent);
+}
+.nr-reader .nr-write {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 50px;
+  border: 0;
+  border-radius: 48px;
+  padding: 14px 25px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 720 17px/1.46 var(--f-sans);
+  letter-spacing: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.nr-reader .nr-write:hover {
+  background: var(--accent-hover);
+  color: white;
+}
+.nr-dialog {
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid;
+  width: min(90%, 440px);
+  padding: clamp(22px, 4vw, 36px);
+  margin: auto;
+}
+.nr-dialog::backdrop {
+  background: #211d1566;
+}
+.nr-dialog h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 0;
+}
+.nr-dialog p {
+  margin: 16px 0 24px;
+}
+.nr-dialog > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.nr-dialog a {
+  color: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 880px) {
+  .nr-header {
+    height: 78px;
+  }
+}
+@media (max-width: 650px) {
+  .nr-header {
+    height: 70px;
+    font-size: 15px;
+  }
+  .nr-header img {
+    width: 137px;
+  }
+  .nr-header a {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .nr-reader .nr-write {
+    min-height: 46px;
+    gap: 7px;
+    font-size: 15px;
+    padding: 12px 18px;
+  }
+  .nr-write .nr-icon {
+    width: 18px;
+  }
+}

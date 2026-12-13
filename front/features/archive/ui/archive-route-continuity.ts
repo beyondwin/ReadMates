@@ -22,7 +22,7 @@ type ReadmatesRouteState = {
 
 export const archiveSessionsReturnTarget: ReadmatesReturnTarget = {
   href: "/app/archive?view=sessions",
-  label: "아카이브로",
+  label: "모임 기록으로",
 };
 
 function noopCleanup() {

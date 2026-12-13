@@ -19,18 +19,18 @@ export function AdminHealthGrid({
 }: AdminHealthGridProps) {
   if (loading) return <p className="admin-health-grid__loading">로딩 중...</p>;
   if (error || !snapshot) {
-    return <p className="admin-health-grid__error">스냅샷을 불러오지 못했습니다.</p>;
+    return <p className="admin-health-grid__error">상태를 불러오지 못했습니다. <button className="btn" onClick={onRefresh} disabled={fetching}>다시 시도</button></p>;
   }
   const stripCard = snapshot.cards.find((c) => c.id === "deploy_attempts_strip");
   const rest = snapshot.cards.filter((c) => c.id !== "deploy_attempts_strip");
 
   return (
     <div className="admin-health-grid">
-      <div className="admin-health-grid__toolbar" aria-label="Health snapshot controls">
+      <div className="admin-health-grid__toolbar" aria-label="서비스 상태 조회">
         <div>
-          <p className="eyebrow">Snapshot</p>
+          <p className="eyebrow">조회 시점</p>
           <p className="admin-health-grid__timestamp">
-            {snapshot.schema} · 생성 {formatTimestamp(snapshot.generatedAt)}
+            집계 {formatTimestamp(snapshot.generatedAt)}
             {snapshot.lastSuccessfulAt
               ? ` · 정상 갱신 ${formatTimestamp(snapshot.lastSuccessfulAt)}`
               : null}
@@ -63,10 +63,10 @@ export function AdminHealthGrid({
         ))}
       </div>
       {stripCard ? (
-        <section className="admin-health-grid__strip" aria-label="최근 deploy">
+        <section className="admin-health-grid__strip" aria-label="최근 배포">
           <header className="admin-health-grid__strip-header">
-            <h2>최근 deploy</h2>
-            {stripCard.reason ? <p>{stripCard.reason}</p> : null}
+            <h2>최근 배포</h2>
+            {stripCard.reason ? <p>배포 이력을 불러오지 못했습니다.</p> : null}
           </header>
           {stripCard.deployStrip ? <AdminHealthDeployStrip entries={stripCard.deployStrip} /> : null}
         </section>
@@ -100,5 +100,5 @@ function formatAge(seconds: number): string {
 function formatTimestamp(iso: string): string {
   const timestamp = new Date(iso).getTime();
   if (!Number.isFinite(timestamp)) return "생성 시각 없음";
-  return new Date(timestamp).toLocaleString();
+  return new Date(timestamp).toLocaleString("ko-KR");
 }

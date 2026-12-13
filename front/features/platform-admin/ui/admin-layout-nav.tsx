@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import type { PlatformAdminRole } from "@/features/platform-admin/model/platform-admin-domain-types";
@@ -37,6 +38,11 @@ export function AdminLayoutNav({
   );
 }
 
+const symbols: Record<string, "calendar" | "people" | "incident" | "letter" | "time" | "lock" | "list" | "chart"> = {
+  today: "calendar", clubs: "people", health: "incident", notifications: "letter",
+  "ai-ops": "time", support: "lock", audit: "list", analytics: "chart",
+};
+
 function NavItem({ route, isActive }: { route: AdminRouteDescriptor; isActive: boolean }) {
   return (
     <Link
@@ -44,6 +50,7 @@ function NavItem({ route, isActive }: { route: AdminRouteDescriptor; isActive: b
       className={"admin-layout-nav__item" + (isActive ? " admin-layout-nav__item--active" : "")}
       aria-current={isActive ? "page" : undefined}
     >
+      <ReaderIcon name={symbols[route.path] ?? "list"} size={18} />
       <span className="admin-layout-nav__item-label">{route.label}</span>
       {route.status === "coming_soon" ? (
         <span className="admin-layout-nav__pill">준비 중 · {route.slice}</span>

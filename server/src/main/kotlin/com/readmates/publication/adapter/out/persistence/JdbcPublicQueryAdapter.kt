@@ -19,6 +19,13 @@ import java.util.UUID
 class JdbcPublicQueryAdapter(
     private val jdbcTemplate: JdbcTemplate,
 ) : LoadPublishedPublicDataPort {
+    override fun allowsCachedRead(clubSlug: String): Boolean =
+        jdbcTemplate
+            .queryForList(
+                "select id from clubs where slug=? and status='ACTIVE' and public_visibility='PUBLIC'",
+                clubSlug,
+            ).isNotEmpty()
+
     override fun loadClub(): PublicClubResult? = loadClub(LEGACY_PUBLIC_CLUB_SLUG)
 
     override fun loadClub(clubSlug: String): PublicClubResult? =
@@ -177,7 +184,6 @@ class JdbcPublicQueryAdapter(
               and sessions.state = 'PUBLISHED'
               and public_session_publications.site_visibility = 'PUBLIC_RECORD'
             order by sessions.number desc
-            limit 6
             """.trimIndent(),
             { rs, _ ->
                 PublicSessionSummaryResult(

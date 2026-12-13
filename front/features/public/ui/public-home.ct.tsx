@@ -57,13 +57,15 @@ const publicSessionView: PublicSessionDetailView = {
 
 test("PublicSession keeps long public copy within the body scale", async ({ mount, page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
-  const component = await mount(<PublicSession session={publicSessionView} />);
+  const component = await mount(<div className="nr-reader nr-public"><PublicSession session={publicSessionView} /></div>);
   const longCopyMetrics = await Promise.all(
-    ([
-      ["session summary", component.locator(".public-session-summary-text")],
-      ["highlight quote", component.locator(".public-note-highlight-row__quote")],
-      ["one-liner quote", component.locator(".public-note-oneliner-card__quote")],
-    ] as const).map(async ([name, locator]) => ({
+    (
+      [
+        ["session summary", component.locator(".public-session-summary-text")],
+        ["highlight quote", component.locator(".public-note-highlight-row__quote")],
+        ["one-liner quote", component.locator(".public-note-oneliner-card__quote")],
+      ] as const
+    ).map(async ([name, locator]) => ({
       name,
       ...(await locator.evaluate((element) => {
         const node = element as HTMLElement;
@@ -88,77 +90,34 @@ test("PublicSession keeps long public copy within the body scale", async ({ moun
   }
 });
 
-for (const viewport of [
-  { name: "desktop", width: 1200, height: 900 },
-  { name: "mobile", width: 320, height: 720 },
-] as const) {
-  test(`PublicHome keeps the latest record flat and readable on ${viewport.name}`, async ({
-    mount,
-    page,
-  }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    const component = await mount(<PublicHome data={publicHomeView} />);
-    const latestRecord = component.locator(".public-latest-record");
-    const latestTitle = latestRecord.locator(".h2.editorial");
-    const latestExcerpt = latestRecord.locator(".body");
-    const archiveTitle = component.locator(".public-archive-row__title").first();
-    const summaryQuotation = component.locator(".quote-card__quote").first();
-    const globalHeading = component.getByRole("heading", { name: "읽는사이", level: 1 });
-
-    const recordStyle = await latestRecord.evaluate((element) => {
-      const style = getComputedStyle(element);
-      const bounds = element.getBoundingClientRect();
-      return {
-        borderLeftWidth: style.borderLeftWidth,
-        borderRightWidth: style.borderRightWidth,
-        borderTopWidth: style.borderTopWidth,
-        borderBottomWidth: style.borderBottomWidth,
-        paddingLeft: style.paddingLeft,
-        paddingRight: style.paddingRight,
-        left: bounds.left,
-        right: bounds.right,
-      };
-    });
-    const publicCopyMetrics = await Promise.all(
-      ([
-        ["latest title", latestTitle],
-        ["latest excerpt", latestExcerpt],
-        ["archive title", archiveTitle],
-        ["summary quotation", summaryQuotation],
-      ] as const).map(async ([name, locator]) => ({
-        name,
-        ...(await locator.evaluate((element) => {
-          const node = element as HTMLElement;
-          const style = getComputedStyle(node);
-          return {
-            fontFamily: style.fontFamily,
-            fontSize: Number.parseFloat(style.fontSize),
-            lineHeightRatio: Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize),
-            clientWidth: node.clientWidth,
-            scrollWidth: node.scrollWidth,
-          };
-        })),
-      })),
+for (const width of [320, 390, 1360]) {
+  test(`PublicHome shows long names and restores invitation focus at ${width}px`, async ({ mount, page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const club = { name: publicHomeView.clubName, description: publicHomeView.tagline, basePath: "" };
+    const component = await mount(
+      <div className="nr-reader">
+        <PublicHome clubs={[club, { ...club, name: "긴 이름 " + "Reading".repeat(25), basePath: "/clubs/second" }]} />
+      </div>,
     );
-
-    expect(recordStyle.borderLeftWidth).toBe("0px");
-    expect(recordStyle.borderRightWidth).toBe("0px");
-    expect(recordStyle.borderTopWidth).toBe("1px");
-    expect(recordStyle.borderBottomWidth).toBe("1px");
-    expect(recordStyle.paddingLeft).toBe("0px");
-    expect(recordStyle.paddingRight).toBe("0px");
-    expect(recordStyle.left).toBeGreaterThanOrEqual(0);
-    expect(recordStyle.right).toBeLessThanOrEqual(viewport.width);
-    for (const metrics of publicCopyMetrics) {
-      expect(metrics.fontFamily, metrics.name).toContain("Pretendard");
-      expect(metrics.fontFamily, metrics.name).not.toContain("Iowan Old Style");
-      expect(metrics.fontSize, metrics.name).toBeGreaterThanOrEqual(16);
-      expect(metrics.lineHeightRatio, metrics.name).toBeGreaterThanOrEqual(1.6);
-      expect(metrics.scrollWidth, metrics.name).toBeLessThanOrEqual(metrics.clientWidth);
-    }
-    await expect(globalHeading).not.toHaveClass(/reading-editorial/);
-    expect(await globalHeading.evaluate((element) => getComputedStyle(element).fontFamily)).not.toContain(
-      "Iowan Old Style",
-    );
+    const trigger = component.getByRole("button", { name: "받은 초대장 열기" });
+    await trigger.click();
+    await expect(component.getByRole("dialog")).toContainText("받은 메시지에서 초대 링크를 열어 주세요.");
+    await component.getByRole("button", { name: "닫기" }).click();
+    await expect(trigger).toBeFocused();
+    await trigger.press("Enter");
+    await expect(component.getByRole("dialog")).toBeVisible();
+    const login = component.getByRole("dialog").getByRole("link", { name: "기존 멤버 로그인" });
+    await expect(login).toBeFocused();
+    await expect(login).toHaveCSS("outline-color", "rgb(195, 46, 22)");
+    await expect(login).toHaveCSS("box-shadow", "none");
+    await page.keyboard.press("Tab");
+    await expect(component.getByRole("button", { name: "닫기" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(component.locator(".nr-clubs a").first()).toBeFocused();
+    await expect(component.getByRole("heading", { level: 3 })).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await trigger.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(195, 46, 22)");
   });
 }

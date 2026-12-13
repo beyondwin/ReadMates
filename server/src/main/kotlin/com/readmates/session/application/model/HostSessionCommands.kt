@@ -4,6 +4,7 @@ import com.readmates.session.domain.PublicSiteVisibility
 import com.readmates.session.domain.SessionAccessScope
 import com.readmates.sessionrecord.application.model.SessionRecordVisibility
 import com.readmates.shared.security.CurrentMember
+import java.time.OffsetDateTime
 import java.util.UUID
 
 data class HostSessionCommand(
@@ -22,9 +23,15 @@ data class HostSessionCommand(
     val meetingPasscode: String?,
 )
 
+data class PublicationReview(
+    val liveRevision: Long,
+    val liveSessionUpdatedAt: OffsetDateTime,
+)
+
 data class HostSessionIdCommand(
     val host: CurrentMember,
     val sessionId: UUID,
+    val reviewed: PublicationReview? = null,
 )
 
 data class UpdateHostSessionCommand(

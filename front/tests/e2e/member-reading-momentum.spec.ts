@@ -61,7 +61,16 @@ async function routeCurrentSession(page: Page): Promise<void> {
         myOneLineReview: null,
         myLongReview: null,
         board: { questions: [], longReviews: [] },
-        attendees: [],
+        attendees: [{
+          membershipId: memberAuth.membershipId,
+          avatarKey: memberAuth.currentMembership?.avatarKey,
+          accountName: memberAuth.accountName,
+          displayName: memberAuth.displayName,
+          role: "MEMBER",
+          rsvpStatus: "NO_RESPONSE",
+          attendanceStatus: "UNKNOWN",
+          participationStatus: "ACTIVE",
+        }],
       },
     });
   });
@@ -79,7 +88,7 @@ async function routeMemberHomeFeeds(page: Page): Promise<void> {
           authorName: "이멤버5",
           authorShortName: "멤버5",
           kind: "ONE_LINE_REVIEW",
-          text: "지난 세션 기록입니다.",
+          text: "지난 모임 기록입니다.",
         },
       ],
       nextCursor: null,
@@ -103,9 +112,9 @@ test("member current-session captures reading prep visual evidence", async ({ pa
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/session/current");
   const desktopSession = page.locator("main.rm-current-session-desktop");
-  await expect(desktopSession.getByText("멤버 준비 필요")).toBeVisible();
+  await expect(desktopSession.getByText("모임 준비")).toBeVisible();
   await expect(
-    desktopSession.getByText("RSVP를 먼저 선택하고, 읽기 진행률과 질문을 이어서 정리합니다."),
+    desktopSession.getByText("참석 여부를 알려 주세요."),
   ).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const desktopScreenshot = await page.screenshot({
@@ -117,7 +126,7 @@ test("member current-session captures reading prep visual evidence", async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/session/current");
   const mobileSession = page.getByTestId("current-session-mobile");
-  await expect(mobileSession.getByText("멤버 준비 필요")).toBeVisible();
+  await expect(mobileSession.getByText("모임 준비")).toBeVisible();
   await expect(mobileSession.getByRole("button", { name: /참석/ })).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({
@@ -135,13 +144,13 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/clubs/club-one/app");
   const desktopHome = page.locator(".rm-member-home-desktop");
-  await expect(desktopHome.getByText("다음 할 일")).toBeVisible();
-  await expect(desktopHome.getByText("RSVP를 먼저 선택해 주세요.")).toBeVisible();
-  await expect(desktopHome.getByRole("link", { name: /세션 열기/ })).toHaveAttribute(
+  await expect(page.locator(".nr-table").getByText("모임 질문")).toBeVisible();
+  await expect(page.locator(".nr-table").getByRole("button",{name:"참석 응답"})).toBeVisible();
+  await expect(page.locator(".nr-table").getByRole("link", { name: /《/ })).toHaveAttribute(
     "href",
     "/clubs/club-one/app/session/current",
   );
-  await expect(desktopHome.getByText("지난 세션 기록입니다.")).toBeVisible();
+  await expect(desktopHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const desktopScreenshot = await page.screenshot({
     path: testInfo.outputPath("member-home-reading-momentum-desktop.png"),
@@ -152,9 +161,9 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/clubs/club-one/app");
   const mobileHome = page.locator(".rm-member-home-mobile");
-  await expect(mobileHome.getByText("오늘 할 일")).toBeVisible();
-  await expect(mobileHome.getByRole("link", { name: /RSVP/ })).toBeVisible();
-  await expect(mobileHome.getByText("지난 세션 기록입니다.")).toBeVisible();
+  await expect(page.locator(".nr-table").getByRole("link",{name:"질문 쓰기"})).toBeVisible();
+  await expect(page.locator(".nr-table").getByRole("button",{name:"참석 응답"})).toBeVisible();
+  await expect(mobileHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({
     path: testInfo.outputPath("member-home-reading-momentum-mobile.png"),

@@ -66,7 +66,7 @@ const noteFeedItems: MemberHomeNoteFeedItemView[] = [
     authorShortName: "수",
     avatarKey: "cloud-green-book",
     kind: "ONE_LINE_REVIEW",
-    text: "지난 세션 기록입니다.",
+    text: "지난 모임 기록입니다.",
   },
 ];
 
@@ -81,7 +81,7 @@ describe("member-home view model", () => {
       }),
     ).toMatchObject({
       state: "ARCHIVE_AVAILABLE",
-      label: "아카이브 연결",
+      label: "모임 기록 연결",
       message: "최근 보존된 기록을 이어 읽을 수 있어요.",
       href: "/app/notes",
       ctaLabel: "노트 보기",
@@ -104,10 +104,10 @@ describe("member-home view model", () => {
       }),
     ).toMatchObject({
       state: "MEMBER_PREP_REQUIRED",
-      label: "멤버 준비 필요",
-      message: "RSVP를 먼저 선택해 주세요.",
+      label: "모임 준비",
+      message: "참석 여부를 알려 주세요.",
       href: "/app/session/current",
-      ctaLabel: "RSVP 하기",
+      ctaLabel: "참석 여부 알리기",
     });
 
     expect(
@@ -205,8 +205,8 @@ describe("member-home view model", () => {
   it("keeps no-session and viewer states read-safe", () => {
     expect(getMemberHomeNextReadingAction({ session: null, isViewer: false, canWrite: true })).toEqual({
       state: "NO_SESSION",
-      label: "세션 대기",
-      message: "호스트가 세션을 열면 준비를 시작합니다.",
+      label: "모임 대기",
+      message: "호스트가 모임을 열면 준비를 시작합니다.",
       href: null,
       ctaLabel: null,
       pace: null,
@@ -214,10 +214,10 @@ describe("member-home view model", () => {
 
     expect(getMemberHomeNextReadingAction({ session, isViewer: true, canWrite: false })).toMatchObject({
       state: "SESSION_READY",
-      label: "세션 준비됨",
-      message: "세션을 읽고 공동 보드를 확인할 수 있어요.",
+      label: "모임 준비됨",
+      message: "모임을 읽고 함께 읽기를 확인할 수 있어요.",
       href: "/app/session/current",
-      ctaLabel: "세션 읽기",
+      ctaLabel: "모임 읽기",
     });
   });
 
@@ -235,10 +235,10 @@ describe("member-home view model", () => {
       }),
     ).toMatchObject({
       state: "SESSION_READY",
-      label: "세션 준비됨",
-      message: "세션을 읽고 공동 보드를 확인할 수 있어요.",
+      label: "모임 준비됨",
+      message: "모임을 읽고 함께 읽기를 확인할 수 있어요.",
       href: "/app/session/current",
-      ctaLabel: "세션 읽기",
+      ctaLabel: "모임 읽기",
     });
   });
 
@@ -256,10 +256,10 @@ describe("member-home view model", () => {
 
     expect(action).toMatchObject({
       state: "SESSION_READY",
-      label: "세션 준비됨",
-      message: "세션을 읽고 공동 보드를 확인할 수 있어요.",
+      label: "모임 준비됨",
+      message: "모임을 읽고 함께 읽기를 확인할 수 있어요.",
       href: "/app/session/current",
-      ctaLabel: "세션 읽기",
+      ctaLabel: "모임 읽기",
     });
     expect(action.state).not.toBe("REFLECTION_DUE");
     expect(action.label).not.toBe("회고 필요");
@@ -312,7 +312,7 @@ describe("member-home view model", () => {
       href: "/app/sessions/session-6",
       feedbackHref: "/app/feedback/session-6",
       feedbackState: "LOCKED",
-      feedbackStatusLabel: "참석 멤버에게만 피드백 문서가 열립니다.",
+      feedbackStatusLabel: "피드백 문서는 정식 멤버에게만 열립니다.",
     });
   });
 
@@ -360,7 +360,7 @@ describe("member-home view model", () => {
         authorShortName: "사",
         avatarKey: "banana-green-book",
         kind: "ONE_LINE_REVIEW",
-        text: "이전 세션 한줄평입니다.",
+        text: "이전 모임 한줄평입니다.",
       },
     ];
 

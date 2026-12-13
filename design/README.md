@@ -1,45 +1,31 @@
-# ReadMates Design
+# ReadMates 디자인
 
-| 경로 | 역할 |
+[다음 사람 · 통합 시안](next-reader/README.md)에서 역할별 화면과 문서를 열 수 있다. [리뉴얼 플랜](next-reader/ROADMAP.md)은 첫 호스트 초대가 만료된 클럽을 복구하는 흐름부터 다룬다.
+
+| 확인할 것 | 기준 |
 | --- | --- |
-| `design/system` | 재사용 UI의 코드 source of truth. package 이름은 `@readmates/design-system`입니다. |
-| `design/docs` | 실제 package를 그려 보여 주는 정적 catalog(`@readmates/design-system-docs`) |
+| 역할별 화면, 동선, 제안 | [통합 시안](next-reader/README.md)에서 `node design/next-reader/build.cjs`로 검토본 하나를 생성한다. |
+| 색·글자·상태·용어 | [디자인과 용어](next-reader/DESIGN.md)에 기준을 두고 제품에서 실제로 그리는 값은 [스타일](system/src/styles.css)을 따른다. |
+| 재사용 UI | [디자인 시스템](system/src/index.ts)은 `@readmates/design-system`의 공개 부품과 타입을 정의한다. |
+| 부품 동작 | [React 갤러리](docs/src/app.tsx)는 패키지를 직접 사용한다. 역할별 작업, 독자 초상, 아이콘, 질문 미리 보기, 빈 상태와 권한 제한을 확인한다. |
 
-규칙:
+제품은 재사용 UI를 패키지에서 가져온다. 한 화면에서만 쓰는 조합은 `front/features/*/ui`에 둔다. 공통 부품을 변경하면 작은 화면, 키보드와 오류 예시도 함께 확인한다. 샘플에는 가상 독자와 공개 가능한 예시만 사용한다.
 
-- 제품 코드는 재사용 UI를 `@readmates/design-system`에서 import합니다.
-- 안정(stable) 컴포넌트는 널리 쓰기 전에 desktop과 mobile 동작을 문서화합니다.
-- 한 기능에서만 쓰는 UI는 여러 화면에서 반복될 때까지 `front/features/*/ui`에 둡니다.
-- 샘플은 public-safe만 씁니다. 실제 멤버, 이메일, 초대 token, private domain, 배포 상태, secret, token 모양 예시는 넣지 않습니다.
+## 개발과 검증
 
-의존성은 저장소 루트에서 설치합니다.
+저장소 루트에서 Node 24를 사용한다. 설치가 필요하면 `corepack pnpm install --frozen-lockfile`을 실행한다. Corepack이 PATH에 없으면 `npx --yes corepack@0.35.0 pnpm`을 사용한다.
 
-```bash
-corepack pnpm install --frozen-lockfile
+```sh
+corepack pnpm --dir design/docs exec vite --host 127.0.0.1 --port 5174 --strictPort
 ```
 
-## Gallery catalog
+브라우저에서 `http://127.0.0.1:5174/#reader`를 열어 역할과 작업을 선택한다. 실제 시안 검토는 [통합 시안](next-reader/README.md)에서 진행한다.
 
-`design/docs`는 디자인·기획 검토용 Editorial Pattern Gallery로 시작합니다. 안정 scene은 두 개입니다.
-
-- **Public Literary Page**: 공개 클럽 소개, 초대, 멤버 전용 경계 예시
-- **Member Reading Desk**: 현재 책, 멤버 정체성, 세션 상태, 다음 행동 예시
-
-package가 export하는 안정 컴포넌트는 `Button`, `Badge`, `TextField`, `TextArea`, `Surface`, `Divider`, `BookCover`, `AvatarChip`, `EmptyState`, `LockedState`, `DocumentPanel`이고, class 조합 helper `cx`도 함께 export합니다. 기준은 `design/system/src/index.ts`입니다.
-
-gallery나 컴포넌트를 바꾸면 merge 전에 로컬에서 점검합니다.
-
-```bash
+```sh
 corepack pnpm design:check
+corepack pnpm --dir design/docs exec tsc --noEmit
 corepack pnpm --dir front lint
+corepack pnpm --dir front typecheck
 corepack pnpm --dir front test
 corepack pnpm --dir front build
 ```
-
-화면으로 확인할 때:
-
-```bash
-corepack pnpm --dir design/docs exec vite --host 0.0.0.0 --port 5174 --strictPort
-```
-
-`http://localhost:5174`를 desktop과 mobile 폭에서 확인합니다. `corepack`이 PATH에 없으면 `npx --yes corepack@0.35.0 pnpm ...`으로 실행합니다.

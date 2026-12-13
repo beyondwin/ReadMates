@@ -58,6 +58,7 @@ describe("ArchiveRoutePage", () => {
 
     expect(route.ArchiveListRoute).toHaveBeenCalledWith(
       {
+        viewerId: scopedViewer.userId,
         capabilities: VIEWER_READ_SURFACE_CAPABILITIES,
         reviewAuthorName: "둘러보기 멤버",
       },

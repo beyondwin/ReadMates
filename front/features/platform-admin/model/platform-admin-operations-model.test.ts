@@ -98,7 +98,7 @@ describe("platform admin operations model", () => {
     );
   });
 
-  it("selects requested case or first visible case without mutating the list", () => {
+  it("never substitutes another case when the requested case is missing", () => {
     const originalItems = [
       operationCase({ id: "case-info", severity: "INFO", firstObservedAt: "2026-08-04T06:00:00Z" }),
       operationCase({ id: "case-warning", severity: "WARNING", firstObservedAt: "2026-08-04T07:00:00Z" }),
@@ -117,7 +117,9 @@ describe("platform admin operations model", () => {
     );
 
     expect(requested.selectedCase?.id).toBe("case-info");
-    expect(fallback.selectedCase?.id).toBe("case-warning");
+    expect(fallback.selectedCase).toBeNull();
+    expect(fallback.selectionFellBack).toBe(true);
+    expect(buildAdminOperationsView(response({items: originalItems}), null).selectedCaseId).toBeNull();
     expect(originalItems.map((item) => item.id)).toEqual(originalOrder);
   });
 
@@ -153,7 +155,7 @@ describe("platform admin operations model", () => {
       },
       SESSION_CLOSING_BLOCKED: {
         title: "회차 마감이 완료되지 않았습니다",
-        description: "호스트 클로징 보드를 확인하세요.",
+        description: "호스트 전용 마감 화면을 확인하세요.",
       },
     };
 
@@ -245,4 +247,15 @@ describe("platform admin operations model", () => {
       { sourceType: "CLOSING_RISK", message: "비활성", canRetry: false },
     ]);
   });
+});
+
+it("distinguishes disabled collection from failed and missing sources", () => {
+  const available = operationCase().source;
+  const disabled = {...available, sourceType:"AI_JOB" as const, status:"DISABLED" as const, authoritative:false};
+  const status = (sources: AdminOperationCasesResponse["sources"]) =>
+    buildAdminOperationsView(response({sources}),null).sourceStatusLabel;
+  expect(status([available,disabled])).toBe("AI 작업 비활성");
+  expect(status([disabled])).toBe("전체 신호 비활성");
+  expect(status([])).toBe("운영 신호 없음");
+  expect(status([disabled,{...available,status:"PARTIAL"}])).toBe("일부 신호 확인 불가");
 });

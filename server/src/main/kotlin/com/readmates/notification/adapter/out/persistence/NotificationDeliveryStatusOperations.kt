@@ -107,6 +107,7 @@ internal class NotificationDeliveryStatusOperations {
             """
             update notification_deliveries
             set status = 'PENDING',
+                last_replay_preview_id = null,
                 next_attempt_at = utc_timestamp(6),
                 locked_at = null,
                 updated_at = utc_timestamp(6)

@@ -479,10 +479,14 @@ private fun appendCursorPredicate(
 
 private fun List<String>.whereClause(): String = if (isEmpty()) "" else "where ${joinToString(" and ")}"
 
+private val KNOWN_DELIVERY_FAILURES =
+    setOf("mail_permanent", "mail_retryable", "mail_ambiguous", "delivery_expired", "delivery_content_invalid")
+
 private fun safeFailureCode(raw: String?): String {
     val normalized = raw?.lowercase().orEmpty()
     return when {
         normalized.isBlank() -> "unknown"
+        normalized in KNOWN_DELIVERY_FAILURES -> normalized
         "timeout" in normalized -> "provider_timeout"
         "mailbox" in normalized || "550" in normalized -> "mailbox_unavailable"
         "smtp" in normalized || "provider" in normalized -> "provider_delivery_error"

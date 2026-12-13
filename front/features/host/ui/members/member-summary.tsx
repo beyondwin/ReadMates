@@ -18,7 +18,7 @@ export function MemberSummary({
       style={{ padding: "18px 22px" }}
     >
       <div className="eyebrow" style={{ marginBottom: 12 }}>
-        멤버 상태 원장
+        멤버 현황
       </div>
       <div
         style={{
@@ -29,7 +29,7 @@ export function MemberSummary({
       >
         <MemberCount label="둘러보기" value={viewerCount} helper="둘러보기 멤버" tone={viewerCount > 0 ? "accent" : "default"} />
         <MemberCount label="활성" value={activeCount} helper="정식 멤버" tone="ok" />
-        <MemberCount label="이번 세션" value={currentSessionParticipantCount} helper="참여 중" tone="ok" />
+        <MemberCount label="이번 모임" value={currentSessionParticipantCount} helper="참여 중" tone="ok" />
         <MemberCount
           label="미포함"
           value={activeOutsideCurrentSessionCount}

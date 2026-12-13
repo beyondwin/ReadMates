@@ -1,0 +1,217 @@
+/* The charcoal strip belongs to the prototype, outside the product header. */
+#reviewBar { background:#211d15;color:#fff4d8;font-size:14px }
+#reviewBar>div,.reviewHead,.reviewHead>div,.reviewLinks,.walkRoutes a,.repairPanel,.reviewActions {
+  display:flex;align-items:center;justify-content:space-between;gap:16px
+}
+#reviewBar>div {width:min(92%,1312px);margin:auto;min-height:44px}
+#reviewBar svg,.editionIndex a svg {width:18px}
+#reviewBar select {color:inherit;background:#211d15;font:inherit;border:0;min-height:44px;cursor:pointer}
+#reviewBar a:hover {color:white;text-decoration:underline}
+#reviewBar :focus-visible {outline-color:#fff4d8;outline-offset:-3px}
+#reviewBar span {color:#ffe0ae}
+#reviewBar span b {color:#fff4d8;margin-left:12px}
+#reviewBar:not([hidden])+main {min-height:calc(100svh - 44px)}
+@media print { #reviewBar {display:none} }
+.reviewHead {height:88px;border-bottom:1px solid var(--line)}
+.reviewHead>div {gap:28px}
+.reviewHead .brand svg:last-child {width:136px}
+.editionIndex,.chapter {width:100%;margin:0 auto 90px;max-width:1180px}
+.coverStory {display:grid;grid-template-columns:1fr 47%;gap:32px;align-items:center;padding:46px 0 48px}
+.coverStory h1 {font-size:clamp(56px,6.5vw,100px);line-height:1.15;letter-spacing:-.07em;position:relative;width:fit-content;margin:12px 0 25px;font-weight:835}
+.coverStory h1 svg {position:absolute;bottom:-.06em;width:56%;height:.11em;right:0;color:var(--red)}
+.coverStory p {font-size:clamp(16px,1.35vw,21px);line-height:1.6}
+.coverStory .red {font-size:15px;font-weight:750}
+.reviewLinks {justify-content:flex-start;gap:26px;margin-top:28px}
+.reviewLinks .write,.repairPanel .write,.reviewActions .write {margin:0;width:fit-content;flex:none}
+.editionIndex .sub {border-bottom:2px solid var(--ink);margin:0;min-height:58px;gap:12px}
+.editionIndex .sub h2 {font-size:23px;letter-spacing:-.04em}
+.walkRoutes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3vw}
+.walkRoutes a {justify-content:start;padding:22px 0;border-bottom:1px solid var(--line)}
+.walkRoutes a>span {font-size:14px;color:var(--red);align-self:flex-start;margin-top:4px}
+.walkRoutes a svg {margin-left:auto}
+.walkRoutes strong {font-size:21px}
+.walkRoutes p,.catalogTitle p,.repairPanel p {color:var(--soft);font-size:15px;font-weight:540;margin-top:4px}
+.catalogTitle {margin:54px auto 22px}
+.catalogTitle p {margin-top:14px}
+.editionIndex .catalog {display:block;columns:3;column-gap:3vw}
+.editionIndex .catalog section {break-inside:avoid;margin:0 0 30px}
+.editionIndex .catalog .sub {border-color:var(--line);border-width:1px}
+.editionIndex .catalog h2 {font-size:18px;color:var(--red)}
+.editionIndex .catalog small {font-size:12px;margin-left:10px;color:var(--soft)}
+.chapter {display:grid;grid-template-columns:190px minmax(0,1fr);gap:5%;margin-top:40px}
+.chapters {display:grid;align-self:start;position:sticky;top:18px}
+.chapters a {justify-content:start;border-bottom:1px solid var(--line);font-size:15px}
+.chapters a[aria-current] {color:var(--red)}
+.chapterBody {line-height:1.7;min-width:0}
+.chapterBody h1 {font-size:clamp(32px,4vw,54px);line-height:1.2;letter-spacing:-.055em;margin-bottom:20px}
+.chapterBody h2 {font-size:24px;line-height:1.35;margin:44px 0 14px;border-top:2px solid;padding-top:14px}
+.chapterBody h3 {margin-top:22px}
+.chapterBody p {margin:10px 0}
+.chapterBody a {display:inline;color:var(--red);text-decoration:underline;text-underline-offset:4px}
+.chapterBody code {font-size:.9em;white-space:normal;word-break:break-word}
+.chapterBody table {border-collapse:collapse;width:100%;margin:18px 0;table-layout:fixed;font-size:15px;text-align:left}
+.chapterBody td,.chapterBody th {vertical-align:top;border-bottom:1px solid var(--line);padding:12px}
+.chapterBody td:first-child,.chapterBody th:first-child {font-weight:740;width:19%}
+.chapterBody th {background:#211d150d}
+.chapterBody td small {display:none}
+.chapterNext {margin-top:34px;border-top:1px solid var(--line);text-align:right}
+.chapterNext a {display:inline-flex;min-height:60px;text-decoration:none}
+.repairPanel {padding:20px 0 24px;border-bottom:1px solid var(--line)}
+.repairPanel b {font-size:19px}
+#hostReview fieldset {border:0;padding:0;margin:22px 0 14px;min-width:0}
+#hostReview legend,#hostReview>label {font-weight:730}
+#hostReview label {display:flex;align-items:center;gap:10px;min-height:46px;margin:0}
+#hostReview input[type=radio] {width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
+#hostReview>label {display:grid;gap:7px;margin-top:16px}
+#hostReview>label input {font:inherit;font-weight:450;width:100%;min-width:0;min-height:44px;background:var(--paper);color:var(--ink);border:1px solid var(--soft);padding:0 10px;border-radius:5px}
+#hostReview:has([value="assign"]:checked) .inviteName {display:none}
+#hostReview .hint {margin-top:18px}
+.reviewActions {margin:24px auto 12px}
+.ledgerBody aside .deskSection {margin:21px 12px 5px;font-size:13px;color:var(--soft);font-weight:700}
+.ledgerBody aside .deskSection:first-child {margin-top:0}
+@media(max-width:1050px){
+  .walkRoutes {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .editionIndex .catalog {columns:2}
+  .memberTabs {gap:17px}
+  .memberTabs a {font-size:14px}
+}
+@media(max-width:880px){
+  .chapter {display:block;margin-top:12px}
+  .chapters {display:flex;flex-wrap:wrap;position:static;gap:0 18px;margin-bottom:28px}
+  .chapters a {font-size:14px}
+  .coverStory {gap:18px;grid-template-columns:1fr 43%;padding-block:34px}
+  .reviewLinks {gap:18px}
+  .memberTabs {gap:0}
+  .memberTabs a {font-size:12px}
+}
+@media(max-width:720px){
+  .reviewHead {height:68px;gap:8px}
+  .reviewHead>div {gap:14px;font-size:14px}
+  .reviewHead .brand svg:first-child {width:24px}
+  .reviewHead .brand svg:last-child {width:100px}
+  .coverStory {display:flex;flex-direction:column;align-items:stretch;padding:30px 0 18px;gap:26px}
+  .coverStory .ensemble {width:min(100%,370px);align-self:center}
+  .coverStory h1 {font-size:clamp(46px,14vw,72px);margin:6px 0 16px}
+  .coverStory p {font-size:15px}
+  .coverStory .red {font-size:13px}
+  .reviewLinks {margin-top:20px}
+  .walkRoutes {display:block}
+  .walkRoutes a {padding-block:16px}
+  .walkRoutes strong {font-size:18px}
+  .walkRoutes p,.catalogTitle p {font-size:14px}
+  .editionIndex .sub h2 {font-size:18px}
+  .editionIndex .sub a {font-size:13px}
+  .editionIndex .catalog {columns:1}
+  .editionIndex .sub {flex-wrap:wrap;gap:0 10px}
+  .chapterBody table,.chapterBody tbody,.chapterBody tr {display:block}
+  .chapterBody thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .chapterBody tr {border-top:1px solid var(--line);padding-block:10px}
+  .chapterBody td,.chapterBody td:first-child {display:grid;grid-template-columns:24% 1fr;width:auto;border:0;gap:12px;padding:5px 0}
+  .chapterBody td small {display:block;color:var(--soft);font-weight:640}
+  .repairPanel {align-items:start;flex-direction:column}
+  #reviewBar>div {font-size:13px;gap:6px}
+  #reviewBar span b {display:none}
+}
+@media(max-width:370px){.reviewHead>div {font-size:13px;gap:8px}.reviewHead .brand svg:last-child{width:84px}}
+
+@media(max-width:650px) {
+  main:has(.gathering) header {height:56px}
+  main>.gathering {margin-top:10px}
+}
+
+.workspaceSwap {min-width:44px}
+.quickClub .portrait {width:32px;flex:none}
+header:has(.quickClub) .tools {gap:8px}
+@media (min-width:881px) and (max-width:1160px) {
+  header:has(.quickClub) .brand svg:last-child {width:114px}
+  header:has(.quickClub) nav {gap:16px}
+  header:has(.quickClub) nav a {font-size:14px}
+  header:has(.quickClub) .menu span {display:none}
+  header:has(.quickClub) .tools {gap:2px}
+}
+@media (max-width:460px) {
+  header:has(.quickClub) .tools {gap:2px}
+  header:has(.quickClub) .brand svg:last-child {width:92px}
+  .quickClub .portrait {width:26px}
+  .quickClub .clubLabel {font-size:13px}
+}
+@media (max-width:360px), (min-width:881px) and (max-width:960px) {
+  .quickClub .clubLabel {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+.interlude .portrait,.readingIndex .portrait {width:clamp(70px,20vw,150px);flex:none}
+.interlude .sub{border-top:2px solid;border-bottom:0;padding-top:24px;color:var(--red)}
+.interlude .sub h2{font-size:16px}
+.interlude h2{line-height:1.4}
+.readingIndex nav {
+  display: flex;
+  position: static;
+  transform: none;
+  padding: 0;
+  justify-content: space-between;
+  gap: 0 10px;
+  flex-wrap: wrap;
+  font-weight: 710;
+}
+.readingIndex .heading .back { min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--red) }
+.readingIndex .heading .back svg {width:18px;height:18px}
+.readingIndex .heading p {margin:0}
+.readingIndex nav a{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(14px,3.8vw,18px)}
+.readingIndex nav a.red{text-decoration:underline;text-underline-offset:6px}
+.readingIndex .indexItems [hidden]{display:none}
+.readingIndex input {width:100%;margin:8px 0 0;padding:14px 0;font-size:16px;border:0;border-bottom:2px solid;background:none}
+
+.guestAccess > p {max-width: 32em; line-height: 1.7; margin: 16px 0 24px}
+.guestAccess .write {margin-bottom: 24px}
+
+.guestMeeting .spread section > b { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.guestMeeting .spread .portrait, .livingSpread aside .portrait { width: 44px; }
+.guestMeeting .spread section > p { font-size: 18px; line-height: 1.75; margin: 8px 0 18px; }
+.guestMeeting .occasion { margin-bottom: 22px; }
+.livingSpread { width: 100%; max-width: 1130px; margin: auto; padding-bottom: 80px; }
+.livingSpread > div { position: relative; }
+.livingSpread h1 { font-size: clamp(28px, 4vw, 64px); letter-spacing: -.04em; }
+.livingSpread h1 span { text-decoration: underline var(--red) .12em; text-underline-offset: .04em; }
+.livingSpread > div p { margin: 16px 0 36px; }
+.livingSpread > div .portrait { position: absolute; width: min(23vw,132px); top: 0; right: 0; }
+.livingSpread section { display: flex; align-items: end; }
+@media(min-width: 881px) {
+  .livingSpread section {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    box-shadow: 0 28px var(--ink);
+    counter-reset: book 12;
+    align-items: end;
+  }
+  .livingSpread .livingSpine:nth-child(-n+3) { order: -2; }
+  .livingSpread .livingSpine {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    counter-increment: book -1;
+  }
+  .livingSpread .livingSpine::before { content: counter(book, decimal-leading-zero); writing-mode: horizontal-tb; font-weight: bold; }
+  .livingSpread .spreadBook { align-items: stretch; gap: 0; }
+  .livingSpread aside { padding-top: 25px; }
+}
+.livingSpread .livingSpine { background: var(--ink); color: var(--paper); flex: 1; padding: 18px; writing-mode: vertical-rl; height: 330px; }
+.livingSpread .livingSpine:nth-child(2n) { background: #324b45; }
+.livingSpread .livingSpine:nth-child(3n) { background: var(--red); }
+.livingSpread .spreadBook { display: flex; width: 350px; min-height: 410px; order: -1; }
+.livingSpread .spreadBook > span { width: 35%; color: var(--paper); background: var(--red); display: flex; flex-direction: column; padding: 26px 10px 18px; text-align: center; }
+.spreadBook > span strong { font-size: 18px; margin-top: 32px; }
+.spreadBook > span .portrait { width: 70%; margin: auto auto 0; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
+.spreadBook > div { width: 65%; margin-top: 18px; padding: 26px 18px; border: 2px solid; background: #fff9e9; display: flex; flex-direction: column; }
+.spreadBook > div > b { font-size: 36px; line-height: 1; color: var(--red); }
+.spreadBook h2 { font-size: 17px; line-height: 1.65; margin-bottom: 10px; }
+.spreadBook > div .portrait { width: 32px; margin: auto 0 12px; }
+.spreadBook > div strong { display: flex; gap: 6px; color: var(--red); }
+.livingSpread aside { display: flex; gap: 14px; margin-top: 36px; }
+@media(max-width: 880px) {
+  .livingSpread { padding-top: 44px; }
+  .livingSpread h1 { font-size: clamp(28px,8.55vw,48px); }
+  .livingSpread .livingSpine { display: none; }
+  .livingSpread .spreadBook { width: 100%; align-items: stretch; gap: 0; }
+  .livingSpread section { margin-top: 56px; }
+  .livingSpread .spreadBook > span { min-width: 0; }
+  .livingSpread .spreadBook > div { min-width: 0; }
+}

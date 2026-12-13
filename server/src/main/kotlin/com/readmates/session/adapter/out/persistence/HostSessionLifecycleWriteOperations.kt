@@ -9,6 +9,7 @@ import com.readmates.shared.db.dbString
 import org.springframework.jdbc.core.BatchPreparedStatementSetter
 import org.springframework.jdbc.core.JdbcTemplate
 import java.sql.PreparedStatement
+import java.time.ZoneOffset
 import java.util.UUID
 
 private const val SESSION_ID_PARAMETER = 3
@@ -63,6 +64,11 @@ internal class HostSessionLifecycleWriteOperations(
 
     fun publish(command: HostSessionIdCommand): HostSessionTransitionResult {
         requireHost(command.host)
+        val reviewedAt =
+            command.reviewed
+                ?.liveSessionUpdatedAt
+                ?.withOffsetSameInstant(ZoneOffset.UTC)
+                ?.toLocalDateTime()
         val publishedRows =
             jdbcTemplate.update(
                 """
@@ -73,6 +79,11 @@ internal class HostSessionLifecycleWriteOperations(
                   and club_id = ?
                   and state = 'CLOSED'
                   and access_scope = 'GUEST_READABLE'
+                  and updated_at = coalesce(?, updated_at)
+                  and coalesce((
+                    select max(r.version) from session_record_revisions r
+                    where r.session_id = sessions.id and r.club_id = sessions.club_id
+                  ), 0) = ?
                   and exists (
                     select 1
                     from public_session_publications
@@ -84,6 +95,8 @@ internal class HostSessionLifecycleWriteOperations(
                 """.trimIndent(),
                 command.sessionId.dbString(),
                 command.host.clubId.dbString(),
+                reviewedAt,
+                command.reviewed?.liveRevision ?: 0L,
             )
         if (publishedRows == 0) {
             val state = queries.state(command.host, command.sessionId) ?: throw HostSessionNotFoundException()

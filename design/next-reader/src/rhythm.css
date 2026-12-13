@@ -1,0 +1,432 @@
+/* One origin for pages reached through the same navigation. */
+:root {
+  --action-gap: 16px;
+  --action-break: 24px;
+  --page-start: clamp(32px, 4svh, 56px);
+  --section-gap: 40px;
+  --section-line: 54px;
+  --row-height: 60px;
+  --heading-size: clamp(38px, 4vw, 64px);
+  --sub-size: clamp(22px, 1.9vw, 30px);
+  --talk-start: clamp(16px, calc(18svh - 105px), 80px);
+}
+main
+  > :is(
+    .collection,
+    .sittings,
+    .directory,
+    .ledger,
+    .narrow,
+    .split,
+    .desk,
+    .stacks,
+    .letter,
+    .folio,
+    .gathering,
+    .round
+  ) {
+  margin-top: var(--page-start);
+}
+main > .collection,
+main > .sittings {
+  max-width: 1130px;
+}
+.mast {
+  align-items: flex-start;
+  min-height: 0;
+  padding-block: 0 24px;
+}
+.mast > .portrait {
+  margin: 0;
+  width: min(17vw, 185px);
+}
+.split.board .heading h1,
+.mast .heading h1,
+.narrow .heading h1,
+.ledgerTitle h1,
+.shelfHead h1,
+.letter .heading h1,
+.postmark h1 {
+  font-size: var(--heading-size);
+  line-height: 1.18;
+  margin: 10px 0 0;
+  letter-spacing: -0.04em;
+}
+.split.board .heading p:last-child:not(:first-child),
+.mast .heading p:last-child:not(:first-child) {
+  margin-top: 12px;
+}
+.narrow > .heading {
+  margin-bottom: var(--section-gap);
+}
+main .sub {
+  min-height: calc(var(--section-line) + var(--action-gap) + 2px);
+  height: auto;
+  align-items: center;
+  padding: 0 0 var(--action-gap);
+  gap: 12px;
+}
+main .sub h2 {
+  font-size: var(--sub-size);
+  line-height: 1.23;
+  letter-spacing: -0.035em;
+}
+main .sub :is(a, button):not(.write) {
+  font-size: 15px;
+}
+main .sub .write {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+main .row,
+main .spread .row {
+  min-height: var(--row-height);
+  padding-block: 12px;
+  line-height: 1.5;
+}
+main .sub:not(:first-child) {
+  margin-top: var(--section-gap);
+}
+main > .narrow > .heading + .sub {
+  margin-top: 0;
+}
+main > .quiet {
+  width: 100%;
+  margin: clamp(36px, 10svh, 120px) auto 48px;
+  padding: 0;
+}
+main > .quiet > .portrait {
+  width: clamp(132px, 23svh, 250px);
+  margin: 0 auto 28px;
+}
+main > .quiet h1 {
+  line-height: 1.22;
+  margin: 0 0 16px;
+  text-wrap: balance;
+}
+main > .quiet p {
+  max-width: 30em;
+  line-height: 1.65;
+  margin: auto;
+  text-wrap: balance;
+}
+main > .quiet > a,
+main > .quiet > .write {
+  margin: 20px auto 0;
+  display: flex;
+  width: fit-content;
+}
+main > .welcome {
+  padding: 0;
+  align-items: start;
+  margin-top: clamp(28px, 8svh, 100px);
+}
+.welcome article .heading p:last-child {
+  margin: 18px 0 22px;
+  text-wrap: balance;
+}
+.welcome article > .aboutSai {
+  font-size: 17px;
+  max-width: 29em;
+  line-height: 1.75;
+}
+.welcome article > a + a {
+  margin-top: 10px;
+}
+.online.portrait {
+  background: url(@online.webp) center/contain no-repeat;
+}
+.roomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  gap: 10px;
+}
+.roomRow small {
+  margin-top: 4px;
+}
+.roomRow > button,
+.roomRow > small {
+  flex: none;
+}
+.roomRow svg {
+  width: 18px;
+}
+.meetingInfo {
+  margin: 16px 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.joinDialog .portrait {
+  width: 136px;
+  margin: 16px auto;
+}
+.joinDialog small {
+  margin-top: 12px;
+}
+main > .talk,
+main > .chorus {
+  margin: var(--talk-start) auto 0;
+  width: 100%;
+  padding: 0 0 16px;
+}
+main > .talk + footer {
+  margin-top: auto;
+}
+.nowReading,
+.nowReading h1,
+.nowReading .switchTalk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nowReading h1 {
+  font-size: clamp(16px, 1.35vw, 22px);
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  width: 13em;
+  line-height: 1.25;
+}
+.nowReading h1 a {
+  min-height: 0;
+  display: inline;
+  font-weight: inherit;
+}
+.table .talk h1 a:after {
+  inset: -10px 0;
+}
+main > .quiet + footer {
+  margin-top: auto;
+}
+.mast,
+.ledgerTitle,
+.sub {
+  font-variant-numeric: tabular-nums;
+}
+.nowReading h1:before {
+  content: '《';
+}
+.nowReading h1:after {
+  content: '》';
+}
+.nowReading .switchTalk {
+  margin: 0;
+  gap: 20px;
+}
+.nowReading .switchTalk a {
+  width: 4.25em;
+  font-size: 16px;
+}
+.chorusTitle {
+  margin-top: 24px;
+}
+.chorusTitle h2 {
+  font-size: clamp(30px, 3vw, 44px);
+  margin: 0 0 8px;
+}
+.table .stage {
+  min-height: calc(clamp(34px, min(4.6vw, 7.5svh), 84px) * 2.64);
+}
+.stage .words {
+  animation: none;
+}
+.table .talk .lineup {
+  margin-bottom: 0;
+}
+.occasion .datebox {
+  width: 35%;
+}
+.occasion > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.occasion .portrait {
+  margin: 0;
+}
+.occasion .attendance .portrait {
+  margin-right: 0;
+}
+.occasion h1 {
+  font-size: clamp(34px, 4.1vw, 70px);
+}
+.miniShelf {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3%;
+  align-items: end;
+}
+.miniShelf a {
+  width: 100%;
+}
+.shelf {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.rack button[aria-pressed='true'] {
+  flex-shrink: 0;
+}
+@media (max-width: 1024px) {
+  .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 880px) {
+  :root {
+    --page-start: 24px;
+    --heading-size: 36px;
+    --section-gap: 30px;
+    --sub-size: 22px;
+    --section-line: 46px;
+    --row-height: 56px;
+  }
+  main > .sittings,
+  main > .collection,
+  main > .narrow,
+  main > .ledger,
+  main > .split.board,
+  main > .split.prep,
+  main > .directory {
+    max-width: 630px;
+  }
+  .split.prep > section {
+    align-items: flex-start;
+    padding-bottom: var(--section-gap);
+  }
+  .split.prep .heading h1 {
+    font-size: var(--heading-size);
+    line-height: 1.18;
+    letter-spacing: -0.04em;
+    margin: 10px 0 12px;
+  }
+  main > .welcome {
+    margin-top: var(--page-start);
+  }
+  .welcome > section {
+    padding-bottom: 18px;
+  }
+  .welcome > section > .portrait {
+    width: min(46vw, 240px);
+    margin: 0 auto;
+  }
+  .welcome article .heading p:last-child {
+    margin: 12px auto 18px;
+    font-size: 21px;
+  }
+  .welcome article > .aboutSai {
+    margin: auto;
+    font-size: 16px;
+  }
+  .occasion .datebox {
+    width: 100%;
+  }
+  .occasion h1 {
+    font-size: clamp(26px, 6.6vw, 40px);
+  }
+  .mast > .portrait {
+    width: min(26vw, 135px);
+  }
+  .mast {
+    gap: 12px;
+  }
+  .roomRow small {
+    font-size: 13px;
+  }
+  .roomRow > button {
+    font-size: 14px;
+  }
+  .roomRow {
+    padding: 12px 0;
+  }
+  .rack button:not([aria-pressed='true']) {
+    width: min(8.4vw, 60px);
+  }
+}
+@media (max-width: 650px) {
+  :root {
+    --heading-size: clamp(29px, 8.2vw, 36px);
+    --page-start: 22px;
+    --talk-start: clamp(12px, calc(20svh - 119px), 64px);
+    --section-gap: 28px;
+    --sub-size: 21px;
+  }
+  .nowReading {
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+  .nowReading h1,
+  .talk .nowReading h1 {
+    font-size: 15px;
+    margin: 0;
+    width: 100%;
+  }
+  .nowReading .switchTalk a,
+  .talk .nowReading .switchTalk a {
+    font-size: 15px;
+  }
+  .talk .nowReading .switchTalk {
+    gap: 20px;
+  }
+  .talk .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: calc(min(7.1vw, 38px) * 2.86);
+  }
+  .chorusTitle h2 {
+    font-size: 24px;
+  }
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main .sub {
+    gap: 8px;
+  }
+  main .sub :is(a, button):not(.write) {
+    font-size: 14px;
+  }
+  main .sub .write {
+    font-size: 14px;
+    padding: 9px 14px;
+  }
+  .mast > .portrait {
+    width: 23vw;
+  }
+  .welcome .heading > p:first-child {
+    font-size: 14px;
+  }
+  .welcome .heading > h1 {
+    font-size: 44px !important;
+  }
+  .rack .spine strong {
+    font-size: min(3.22vw, 17px);
+    gap: 0.25em;
+  }
+  .mast {
+    padding-bottom: 18px;
+  }
+  .roomRow small {
+    max-width: 17em;
+  }
+}
+@media (max-width: 370px) {
+  :root {
+    --sub-size: 19px;
+    --heading-size: 28px;
+  }
+  .occasion h1 {
+    font-size: 24px;
+  }
+  .roomRow small {
+    font-size: 12px;
+  }
+  .roomRow button {
+    gap: 4px;
+  }
+  .roomRow svg {
+    width: 15px;
+  }
+}

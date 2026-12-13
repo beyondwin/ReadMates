@@ -113,8 +113,11 @@ test("uninvited google login becomes read-only viewer who can browse sessions", 
   expect(viewerAppStatus).toBe(200);
 
   await page.goto("/app/archive");
-  await expect(page.getByRole("heading", { name: "기록 저장소" })).toBeVisible();
-  await expect(page.getByText("No.06").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "모임 기록" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "피드백 모아보기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "목록" }).click();
+  await expect(page.getByRole("heading", { name: "모임 기록",level:1 })).toBeVisible();
+  await expect(page.getByText(/6회 ·/).first()).toBeVisible();
 
   await page.goto("/app/session/current");
   const currentSession = page.locator(".rm-current-session-desktop");
@@ -147,5 +150,5 @@ test("uninvited google login becomes read-only viewer who can browse sessions", 
   expect(feedbackDocumentStatus).toBe(403);
 
   await page.goto(`/app/feedback/${seededFeedbackSessionId}`);
-  await expect(page.getByRole("heading", { name: "피드백 문서는 active 정식 멤버에게만 열립니다." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "피드백 문서는 정식 멤버에게만 열립니다." })).toBeVisible();
 });

@@ -32,7 +32,9 @@ describe("guest feedback lock action", () => {
     await user.click(trigger);
 
     expect(screen.getByRole("dialog", { name: "정식 멤버에게 열립니다" })).toBeVisible();
-    expect(screen.getByText("멤버십 안내")).toBeVisible();
+    expect(screen.getByText("모임 피드백")).toBeVisible();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/호스트의 승인을/);
+    expect(screen.getByRole("dialog").parentElement).toHaveClass("nr-reader", "nr-dialog-layer");
     expect(screen.getByRole("button", { name: "닫기" })).toHaveFocus();
     expect(screen.getByRole("link", { name: "멤버로 시작" })).toHaveAttribute(
       "href",

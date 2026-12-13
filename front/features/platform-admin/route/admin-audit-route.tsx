@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import {
@@ -9,27 +9,27 @@ import {
 import { platformAdminAuditLedgerQuery } from "@/features/platform-admin/queries/platform-admin-audit-queries";
 import { AdminAuditLedger } from "@/features/platform-admin/ui/admin-audit-ledger";
 
-const GENERIC_ERROR = "감사 ledger를 처리하지 못했습니다. 다시 시도해 주세요.";
+const GENERIC_ERROR = "감사 기록을 불러오지 못했습니다. 다시 시도해 주세요.";
 
 export function AdminAuditRoute() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => adminAuditFiltersFromSearchParams(searchParams), [searchParams]);
-  const [cursor, setCursor] = useState<string | null>(filters.cursor ?? null);
-  const query = useQuery(platformAdminAuditLedgerQuery({ ...filters, cursor }));
+  const query = useQuery(platformAdminAuditLedgerQuery(filters));
 
   function changeFilters(next: AdminAuditFilters) {
-    setCursor(null);
     setSearchParams(adminAuditSearchFromFilters({ ...next, cursor: null }));
   }
 
   function loadMore() {
     if (query.data?.nextCursor) {
-      setCursor(query.data.nextCursor);
+      setSearchParams(adminAuditSearchFromFilters({ ...filters, cursor: query.data.nextCursor }));
     }
   }
 
   return (
     <AdminAuditLedger
+      key={searchParams.toString()}
+      retry={() => void query.refetch()}
       page={query.data ?? null}
       filters={filters}
       loading={query.isLoading}

@@ -65,10 +65,10 @@ test("bare login member action issues a reading-sai join intent before OAuth", a
 
 test("public to Google fixture login to host smoke flow", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "읽는사이", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "같은 책, 다른 질문.", level: 1 })).toBeVisible();
 
   await page.goto("/login");
-  await expect(page.getByRole("link", { name: "둘러보기" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute(
     "href",
     "/clubs/reading-sai/app",
   );
@@ -114,6 +114,11 @@ test("host activates viewer into full member", async ({ page }) => {
     (response) => response.url().includes("/api/bff/api/host/members/") && response.url().includes("/activate") && response.status() === 200,
   );
   await viewerRow.getByRole("button", { name: "정식 멤버로 전환" }).click();
+  const confirm = page.getByRole("dialog", { name: "정식 멤버로 승인할까요?" });
+  await confirm.getByRole("button", { name: "돌아가기" }).click();
+  await expect(viewerRow.getByRole("button", { name: "정식 멤버로 전환" })).toBeFocused();
+  await viewerRow.getByRole("button", { name: "정식 멤버로 전환" }).click();
+  await confirm.getByRole("button", { name: "변경 확인" }).click();
   await activateResponse;
 
   await expect(page.getByRole("status")).toContainText("정식 멤버로 전환했습니다.");

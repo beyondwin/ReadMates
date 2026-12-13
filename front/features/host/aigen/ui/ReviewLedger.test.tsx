@@ -18,7 +18,7 @@ describe("ReviewLedger", () => {
       <ReviewLedger states={states} currentSection="HIGHLIGHTS" onNavigate={onNavigate} />,
     );
 
-    expect(screen.getByRole("heading", { name: "검토 원장" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "항목별 검토" })).toBeInTheDocument();
     expect(screen.getByText("2/4 검토 완료")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /하이라이트.*수정 후 재검토 필요/ })).toHaveAttribute(
       "aria-current",

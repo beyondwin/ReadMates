@@ -13,7 +13,7 @@ export function ClubMemberAppRouteLayout() {
   const shell = (
     <ClubAppAudienceProvider value={access}>
       <GuestAppHead audience={access.audience} />
-      <AppRouteLayout scopedAuth={access.auth} audience={access.audience} />
+      <AppRouteLayout scopedAuth={access.auth} guestClubName={access.club?.clubName} audience={access.audience} />
     </ClubAppAudienceProvider>
   );
 

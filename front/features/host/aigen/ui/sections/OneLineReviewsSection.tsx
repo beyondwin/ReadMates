@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { CSSProperties, ReactNode } from "react";
 import type { SessionImportAuthoredText } from "@/features/host/aigen/api/aigen-contracts";
 
@@ -28,7 +29,7 @@ export function OneLineReviewsSection({ items, onChange, onRegenerate, disabled,
           disabled={disabled || regenerateDisabled}
           aria-label="한줄평 재생성"
         >
-          ✨ 재생성
+          <ReaderIcon name="star" size={16} /> 재생성
         </button>
       </header>
       <ul className="stack" style={{ "--stack": "10px", listStyle: "none", margin: 0, padding: 0 } as CSSProperties}>

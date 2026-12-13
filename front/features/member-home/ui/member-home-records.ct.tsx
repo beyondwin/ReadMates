@@ -91,6 +91,7 @@ test("member reflection keeps the reading stack and rhythm on mobile", async ({ 
 test("recent record separates copy and document rows on desktop", async ({ mount, page }) => {
   await page.setViewportSize({ width: 1200, height: 700 });
   const component = await mount(<RecentRecordEntry entry={recentEntry} />);
+  await page.evaluate(() => document.fonts.ready);
   const copy = component.locator(".rm-recent-record__copy");
   const documents = component.getByRole("navigation", { name: "지난 모임 문서" });
   const [copyBox, documentsBox, linkBoxes] = await Promise.all([
@@ -120,6 +121,7 @@ test("recent record stacks full-width document rows on mobile", async ({ mount, 
       <MobileRecentRecordEntry entry={recentEntry} />
     </div>,
   );
+  await page.evaluate(() => document.fonts.ready);
   const copy = component.locator(".rm-recent-record__copy");
   const documents = component.getByRole("navigation", { name: "지난 모임 문서" });
   const [copyBox, documentsBox, linkBoxes] = await Promise.all([

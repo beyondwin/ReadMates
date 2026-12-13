@@ -27,7 +27,7 @@ const sectionItems: readonly {
   },
   {
     key: "records",
-    desktopLabel: "기록 작업대",
+    desktopLabel: "기록 편집",
     mobileLabel: "기록",
     panelIds: [
       "host-editor-record-source-panel-manual",
@@ -44,9 +44,11 @@ const sectionItems: readonly {
 ];
 
 export function SessionEditorSectionNav({
+  creating = false,
   activeSection,
   onSectionChange,
 }: {
+  creating?: boolean;
   activeSection: HostSessionEditorSection;
   onSectionChange: (section: HostSessionEditorSection) => void;
 }): JSX.Element {
@@ -55,9 +57,9 @@ export function SessionEditorSectionNav({
       className="rm-host-session-editor__section-nav"
       role="tablist"
       aria-label="호스트 편집 섹션"
-      onKeyDown={(event) => handleSectionKeyDown(event, activeSection, onSectionChange)}
+      onKeyDown={creating ? undefined : (event) => handleSectionKeyDown(event, activeSection, onSectionChange)}
     >
-      {sectionItems.map((item) => {
+      {sectionItems.filter(item=> !creating || item.key==="basic").map((item) => {
         const selected = item.key === activeSection;
 
         return (
@@ -74,10 +76,10 @@ export function SessionEditorSectionNav({
             onClick={() => onSectionChange(item.key)}
           >
             <span className="desktop-only" data-desktop-label aria-hidden="true">
-              {item.desktopLabel}
+              {creating ? "다음 회차 초안" : item.desktopLabel}
             </span>
             <span className="mobile-only" data-mobile-label aria-hidden="true">
-              {item.mobileLabel}
+              {creating ? "다음 회차 초안" : item.mobileLabel}
             </span>
           </button>
         );

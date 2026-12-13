@@ -72,7 +72,7 @@ class JdbcSessionParticipationWriteAdapter(
     }
 
     override fun saveOneLineReview(command: SaveOneLineReviewCommand): OneLineReviewResult {
-        val result = saveMemberOneLineReview(command.member, command.text)
+        val result = saveMemberOneLineReview(command.member, command.text, command.sessionId)
         return OneLineReviewResult(text = result.getValue("text"))
     }
 
@@ -320,6 +320,7 @@ class JdbcSessionParticipationWriteAdapter(
     private fun saveMemberOneLineReview(
         member: CurrentMember,
         text: String,
+        expectedSessionId: UUID?,
     ): Map<String, String> {
         requireWritableMember(member)
         val updated =
@@ -339,6 +340,7 @@ class JdbcSessionParticipationWriteAdapter(
                   and session_participants.club_id = current_session.club_id
                   and session_participants.membership_id = ?
                   and session_participants.participation_status = 'ACTIVE'
+                where current_session.id = coalesce(?, current_session.id)
                 on duplicate key update
                   text = values(text),
                   visibility = values(visibility),
@@ -348,6 +350,7 @@ class JdbcSessionParticipationWriteAdapter(
                 text,
                 member.clubId.dbString(),
                 member.membershipId.dbString(),
+                expectedSessionId?.dbString(),
             )
         if (updated == 0) {
             throwCurrentSessionWriteException(jdbcTemplate, member)

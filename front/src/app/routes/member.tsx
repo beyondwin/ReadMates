@@ -42,7 +42,7 @@ const LazyGuestArchiveContent = lazy(async () => ({
 // eslint-disable-next-line react-refresh/only-export-components
 function GuestArchiveContentBoundary(props: GuestArchiveContentProps) {
   return (
-    <Suspense fallback={<ArchiveRouteLoading label="아카이브를 불러오는 중" />}>
+    <Suspense fallback={<ArchiveRouteLoading label="모임 기록을 불러오는 중" />}>
       <LazyGuestArchiveContent {...props} />
     </Suspense>
   );
@@ -57,7 +57,7 @@ const LazyGuestSessionDetailContent = lazy(async () => ({
 // eslint-disable-next-line react-refresh/only-export-components
 function GuestSessionDetailContentBoundary(props: GuestSessionDetailContentProps) {
   return (
-    <Suspense fallback={<ArchiveRouteLoading label="지난 세션 기록을 불러오는 중" />}>
+    <Suspense fallback={<ArchiveRouteLoading label="지난 모임 기록을 불러오는 중" />}>
       <LazyGuestSessionDetailContent {...props} />
     </Suspense>
   );
@@ -186,7 +186,7 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedMemberRoute({
       path: "session/current",
       ErrorBoundary: CurrentSessionRouteError,
-      fallback: <ReadmatesRouteLoading label="세션을 불러오는 중" variant="member" />,
+      fallback: <ReadmatesRouteLoading label="모임을 불러오는 중" variant="member" />,
       guestLoader: guestCurrentSessionLoader,
       GuestCurrentSessionContent,
       load: async () => {
@@ -220,7 +220,7 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedMemberRoute({
       path: "archive",
       errorElement: <ArchiveRouteError />,
-      fallback: <ArchiveRouteLoading label="아카이브를 불러오는 중" />,
+      fallback: <ArchiveRouteLoading label="모임 기록을 불러오는 중" />,
       guestLoader: guestArchiveLoader,
       GuestArchiveContent: GuestArchiveContentBoundary,
       load: async () => {
@@ -232,9 +232,21 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
       },
     }),
     scopedMemberRoute({
+      path: "me/reading",
+      errorElement: <ArchiveRouteError />,
+      fallback: <ArchiveRouteLoading label="내 기록을 불러오는 중" />,
+      load: async () => {
+        const [{ default: Component }, { readingLoader: loader }] = await Promise.all([
+          import("@/src/pages/personal-reading"),
+          import("@/features/archive/route/reading-data"),
+        ]);
+        return { Component, loader };
+      },
+    }),
+    scopedMemberRoute({
       path: "me/records",
       errorElement: <ArchiveRouteError />,
-      fallback: <ArchiveRouteLoading label="내 책별 기록을 불러오는 중" />,
+      fallback: <ArchiveRouteLoading label="내 기록을 불러오는 중" />,
       load: async () => {
         const [{ default: Component }, { myRecordsLoader: loader }] = await Promise.all([
           import("@/src/pages/my-records"),
@@ -294,7 +306,7 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
     scopedMemberRoute({
       path: "sessions/:sessionId",
       errorElement: <ArchiveRouteError />,
-      fallback: <ArchiveRouteLoading label="지난 세션 기록을 불러오는 중" />,
+      fallback: <ArchiveRouteLoading label="지난 모임 기록을 불러오는 중" />,
       guestLoader: guestArchiveDetailLoader,
       GuestSessionDetailContent: GuestSessionDetailContentBoundary,
       load: async () => {
@@ -349,7 +361,7 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
     ...(includeIndex ? [memberHomeRoute(false)] : []),
     {
       path: "session/current",
-      hydrateFallbackElement: <ReadmatesRouteLoading label="세션을 불러오는 중" variant="member" />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임을 불러오는 중" variant="member" />,
       loader: scoped
         ? scopedGuestRouteLoader(async () => (await import("@/features/current-session")).currentSessionLoaderFactory(queryClient))
         : undefined,
@@ -393,7 +405,7 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
     {
       path: "archive",
       errorElement: <ArchiveRouteError />,
-      hydrateFallbackElement: <ArchiveRouteLoading label="아카이브를 불러오는 중" />,
+      hydrateFallbackElement: <ArchiveRouteLoading label="모임 기록을 불러오는 중" />,
       loader: scoped
         ? scopedGuestRouteLoader(async () => (await import("@/features/archive/route/archive-list-data")).archiveListLoaderFactory(queryClient))
         : undefined,
@@ -409,9 +421,24 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
       },
     },
     {
+      path: "me/reading",
+      errorElement: <ArchiveRouteError />,
+      hydrateFallbackElement: <ArchiveRouteLoading label="내 기록을 불러오는 중" />,
+      loader: scoped
+        ? scopedGuestRouteLoader(async () => (await import("@/features/archive/route/reading-data")).readingLoader)
+        : undefined,
+      lazy: async () => {
+        const [{ default: ReadingRoutePage }, { readingLoader }] = await Promise.all([
+          import("@/src/pages/personal-reading"),
+          import("@/features/archive/route/reading-data"),
+        ]);
+        return { Component: componentForScopedAudience(ReadingRoutePage, scoped), ...(scoped ? {} : { loader: readingLoader }) };
+      },
+    },
+    {
       path: "me/records",
       errorElement: <ArchiveRouteError />,
-      hydrateFallbackElement: <ArchiveRouteLoading label="내 책별 기록을 불러오는 중" />,
+      hydrateFallbackElement: <ArchiveRouteLoading label="내 기록을 불러오는 중" />,
       loader: scoped
         ? scopedGuestRouteLoader(async () => (await import("@/features/archive/route/my-records-data")).myRecordsLoader)
         : undefined,
@@ -495,7 +522,7 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
     {
       path: "sessions/:sessionId",
       errorElement: <ArchiveRouteError />,
-      hydrateFallbackElement: <ArchiveRouteLoading label="지난 세션 기록을 불러오는 중" />,
+      hydrateFallbackElement: <ArchiveRouteLoading label="지난 모임 기록을 불러오는 중" />,
       loader: scoped
         ? scopedGuestRouteLoader(async () => (await import("@/features/archive/route/member-session-detail-data")).memberSessionDetailLoaderFactory(queryClient))
         : undefined,

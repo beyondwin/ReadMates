@@ -1,3 +1,4 @@
+import { type GuestLockKind } from "../model/guest-lock-copy";
 import type { ComponentType, ReactNode } from "react";
 import { loginPathForReturnTo } from "@/shared/auth/login-return";
 
@@ -7,26 +8,7 @@ type GuestLinkProps = {
   children: ReactNode;
 };
 
-export type GuestLockKind = "feedback" | "settings" | "notifications" | "member";
-
-const lockCopy: Record<GuestLockKind, { title: string; description: string }> = {
-  feedback: {
-    title: "정식 멤버에게 열립니다",
-    description: "Google로 시작한 뒤 호스트의 정식 멤버 승인이 필요합니다.",
-  },
-  settings: {
-    title: "정식 멤버에게 열립니다",
-    description: "계정 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.",
-  },
-  notifications: {
-    title: "정식 멤버에게 열립니다",
-    description: "알림과 수신 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.",
-  },
-  member: {
-    title: "정식 멤버에게 열립니다",
-    description: "이 공간은 정식 멤버가 된 뒤 이어서 볼 수 있습니다.",
-  },
-};
+export type { GuestLockKind } from "../model/guest-lock-copy";
 
 export function GuestLockedPage({
   kind,
@@ -37,19 +19,20 @@ export function GuestLockedPage({
   returnTo: string;
   LinkComponent: ComponentType<GuestLinkProps>;
 }) {
-  const copy = lockCopy[kind];
-
+  const feedback = kind === "feedback";
+  const base = returnTo.match(/^\/clubs\/[^/]+\/app/)?.[0] ?? "/app";
   return (
-    <main className="rm-guest-route container" aria-labelledby="guest-lock-title">
-      <section className="surface rm-guest-lock" role="status" aria-live="polite">
-        <p className="eyebrow">멤버십 안내</p>
-        <h1 id="guest-lock-title" className="h1 editorial">
-          {copy.title}
-        </h1>
-        <p className="body">{copy.description}</p>
-        <LinkComponent className="btn btn-primary rm-guest-lock__action" to={loginPathForReturnTo(returnTo)}>
-          멤버로 시작
+    <main className={feedback ? "rm-guest-route container" : "nr-quiet"} aria-labelledby="guest-lock-title">
+      <section className={feedback ? "surface rm-guest-lock" : undefined}>
+        {feedback && <p className="eyebrow">게스트 미리보기</p>}
+        <h1 id="guest-lock-title" className="h1">{feedback ? "모임 피드백" : "멤버에게만 열려 있어요."}</h1>
+        <p className="body">{feedback ? "피드백 문서는 정식 멤버에게만 열립니다." : "참여 승인이 필요합니다."}</p>
+        <LinkComponent className="nr-write" to={loginPathForReturnTo(returnTo)}>
+          멤버로 시작 <i className="nr-icon nr-next" aria-hidden="true" />
         </LinkComponent>
+        {feedback && <LinkComponent className="nr-return-records" to={base + "/archive"}>
+          모임 기록 보기 <i className="nr-icon nr-next" aria-hidden="true" />
+        </LinkComponent>}
       </section>
     </main>
   );

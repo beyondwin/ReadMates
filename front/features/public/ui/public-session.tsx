@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { Link } from "@/features/public/ui/public-link";
 import { publicRecordsReturnTarget, type ReadmatesReturnTarget } from "@/features/public/ui/public-route-continuity";
 import type { PublicSessionDetailView } from "@/features/public/model/public-display-model";
@@ -13,20 +14,23 @@ type PublicSessionProps = {
   publicBasePath?: string;
 };
 
-export default function PublicSession({ session, returnTarget = publicRecordsReturnTarget, publicBasePath = "" }: PublicSessionProps) {
-  const { bookTitle, bookAuthor, dateLabel, summary, recordDensityLabel, showcaseStateLabel } = getPublicSessionShowcaseDisplay(session);
+export default function PublicSession({
+  session,
+  returnTarget = publicRecordsReturnTarget,
+  publicBasePath = "",
+}: PublicSessionProps) {
+  const { bookTitle, bookAuthor, dateLabel, summary, recordDensityLabel, showcaseStateLabel } =
+    getPublicSessionShowcaseDisplay(session);
   const highlightCount = session.highlights.length;
   const oneLinerCount = session.oneLiners.length;
 
+  const lead = summary.match(/^.{1,86}?(?:[.!?。][”’"]?(?=\s|$)|(?=\n|$))/u)?.[0] ?? "";
   return (
     <main className="page-frame public-session-record">
-      <section className="page-header public-session-record__header">
-        <div className="container container-sm">
-          <Link to={returnTarget.href} className="desktop-only btn btn-quiet btn-sm" style={{ marginLeft: "-10px", marginBottom: 16 }}>
-            ← {returnTarget.label}
-          </Link>
+      <section className="public-session-record__header">
+        <div className="container nr-record-spread">
           <div className="public-session-record__identity">
-            <BookCover title={bookTitle} author={bookAuthor} imageUrl={session.bookImageUrl} width={142} />
+            <BookCover title={bookTitle} author={bookAuthor} imageUrl={session.bookImageUrl} width="100%" />
             <div>
               <div className="eyebrow" style={{ marginBottom: 14 }}>
                 공개 기록 · No.{session.sessionNumber} · {dateLabel}
@@ -35,39 +39,15 @@ export default function PublicSession({ session, returnTarget = publicRecordsRet
                 {bookTitle}
               </h1>
               <div className="small" style={{ marginTop: 10 }}>
-                {bookAuthor} · {session.sessionNumber}번째 모임
+                {bookAuthor}
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="public-section">
-        <div className="container container-sm">
           <article className="rm-document-panel public-session-document">
-            <header className="public-document-head">
-              <div>
-                <div className="eyebrow">요약</div>
-                <h2 className="h2 editorial" style={{ margin: "8px 0 0" }}>
-                  회차 기록
-                </h2>
-                <span className="badge badge-dot public-session-document__badge">{showcaseStateLabel}</span>
-                <p className="small muted" style={{ margin: "8px 0 0" }}>
-                  {recordDensityLabel}
-                </p>
-              </div>
-              <dl className="public-session-meta" aria-label="공개 세션 메타데이터">
-                <div>
-                  <dt>회차 하이라이트</dt>
-                  <dd>{highlightCount}</dd>
-                </div>
-                <div>
-                  <dt>함께 남긴 한줄평</dt>
-                  <dd>{oneLinerCount}</dd>
-                </div>
-              </dl>
-            </header>
-            <p className="public-session-summary-text editorial">{summary}</p>
+            <Link to={returnTarget.href} className="desktop-only nr-record-return">
+              <ReaderIcon name="previous" size={18} /> {returnTarget.label}
+            </Link>
+            <p className="public-session-summary-text editorial">{lead && <strong>{lead}</strong>}{summary.slice(lead.length).trimStart()}</p>
           </article>
         </div>
       </section>
@@ -91,7 +71,10 @@ export default function PublicSession({ session, returnTarget = publicRecordsRet
                 const text = displayText(highlight.text, "회차 하이라이트가 준비 중입니다.");
 
                 return (
-                  <article className="public-note-highlight-row" key={`${index}-${highlight.sortOrder}-${highlight.authorName ?? "readmates"}-${highlight.text}`}>
+                  <article
+                    className="public-note-highlight-row"
+                    key={`${index}-${highlight.sortOrder}-${highlight.authorName ?? "readmates"}-${highlight.text}`}
+                  >
                     <p className="public-note-highlight-row__quote editorial">{text}</p>
                     <div className="row public-note-author-row">
                       <AvatarChip avatarKey={highlight.avatarKey} name={authorName} label="" sizeRole="dense" />
@@ -134,7 +117,10 @@ export default function PublicSession({ session, returnTarget = publicRecordsRet
                 const text = displayText(oneLiner.text, "한줄평이 준비 중입니다.");
 
                 return (
-                  <article className="public-note-oneliner-card" key={`${index}-${oneLiner.authorName}-${oneLiner.text}`}>
+                  <article
+                    className="public-note-oneliner-card"
+                    key={`${index}-${oneLiner.authorName}-${oneLiner.text}`}
+                  >
                     <p className="public-note-oneliner-card__quote editorial">{text}</p>
                     <div className="row public-note-author-row">
                       <AvatarChip avatarKey={oneLiner.avatarKey} name={authorName} label="" sizeRole="dense" />
@@ -160,6 +146,28 @@ export default function PublicSession({ session, returnTarget = publicRecordsRet
 
       <section className="public-section public-section--subtle">
         <div className="container container-sm">
+            <header className="public-document-head">
+              <div>
+                <div className="eyebrow">요약</div>
+                <h2 className="h2 editorial" style={{ margin: "8px 0 0" }}>
+                  회차 기록
+                </h2>
+                <span className="badge badge-dot public-session-document__badge">{showcaseStateLabel}</span>
+                <p className="small muted" style={{ margin: "8px 0 0" }}>
+                  {recordDensityLabel}
+                </p>
+              </div>
+              <dl className="public-session-meta" aria-label="공개 모임 메타데이터">
+                <div>
+                  <dt>회차 하이라이트</dt>
+                  <dd>{highlightCount}</dd>
+                </div>
+                <div>
+                  <dt>함께 남긴 한줄평</dt>
+                  <dd>{oneLinerCount}</dd>
+                </div>
+              </dl>
+            </header>
           <div className="rm-document-panel public-membership-panel">
             <div className="eyebrow" style={{ marginBottom: 12 }}>
               함께 읽기

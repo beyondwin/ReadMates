@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { readmatesFetch, type ReadmatesApiContext } from "@/shared/api/client";
 import type {
   MemberHomeCurrentSessionResponse,
@@ -16,4 +17,16 @@ export function fetchMemberHomeNoteFeed(context?: ReadmatesApiContext, page?: Pa
 
 export function fetchMemberHomeUpcomingSessions(context?: ReadmatesApiContext) {
   return readmatesFetch<MemberHomeUpcomingSession[]>("/api/sessions/upcoming", undefined, context);
+}
+
+const sharedLines = z.array(z.object({
+  authorName: z.string(),
+  avatarKey: z.string(),
+  mine: z.boolean(),
+  text: z.string(),
+}));
+
+export async function fetchSharedLines(sessionId: string, signal: AbortSignal, context?: ReadmatesApiContext) {
+  const path = "/api/sessions/current/one-line-reviews?sessionId=" + encodeURIComponent(sessionId);
+  return sharedLines.parse(await readmatesFetch<unknown>(path, { signal, cache: "no-store" }, context));
 }

@@ -15,6 +15,7 @@ import {
 
 export type MemberHomeReadView = {
   displayName: string | null;
+  viewer?: boolean;
   isHost: boolean;
   current: CurrentSessionReadPageData;
   noteFeedItems: NoteFeedItem[];
@@ -61,8 +62,9 @@ export function memberHomeReadViewFromRouteData(routeData: MemberHomeView): Memb
 
   return {
     displayName: routeData.auth.displayName,
+    viewer: routeData.auth.membershipStatus === "VIEWER",
     isHost: routeData.auth.role === "HOST",
-    current: memberCurrentSessionReadPage(routeData.current, capabilities),
+    current: memberCurrentSessionReadPage(routeData.current, capabilities, routeData.auth.membershipId),
     noteFeedItems: routeData.noteFeedItems,
     upcomingSessions: routeData.upcomingSessions.map((session) => ({
       sessionId: session.sessionId,

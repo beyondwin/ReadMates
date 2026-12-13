@@ -27,7 +27,7 @@ export function feedbackDocumentLoaderFactory(queryClient: QueryClient) {
       return { sessionId, unavailableReason: "missing" };
     }
 
-    await queryClient.ensureQueryData(feedbackDocumentQuery(sessionId, contextFromArgs(args)));
+    await queryClient.fetchQuery({ ...feedbackDocumentQuery(sessionId, contextFromArgs(args)), staleTime: 0 });
 
     return { sessionId };
   };

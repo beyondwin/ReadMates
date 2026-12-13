@@ -372,17 +372,17 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "세션 문서 만들기" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "새 모임 만들기" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "운영으로" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "세션 문서 저장" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "모임 정보 저장" })).toBeVisible();
     expect(screen.queryByRole("link", { name: /운영 대시보드/ })).not.toBeInTheDocument();
     const bookAndSessionPanel = screen.getByRole("heading", { name: "읽을 책" }).closest("section");
     expect(bookAndSessionPanel).not.toBeNull();
     expect(within(bookAndSessionPanel as HTMLElement).getByText("도서 정보")).toBeVisible();
-    expect(screen.queryByText("세션 문서 편집")).not.toBeInTheDocument();
-    const mobileMetadata = screen.getByRole("group", { name: "모바일 세션 상태" });
+    expect(screen.queryByText("모임 편집")).not.toBeInTheDocument();
+    const mobileMetadata = screen.getByRole("group", { name: "모바일 모임 상태" });
     expect(Array.from(mobileMetadata.children, (item) => item.textContent)).toEqual([
-      "새 예정 세션",
+      "새 예정 모임",
       "호스트 전용",
       "초안 준비됨",
     ]);
@@ -396,7 +396,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByLabelText("세션 제목")).toHaveAttribute(
+    expect(screen.getByLabelText("모임 제목")).toHaveAttribute(
       "placeholder",
       "예: 8회차 모임 · 물고기는 존재하지 않는다",
     );
@@ -417,24 +417,24 @@ describe("HostSessionEditor", () => {
 
     render(<HostSessionEditorForTest session={currentOpenSession} recordWorkflow={workflow} />);
 
-    expect(screen.getByRole("heading", { name: "세션 문서 편집" })).toBeVisible();
-    expect(screen.getByText("세션 운영 문서")).toBeVisible();
-    expect(screen.queryByText("세션 운영 문서 · No.7")).not.toBeInTheDocument();
-    const desktopMetadata = screen.getByRole("group", { name: "데스크톱 세션 상태" });
+    expect(screen.getByRole("heading", { name: "모임 편집" })).toBeVisible();
+    expect(screen.getByText("호스트 · 이번 모임")).toBeVisible();
+    expect(screen.queryByText("모임 운영 문서 · No.7")).not.toBeInTheDocument();
+    const desktopMetadata = screen.getByRole("group", { name: "데스크톱 모임 상태" });
     expect(within(desktopMetadata).getByRole("group", {
-      name: "No.07 · 이번 세션 · 준비 중 · D-18",
+      name: "No.07 · 이번 모임 · 준비 중 · D-18",
     })).toBeVisible();
     expect(within(desktopMetadata).getByText("No.07")).toHaveClass("rm-session-identity__number");
     expect(within(desktopMetadata).getByText("준비 중")).toHaveClass("rm-session-identity__chip", "rm-state", "rm-state--pending");
     expect(within(desktopMetadata).getByText("D-18")).toHaveClass("rm-session-identity__chip", "rm-state", "rm-state--pending");
-    expect(within(desktopMetadata).getByText("이번 세션")).toHaveClass("rm-session-identity__chip");
+    expect(within(desktopMetadata).getByText("이번 모임")).toHaveClass("rm-session-identity__chip");
 
-    const mobileMetadata = screen.getByRole("group", { name: "모바일 세션 상태" });
+    const mobileMetadata = screen.getByRole("group", { name: "모바일 모임 상태" });
     expect(within(mobileMetadata).getByText("No.07")).toBeInTheDocument();
     expect(within(mobileMetadata).getByText("준비 중")).toBeInTheDocument();
     expect(within(mobileMetadata).getAllByText("호스트 전용")).toHaveLength(1);
     expect(within(mobileMetadata).getByText("초안 준비됨")).toBeInTheDocument();
-    expect(within(mobileMetadata).queryByText("이번 세션")).not.toBeInTheDocument();
+    expect(within(mobileMetadata).queryByText("이번 모임")).not.toBeInTheDocument();
     expect(within(mobileMetadata).queryByText("D-18")).not.toBeInTheDocument();
     expect(screen.queryByText("문서 있음")).not.toBeInTheDocument();
     expect(screen.queryByText("No.07 · D-18")).not.toBeInTheDocument();
@@ -464,7 +464,7 @@ describe("HostSessionEditor", () => {
     expect(screen.getByText("작업 중인 초안")).toBeVisible();
     expect(screen.getByText("다음 할 일")).toBeVisible();
     expect(screen.queryByRole("button", { name: "변경 사항 저장" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("세션 제목")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("모임 제목")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("기록 요약")).not.toBeInTheDocument();
   });
 
@@ -476,7 +476,7 @@ describe("HostSessionEditor", () => {
     const overview = screen.getByRole("tab", { name: "개요" });
     const basic = screen.getByRole("tab", { name: "기본 정보" });
     const attendance = screen.getByRole("tab", { name: "출석" });
-    const records = screen.getByRole("tab", { name: "기록 작업대" });
+    const records = screen.getByRole("tab", { name: "기록 편집" });
     const history = screen.getByRole("tab", { name: "변경 기록" });
 
     expect(segments).toHaveAttribute("role", "tablist");
@@ -484,19 +484,19 @@ describe("HostSessionEditor", () => {
       "개요",
       "기본 정보",
       "출석",
-      "기록 작업대",
+      "기록 편집",
       "변경 기록",
     ]);
     expect(overview).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByLabelText("세션 제목")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("모임 제목")).not.toBeInTheDocument();
 
     await user.click(basic);
     expect(basic).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByLabelText("세션 제목")).toBeVisible();
+    expect(screen.getByLabelText("모임 제목")).toBeVisible();
     await user.click(records);
     expect(records).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("공개 요약")).toBeVisible();
-    expect(screen.getByLabelText("세션 제목")).not.toBeVisible();
+    expect(screen.getByLabelText("모임 제목")).not.toBeVisible();
 
     await user.click(attendance);
     expect(attendance).toHaveAttribute("aria-selected", "true");
@@ -542,18 +542,18 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.clear(screen.getByLabelText("세션 제목"));
-    await user.type(screen.getByLabelText("세션 제목"), "수정 중인 세션 제목");
+    await user.clear(screen.getByLabelText("모임 제목"));
+    await user.type(screen.getByLabelText("모임 제목"), "수정 중인 모임 제목");
 
-    await user.click(screen.getByRole("tab", { name: "기록 작업대" }));
+    await user.click(screen.getByRole("tab", { name: "기록 편집" }));
     await user.clear(screen.getByLabelText("공개 요약"));
     await user.type(screen.getByLabelText("공개 요약"), "수정 중인 공개 요약");
 
     await user.click(screen.getByRole("tab", { name: "변경 기록" }));
     await user.click(screen.getByRole("tab", { name: "기본 정보" }));
-    expect(screen.getByLabelText("세션 제목")).toHaveValue("수정 중인 세션 제목");
+    expect(screen.getByLabelText("모임 제목")).toHaveValue("수정 중인 모임 제목");
 
-    await user.click(screen.getByRole("tab", { name: "기록 작업대" }));
+    await user.click(screen.getByRole("tab", { name: "기록 편집" }));
     expect(screen.getByLabelText("공개 요약")).toHaveValue("수정 중인 공개 요약");
   });
 
@@ -576,7 +576,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("tab", { name: "기록 작업대" }));
+    await user.click(screen.getByRole("tab", { name: "기록 편집" }));
     await user.click(screen.getByLabelText("한줄평 1 · 테스트 멤버"));
     await user.keyboard("{Enter}");
 
@@ -660,15 +660,15 @@ describe("HostSessionEditor", () => {
     expect(screen.getByText("알림 발송")).toBeVisible();
     expect(screen.queryByText("운영 순서")).not.toBeInTheDocument();
     expect(screen.queryByText("저장 안내")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "세션 삭제" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "모임 삭제" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "기본 정보" }));
-    expect(screen.getByRole("button", { name: "세션 삭제" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "모임 삭제" })).toBeVisible();
     expect(screen.queryByText("알림 발송")).not.toBeVisible();
     expect(screen.queryByText("운영 순서")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "출석" }));
-    expect(screen.queryByRole("button", { name: "세션 삭제" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "모임 삭제" })).not.toBeInTheDocument();
     expect(screen.queryByText("알림 발송")).not.toBeVisible();
   });
 
@@ -679,7 +679,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByText("세션을 만든 뒤 참석과 피드백 문서를 관리할 수 있습니다.")).toBeInTheDocument();
+    expect(screen.getByText("모임을 만든 뒤 참석과 피드백 문서를 관리할 수 있습니다.")).toBeInTheDocument();
     expect(screen.queryByText("HTML 파일을 드래그하거나 클릭해 업로드")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "파일 선택" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "에디터에서 작성" })).not.toBeInTheDocument();
@@ -754,7 +754,7 @@ describe("HostSessionEditor", () => {
           "href",
           "/clubs/club-a/app/host/sessions/session-1/feedback-document",
         );
-      expect(screen.queryByText("세션 기록 완성")).not.toBeInTheDocument();
+      expect(screen.queryByText("모임 기록 완성")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("피드백 문서 파일")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "교체" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "등록" })).not.toBeInTheDocument();
@@ -810,7 +810,7 @@ describe("HostSessionEditor", () => {
     expect(screen.getByRole("img", { name: "팩트풀니스 표지" })).toBeInTheDocument();
     expect(screen.getByLabelText("장소")).toHaveValue("온라인");
     expect(screen.getByLabelText("미팅 URL")).toHaveValue("https://meet.google.com/readmates-factfulness");
-    expect(screen.getByLabelText("Passcode · 선택")).toHaveValue("fact");
+    expect(screen.getByLabelText("입장 번호 · 선택")).toHaveValue("fact");
     expect(screen.queryByLabelText("장소 / 미팅 링크")).not.toBeInTheDocument();
   });
 
@@ -978,7 +978,7 @@ describe("HostSessionEditor", () => {
       new File([sessionImportJson()], "session-import.json", { type: "application/json" }),
     );
     await waitFor(() => expect(previewSessionImport).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole("region", { name: "세션 기록 미리보기" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "모임 기록 미리보기" })).toBeVisible();
 
     const failedWorkflow = recordWorkflow("MEMBER");
     failedWorkflow.expectedDraftRevision = 5;
@@ -988,7 +988,7 @@ describe("HostSessionEditor", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "가져온 JSON에서 수정할 항목이 있습니다.",
     );
-    expect.soft(screen.queryByRole("region", { name: "세션 기록 미리보기" }))
+    expect.soft(screen.queryByRole("region", { name: "모임 기록 미리보기" }))
       .not.toBeInTheDocument();
     expect.soft(screen.getByRole("button", { name: "초안으로 가져오기" })).toBeDisabled();
 
@@ -1005,7 +1005,7 @@ describe("HostSessionEditor", () => {
       expectedDraftRevision: 6,
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "세션 기록 미리보기" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "모임 기록 미리보기" })).toBeVisible();
   });
 
   it("forwards apply-preview pending state to the sticky review action", () => {
@@ -1168,7 +1168,7 @@ describe("HostSessionEditor", () => {
       baseLiveRevision: 0,
       liveApplied: false,
     });
-    expect(screen.queryByRole("region", { name: "세션 기록 초안 저장 결과" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "모임 기록 초안 저장 결과" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "현재 적용본" })).not.toHaveTextContent("Import summary.");
   });
 
@@ -1188,15 +1188,15 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.clear(screen.getByLabelText("세션 제목"));
-    await user.type(screen.getByLabelText("세션 제목"), "7회차 모임 · 새 책");
+    await user.clear(screen.getByLabelText("모임 제목"));
+    await user.type(screen.getByLabelText("모임 제목"), "7회차 모임 · 새 책");
     await user.type(screen.getByLabelText("책 제목"), "새 책");
     await user.type(screen.getByLabelText("저자"), "새 저자");
     await user.clear(screen.getByLabelText("모임 날짜"));
     await user.type(screen.getByLabelText("모임 날짜"), "2026-05-20");
     await user.clear(screen.getByLabelText("시작 시간"));
     await user.type(screen.getByLabelText("시작 시간"), "19:30");
-    await user.click(screen.getByRole("button", { name: "세션 문서 저장" }));
+    await user.click(screen.getByRole("button", { name: "모임 정보 저장" }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/bff/api/host/sessions", expect.objectContaining({
@@ -1236,8 +1236,8 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.clear(screen.getByLabelText("세션 제목"));
-    await user.type(screen.getByLabelText("세션 제목"), "7회차 모임 · 커스텀 책");
+    await user.clear(screen.getByLabelText("모임 제목"));
+    await user.type(screen.getByLabelText("모임 제목"), "7회차 모임 · 커스텀 책");
     await user.type(screen.getByLabelText("책 제목"), "커스텀 책");
     await user.type(screen.getByLabelText("저자"), "커스텀 저자");
     await user.clear(screen.getByLabelText("책 링크"));
@@ -1248,8 +1248,8 @@ describe("HostSessionEditor", () => {
     await user.clear(screen.getByLabelText("장소"));
     await user.type(screen.getByLabelText("장소"), "성수 스터디룸");
     await user.type(screen.getByLabelText("미팅 URL"), "https://meet.google.com/readmates-custom");
-    await user.type(screen.getByLabelText("Passcode · 선택"), "custom");
-    await user.click(screen.getByRole("button", { name: "세션 문서 저장" }));
+    await user.type(screen.getByLabelText("입장 번호 · 선택"), "custom");
+    await user.click(screen.getByRole("button", { name: "모임 정보 저장" }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/bff/api/host/sessions", expect.objectContaining({
@@ -1289,13 +1289,13 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.clear(screen.getByLabelText("세션 제목"));
-    await user.type(screen.getByLabelText("세션 제목"), "7회차 모임 · 새 책");
+    await user.clear(screen.getByLabelText("모임 제목"));
+    await user.type(screen.getByLabelText("모임 제목"), "7회차 모임 · 새 책");
     await user.type(screen.getByLabelText("책 제목"), "새 책");
     await user.type(screen.getByLabelText("저자"), "새 저자");
     await user.clear(screen.getByLabelText("모임 날짜"));
     await user.type(screen.getByLabelText("모임 날짜"), "2026-05-20");
-    await user.click(screen.getByRole("button", { name: "세션 문서 저장" }));
+    await user.click(screen.getByRole("button", { name: "모임 정보 저장" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(location.href).toBe("/clubs/reading-sai/app/host/sessions/created-session-8/edit");
@@ -1321,8 +1321,8 @@ describe("HostSessionEditor", () => {
 
     expect(screen.getByLabelText("시작 시간")).toHaveValue("19:15");
 
-    await user.clear(screen.getByLabelText("세션 제목"));
-    await user.type(screen.getByLabelText("세션 제목"), "6회차 모임 · 수정");
+    await user.clear(screen.getByLabelText("모임 제목"));
+    await user.type(screen.getByLabelText("모임 제목"), "6회차 모임 · 수정");
     await user.click(screen.getByRole("button", { name: "기본 정보 저장" }));
 
     await waitFor(() =>
@@ -1384,7 +1384,7 @@ describe("HostSessionEditor", () => {
     );
 
     await user.clear(screen.getByLabelText("책 이미지 URL"));
-    await user.clear(screen.getByLabelText("Passcode · 선택"));
+    await user.clear(screen.getByLabelText("입장 번호 · 선택"));
     await user.click(screen.getByRole("button", { name: "기본 정보 저장" }));
 
     await waitFor(() =>
@@ -1461,13 +1461,13 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByText("모임이 끝났다면 세션을 마감한 뒤 기록을 정리하세요.")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "세션 마감" }));
+    expect(screen.getByText("모임이 끝났다면 모임을 마감한 뒤 기록을 정리하세요.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "모임 마감" }));
 
     expect(closeSession).toHaveBeenCalledWith(openSession.sessionId);
     expect(await screen.findByRole("group", { name: /No\.07 · 지난 회차 · 비공개/ })).toBeVisible();
-    expect(screen.getByText("모임은 마감되었습니다. 기록 작업대에서 초안을 검토한 뒤 세션을 공개할 수 있습니다.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "세션 공개" })).toBeEnabled();
+    expect(screen.getByText("모임은 마감되었습니다. 기록 편집에서 초안을 검토한 뒤 모임을 공개할 수 있습니다.")).toBeVisible();
+    expect(screen.queryByText("게시 전 미리보기")).not.toBeInTheDocument();
   });
 
   it("publishes the applied record through the session publish action", async () => {
@@ -1502,11 +1502,16 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "세션 공개" }));
+    await user.click(screen.getByText("게시 전 미리보기"));
+    expect(publishSession).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "게스트 앱에만 게시" }));
 
-    expect(publishSession).toHaveBeenCalledWith(closedSession.sessionId);
+    expect(publishSession).toHaveBeenCalledWith(closedSession.sessionId, {
+      liveRevision: workflow.editor.liveRevision,
+      liveSessionUpdatedAt: workflow.editor.liveSessionUpdatedAt,
+    });
     expect(await screen.findByRole("group", { name: /No\.01 · 지난 회차 · 공개/ })).toBeVisible();
-    expect(await screen.findByRole("status")).toHaveTextContent("세션을 공개했습니다.");
+    expect(await screen.findByRole("status")).toHaveTextContent("게스트 앱에만 게시했습니다.");
   });
 
   it("disables publication actions for unsaved new sessions and explains why", () => {
@@ -1516,7 +1521,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByText("기본 정보를 저장한 뒤 기록 작업대를 사용할 수 있습니다.")).toBeVisible();
+    expect(screen.getByText("기본 정보를 저장한 뒤 기록 편집을 사용할 수 있습니다.")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "기록 공개 범위" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "저장" })).not.toBeInTheDocument();
   });
@@ -1796,9 +1801,9 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "세션 삭제" }));
+    await user.click(screen.getByRole("button", { name: "모임 삭제" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "이 세션을 삭제할까요?" });
+    const dialog = await screen.findByRole("dialog", { name: "이 모임을 삭제할까요?" });
     expect(dialog).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/bff/api/host/sessions/open-session-7/deletion-preview", expect.objectContaining({
@@ -1815,7 +1820,7 @@ describe("HostSessionEditor", () => {
     expect(screen.getByText("7개")).toBeInTheDocument();
     expect(screen.queryByText(retiredPersonalFeedbackReportLabel)).not.toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: "세션 삭제" }));
+    await user.click(within(dialog).getByRole("button", { name: "모임 삭제" }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/bff/api/host/sessions/open-session-7", expect.objectContaining({
@@ -1854,9 +1859,9 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "세션 삭제" }));
-    const dialog = await screen.findByRole("dialog", { name: "이 세션을 삭제할까요?" });
-    await user.click(within(dialog).getByRole("button", { name: "세션 삭제" }));
+    await user.click(screen.getByRole("button", { name: "모임 삭제" }));
+    const dialog = await screen.findByRole("dialog", { name: "이 모임을 삭제할까요?" });
+    await user.click(within(dialog).getByRole("button", { name: "모임 삭제" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(location.href).toBe("/clubs/reading-sai/app/host/sessions/new");
@@ -1877,15 +1882,15 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "세션 삭제" });
+    const trigger = screen.getByRole("button", { name: "모임 삭제" });
     await user.click(trigger);
 
-    const dialog = await screen.findByRole("dialog", { name: "이 세션을 삭제할까요?" });
+    const dialog = await screen.findByRole("dialog", { name: "이 모임을 삭제할까요?" });
     const cancelButton = within(dialog).getByRole("button", { name: "취소" });
     await waitFor(() => expect(cancelButton).toHaveFocus());
 
     await screen.findByText("참석 대상");
-    const confirmButton = within(dialog).getByRole("button", { name: "세션 삭제" });
+    const confirmButton = within(dialog).getByRole("button", { name: "모임 삭제" });
     expect(confirmButton).toBeEnabled();
 
     await user.tab();
@@ -1897,7 +1902,7 @@ describe("HostSessionEditor", () => {
 
     await user.keyboard("{Escape}");
 
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "이 세션을 삭제할까요?" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "이 모임을 삭제할까요?" })).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalledWith("/api/bff/api/host/sessions/open-session-7", expect.objectContaining({
@@ -1908,7 +1913,7 @@ describe("HostSessionEditor", () => {
   it("does not show the delete action on the new-session editor", () => {
     render(<HostSessionEditorForTest />);
 
-    expect(screen.queryByRole("button", { name: "세션 삭제" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "모임 삭제" })).not.toBeInTheDocument();
   });
 
   it("disables delete action for non-open sessions", () => {
@@ -1919,7 +1924,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "세션 삭제" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "모임 삭제" })).toBeDisabled();
   });
 
   it("shows a preview failure message and does not send delete", async () => {
@@ -1934,11 +1939,11 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "세션 삭제" }));
+    await user.click(screen.getByRole("button", { name: "모임 삭제" }));
 
-    expect(await screen.findByText("이미 닫히거나 공개된 세션은 삭제할 수 없습니다.")).toBeInTheDocument();
-    const dialog = screen.getByRole("dialog", { name: "이 세션을 삭제할까요?" });
-    expect(within(dialog).getByRole("button", { name: "세션 삭제" })).toBeDisabled();
+    expect(await screen.findByText("이미 닫히거나 공개된 모임은 삭제할 수 없습니다.")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "이 모임을 삭제할까요?" });
+    expect(within(dialog).getByRole("button", { name: "모임 삭제" })).toBeDisabled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -1960,12 +1965,12 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "세션 삭제" }));
+    await user.click(screen.getByRole("button", { name: "모임 삭제" }));
     await screen.findByText("참석 대상");
-    const dialog = screen.getByRole("dialog", { name: "이 세션을 삭제할까요?" });
-    await user.click(within(dialog).getByRole("button", { name: "세션 삭제" }));
+    const dialog = screen.getByRole("dialog", { name: "이 모임을 삭제할까요?" });
+    await user.click(within(dialog).getByRole("button", { name: "모임 삭제" }));
 
-    expect(await screen.findByText("세션 삭제에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.")).toBeInTheDocument();
+    expect(await screen.findByText("모임 삭제에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.")).toBeInTheDocument();
     expect(dialog).toBeInTheDocument();
   });
 
@@ -2137,7 +2142,7 @@ describe("HostSessionEditor", () => {
       const aiWorkspace = screen.getByTestId("aigen-tab");
       await user.click(screen.getByRole("tab", { name: "기본 정보" }));
       expect(aiWorkspace).not.toBeVisible();
-      await user.click(screen.getByRole("tab", { name: "기록 작업대" }));
+      await user.click(screen.getByRole("tab", { name: "기록 편집" }));
 
       expect(screen.getByTestId("aigen-tab")).toBe(aiWorkspace);
       expect(aiWorkspace).not.toBeVisible();

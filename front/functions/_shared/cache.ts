@@ -1,5 +1,4 @@
 export const PUBLIC_CACHEABLE_PATH_PREFIXES = [
-  "/api/public/clubs/",
   "/api/public/records/",
 ] as const;
 

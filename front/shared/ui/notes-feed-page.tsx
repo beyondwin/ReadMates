@@ -46,6 +46,8 @@ export default function NotesFeedPage({
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [mobileSessionQuery, setMobileSessionQuery] = useState("");
   const mobileAllSessionsButtonRef = useRef<HTMLButtonElement>(null);
+  const jumpRef = useRef<HTMLButtonElement>(null);
+  const [fromHeader, setFromHeader] = useState(false);
   const noteSessionItems = noteSessions.items;
   const feedItems = items.items;
   const displayedSession = resolveSelectedSession({ noteSessions: noteSessionItems, selectedSessionId, selectedSession });
@@ -169,21 +171,11 @@ export default function NotesFeedPage({
       <section className="page-header-compact rm-notes-feed-page__header">
         <div className="container">
           <div className="rm-notes-session-context-transition">
+            {noteSessionItems.length>0 && <button type="button" className="mobile-only nr-notes-jump"
+              ref={jumpRef} onClick={()=>{setFromHeader(true); setMobileSheetOpen(true)}}>모임 선택 ↓</button>}
             <SelectedSessionHeader session={displayedSession} />
-            <p className="small" style={{ color: "var(--text-2)", margin: "10px 0 0", maxWidth: 620 }}>
-              {copy?.description ?? "세션을 먼저 고르고, 하이라이트·한줄평·질문을 작성자와 함께 훑는 클럽 기록장입니다."}
-            </p>
+            {copy?.description && <p>{copy.description}</p>}
             <NotesFilterBar filter={filter} onFilterChange={handleFilterChange} selectedSession={displayedSession} />
-          </div>
-          <MobileSessionPicker
-            noteSessions={noteSessionItems}
-            selectedSessionId={activeSessionId}
-            filter={filter}
-            onOpenAll={() => setMobileSheetOpen(true)}
-            allSessionsButtonRef={mobileAllSessionsButtonRef}
-          />
-          <div className="mobile-only rm-notes-feed-page__mobile-more">
-            <NotesLoadMore visible={Boolean(noteSessions.nextCursor)} onLoadMore={onLoadMoreNoteSessions} />
           </div>
         </div>
       </section>
@@ -195,6 +187,16 @@ export default function NotesFeedPage({
               <FeedSections items={selectedSessionItems} filter={filter} selectedSession={displayedSession} hasNoteSessions={noteSessionItems.length > 0} copy={copy} />
               <NotesLoadMore visible={Boolean(items.nextCursor)} onLoadMore={onLoadMoreItems} />
             </div>
+          <MobileSessionPicker
+            noteSessions={noteSessionItems}
+            selectedSessionId={activeSessionId}
+            filter={filter}
+            onOpenAll={() => {setFromHeader(false);setMobileSheetOpen(true)}}
+            allSessionsButtonRef={mobileAllSessionsButtonRef}
+          />
+          <div className="mobile-only rm-notes-feed-page__mobile-more">
+            <NotesLoadMore visible={Boolean(noteSessions.nextCursor)} onLoadMore={onLoadMoreNoteSessions} />
+          </div>
             <aside className="desktop-only">
               <SessionRail
                 noteSessions={noteSessionItems}
@@ -217,7 +219,7 @@ export default function NotesFeedPage({
           query={mobileSessionQuery}
           onQueryChange={setMobileSessionQuery}
           onClose={() => setMobileSheetOpen(false)}
-          restoreFocusRef={mobileAllSessionsButtonRef}
+          restoreFocusRef={fromHeader?jumpRef:mobileAllSessionsButtonRef}
         />
       ) : null}
     </main>

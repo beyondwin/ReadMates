@@ -180,37 +180,50 @@ class JdbcMemberLifecycleStoreAdapter(
         membershipId: UUID,
     ): Boolean {
         validateTransition(clubId, membershipId, MemberLifecycleStatus.LEFT)
-        return jdbcTemplate.update(
-            """
-            update memberships
-            set status = 'LEFT',
-                updated_at = utc_timestamp(6)
-            where id = ?
-              and club_id = ?
-              and role = 'MEMBER'
-              and status in ('INVITED', 'VIEWER', 'ACTIVE', 'SUSPENDED')
-            """.trimIndent(),
-            membershipId.dbString(),
-            clubId.dbString(),
-        ) == 1
+        return jdbcTemplate
+            .update(
+                """
+                update memberships
+                set status = 'LEFT',
+                    updated_at = utc_timestamp(6)
+                where id = ?
+                  and club_id = ?
+                  and role = 'MEMBER'
+                  and status in ('INVITED', 'VIEWER', 'ACTIVE', 'SUSPENDED')
+                """.trimIndent(),
+                membershipId.dbString(),
+                clubId.dbString(),
+            ).also { if (it == 1) clearPassages(clubId, membershipId) } == 1
     }
 
     override fun markMembershipLeft(
         clubId: UUID,
         membershipId: UUID,
     ): Boolean =
+        jdbcTemplate
+            .update(
+                """
+                update memberships
+                set status = 'LEFT',
+                    updated_at = utc_timestamp(6)
+                where id = ?
+                  and club_id = ?
+                  and status in ('ACTIVE', 'SUSPENDED')
+                """.trimIndent(),
+                membershipId.dbString(),
+                clubId.dbString(),
+            ).also { if (it == 1) clearPassages(clubId, membershipId) } == 1
+
+    private fun clearPassages(
+        clubId: UUID,
+        membershipId: UUID,
+    ) {
         jdbcTemplate.update(
-            """
-            update memberships
-            set status = 'LEFT',
-                updated_at = utc_timestamp(6)
-            where id = ?
-              and club_id = ?
-              and status in ('ACTIVE', 'SUSPENDED')
-            """.trimIndent(),
-            membershipId.dbString(),
+            "delete from reading_passages where club_id=? and membership_id=?",
             clubId.dbString(),
-        ) == 1
+            membershipId.dbString(),
+        )
+    }
 
     override fun findCurrentOpenSessionId(clubId: UUID): UUID? =
         jdbcTemplate

@@ -1,9 +1,10 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EditableMemberProfile } from "@/features/archive/model/profile-update";
 import { ProfileUpdateFailure } from "@/features/archive/model/profile-update";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
-import { bookClubAvatarLabel, normalizeBookClubAvatarKey } from "@/shared/ui/book-club-avatar";
+import { bookClubAvatarLabel, normalizeBookClubAvatarKey, readerPortrait } from "@/shared/ui/book-club-avatar";
 import { AvatarPicker } from "./avatar-picker";
 import type { SaveProfile } from "./types";
 
@@ -13,6 +14,7 @@ type ProfileFieldErrors = Partial<Record<"displayName" | "avatarKey" | "form", s
 type ProfileFocusTarget = "name" | "avatar" | "save" | "close" | "cancel" | "mobile-back";
 
 export type ProfileEditorDialogProps = {
+  initialStep?: "profile" | "avatar";
   profile: EditableMemberProfile;
   opener: HTMLElement | null;
   onClose: () => void;
@@ -27,6 +29,7 @@ const focusableSelector = [
 ].join(", ");
 
 export function ProfileEditorDialog({
+  initialStep = "profile",
   profile,
   opener,
   onClose,
@@ -37,7 +40,7 @@ export function ProfileEditorDialog({
     avatarKey: normalizeBookClubAvatarKey(profile.avatarKey),
   }));
   const [draft, setDraft] = useState<ProfileDraft>(initial);
-  const [step, setStep] = useState<ProfileEditorStep>("profile");
+  const [step, setStep] = useState<ProfileEditorStep>(initialStep);
   const [errors, setErrors] = useState<ProfileFieldErrors>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -48,6 +51,7 @@ export function ProfileEditorDialog({
   const discardContinueRef = useRef<HTMLButtonElement>(null);
   const focusBeforeDiscardRef = useRef<ProfileFocusTarget>("name");
   const stepBeforeDiscardRef = useRef<Exclude<ProfileEditorStep, "discard">>("profile");
+  const returningFromPicker = useRef(false);
   const restoreAfterDiscardRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
@@ -128,9 +132,16 @@ export function ProfileEditorDialog({
       discardContinueRef.current?.focus();
       return;
     }
-    if (restoreAfterDiscardRef.current) {
+    if (restoreAfterDiscardRef.current && step !== "avatar") {
       restoreAfterDiscardRef.current = false;
       focusLogicalTarget(focusBeforeDiscardRef.current);
+    } else if (step === "avatar") {
+      restoreAfterDiscardRef.current = false;
+      returningFromPicker.current = true;
+      dialogRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    } else if (returningFromPicker.current) {
+      returningFromPicker.current = false;
+      avatarControlRef.current?.focus();
     }
   }, [step]);
 
@@ -190,7 +201,7 @@ export function ProfileEditorDialog({
   }
 
   return createPortal(
-    <div className="rm-profile-editor__scrim" role="presentation" data-testid="profile-editor-scrim" onMouseDown={handleBackdrop}>
+    <div className="rm-profile-editor__scrim nr-reader" role="presentation" data-testid="profile-editor-scrim" onMouseDown={handleBackdrop}>
       <section
         ref={dialogRef}
         className="rm-profile-editor"
@@ -208,8 +219,8 @@ export function ProfileEditorDialog({
             <button data-focus-target="mobile-back" type="button" className="rm-profile-editor__icon-action rm-profile-editor__mobile-back" aria-label="프로필 편집 뒤로" disabled={saving} onClick={requestClose}><BackIcon /></button>
           ) : <span />}
           <div>
-            <h2 id={titleId}>{step === "discard" ? "변경사항을 버릴까요?" : step === "avatar" ? "아바타 선택" : "프로필 편집"}</h2>
-            <p id={descriptionId}>{step === "discard" ? "저장하지 않은 이름과 아바타 선택이 사라집니다." : step === "avatar" ? "나를 표현할 아바타를 하나 골라 주세요." : "내 공간과 모임 기록에 보이는 프로필입니다."}</p>
+            <h2 id={titleId}>{step === "discard" ? "변경사항을 버릴까요?" : step === "avatar" ? "초상 선택" : "프로필 편집"}</h2>
+            <p id={descriptionId}>{step === "discard" ? "저장하지 않은 이름과 초상이 사라집니다." : step === "avatar" ? "이름 옆에 보일 그림을 골라 주세요." : "내 공간과 모임 기록에 보이는 프로필입니다."}</p>
           </div>
           {step !== "discard" ? <button data-focus-target="close" type="button" className="rm-profile-editor__icon-action" aria-label="프로필 편집 닫기" disabled={saving} onClick={requestClose}><CloseIcon /></button> : <span />}
         </header>
@@ -224,13 +235,13 @@ export function ProfileEditorDialog({
               </div>
               {errors.displayName ? <p className="rm-profile-editor__error" id={nameErrorId} role="alert">{errors.displayName}</p> : null}
               <div className="rm-profile-editor__avatar-field">
-                <span>아바타</span>
+                <span>독자 초상</span>
                 <button
                   ref={avatarControlRef}
                   data-focus-target="avatar"
                   type="button"
                   className="rm-profile-editor__avatar-action"
-                  aria-label={"아바타 선택, 현재 " + currentAvatarLabel}
+                  aria-label={"초상 선택, 현재 " + currentAvatarLabel}
                   disabled={saving}
                   aria-describedby={errors.avatarKey ? avatarErrorId : undefined}
                   onClick={() => setStep("avatar")}
@@ -238,7 +249,7 @@ export function ProfileEditorDialog({
                   <AvatarChip avatarKey={draft.avatarKey} name={null} label="" sizeRole="editor" />
                   <span className="rm-profile-editor__avatar-copy">
                     <strong>{currentAvatarLabel}</strong>
-                    <small>눌러서 다른 아바타 선택</small>
+                    <small>다른 초상 선택</small>
                   </span>
                   <ChevronIcon />
                 </button>
@@ -246,7 +257,18 @@ export function ProfileEditorDialog({
               {errors.avatarKey ? <p className="rm-profile-editor__error" id={avatarErrorId} role="alert">{errors.avatarKey}</p> : null}
             </>
           ) : null}
-          {step === "avatar" ? <AvatarPicker value={draft.avatarKey} disabled={saving} errorId={errors.avatarKey ? avatarErrorId : undefined} onChange={(avatarKey) => { setDraft({ ...draft, avatarKey }); setErrors({ ...errors, avatarKey: undefined }); }} /> : null}
+          {step === "avatar" && (
+            <AvatarPicker
+              value={draft.avatarKey}
+              disabled={saving}
+              errorId={errors.avatarKey ? avatarErrorId : undefined}
+              onChange={(key) => {
+                const original = readerPortrait(key) === readerPortrait(initial.avatarKey);
+                setDraft({ ...draft, avatarKey: original ? initial.avatarKey : key });
+                setErrors({ ...errors, avatarKey: undefined });
+              }}
+            />
+          )}
           {step === "avatar" && errors.avatarKey ? <p className="rm-profile-editor__error" id={avatarErrorId} role="alert">{errors.avatarKey}</p> : null}
           {step === "discard" ? <div className="rm-profile-editor__discard-copy">바꾼 내용을 저장하지 않고 프로필 편집을 닫을 수 있습니다.</div> : null}
         </div>
@@ -272,12 +294,6 @@ export function ProfileEditorDialog({
   );
 }
 
-function CloseIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>; }
-function BackIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>; }
-function ChevronIcon() {
-  return (
-    <svg className="rm-profile-editor__avatar-chevron" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  );
-}
+function CloseIcon() { return <ReaderIcon name="close" />; }
+function BackIcon() { return <ReaderIcon name="previous" />; }
+function ChevronIcon() { return <ReaderIcon name="next" className="rm-profile-editor__avatar-chevron" />; }

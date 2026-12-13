@@ -45,9 +45,7 @@ export function RecentReadingRow(
 function feedbackBadgeClass(
   status: NonNullable<RecentReadingListItem["feedbackStatus"]>,
 ) {
-  return status === "피드백 O"
-    ? "badge badge-ok badge-dot"
-    : "badge badge-readonly badge-dot";
+  return status === "피드백 있음" ? "badge badge-ok badge-dot" : "badge badge-readonly badge-dot";
 }
 
 function RecentReadingCover(

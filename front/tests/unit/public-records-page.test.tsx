@@ -132,9 +132,9 @@ describe("PublicRecordsPage", () => {
     expect(recordLink).toHaveAttribute("href", "/sessions/session-6");
     expect(screen.queryByText("기록 준비됨")).not.toBeInTheDocument();
     expect(screen.queryByText("요약 중심 기록")).not.toBeInTheDocument();
-    expect(screen.getByText("하이라이트 3 · 한줄평 5")).toBeInTheDocument();
-    expect(recordLink.textContent).toMatch(/No\.6·2026\.04\.15하이라이트 3 · 한줄평 5/);
-    expect(recordLink.textContent).toMatch(/찰리 멍거\s*찰리 멍거의 투자 원칙/);
+    expect(recordLink).toHaveTextContent("6회 / 04월 15일");
+    expect(recordLink).toHaveTextContent("찰리 멍거");
+    expect(recordLink).not.toHaveTextContent(/하이라이트|한줄평|찰리 멍거의 투자 원칙/);
   });
 
   it("passes a public records return target and does not preserve list scroll before opening detail", async () => {

@@ -1,3 +1,4 @@
+import { Link } from "../archive-link";
 import { useEffect, useId, useRef, useState } from "react";
 import { scopedPublicLinkTarget } from "@/shared/routing/scoped-app-link-target";
 
@@ -44,7 +45,8 @@ export function DangerZone({
       <h2 id="membership-termination-heading">멤버십 종료</h2>
       <div className="rm-account-settings-page__termination-row">
         <p>
-          클럽 탈퇴 · 내 기록은 유지, 내 이름은 비공개 처리됩니다.
+          클럽 탈퇴 · 공유한 글은 남고 내 이름은 비공개 처리됩니다. 개인 밑줄은 삭제돼요.{" "}
+          <Link to="/app/me/reading">탈퇴 전 내 기록 보관하기</Link>
         </p>
         <button
           ref={leaveTriggerRef}
@@ -64,7 +66,7 @@ export function DangerZone({
           className="surface rm-account-settings-page__termination-confirm"
         >
           <p>
-            탈퇴하면 과거 기록은 보존되며, 다른 멤버에게는 작성자가
+            개인 밑줄은 복구할 수 없어요. 공유한 글은 보존되며, 다른 멤버에게는 작성자가
             &quot;탈퇴한 멤버&quot;로 표시됩니다.
           </p>
           <div className="rm-account-settings-page__termination-actions">

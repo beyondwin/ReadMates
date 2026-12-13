@@ -12,6 +12,7 @@ const routeMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
+  useMutation: () => ({ isPending: false, isError: false }),
   useQuery: (query: { testData?: unknown }) => ({
     data: query.testData,
     isError: false,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   bookClubAvatarSrc,
+  readerPortrait,
   DEFAULT_BOOK_CLUB_AVATAR_KEY,
   normalizeBookClubAvatarKey,
   type BookClubAvatarKey,
@@ -51,10 +52,13 @@ export function AvatarChip({
 
   function handleImageError() {
     setRenderedKey((current) =>
-      current === DEFAULT_BOOK_CLUB_AVATAR_KEY ? null : DEFAULT_BOOK_CLUB_AVATAR_KEY,
+      readerPortrait(current) === readerPortrait(DEFAULT_BOOK_CLUB_AVATAR_KEY)
+        ? null
+        : DEFAULT_BOOK_CLUB_AVATAR_KEY,
     );
   }
 
+  const { cell } = readerPortrait(renderedKey);
   return (
     <span
       className={["rm-avatar-chip", "rm-avatar-chip--artwork", className].filter(Boolean).join(" ")}
@@ -66,12 +70,15 @@ export function AvatarChip({
       } as CSSProperties}
     >
       {renderedKey ? (
-        <img
-          src={bookClubAvatarSrc(renderedKey)}
-          alt=""
-          aria-hidden="true"
-          onError={handleImageError}
-        />
+        <span className="nr-portrait-crop" aria-hidden="true">
+          <img
+            src={bookClubAvatarSrc(renderedKey)}
+            alt=""
+            aria-hidden="true"
+            style={{ left: '-' + (cell % 3) * 100 + '%', top: cell % 6 < 3 ? "0%" : "-100%" }}
+            onError={handleImageError}
+          />
+        </span>
       ) : null}
     </span>
   );

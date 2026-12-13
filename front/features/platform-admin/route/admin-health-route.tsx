@@ -8,8 +8,8 @@ export function AdminHealthRoute() {
   return (
     <section className="admin-health" aria-labelledby="admin-health-title">
       <header className="admin-health__header">
-        <h1 id="admin-health-title" className="h1 editorial">Platform Health</h1>
-        <p className="admin-health__lede">서비스·큐·AI 가용성·outbox·배포 신호를 한 화면에서 봅니다.</p>
+        <h1 id="admin-health-title" className="h1 editorial">서비스 상태</h1>
+        <p className="admin-health__lede">서비스, AI 작업, 알림과 배포 상태를 확인하세요.</p>
       </header>
       <AdminHealthGrid
         snapshot={query.data ?? null}

@@ -10,6 +10,7 @@ import com.readmates.admin.analytics.application.model.AdminAnalyticsOverview
 import com.readmates.admin.analytics.application.model.AdminAnalyticsRawAggregates
 import com.readmates.admin.analytics.application.model.AdminAnalyticsSeriesRawPoint
 import com.readmates.admin.analytics.application.model.AnalyticsWindow
+import com.readmates.admin.analytics.application.model.AttendanceBucket
 import com.readmates.admin.analytics.application.model.Availability
 import com.readmates.admin.analytics.application.model.DeltaDirection
 import com.readmates.admin.analytics.application.model.KpiKey
@@ -43,6 +44,7 @@ class AdminAnalyticsService(
             kpis = kpis(raw),
             clubBenchmark = benchmark(raw),
             series = series(raw.series),
+            attendance = raw.series.map { AttendanceBucket(it.bucketStart, it.attendance) },
         )
     }
 

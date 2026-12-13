@@ -112,9 +112,9 @@ describe("reading-loop model", () => {
   });
 
   it("exposes stable Korean labels and descriptions", () => {
-    expect(READING_LOOP_LABELS.MEMBER_PREP_REQUIRED).toBe("멤버 준비 필요");
+    expect(READING_LOOP_LABELS.MEMBER_PREP_REQUIRED).toBe("모임 준비");
     expect(readingLoopDescription("HOST_SETUP_REQUIRED")).toContain("호스트");
-    expect(readingLoopDescription("ARCHIVE_AVAILABLE")).toContain("아카이브");
+    expect(readingLoopDescription("ARCHIVE_AVAILABLE")).toContain("모임 기록");
   });
 
   it("derives role-safe member next actions without admin-only targets", () => {
@@ -124,7 +124,7 @@ describe("reading-loop model", () => {
         missing: "RSVP",
       }),
     ).toEqual({
-      label: "RSVP 하기",
+      label: "참석 여부 알리기",
       href: "/app/session/current",
       target: "current-session" satisfies ReadingLoopActionTarget,
     });

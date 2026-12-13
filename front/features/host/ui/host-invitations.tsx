@@ -1,4 +1,6 @@
-import { type CSSProperties, type FormEvent, type InvalidEvent, useMemo, useRef, useState } from "react";
+import { HostClubName } from "./host-club-name";
+import { HostConfirmation } from "./host-confirmation";
+import { type CSSProperties, type FormEvent, type InvalidEvent, useMemo, useRef, useState, useContext } from "react";
 import type {
   CreateHostInvitationRequest,
   HostInvitationListPage,
@@ -76,6 +78,8 @@ export default function HostInvitations({
     appendedInvitations: [],
     nextCursor: initialPage.nextCursor,
   });
+  const [revoking, setRevoking] = useState<HostInvitationListItem | null>(null);
+  const club = useContext(HostClubName);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [applyToCurrentSession, setApplyToCurrentSession] = useState(true);
@@ -307,45 +311,42 @@ export default function HostInvitations({
   };
 
   return (
-    <main>
+    <main className="nr-invitations">
+      {revoking && (
+        <HostConfirmation
+          title="초대를 취소할까요?"
+          target={revoking.email}
+          impact="아직 수락하지 않은 초대 링크를 더 이상 사용할 수 없게 됩니다."
+          onCancel={() => setRevoking(null)}
+          onConfirm={() => {
+            setRevoking(null);
+            void revoke(revoking);
+          }}
+        />
+      )}
       <section className="page-header-compact">
         <div className="container">
-          <div className="eyebrow">운영 · 멤버 초대</div>
+          <div className="eyebrow">호스트</div>
           <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
-            멤버 초대 관리
+            초대장
           </h1>
-          <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-            초대 링크 생성부터 수락, 만료, 취소 상태까지 한곳에서 확인합니다.
-          </p>
+
         </div>
       </section>
 
       <section className="rm-host-invitations-content">
         <div className="container">
-          <section
-            className="rm-document-panel"
-            aria-label="초대 상태 요약"
-            style={{ padding: "18px 22px", marginBottom: 24 }}
-          >
-            <div className="eyebrow" style={{ marginBottom: 12 }}>
-              초대 상태
-            </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                gap: 12,
-              }}
-            >
-              <InviteCount label="대기" value={counts.pending} helper="아직 수락 전" tone={counts.pending > 0 ? "accent" : "default"} />
-              <InviteCount label="사용됨" value={counts.used} helper="수락 완료" tone="ok" />
-              <InviteCount label="만료" value={counts.expired} helper="새 링크 필요" tone={counts.expired > 0 ? "warn" : "default"} />
-              <InviteCount label="취소" value={counts.revoked} helper="사용 불가" tone="default" />
-            </div>
-          </section>
-
+          {club && <h2 className="nr-inviting-club">{club}</h2>}
+          <details className="nr-host-extra nr-invite-preview" open={Boolean(name.trim())}>
+            <summary>초대장 미리보기</summary>
+            <strong>{name.trim() || "독자"}님, ReadMates 초대 링크입니다.</strong>
+            <p>초대받을 사람에게만 링크를 보내세요.</p>
+          </details>
           <form className="surface" onSubmit={submit} style={{ padding: 24, marginBottom: 24 }}>
-            <div className="row-between" style={{ gap: 18, alignItems: "flex-start", flexWrap: "wrap", marginBottom: 18 }}>
+            <div
+              className="row-between"
+              style={{ gap: 18, alignItems: "flex-start", flexWrap: "wrap", marginBottom: 18 }}
+            >
               <div>
                 <div className="eyebrow" style={{ marginBottom: 8 }}>
                   초대 생성
@@ -357,17 +358,13 @@ export default function HostInvitations({
                   생성된 링크는 바로 복사하거나 메일로 공유할 수 있습니다.
                 </p>
               </div>
-              <button
-                className="btn btn-primary"
-                type="submit"
-                disabled={disableCreate}
-                aria-describedby={createDisabledReason ? "invite-create-disabled-reason" : undefined}
-              >
-                {isCreating ? "초대 링크를 만드는 중" : "초대 링크 만들기"}
-              </button>
             </div>
             {createDisabledReason ? (
-              <p id="invite-create-disabled-reason" className="small" style={{ margin: "-8px 0 12px", color: "var(--text-3)" }}>
+              <p
+                id="invite-create-disabled-reason"
+                className="small"
+                style={{ margin: "-8px 0 12px", color: "var(--text-3)" }}
+              >
                 {createDisabledReason}
               </p>
             ) : null}
@@ -416,8 +413,18 @@ export default function HostInvitations({
                   checked={applyToCurrentSession}
                   onChange={(event) => setApplyToCurrentSession(event.currentTarget.checked)}
                 />
-                <span className="small">수락하면 이번 세션에도 추가</span>
+                <span className="small">수락하면 이번 모임에도 추가</span>
               </label>
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={disableCreate}
+                aria-describedby={createDisabledReason ? "invite-create-disabled-reason" : undefined}
+              >
+                {isCreating ? "초대 링크를 만드는 중" : "초대 링크 만들기"}
+              </button>
             </div>
             {lastCreated?.acceptUrl ? (
               <div className="surface-quiet" style={{ marginTop: 18, padding: 18 }}>
@@ -451,7 +458,11 @@ export default function HostInvitations({
                   이 URL은 생성 직후에만 표시됩니다. 나중에 다시 공유해야 하면 새 링크를 발급하세요.
                 </p>
                 {copyDisabledReason ? (
-                  <p id="invite-copy-disabled-reason" className="small" style={{ margin: "4px 0 0", color: "var(--text-3)" }}>
+                  <p
+                    id="invite-copy-disabled-reason"
+                    className="small"
+                    style={{ margin: "4px 0 0", color: "var(--text-3)" }}
+                  >
                     {copyDisabledReason}
                   </p>
                 ) : null}
@@ -467,6 +478,43 @@ export default function HostInvitations({
               </p>
             ) : null}
           </form>
+          <details className="nr-host-extra">
+            <summary>
+              초대 현황 · 대기 {counts.pending}명 · 만료 {counts.expired}명
+            </summary>
+            <section
+              className="rm-document-panel"
+              aria-label="초대 상태 요약"
+              style={{ padding: "18px 22px", marginBottom: 24 }}
+            >
+              <div className="eyebrow" style={{ marginBottom: 12 }}>
+                초대 상태
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+                  gap: 12,
+                }}
+              >
+                <InviteCount
+                  label="대기"
+                  value={counts.pending}
+                  helper="아직 수락 전"
+                  tone={counts.pending > 0 ? "accent" : "default"}
+                />
+                <InviteCount label="사용됨" value={counts.used} helper="수락 완료" tone="ok" />
+                <InviteCount
+                  label="만료"
+                  value={counts.expired}
+                  helper="새 링크 필요"
+                  tone={counts.expired > 0 ? "warn" : "default"}
+                />
+                <InviteCount label="취소" value={counts.revoked} helper="사용 불가" tone="default" />
+              </div>
+            </section>
+          </details>
+
 
           <div className="surface" style={{ padding: 24 }}>
             <div className="row-between" style={{ gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
@@ -490,7 +538,13 @@ export default function HostInvitations({
                   <div
                     key={invitation.invitationId}
                     className="rm-ledger-row"
-                    style={{ padding: "16px 18px", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}
+                    style={{
+                      padding: "16px 18px",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "flex-start",
+                      gap: 16,
+                    }}
                   >
                     <div style={{ flex: "1 1 320px", minWidth: 0 }}>
                       <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -500,7 +554,7 @@ export default function HostInvitations({
                         <span className={inviteStatusClass(invitation.effectiveStatus)}>
                           {statusLabels[invitation.effectiveStatus]}
                         </span>
-                        {invitation.applyToCurrentSession ? <span className="badge">이번 세션 포함</span> : null}
+                        {invitation.applyToCurrentSession ? <span className="badge">이번 모임 포함</span> : null}
                       </div>
                       <div className="small" style={{ marginTop: 2 }}>
                         {invitation.email} · 만료 {formatDateOnlyLabel(invitation.expiresAt)}
@@ -510,18 +564,22 @@ export default function HostInvitations({
                       </div>
                       {invitation.effectiveStatus === "PENDING" ? (
                         <div className="small" style={{ marginTop: 4, color: "var(--text-3)" }}>
-                          보안을 위해 기존 초대 링크는 다시 표시하지 않습니다. 새 공유가 필요하면 새 링크 발급을 사용하세요.
+                          보안을 위해 기존 초대 링크는 다시 표시하지 않습니다. 새 공유가 필요하면 새 링크 발급을
+                          사용하세요.
                         </div>
                       ) : null}
                     </div>
-                    <div className="row" style={{ gap: 8, flex: "0 1 auto", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                    <div
+                      className="row"
+                      style={{ gap: 8, flex: "0 1 auto", flexWrap: "wrap", justifyContent: "flex-end" }}
+                    >
                       {invitation.canRevoke ? (
                         <button
                           aria-label={`${invitation.email} 초대 취소`}
                           className="btn btn-ghost btn-sm"
                           type="button"
                           disabled={isCreating || Boolean(pendingRows[invitation.invitationId])}
-                          onClick={() => void revoke(invitation)}
+                          onClick={() => setRevoking(invitation)}
                         >
                           초대 취소
                         </button>

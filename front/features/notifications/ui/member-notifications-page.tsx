@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { MouseEvent } from "react";
 import { useInRouterContext, useLocation } from "react-router";
 import { getMemberNotificationLinkView } from "@/features/notifications/model/notification-link-model";
@@ -238,7 +239,7 @@ function MemberNotificationsPageContent({
                     className="rm-member-notifications-list__arrow"
                     aria-hidden="true"
                   >
-                    ›
+                    <ReaderIcon name="next" size={17} />
                   </span>
                 </a>
               );

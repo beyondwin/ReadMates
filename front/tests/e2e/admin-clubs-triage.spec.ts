@@ -84,7 +84,7 @@ test.describe("admin clubs triage", () => {
     await routeAdminClubs(page);
 
     await page.goto("/admin/clubs");
-    await expect(page.getByRole("heading", { name: "클럽" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "클럽 목록" })).toBeVisible();
 
     // Triage filter toolbar is present.
     await expect(page.getByRole("button", { name: "전체" })).toBeVisible();
@@ -93,6 +93,12 @@ test.describe("admin clubs triage", () => {
     // Critical club sorts above the healthy one.
     const rows = page.locator(".admin-clubs__table tbody tr");
     await expect(rows.first()).toContainText("Broken Club");
+
+    const search = page.getByRole("searchbox", { name: "클럽 이름 또는 주소 검색" });
+    await search.fill("healthy");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Healthy Club");
+    await search.clear();
 
     // Recent notification failures surface as the leading triage reason.
     await expect(page.getByText("알림 실패 2건")).toBeVisible();
@@ -107,5 +113,74 @@ test.describe("admin clubs triage", () => {
     const firstClubLink = page.locator(".admin-clubs__table tbody tr td a").first();
     await firstClubLink.click();
     await expect(page).toHaveURL(/\/admin\/clubs\/.+/);
+    await page.getByRole("main").getByRole("link", {name: "클럽 목록"}).click();
+    await search.fill("healthy");
+    await page.getByRole("link", {name: "Healthy Club"}).click();
+    await page.getByRole("main").getByRole("link", {name: "클럽 목록"}).click();
+    await expect(search).toHaveValue("healthy");
+    await expect(rows).toHaveCount(1);
   });
+});
+
+test("saving the introduction and publishing a club are separate confirmed changes", async ({ page }) => {
+  await routeAdminClubs(page);
+  const patches: unknown[] = [];
+  const club = {
+    clubId: "crit-club", slug: "broken", name: "Broken Club", about: "", tagline: "",
+    status: "ACTIVE", publicVisibility: "PRIVATE", firstHostOnboardingState: "ASSIGNED",
+    domainCount: 1, domainActionRequiredCount: 2, notificationFailureCount: 2, aiFailureCount: 0,
+  };
+  await page.route("**/api/bff/api/admin/clubs/crit-club", async route => {
+    expect(route.request().method()).toBe("PATCH");
+    const patch = route.request().postDataJSON();
+    patches.push(patch);
+    await json(route, 200, Object.assign(club, patch));
+  });
+  await page.goto("/admin/clubs/crit-club");
+  await page.getByText("소개와 공개 설정").click();
+  await page.getByLabel("한 줄 소개").fill("목요일 독서");
+  await page.getByLabel("클럽 소개").fill("격주로 만납니다.");
+  await page.getByRole("button", {name: "소개 저장"}).click();
+  await expect(page.getByText("클럽 소개를 저장했습니다.")).toBeVisible();
+  await page.getByRole("button", {name: "공개로 변경"}).click();
+  expect(patches).toEqual([{tagline: "목요일 독서", about: "격주로 만납니다."}]);
+  await page.getByRole("button", {name: "클럽 공개 확정"}).click();
+  await expect(page.getByText("클럽을 공개했습니다.")).toBeVisible();
+  expect(patches[1]).toEqual({publicVisibility: "PUBLIC"});
+});
+
+test("domain registration requires review and never replaces the primary address", async ({page}) => {
+  await routeAdminClubs(page);
+  const requests: unknown[] = [];
+  await page.route("**/api/bff/api/admin/clubs/crit-club/domains", async route => {
+    const body = route.request().postDataJSON();
+    requests.push(body);
+    await json(route, 200, { ...body, id: "domain-1", clubId: "crit-club", status: "REQUESTED", desiredState: "ENABLED" });
+  });
+  await page.goto("/admin/clubs/crit-club");
+  await page.getByText("도메인 추가").click();
+  await page.getByLabel("도메인 이름").fill("reading..example.org");
+  await page.getByRole("button", { name: "주소 검토" }).click();
+  await expect(page.getByText(/도메인 이름만 입력/)).toBeVisible();
+  await page.getByLabel("도메인 이름").fill("Reading.Example.org.");
+  await page.getByRole("button", { name: "주소 검토" }).click();
+  await expect(page.getByText(/기존 대표 주소는 유지/)).toBeVisible();
+  expect(requests).toHaveLength(0);
+  await page.getByRole("button", { name: "연결 요청" }).click();
+  await expect(page.getByText("reading.example.org 연결을 요청했습니다.")).toBeVisible();
+  expect(requests).toEqual([{hostname: "reading.example.org", kind: "CUSTOM_DOMAIN", isPrimary: false}]);
+});
+
+test("support sees club activity without creation, publication or domain controls", async ({page}) => {
+  await routeAdminClubs(page);
+  await page.route("**/api/bff/api/auth/me**", route => json(route, 200, platformAdminAuth("SUPPORT")));
+  await page.route("**/api/bff/api/admin/summary", route => json(route, 200, {
+    platformRole: "SUPPORT", activeClubCount: 2, domainActionRequiredCount: 0, domains: [], domainsRequiringAction: [],
+  }));
+  await page.goto("/admin/clubs/crit-club?onboarding=1");
+  await expect(page.getByRole("heading", {name: "Broken Club 운영 현황"})).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("소개와 공개 설정")).toHaveCount(0);
+  await expect(page.getByText("도메인 추가")).toHaveCount(0);
+  await expect(page.getByRole("link", {name: "새 클럽"})).toHaveCount(0);
 });

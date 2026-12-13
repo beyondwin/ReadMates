@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { AdminClubNames } from "./admin-club-names";
+import { useContext, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
 
@@ -64,10 +65,11 @@ export function AdminOperationsInspector({
   detailUnavailable = false,
   permissionDenied = false,
 }: Props) {
+  const clubs = useContext(AdminClubNames);
   if (!selectedCase) {
     return (
-      <section className="admin-operations-inspector" aria-label="운영 케이스 상세">
-        <p className="admin-operations-inspector__empty">확인할 운영 케이스를 선택하세요.</p>
+      <section className="admin-operations-inspector" aria-label="처리할 일 상세">
+        <p className="admin-operations-inspector__empty">목록에서 처리할 일을 선택하세요.</p>
       </section>
     );
   }
@@ -81,7 +83,7 @@ export function AdminOperationsInspector({
   );
 
   return (
-    <section className="admin-operations-inspector" aria-label="운영 케이스 상세">
+    <section className="admin-operations-inspector" aria-label="처리할 일 상세">
       <header className="admin-operations-inspector__header">
         <div className="admin-operations-inspector__state-line">
           <span>심각도 · {selectedCase.severityLabel}</span>
@@ -93,16 +95,20 @@ export function AdminOperationsInspector({
       </header>
 
       <dl className="admin-operations-inspector__facts">
+        {selectedCase.clubId && <div>
+          <dt>대상 클럽</dt>
+          <dd><Link to={"/admin/clubs/" + encodeURIComponent(selectedCase.clubId)}>{clubs.get(selectedCase.clubId) ?? "클럽 상세"}</Link></dd>
+        </div>}
         <div>
           <dt>영향 범위</dt>
           <dd>{selectedCase.impactLabel}</dd>
         </div>
         <div>
-          <dt>관측 source</dt>
+          <dt>발생 위치</dt>
           <dd>{selectedCase.sourceLabel}</dd>
         </div>
         <div>
-          <dt>최신성</dt>
+          <dt>마지막 확인</dt>
           <dd>{freshness}</dd>
         </div>
         <div>
@@ -110,7 +116,7 @@ export function AdminOperationsInspector({
           <dd>{selectedCase.ageLabel}</dd>
         </div>
         <div>
-          <dt>케이스 식별자</dt>
+          <dt>관리 번호</dt>
           <dd><code className="admin-operation-wrap">{selectedCase.id}</code></dd>
         </div>
       </dl>
@@ -119,7 +125,7 @@ export function AdminOperationsInspector({
         {SOURCE_DETAIL_LABELS[selectedCase.sourceType] ?? "운영 상세에서 확인"}
       </Link>
 
-      <div className="admin-operations-inspector__lifecycle" aria-label="케이스 상태 관리">
+      <div className="admin-operations-inspector__lifecycle" aria-label="처리 상태 관리">
         <h3 className="h3">상태 관리</h3>
         {detailLoading ? <p role="status">최신 상태를 확인하고 있습니다.</p> : null}
         {detailUnavailable && !permissionDenied ? (
@@ -137,7 +143,7 @@ export function AdminOperationsInspector({
       </div>
 
       <div className="admin-operations-inspector__history">
-        <h3 className="h3">케이스 이력</h3>
+        <h3 className="h3">처리 이력</h3>
         {history.length === 0 ? (
           <p className="admin-operations-inspector__empty">표시할 상태 변경 이력이 없습니다.</p>
         ) : (

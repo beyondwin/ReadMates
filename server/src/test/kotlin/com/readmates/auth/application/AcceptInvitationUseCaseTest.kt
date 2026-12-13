@@ -13,6 +13,7 @@ import com.readmates.auth.domain.BookClubAvatarKey
 import com.readmates.auth.domain.InvitationStatus
 import com.readmates.auth.domain.MembershipRole
 import com.readmates.auth.domain.MembershipStatus
+import com.readmates.club.application.port.`in`.ClubLifecycleUseCase
 import com.readmates.shared.security.CurrentMember
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -91,6 +92,7 @@ class AcceptInvitationUseCaseTest {
                 memberIdentityLookup,
                 googleAccountStore,
                 avatarAllocation,
+                mock(ClubLifecycleUseCase::class.java),
                 "http://localhost:3000",
             )
         val acceptGoogleInvitationUseCase: AcceptGoogleInvitationUseCase = service

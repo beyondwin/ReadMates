@@ -27,6 +27,11 @@ import java.util.UUID
 )
 @AutoConfigureMockMvc
 @Tag("integration")
+// These fixtures reuse episode 7. Restore the shared development records for other test classes.
+@Sql(
+    scripts = ["classpath:db/mysql/dev/R__readmates_dev_seed.sql"],
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS,
+)
 class CurrentSessionControllerDbTest(
     @param:Autowired private val mockMvc: MockMvc,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
@@ -97,6 +102,69 @@ class CurrentSessionControllerDbTest(
         assertEquals("PUBLIC", reviewVisibility("long_reviews", CURRENT_REVIEW_SESSION_ID, memberId))
         assertEquals("SESSION", reviewVisibility("one_line_reviews", LEGACY_REVIEW_SESSION_ID, memberId))
         assertEquals("PRIVATE", reviewVisibility("long_reviews", LEGACY_REVIEW_SESSION_ID, memberId))
+    }
+
+    @Test
+    @Sql(statements = [CLEANUP_GENERATED_SESSIONS_SQL], executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+    @Sql(statements = [CLEANUP_GENERATED_SESSIONS_SQL], executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    fun `review board checks both participants and returns all shared lines with server computed authorship`() {
+        val id = CURRENT_REVIEW_SESSION_ID
+        insertReviewVisibilitySession(id, 78, "OPEN")
+        val reader = membershipIdFor("member5@example.com")
+        val host = membershipIdFor("host@example.com")
+        val peer = membershipIdFor("member1@example.com")
+        listOf(host to "SESSION", peer to "PRIVATE", reader to "PUBLIC").forEach { (author, scope) ->
+            insertReviewParticipant(id, author)
+            jdbcTemplate.update(
+                "insert into one_line_reviews (id, club_id, session_id, membership_id, text, visibility) values (uuid(), ?, ?, ?, ?, ?)",
+                READING_SAI_CLUB_ID,
+                id,
+                author,
+                scope,
+                scope,
+            )
+        }
+
+        fun load(
+            sessionId: String = id,
+            email: String = "member5@example.com",
+        ) = mockMvc.get("/api/sessions/current/one-line-reviews?sessionId=$sessionId") { with(user(email)) }
+
+        load().andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].mine") { value(true) }
+            jsonPath("$[0].text") { value("PUBLIC") }
+            jsonPath("$[1].mine") { value(false) }
+            jsonPath("$[1].text") { value("SESSION") }
+            jsonPath("$[1].authorName") { isNotEmpty() }
+            jsonPath("$[1].avatarKey") { isNotEmpty() }
+            jsonPath("$[1].membershipId") { doesNotExist() }
+        }
+        load(LEGACY_REVIEW_SESSION_ID).andExpect { status { isForbidden() } }
+        mockMvc
+            .post("/api/sessions/current/one-line-reviews") {
+                with(user("member5@example.com"))
+                with(csrf())
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"sessionId":"$LEGACY_REVIEW_SESSION_ID","text":"이전 모임에서 시작한 글"}"""
+            }.andExpect { status { isConflict() } }
+        load().andExpect { jsonPath("$[0].text") { value("PUBLIC") } }
+        jdbcTemplate.update(
+            "update session_participants set participation_status = 'REMOVED' where session_id = ? and membership_id = ?",
+            id,
+            reader,
+        )
+        load().andExpect { status { isForbidden() } }
+        load(email = "host@example.com").andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].mine") { value(true) }
+        }
+        jdbcTemplate.update("update one_line_reviews set visibility = 'PRIVATE' where session_id = ?", id)
+        load(email = "host@example.com").andExpect { jsonPath("$.length()") { value(0) } }
+        jdbcTemplate.update("update sessions set state = 'CLOSED' where id = ?", id)
+        load(email = "host@example.com").andExpect { status { isForbidden() } }
     }
 
     private fun membershipIdFor(email: String): String =
@@ -432,7 +500,7 @@ class CurrentSessionControllerDbTest(
                 jsonPath("$.currentSession.board.longReviews[*].body") { value(not(hasItem("활성 호스트의 서평"))) }
                 jsonPath("$.currentSession.board.longReviews[*].body") { value(not(hasItem("활성 멤버의 공개 서평"))) }
                 jsonPath("$.currentSession.attendees.length()") { value(2) }
-                jsonPath("$.currentSession.attendees[0].displayName") { value("호스트") }
+                jsonPath("$.currentSession.attendees[0].displayName") { value("김호스트") }
                 jsonPath("$.currentSession.attendees[0].accountName") { value("김호스트") }
             }
     }
@@ -610,8 +678,8 @@ class CurrentSessionControllerDbTest(
                   when 'member5@example.com' then 'apple-green-book'
                 end,
                 memberships.short_name = case users.email
-                  when 'host@example.com' then '호스트'
-                  when 'member5@example.com' then '멤버5'
+                  when 'host@example.com' then '김호스트'
+                  when 'member5@example.com' then '이멤버5'
                 end,
                 users.name = case users.email
                   when 'host@example.com' then '김호스트'

@@ -113,18 +113,15 @@ test("owner views aggregate club operations without host-owned commands", async 
   await page.goto(`/admin/clubs/${CLUB_ID}`);
 
   await expect(page.getByRole("heading", { name: "읽는사이", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "읽는사이 운영 스냅샷" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "클로징 확인 필요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "읽는사이 운영 현황" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "마감 확인 필요" })).toBeVisible();
   await expect(page.getByText("미완료 2 · 차단 1 · 준비 1")).toBeVisible();
   await expect(page.getByText("No.07 · 페인트")).toBeVisible();
   await expect(page.getByText("2026-06-18")).toBeVisible();
   await expect(page.getByText("피드백 문서 확인 필요")).toBeVisible();
-  await expect(page.getByRole("link", { name: "호스트 클로징 보드" }).first()).toHaveAttribute(
-    "href",
-    "/clubs/reading-sai/app/host/sessions/session-7/closing",
-  );
-  await expect(page.getByText("지원 grant")).toBeVisible();
-  await expect(page.getByRole("link", { name: "알림 ledger" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "호스트 전용 마감 화면" })).toHaveCount(0);
+  await expect(page.getByLabel("읽는사이 운영 현황").getByText("지원 권한")).toBeVisible();
+  await expect(page.getByRole("link", { name: "발송 이력 보기" })).toHaveAttribute(
     "href",
     `/admin/notifications?clubId=${CLUB_ID}`,
   );
@@ -133,7 +130,7 @@ test("owner views aggregate club operations without host-owned commands", async 
   await expect(
     page.getByText(/RAW_MEMBER_EMAIL_SENTINEL|PRIVATE_DOMAIN_SENTINEL|RAW_JSON_SENTINEL|ADMIN_ROUTE_SENTINEL/),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /RSVP|출석|세션 편집|발행|세션 종료|알림 발송/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /참석 의사|출석|모임 편집|발행|모임 종료|알림 발송/ })).toHaveCount(0);
 });
 
 test("owner views club operations closing risks without mobile horizontal overflow", async ({ page }) => {
@@ -141,7 +138,7 @@ test("owner views club operations closing risks without mobile horizontal overfl
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto(`/admin/clubs/${CLUB_ID}`);
-  await expect(page.getByRole("heading", { name: "클로징 확인 필요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "마감 확인 필요" })).toBeVisible();
   await expect(page.getByText("No.07 · 페인트")).toBeVisible();
 
   const width = await page.evaluate(() => ({

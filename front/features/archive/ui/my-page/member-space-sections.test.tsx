@@ -39,7 +39,7 @@ describe("MemberProfileSummary", () => {
       "읽는사이 · 멤버",
       "2025.11부터 함께",
     ]);
-    expect(figure?.querySelector("figcaption")).toHaveTextContent("한 장 더 읽는 바나나");
+    expect(figure?.querySelector("figcaption")).toBeNull();
     expect(section).not.toHaveTextContent("나의 아바타 ·");
     const identity = section.querySelector(".rm-member-profile__identity");
     expect(identity).not.toBeNull();
@@ -53,7 +53,7 @@ describe("MemberProfileSummary", () => {
 
   it("omits the action container when membership cannot edit", () => {
     const { container } = render(<MemberProfileSummary profile={profile} viewModel={viewModel} canEditProfile={false} onSaveProfile={vi.fn()} />);
-    expect(container.querySelector("figcaption")).toHaveTextContent("한 장 더 읽는 바나나");
+    expect(container.querySelector("figcaption")).toBeNull();
     expect(screen.queryByText(/나의 아바타 ·/)).toBeNull();
     expect(screen.queryByRole("button", { name: "프로필 편집" })).toBeNull();
     expect(container.querySelector(".rm-member-profile__actions")).toBeNull();

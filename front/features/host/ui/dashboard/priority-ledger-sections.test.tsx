@@ -2,12 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ComponentProps } from "react";
 import type { HostChecklistItem, HostDashboardLedgerMetric } from "@/features/host/model/host-dashboard-model";
-import {
-  HostOperationFlow,
-  HostOperationsTools,
-  HostPriorityLedger,
-  HostTodayBoard,
-} from "./priority-ledger-sections";
+import { HostOperationFlow, HostOperationsTools, HostPriorityLedger, HostTodayBoard } from "./priority-ledger-sections";
 import type { HostDashboardLinkComponent } from "./types";
 
 const TestLink: HostDashboardLinkComponent = ({ to, children, ...props }) => (
@@ -19,7 +14,7 @@ const TestLink: HostDashboardLinkComponent = ({ to, children, ...props }) => (
 const metrics = [
   {
     id: "rsvp",
-    label: "RSVP 미응답",
+    label: "참석 의사 미응답",
     value: 2,
     stateLabel: "확인 필요",
     tone: "warn",
@@ -31,7 +26,7 @@ const checklist = [
     id: "session-basics",
     when: "7일 전",
     title: "책 정보와 일정 점검",
-    helper: "현재 세션 정보 기준으로 계산합니다.",
+    helper: "이번 모임 정보 기준으로 계산합니다.",
     state: "complete",
     statusLabel: "완료",
   },
@@ -47,7 +42,7 @@ const checklist = [
     id: "rsvp-meeting",
     when: "당일",
     title: "참석 응답과 미팅 URL 점검",
-    helper: "RSVP 미응답 2명",
+    helper: "참석 의사 미응답 2명",
     state: "pending",
     statusLabel: "확인 필요",
   },
@@ -61,9 +56,7 @@ const checklist = [
   },
 ] satisfies HostChecklistItem[];
 
-function renderLedger(
-  overrides: Partial<ComponentProps<typeof HostPriorityLedger>> = {},
-) {
+function renderLedger(overrides: Partial<ComponentProps<typeof HostPriorityLedger>> = {}) {
   return render(
     <HostPriorityLedger
       metrics={metrics}
@@ -80,25 +73,25 @@ describe("priority-ledger sections", () => {
     render(
       <HostTodayBoard
         mobile={false}
-        currentSession={<section aria-label="현재 세션 내용">현재 세션 본문</section>}
+        currentSession={<section aria-label="이번 모임 내용">이번 모임 본문</section>}
         priorityBoard={<section aria-label="우선 행동 내용">우선 행동 본문</section>}
       />,
     );
 
     const board = screen.getByRole("region", { name: "오늘의 운영" });
     expect(within(board).getByRole("heading", { name: "오늘의 운영" })).toHaveClass("rm-sr-only");
-    expect(within(board).getByLabelText("현재 세션 내용")).toBeInTheDocument();
+    expect(within(board).getByLabelText("이번 모임 내용")).toBeInTheDocument();
     expect(within(board).getByLabelText("우선 행동 내용")).toBeInTheDocument();
   });
 
   it("renders compact metrics, record rows, and a direct records action", () => {
     renderLedger();
 
-    const ledger = screen.getByRole("group", { name: "처리 대기 원장" });
-    expect(within(ledger).getByText("RSVP 미응답")).toBeInTheDocument();
+    const ledger = screen.getByRole("group", { name: "확인할 항목" });
+    expect(within(ledger).getByText("참석 의사 미응답")).toBeInTheDocument();
     expect(within(ledger).getByText("2")).toBeInTheDocument();
     expect(within(ledger).getByText("8회차 기록")).toBeInTheDocument();
-    expect(within(ledger).getByRole("link", { name: "세션 기록 전체 보기" })).toHaveAttribute(
+    expect(within(ledger).getByRole("link", { name: "모임 기록 전체 보기" })).toHaveAttribute(
       "href",
       "/app/host/sessions",
     );
@@ -111,10 +104,7 @@ describe("priority-ledger sections", () => {
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("기록 상태를 불러오지 못했습니다");
-    expect(screen.getByRole("link", { name: "세션 기록 열기" })).toHaveAttribute(
-      "href",
-      "/app/host/sessions",
-    );
+    expect(screen.getByRole("link", { name: "모임 기록 열기" })).toHaveAttribute("href", "/app/host/sessions");
     expect(screen.queryByRole("button", { name: /회차 선택/ })).not.toBeInTheDocument();
   });
 
@@ -131,8 +121,7 @@ describe("priority-ledger sections", () => {
 
     expect(screen.getByText("9회차 예정")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("list", { name: "현재 운영 단계" }))
-        .getByText("참석 응답과 미팅 URL 점검"),
+      within(screen.getByRole("list", { name: "현재 운영 단계" })).getByText("참석 응답과 미팅 URL 점검"),
     ).toBeInTheDocument();
     expect(screen.getByText("전체 운영 일정 4단계")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "전체 운영 일정", hidden: true })).toBeInTheDocument();
@@ -177,9 +166,7 @@ describe("priority-ledger sections", () => {
       </>,
     );
 
-    const summaries = Array.from(
-      container.querySelectorAll<HTMLElement>(".rm-host-desktop-disclosure > summary"),
-    );
+    const summaries = Array.from(container.querySelectorAll<HTMLElement>(".rm-host-desktop-disclosure > summary"));
     expect(summaries).toHaveLength(3);
     for (const summary of summaries) {
       expect(summary.children).toHaveLength(1);
@@ -187,8 +174,8 @@ describe("priority-ledger sections", () => {
       expect(summary.querySelector(":scope > div")).toBeNull();
       expect(summary.tabIndex).toBe(0);
     }
-    expect(screen.getByRole("group", { name: "처리 대기 원장" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "다음 세션과 운영 흐름" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "확인할 항목" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "다음 모임과 운영 흐름" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "운영 도구" })).toBeInTheDocument();
   });
 });

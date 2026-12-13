@@ -27,7 +27,7 @@ class JdbcClubLifecycleAdapter(
         jdbcTemplate.update(
             """
             update clubs
-            set status = ?
+            set status = ?, stewardship_version = stewardship_version + 1
             where id = ?
               and status = ?
             """.trimIndent(),

@@ -56,7 +56,7 @@ describe("InviteAcceptanceRouteContent", () => {
     expect(screen.getByText("만료 2026.05.20")).toBeInTheDocument();
     expect(screen.getByText("초대 대상 Gmail 계정과 이름을 확인한 뒤 같은 Google 계정으로 수락해 주세요.")).toBeInTheDocument();
     expect(
-      screen.getByText("Google 인증이 끝나면 정식 멤버로 연결되고 현재 세션, RSVP, 질문과 서평 작성 권한이 열립니다."),
+      screen.getByText("Google 인증이 끝나면 정식 멤버로 연결되고 이번 모임, 참석 의사, 질문과 서평 작성 권한이 열립니다."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
@@ -162,9 +162,10 @@ describe("InviteAcceptanceRouteContent", () => {
 
     render(<InviteAcceptanceRouteContent token="raw-token" />);
 
-    expect(await screen.findByText("초대가 만료되었습니다.")).toBeInTheDocument();
-    expect(screen.getByText("만료되어 수락 불가")).toBeInTheDocument();
-    expect(screen.getByText("만료 2026.04.01")).toBeInTheDocument();
+    expect(await screen.findByText("이 초대는 끝났어요.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("호스트에게 새 초대장을 요청해 주세요.");
+    expect(screen.getByRole("link", { name: "클럽 소개로" })).toHaveAttribute("href", "/clubs/reading-sai/about");
+    expect(screen.queryByText("만료 멤버")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "초대 수락" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Google로 초대 수락" })).not.toBeInTheDocument();
   });

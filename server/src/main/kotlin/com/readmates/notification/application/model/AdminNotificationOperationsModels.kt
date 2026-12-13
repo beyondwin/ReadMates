@@ -184,3 +184,16 @@ fun adminNotificationReplayCanonicalBytes(
 private const val CANONICAL_TIMESTAMP_FRACTION_DIGITS = 6
 private val REPLAY_TIMESTAMP_FORMATTER =
     DateTimeFormatterBuilder().appendInstant(CANONICAL_TIMESTAMP_FRACTION_DIGITS).toFormatter()
+
+data class AdminNotificationReplayOutcome(
+    val confirmedAt: OffsetDateTime,
+    val replayedCount: Int,
+    val skippedCount: Int,
+    val pending: Int,
+    val sending: Int,
+    val sent: Int,
+    val failed: Int,
+    val dead: Int,
+    val skipped: Int,
+    val unknown: Int,
+)

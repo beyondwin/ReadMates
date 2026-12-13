@@ -15,6 +15,14 @@ import com.readmates.notification.application.port.out.AdminNotificationReplayCo
 import com.readmates.notification.application.port.out.AdminNotificationReplayPort
 import com.readmates.notification.application.port.out.AdminNotificationReplayPreviewInsert
 import com.readmates.notification.application.port.out.AdminNotificationReplayPreviewRecord
+import com.readmates.notification.application.port.out.MailDeliveryCommand
+import com.readmates.notification.application.port.out.MailDeliveryFailure
+import com.readmates.notification.application.port.out.MailDeliveryFailureKind
+import com.readmates.notification.application.port.out.MailDeliveryPort
+import com.readmates.notification.application.port.out.NotificationDeliveryClaimPort
+import com.readmates.notification.application.port.out.NotificationDeliveryStatusPort
+import com.readmates.notification.application.service.NotificationDeliveryEngine
+import com.readmates.shared.security.AccessDeniedException
 import com.readmates.shared.security.CurrentPlatformAdmin
 import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
@@ -63,10 +71,19 @@ internal class AdminNotificationReplayTransactionIntegrationTest(
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
     @param:Autowired private val environment: Environment,
 ) : ReadmatesMySqlIntegrationTestSupport() {
+    @Autowired private lateinit var engine: NotificationDeliveryEngine
+
+    @Autowired private lateinit var claims: NotificationDeliveryClaimPort
+
+    @Autowired private lateinit var statuses: NotificationDeliveryStatusPort
+
+    @Autowired private lateinit var mail: ReplayMailSink
+
     private val previewIds = linkedSetOf<UUID>()
 
     @AfterEach
     fun cleanup() {
+        mail.failure = null
         replayPort.failureStage = null
         replayPort.checkedFailureStage = null
         replayPort.failWithDuplicateTarget = false
@@ -99,6 +116,66 @@ internal class AdminNotificationReplayTransactionIntegrationTest(
         replayPort.createdPreviewIds.clear()
         jdbcTemplate.update("delete from notification_deliveries where event_id = ?", EVENT_ID.toString())
         jdbcTemplate.update("delete from notification_event_outbox where id = ?", EVENT_ID.toString())
+    }
+
+    @Test
+    fun `receipt follows only its own accepted deliveries and never borrows a later success`() {
+        seedFailedDelivery()
+        clock.set(BASE_TIME)
+        val first = preview()
+        val losing = preview()
+
+        fun result(id: UUID) = useCase.replayOutcome(ADMIN, id, CLUB_ID)
+
+        assertThatThrownBy { result(first.previewId) }.isInstanceOf(NotificationApplicationException::class.java)
+        confirm(first.previewId, first.selectionHash)
+        confirm(losing.previewId, losing.selectionHash)
+        assertThat(result(first.previewId).pending).isOne()
+        assertThat(result(losing.previewId).skippedCount).isOne()
+        assertThat(result(losing.previewId).pending).isZero()
+        mail.failure = MailDeliveryFailureKind.PERMANENT
+        val claimed = checkNotNull(claims.claimEmailDelivery(DELIVERY_ID))
+        assertThat(result(first.previewId).sending).isOne()
+        engine.sendClaimed(claimed)
+        assertThat(result(first.previewId).dead).isOne()
+        val next = preview()
+        confirm(next.previewId, next.selectionHash)
+        mail.failure = null
+        engine.sendClaimed(checkNotNull(claims.claimEmailDelivery(DELIVERY_ID)))
+        assertThat(result(first.previewId).unknown).isOne()
+        assertThat(result(first.previewId).sent).isZero()
+        assertThat(result(next.previewId).sent).isOne()
+        assertReplayCardinality(next.previewId, receipts = 1, audits = 1)
+    }
+
+    @Test
+    fun `host recovery no longer belongs to the admin receipt`() {
+        seedFailedDelivery()
+        clock.set(BASE_TIME)
+        val preview = preview()
+        confirm(preview.previewId, preview.selectionHash)
+        mail.failure = MailDeliveryFailureKind.PERMANENT
+        engine.sendClaimed(checkNotNull(claims.claimEmailDelivery(DELIVERY_ID)))
+        assertThat(statuses.restoreDeadEmailDeliveryForClub(CLUB_ID, DELIVERY_ID)).isTrue()
+        assertThat(useCase.replayOutcome(ADMIN, preview.previewId, CLUB_ID).unknown).isOne()
+    }
+
+    @Test
+    fun `receipt is scoped to its original actor role and exact club`() {
+        seedFailedDelivery()
+        clock.set(BASE_TIME)
+        val preview = preview()
+        confirm(preview.previewId, preview.selectionHash)
+        listOf(
+            ADMIN.copy(userId = UUID.randomUUID()) to CLUB_ID,
+            ADMIN.copy(role = PlatformAdminRole.SUPPORT) to CLUB_ID,
+            ADMIN.copy(role = PlatformAdminRole.OPERATOR) to CLUB_ID,
+            ADMIN to UUID.randomUUID(),
+            ADMIN to null,
+        ).forEach { (actor, club) ->
+            assertThatThrownBy { useCase.replayOutcome(actor, preview.previewId, club) }
+                .isInstanceOf(AccessDeniedException::class.java)
+        }
     }
 
     @Test
@@ -475,6 +552,10 @@ internal class AdminNotificationReplayTransactionIntegrationTest(
     internal class TestConfig {
         @Bean
         @Primary
+        fun replayMailSink(): ReplayMailSink = ReplayMailSink()
+
+        @Bean
+        @Primary
         fun mutableReplayClock(): MutableReplayClock = MutableReplayClock(BASE_TIME.toInstant())
 
         @Bean
@@ -487,6 +568,14 @@ internal class AdminNotificationReplayTransactionIntegrationTest(
         @Bean
         @Primary
         fun switchableAuditPort(adapter: ReplayAdapter): SwitchableAuditPort = SwitchableAuditPort(adapter)
+    }
+}
+
+internal class ReplayMailSink : MailDeliveryPort {
+    var failure: MailDeliveryFailureKind? = null
+
+    override fun send(command: MailDeliveryCommand) {
+        failure?.let { throw MailDeliveryFailure(it) }
     }
 }
 
@@ -524,6 +613,8 @@ internal class SwitchableReplayPort(
         }
 
     override fun lockPreview(previewId: UUID): AdminNotificationReplayPreviewRecord? = delegate.lockPreview(previewId)
+
+    override fun deliveryCounts(previewId: UUID): Map<String, Int> = delegate.deliveryCounts(previewId)
 
     override fun findConfirmation(previewId: UUID): ReplayConfirmation? = delegate.findConfirmation(previewId)
 

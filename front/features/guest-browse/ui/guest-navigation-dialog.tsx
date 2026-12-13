@@ -1,3 +1,5 @@
+import { lockCopy } from "../model/guest-lock-copy";
+import { ReaderIcon } from "@readmates/design-system";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { guestNavigationCapability } from "@/features/guest-browse/model/club-app-audience";
 import { loginPathForReturnTo } from "@/shared/auth/login-return";
@@ -25,18 +27,6 @@ type GuestNavigationDialogContextValue = {
 
 const GuestNavigationDialogContext = createContext<GuestNavigationDialogContextValue | null>(null);
 
-function lockDescription(path: string) {
-  if (path.includes("/feedback/")) {
-    return "Google로 시작한 뒤 호스트의 정식 멤버 승인이 필요합니다.";
-  }
-
-  if (path.includes("/notifications")) {
-    return "알림과 수신 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.";
-  }
-
-  return "계정 설정은 정식 멤버가 된 뒤 이어서 관리할 수 있습니다.";
-}
-
 function GuestLockedDialog({
   target,
   onClose,
@@ -46,6 +36,8 @@ function GuestLockedDialog({
   onClose: () => void;
   LinkComponent: ComponentType<GuestNavigationLinkProps>;
 }) {
+  const feedback = target.returnTo.includes("/feedback/");
+  const copy = lockCopy[feedback ? "feedback" : target.returnTo.includes("/notifications") ? "notifications" : "settings"];
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
 
@@ -95,13 +87,13 @@ function GuestLockedDialog({
   }, [closeAndRestoreFocus]);
 
   return (
-    <div className="rm-guest-lock-dialog-backdrop" role="presentation" onClick={closeAndRestoreFocus}>
+    <div className="nr-reader nr-dialog-layer rm-guest-lock-dialog-backdrop" role="presentation" onClick={closeAndRestoreFocus}>
       <section
         ref={dialogRef}
         className="surface rm-guest-lock-dialog"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="guest-lock-dialog-title"
+        aria-labelledby="guest-lock-dialog-title" aria-describedby="guest-lock-description"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -111,19 +103,17 @@ function GuestLockedDialog({
           aria-label="닫기"
           onClick={closeAndRestoreFocus}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <ReaderIcon name="close" />
         </button>
-        <p className="eyebrow rm-guest-lock-dialog__eyebrow">멤버십 안내</p>
+        <p className="eyebrow rm-guest-lock-dialog__eyebrow">{feedback ? "모임 피드백" : "멤버십 안내"}</p>
         <h2 id="guest-lock-dialog-title" className="h2 editorial rm-guest-lock-dialog__title">
-          정식 멤버에게 열립니다
+          {copy.title}
         </h2>
-        <p className="body rm-guest-lock-dialog__description" role="status" aria-live="polite">
-          {lockDescription(target.returnTo)}
+        <p className="body rm-guest-lock-dialog__description" id="guest-lock-description">
+          {copy.description}
         </p>
         <LinkComponent className="btn btn-primary rm-guest-lock-dialog__action" to={loginPathForReturnTo(target.returnTo)}>
-          멤버로 시작
+          멤버로 시작 <ReaderIcon name="next" size={18} />
         </LinkComponent>
       </section>
     </div>
@@ -170,6 +160,7 @@ export function GuestNavigationLink({ to, state: _state, children, ...props }: G
   return (
     <button
       {...props}
+      aria-haspopup="dialog"
       type="button"
       onClick={(event) => context?.openLock({ returnTo: to, opener: event.currentTarget })}
     >

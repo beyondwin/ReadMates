@@ -82,22 +82,22 @@ describe("AdminNotificationsPage", () => {
   it("renders summary and failure clusters", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "알림 / Outbox 운영" })).toBeInTheDocument();
-    expect(screen.getByText("Outbox pending")).toBeInTheDocument();
-    expect(screen.getAllByText("mailbox_unavailable").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "알림 발송" })).toBeInTheDocument();
+    expect(screen.getByText("발송 대기")).toBeInTheDocument();
+    expect(screen.getAllByText("수신함 사용 불가").length).toBeGreaterThan(0);
   });
 
   it("uses supporting copy for replay expiry and runtime summaries", () => {
     renderPage({ replayPreview });
 
     expect(screen.getByText(/^만료 /)).toHaveClass("small");
-    expect(screen.getByText(/^AUTOMATIC · attempts 2 ·/)).toHaveClass("small");
-    expect(screen.getByText(/^attempts 2 ·/)).toHaveClass("small");
+    expect(screen.getByText(/^자동 발송 · 시도 2 ·/)).toHaveClass("small");
+    expect(screen.getByText(/^시도 2 ·/)).toHaveClass("small");
   });
 
   it("renders masked recipients without raw email fixture", () => {
     const { container } = renderPage();
-    const deliveryLedger = screen.getByRole("region", { name: "Delivery ledger" });
+    const deliveryLedger = screen.getByRole("region", { name: "전달 이력" });
 
     expect(within(deliveryLedger).getByText(/m\*\*\*@example.com/)).toBeInTheDocument();
     expect(container.textContent).not.toContain("member1@example.com");
@@ -106,7 +106,7 @@ describe("AdminNotificationsPage", () => {
   it("shows focus banner from health drill-down", () => {
     renderPage({ focus: "outbox_backlog" });
 
-    expect(screen.getByText(/Health outbox backlog/)).toBeInTheDocument();
+    expect(screen.getByText(/발송 지연이 감지/)).toBeInTheDocument();
   });
 
   it("keeps confirm disabled until preview and reason exist", async () => {
@@ -123,7 +123,13 @@ describe("AdminNotificationsPage", () => {
   it("shows support role permission message", () => {
     renderPage({ canReplay: false });
 
-    expect(screen.getByText("현재 역할은 재처리를 실행할 수 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("권한과 조회 상태를 확인한 뒤 재처리할 수 있습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "대상 확인" })).toBeDisabled();
   });
+});
+
+it("checks both byte and character limits for the reviewed reason", () => {
+  renderPage({ replayPreview, replayReason: "가".repeat(334) });
+  expect(screen.getByRole("button", { name: "재처리 확정" })).toBeDisabled();
+  expect(screen.getByText(/1,000바이트/)).toBeInTheDocument();
 });

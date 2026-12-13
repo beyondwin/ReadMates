@@ -43,8 +43,8 @@ export function hostAlertMetrics(data: HostDashboardResponse): Array<{
 }> {
   return [
     {
-      desktopLabel: "RSVP 미응답",
-      mobileLabel: "RSVP 미응답",
+      desktopLabel: "참석 의사 미응답",
+      mobileLabel: "참석 의사 미응답",
       value: nonNegativeCount(data.rsvpPending),
       desktopHint: "모임 전날 자정까지",
       mobileHint: "응답 상태 확인",

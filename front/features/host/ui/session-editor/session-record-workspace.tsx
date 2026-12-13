@@ -1,3 +1,4 @@
+import { reviewBlocker, type RecordMeeting } from "../../model/record-composition";
 import {
   type ChangeEvent,
   type CSSProperties,
@@ -33,6 +34,7 @@ import {
 } from "./session-record-draft-panel";
 
 export type SessionRecordWorkspaceProps = {
+  meeting?: RecordMeeting;
   state: SessionState;
   accessScope?: SessionAccessScope;
   siteVisibility?: PublicSiteVisibility;
@@ -149,6 +151,8 @@ function nextActionPresentation(
     return { guidance: "확인이 필요한 항목을 수정해 주세요", reviewEnabled: false };
   }
   if (draft.saveState === "saved") {
+    const guidance = reviewBlocker(draft.snapshot);
+    if (guidance) return { guidance, reviewEnabled: false };
     return { guidance: "저장된 초안을 반영 전에 검토해 주세요", reviewEnabled: true };
   }
   if (draft.saveState === "dirty") {
@@ -191,6 +195,7 @@ function handleSourceKeyDown(
 
 export function SessionRecordWorkspace({
   state,
+  meeting,
   accessScope,
   siteVisibility,
   source,
@@ -253,8 +258,8 @@ export function SessionRecordWorkspace({
       style={{ "--stack": "20px", padding: 24, minWidth: 0 } as CSSProperties}
     >
       <header>
-        <div className="eyebrow">세션 기록</div>
-        <h2 className="h3 editorial" style={{ margin: "6px 0 0" }}>기록 작업대</h2>
+        <div className="eyebrow">모임 기록</div>
+        <h2 className="h3 editorial" style={{ margin: "6px 0 0" }}>기록 편집</h2>
       </header>
 
       <div
@@ -278,7 +283,7 @@ export function SessionRecordWorkspace({
           <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 10 }}>
             {liveRevision > 0 ? <span className="badge">버전 {liveRevision}</span> : null}
             <span className="badge">{exposureCopy.accessLabel}</span>
-            <span className="badge">{exposureCopy.siteLabel}</span>
+            <span className="badge">{state === "CLOSED" && exposure.siteVisibility === "PUBLIC_RECORD" ? "사이트 게시 예정" : exposureCopy.siteLabel}</span>
             <span className="badge">{feedbackDocument.uploaded ? "업로드 완료" : "미등록"}</span>
           </div>
           <p className="small" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
@@ -324,7 +329,7 @@ export function SessionRecordWorkspace({
             </span>
           </div>
           <p className="small" style={{ margin: "10px 0 0" }}>
-            {draft.source ? `작성 방식 · ${draftSourceLabels[draft.source]}` : "오른쪽 도구에서 초안을 시작할 수 있습니다."}
+            {draft.source ? `작성 방식 · ${draftSourceLabels[draft.source]}` : "아래에서 작성 방식을 선택하세요."}
           </p>
           {draft.updatedAt ? (
             <p className="tiny mono" style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
@@ -398,7 +403,7 @@ export function SessionRecordWorkspace({
       </section>
 
       <div
-        className="rm-session-record-workspace__draft-layout"
+        className="rm-session-record-workspace__draft-layout" data-source={source}
         style={{ minWidth: 0 }}
       >
         <aside
@@ -414,7 +419,7 @@ export function SessionRecordWorkspace({
               className="surface-quiet small rm-session-record-workspace__creation-panel"
               style={{ padding: 16, overflowWrap: "anywhere" }}
             >
-              공통 초안 편집기에서 직접 작성하세요. 입력은 같은 서버 초안에 자동으로 저장됩니다.
+              요약과 하이라이트, 한줄평, 피드백을 작성하세요. 초안은 자동 저장되며 반영 전까지 호스트만 볼 수 있습니다.
             </div>
           ) : null}
 
@@ -449,9 +454,10 @@ export function SessionRecordWorkspace({
         </aside>
 
         <div className="rm-session-record-workspace__draft-editor" style={{ minWidth: 0 }}>
-                  <SessionRecordDraftPanelBody
-                    snapshot={draft.snapshot}
-                    state={state}
+          <SessionRecordDraftPanelBody
+            meeting={meeting}
+            snapshot={draft.snapshot}
+            state={state}
             saveState={draft.saveState}
             validationIssues={draft.validationIssues}
             draftLiveBaseStale={draft.liveBaseStale}

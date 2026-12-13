@@ -486,9 +486,9 @@ describe("HostDashboard", () => {
 
     const desktop = getDesktopView(container);
 
-    expect(desktop.getByText("호스트 준비 필요")).toBeInTheDocument();
+    expect(desktop.getByText("운영 준비")).toBeInTheDocument();
     expect(
-      desktop.getByText("호스트가 세션 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다."),
+      desktop.getByText("호스트가 모임 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다."),
     ).toBeInTheDocument();
   });
 
@@ -827,7 +827,7 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
 
-    expect(desktop.getByRole("heading", { name: "앞으로 읽을 세션" })).toBeInTheDocument();
+    expect(desktop.getByRole("heading", { name: "앞으로 읽을 모임" })).toBeInTheDocument();
     expect(desktop.getByText("다음 책")).toBeInTheDocument();
     const desktopUpcomingRow = desktop.getByText("다음 책").closest(".row-between");
     expect(desktopUpcomingRow).not.toBeNull();
@@ -835,7 +835,7 @@ describe("HostDashboard", () => {
     expect(within(desktopUpcomingRow as HTMLElement).getByText("호스트 전용")).toBeInTheDocument();
     expect(within(desktopUpcomingRow as HTMLElement).getByRole("button", { name: /게스트 공개/ })).toHaveTextContent("게스트 공개");
     expect(desktop.getByRole("button", { name: /현재로 시작/ })).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "예정 세션" })).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
     expect(mobile.getByText("다음 책")).toBeInTheDocument();
     const mobileUpcomingCard = mobile.getByText("다음 책").closest(".m-card-quiet");
@@ -862,7 +862,7 @@ describe("HostDashboard", () => {
       />,
     );
     const desktop = getDesktopView(container);
-    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section");
+    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section");
     expect(upcomingSection).not.toBeNull();
 
     await user.click(within(upcomingSection as HTMLElement).getByRole("button", { name: "더 보기" }));
@@ -898,22 +898,22 @@ describe("HostDashboard", () => {
     await user.click(desktop.getByRole("button", { name: "더 보기" }));
 
     expect(desktop.getByRole("status")).toHaveTextContent(
-      "예정 세션을 더 불러오는 중",
+      "예정 모임을 더 불러오는 중",
     );
     expect(mobile.getByRole("status")).toHaveTextContent(
-      "예정 세션을 더 불러오는 중",
+      "예정 모임을 더 불러오는 중",
     );
     expect(
-      desktop.getByRole("button", { name: "예정 세션을 더 불러오는 중" }),
+      desktop.getByRole("button", { name: "예정 모임을 더 불러오는 중" }),
     ).toBeDisabled();
     expect(
-      mobile.getByRole("button", { name: "예정 세션을 더 불러오는 중" }),
+      mobile.getByRole("button", { name: "예정 모임을 더 불러오는 중" }),
     ).toBeDisabled();
 
     resolvePage({ items: [], nextCursor: null });
     await waitFor(() => {
       expect(
-        desktop.queryByRole("button", { name: "예정 세션을 더 불러오는 중" }),
+        desktop.queryByRole("button", { name: "예정 모임을 더 불러오는 중" }),
       ).not.toBeInTheDocument();
       expect(desktop.queryByRole("status")).not.toBeInTheDocument();
       expect(mobile.queryByRole("status")).not.toBeInTheDocument();
@@ -938,7 +938,7 @@ describe("HostDashboard", () => {
       />,
     );
     const desktop = getDesktopView(container);
-    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section") as HTMLElement;
+    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section") as HTMLElement;
 
     await user.click(within(upcomingSection).getByRole("button", { name: "더 보기" }));
     expect(await within(upcomingSection).findByText("그 다음 책")).toBeInTheDocument();
@@ -958,7 +958,7 @@ describe("HostDashboard", () => {
     );
 
     const refreshedDesktop = getDesktopView(container);
-    const refreshedSection = refreshedDesktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section") as HTMLElement;
+    const refreshedSection = refreshedDesktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section") as HTMLElement;
     expect(within(refreshedSection).queryByText("그 다음 책")).not.toBeInTheDocument();
     expect(within(refreshedSection).getByText("다음 책")).toBeInTheDocument();
   });
@@ -1056,14 +1056,14 @@ describe("HostDashboard", () => {
 
     await user.click(desktop.getByRole("button", { name: /현재로 시작/ }));
 
-    expect(desktop.getByRole("button", { name: /세션을 시작하는 중/ })).toBeDisabled();
+    expect(desktop.getByRole("button", { name: /모임을 시작하는 중/ })).toBeDisabled();
     expect(actions.openSession).toHaveBeenCalledWith("session-8");
     expect(screen.getAllByText("다음 책")).toHaveLength(2);
 
     openSession.resolve();
 
     await waitFor(() => expect(screen.queryByText("다음 책")).not.toBeInTheDocument());
-    expect(screen.getAllByText("아직 등록된 예정 세션이 없습니다.")).toHaveLength(2);
+    expect(screen.getAllByText("아직 등록된 예정 모임이 없습니다.")).toHaveLength(2);
   });
 
   it("disables remaining upcoming open actions after a draft opens successfully", async () => {
@@ -1094,11 +1094,11 @@ describe("HostDashboard", () => {
     await waitFor(() => expect(desktop.queryByText("다음 책")).not.toBeInTheDocument());
     expect(desktop.getByText("그 다음 책")).toBeInTheDocument();
     expect(desktop.queryByRole("button", { name: /현재로 시작/ })).not.toBeInTheDocument();
-    expect(desktop.queryByRole("button", { name: /현재 세션 있음/ })).not.toBeInTheDocument();
-    expect(mobile.queryByRole("button", { name: /현재 세션 있음/ })).not.toBeInTheDocument();
-    expect(desktop.getByText("현재 열린 세션이 있어 예정 세션을 바로 시작할 수 없습니다.")).toBeInTheDocument();
-    expect(mobile.getByText("현재 열린 세션이 있어 예정 세션을 바로 시작할 수 없습니다.")).toBeInTheDocument();
-    expect(screen.getAllByText("현재 세션을 시작했습니다.")).toHaveLength(2);
+    expect(desktop.queryByRole("button", { name: /이번 모임 있음/ })).not.toBeInTheDocument();
+    expect(mobile.queryByRole("button", { name: /이번 모임 있음/ })).not.toBeInTheDocument();
+    expect(desktop.getByText("현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.")).toBeInTheDocument();
+    expect(mobile.getByText("현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.")).toBeInTheDocument();
+    expect(screen.getAllByText("이번 모임을 시작했습니다.")).toHaveLength(2);
 
     expect(actions.openSession).toHaveBeenCalledTimes(1);
   });
@@ -1113,13 +1113,13 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
-    const desktopUpcoming = desktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section");
-    const mobileUpcoming = mobile.getByRole("heading", { name: "예정 세션" }).closest("section");
+    const desktopUpcoming = desktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section");
+    const mobileUpcoming = mobile.getByRole("heading", { name: "예정 모임" }).closest("section");
 
-    expect(desktop.queryByRole("button", { name: /현재 세션 있음/ })).not.toBeInTheDocument();
-    expect(mobile.queryByRole("button", { name: /현재 세션 있음/ })).not.toBeInTheDocument();
-    expect(within(desktopUpcoming as HTMLElement).getByText("현재 열린 세션이 있어 예정 세션을 바로 시작할 수 없습니다.")).toBeInTheDocument();
-    expect(within(mobileUpcoming as HTMLElement).getByText("현재 열린 세션이 있어 예정 세션을 바로 시작할 수 없습니다.")).toBeInTheDocument();
+    expect(desktop.queryByRole("button", { name: /이번 모임 있음/ })).not.toBeInTheDocument();
+    expect(mobile.queryByRole("button", { name: /이번 모임 있음/ })).not.toBeInTheDocument();
+    expect(within(desktopUpcoming as HTMLElement).getByText("현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.")).toBeInTheDocument();
+    expect(within(mobileUpcoming as HTMLElement).getByText("현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.")).toBeInTheDocument();
     expect(within(desktopUpcoming as HTMLElement).getByRole("button", { name: /게스트 공개|호스트 전용/ })).toBeEnabled();
     expect(within(mobileUpcoming as HTMLElement).getByRole("button", { name: /게스트 공개|호스트 전용/ })).toBeEnabled();
 
@@ -1135,7 +1135,7 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
-    const desktopUpcoming = desktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section");
+    const desktopUpcoming = desktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section");
     const desktopRow = within(desktopUpcoming as HTMLElement).getByText("다음 책").closest(".row-between");
     const mobileCard = mobile.getByText("다음 책").closest(".m-card-quiet");
 
@@ -1147,7 +1147,7 @@ describe("HostDashboard", () => {
     expect(within(desktopRow as HTMLElement).getByText("No.08")).not.toHaveClass("rm-session-identity__number", "rm-state--pending");
     expect(within(desktopRow as HTMLElement).getByText("D-53")).toHaveClass("rm-session-identity__chip");
     expect(within(desktopRow as HTMLElement).getByText("D-53")).not.toHaveClass("rm-state--pending");
-    expect(within(desktopRow as HTMLElement).queryByText("예정 세션")).not.toBeInTheDocument();
+    expect(within(desktopRow as HTMLElement).queryByText("예정 모임")).not.toBeInTheDocument();
     expect(within(desktopRow as HTMLElement).queryByText("예정")).not.toBeInTheDocument();
     expect(within(mobileCard as HTMLElement).getByRole("group", { name: "No.08 · D-53" })).toBeInTheDocument();
     expect(within(mobileCard as HTMLElement).getByText("예정")).toHaveClass("rm-host-upcoming-mobile__timing--upcoming");
@@ -1198,7 +1198,7 @@ describe("HostDashboard", () => {
       <HostDashboardForTest auth={hostAuth} current={noCurrent} data={dashboard} hostSessions={twoDraftHostSessions} />,
     );
     const desktop = getDesktopView(container);
-    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 세션" }).closest("section");
+    const upcomingSection = desktop.getByRole("heading", { name: "앞으로 읽을 모임" }).closest("section");
     expect(upcomingSection).not.toBeNull();
 
     const firstRow = within(upcomingSection as HTMLElement).getByText("다음 책").closest(".row-between");
@@ -1216,21 +1216,21 @@ describe("HostDashboard", () => {
     const mobile = getMobileView(container);
 
     expect(desktop.getByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
-    expect(desktop.getByText("열린 세션이 없습니다")).toBeInTheDocument();
-    expect(mobile.getByText("열린 세션 없음")).toBeInTheDocument();
-    expect(desktop.getByRole("heading", { name: "처리 대기 원장" })).toBeInTheDocument();
+    expect(desktop.getByText("열린 모임이 없습니다")).toBeInTheDocument();
+    expect(mobile.getByText("열린 모임 없음")).toBeInTheDocument();
+    expect(desktop.getByRole("heading", { name: "확인할 항목" })).toBeInTheDocument();
     expect(mobile.getByText("확인할 항목 없음")).toBeInTheDocument();
     expect(desktop.getAllByText("안정").length).toBeGreaterThanOrEqual(4);
-    const desktopNewSessionLinks = desktop.getAllByRole("link", { name: "세션 문서 만들기" });
-    const mobileNewSessionLinks = mobile.getAllByRole("link", { name: "세션 문서 만들기" });
+    const desktopNewSessionLinks = desktop.getAllByRole("link", { name: "새 모임 만들기" });
+    const mobileNewSessionLinks = mobile.getAllByRole("link", { name: "새 모임 만들기" });
     expect(desktopNewSessionLinks.length).toBeGreaterThanOrEqual(1);
     expect(mobileNewSessionLinks.length).toBeGreaterThanOrEqual(1);
     expect(desktopNewSessionLinks.every((link) => link.getAttribute("href") === "/app/host/sessions/new")).toBe(true);
     expect(mobileNewSessionLinks.every((link) => link.getAttribute("href") === "/app/host/sessions/new")).toBe(true);
-    expect(desktop.getByText("책, 일정, 장소를 등록하면 멤버의 RSVP와 질문 작성 흐름이 열립니다.")).toBeInTheDocument();
-    expect(mobile.getByText("책, 일정, 장소를 등록하면 멤버의 RSVP와 질문 작성 흐름이 열립니다.")).toBeInTheDocument();
-    expect(desktop.getByRole("heading", { name: "다음 세션과 운영 흐름" })).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "예정 세션" })).toBeInTheDocument();
+    expect(desktop.queryByText("책, 일정, 장소를 등록하면 멤버의 참석 의사와 질문 작성 흐름이 열립니다.")).not.toBeInTheDocument();
+    expect(mobile.queryByText("책, 일정, 장소를 등록하면 멤버의 참석 의사와 질문 작성 흐름이 열립니다.")).not.toBeInTheDocument();
+    expect(desktop.getByRole("heading", { name: "다음 모임과 운영 흐름" })).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
   });
 
@@ -1245,12 +1245,12 @@ describe("HostDashboard", () => {
 
     expect(
       desktop
-        .getAllByRole("link", { name: "세션 문서 만들기" })
+        .getAllByRole("link", { name: "새 모임 만들기" })
         .every((link) => link.getAttribute("href") === "/clubs/reading-sai/app/host/sessions/new"),
     ).toBe(true);
     expect(
       mobile
-        .getAllByRole("link", { name: "세션 문서 만들기" })
+        .getAllByRole("link", { name: "새 모임 만들기" })
         .every((link) => link.getAttribute("href") === "/clubs/reading-sai/app/host/sessions/new"),
     ).toBe(true);
   });
@@ -1279,18 +1279,18 @@ describe("HostDashboard", () => {
     expect(desktop.getByText("모임 운영")).toBeInTheDocument();
     expect(desktop.getByText("모임 운영")).not.toHaveClass("ledger-number");
     expect(desktop.getByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
-    expect(desktop.getByRole("heading", { name: "처리 대기 원장" })).toBeInTheDocument();
-    expect(desktop.getByRole("heading", { name: "다음 세션과 운영 흐름" })).toBeInTheDocument();
+    expect(desktop.getByRole("heading", { name: "확인할 항목" })).toBeInTheDocument();
+    expect(desktop.getByRole("heading", { name: "다음 모임과 운영 흐름" })).toBeInTheDocument();
     expect(desktop.getByRole("heading", { name: "운영 도구" })).toBeInTheDocument();
-    expect(mobile.getByText(/호스트님, 우선 행동부터 확인하세요/)).toBeInTheDocument();
-    expect(mobile.getByText("모임 운영")).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "지금 처리할 일" })).toBeInTheDocument();
+    expect(mobile.getByText(/호스트님, 새 모임을 열어 주세요/)).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "모임 운영" })).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "지금 할 일" })).toBeInTheDocument();
     expect(mobile.getByText("확인할 운영 항목")).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "예정 세션" })).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
     expect(mobile.getByText("운영 도구")).toBeInTheDocument();
-    expect(desktop.getByText("RSVP 미응답")).toBeInTheDocument();
-    expect(desktop.getByText("RSVP 미응답")).not.toHaveClass("ledger-number");
+    expect(desktop.getByText("참석 의사 미응답")).toBeInTheDocument();
+    expect(desktop.getByText("참석 의사 미응답")).not.toHaveClass("ledger-number");
     expect(desktop.getByText("진행률 미작성")).toBeInTheDocument();
     expect(desktop.getByText("공개·피드백 대기")).toBeInTheDocument();
     expect(desktop.getAllByText("수정 필요 회차").length).toBeGreaterThan(0);
@@ -1299,7 +1299,7 @@ describe("HostDashboard", () => {
     for (const value of container.querySelectorAll(".ledger-number")) {
       expect(value.textContent).toMatch(/(?:No\.\d+|\d)/);
     }
-    expect(desktop.queryByRole("link", { name: "+ 새 세션" })).not.toBeInTheDocument();
+    expect(desktop.queryByRole("link", { name: "+ 새 모임" })).not.toBeInTheDocument();
     expect(desktop.queryByRole("link", { name: "멤버 초대" })).not.toBeInTheDocument();
     expect(desktop.queryByRole("link", { name: "멤버 화면으로" })).not.toBeInTheDocument();
     expect(mobile.queryByRole("link", { name: "멤버 화면으로" })).not.toBeInTheDocument();
@@ -1332,8 +1332,8 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
-    const desktopAction = desktop.getByRole("link", { name: "세션 기록에서 선택" });
-    const mobileAction = mobile.getByRole("link", { name: "세션 기록에서 선택", hidden: true });
+    const desktopAction = desktop.getByRole("link", { name: "모임 기록에서 선택" });
+    const mobileAction = mobile.getByRole("link", { name: "모임 기록에서 선택", hidden: true });
 
     expect(desktopAction).toHaveAttribute("href", "/app/host/sessions?needsAttention=true");
     expect(mobileAction).toHaveAttribute("href", "/app/host/sessions?needsAttention=true");
@@ -1346,8 +1346,8 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
     const desktopSessionCard = desktop.getByRole("heading", { name: "테스트 책" }).closest("article");
-    const mobileSessionCard = mobile.getByRole("heading", { name: "테스트 책" }).closest("article");
-    const mobileSessionSection = mobile.getByRole("heading", { name: "현재 세션" }).closest("section");
+    const mobileSessionCard = mobile.getByRole("article", {name:"이번 모임 요약"});
+    const mobileSessionSection = mobile.getByRole("heading", { name: "이번 모임 · 온라인" }).closest("section");
 
     expect(desktopSessionCard).not.toBeNull();
     expect(mobileSessionCard).not.toBeNull();
@@ -1367,8 +1367,8 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
-    const desktopAction = desktop.getByRole("link", { name: "세션 기록에서 선택" });
-    const mobileAction = mobile.getByRole("link", { name: "세션 기록에서 선택", hidden: true });
+    const desktopAction = desktop.getByRole("link", { name: "모임 기록에서 선택" });
+    const mobileAction = mobile.getByRole("link", { name: "모임 기록에서 선택", hidden: true });
 
     expect(desktopAction).toHaveAttribute("href", "/app/host/sessions?needsAttention=true");
     expect(mobileAction).toHaveAttribute("href", "/app/host/sessions?needsAttention=true");
@@ -1386,8 +1386,8 @@ describe("HostDashboard", () => {
     expect(mobile.queryByRole("link", { name: "공개 요약 편집" })).not.toBeInTheDocument();
     expect(desktop.queryByRole("link", { name: "피드백 문서 등록" })).not.toBeInTheDocument();
     expect(mobile.queryByRole("link", { name: "피드백 문서 등록" })).not.toBeInTheDocument();
-    expectDisabledActionInViews(desktop, mobile, /공개 요약 편집.*공개 대기 건수는 여러 세션을 합산한 값/);
-    expectDisabledActionInViews(desktop, mobile, /피드백 문서 등록.*피드백 문서 대기 건수는 여러 세션을 합산한 값/);
+    expectDisabledActionInViews(desktop, mobile, /공개 요약 편집.*공개 대기 건수는 여러 모임을 합산한 값/);
+    expectDisabledActionInViews(desktop, mobile, /피드백 문서 등록.*피드백 문서 대기 건수는 여러 모임을 합산한 값/);
     expect(desktop.getByRole("link", { name: "참석 확정 마감" })).toHaveAttribute("href", currentEditHref);
     expect(mobile.getByRole("link", { name: "참석 확정 마감" })).toHaveAttribute("href", currentEditHref);
   });
@@ -1406,13 +1406,13 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
 
-    expect(desktop.getByText("새 멤버 1명이 현재 세션에 아직 없습니다.")).toBeInTheDocument();
+    expect(desktop.getByText("새 멤버 1명이 이번 모임에 아직 없습니다.")).toBeInTheDocument();
     expect(desktop.getByText("new@example.com")).toBeInTheDocument();
-    expect(desktop.getByRole("button", { name: "이번 세션에 추가" })).toBeInTheDocument();
-    expect(desktop.getByRole("button", { name: "다음 세션부터" })).toBeInTheDocument();
-    expect(mobile.getByText("새 멤버 1명이 현재 세션에 아직 없습니다.")).toBeInTheDocument();
-    expect(mobile.getByRole("button", { name: "이번 세션에 추가" })).toBeInTheDocument();
-    expect(mobile.getByRole("button", { name: "다음 세션부터" })).toBeInTheDocument();
+    expect(desktop.getByRole("button", { name: "이번 모임에 추가" })).toBeInTheDocument();
+    expect(desktop.getByRole("button", { name: "다음 모임부터" })).toBeInTheDocument();
+    expect(mobile.getByText("새 멤버 1명이 이번 모임에 아직 없습니다.")).toBeInTheDocument();
+    expect(mobile.getByRole("button", { name: "이번 모임에 추가" })).toBeInTheDocument();
+    expect(mobile.getByRole("button", { name: "다음 모임부터" })).toBeInTheDocument();
   });
 
   it("adds a missing member to the current session from the dashboard alert", async () => {
@@ -1434,10 +1434,10 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
 
-    await user.click(desktop.getByRole("button", { name: "이번 세션에 추가" }));
+    await user.click(desktop.getByRole("button", { name: "이번 모임에 추가" }));
 
     expect(actions.updateCurrentSessionParticipation).toHaveBeenCalledWith("membership-new", "add");
-    await waitFor(() => expect(screen.queryByText("새 멤버 1명이 현재 세션에 아직 없습니다.")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("새 멤버 1명이 이번 모임에 아직 없습니다.")).not.toBeInTheDocument());
   });
 
   it("marks a missing member for next session from the dashboard alert", async () => {
@@ -1459,28 +1459,28 @@ describe("HostDashboard", () => {
     );
     const desktop = getDesktopView(container);
 
-    await user.click(desktop.getByRole("button", { name: "다음 세션부터" }));
+    await user.click(desktop.getByRole("button", { name: "다음 모임부터" }));
 
     expect(actions.updateCurrentSessionParticipation).toHaveBeenCalledWith("membership-new", "remove");
-    await waitFor(() => expect(screen.queryByText("새 멤버 1명이 현재 세션에 아직 없습니다.")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("새 멤버 1명이 이번 모임에 아직 없습니다.")).not.toBeInTheDocument());
   });
 
-  it("renders the mobile host operations flow in the baseline order", () => {
+  it("leads with the current meeting before the mobile action list", () => {
     vi.setSystemTime(new Date(2026, 4, 17, 12));
 
     const { container } = render(<HostDashboardForTest auth={hostAuth} current={current} data={dashboard} />);
     const mobile = getMobileView(container);
-    const mobileSessionCard = mobile.getByRole("article", { name: "현재 세션 요약" });
+    const mobileSessionCard = mobile.getByRole("article", { name: "이번 모임 요약" });
 
-    expect(mobile.getByText("5월 17일 (일)")).toBeInTheDocument();
-    expect(mobile.getByText("모임 운영")).toBeInTheDocument();
-    expect(mobile.getByText("김호스트님, 우선 행동부터 확인하세요.")).toBeInTheDocument();
+    expect(mobile.getByText("7번째 모임")).toBeInTheDocument();
+    expect(mobile.getByRole("heading", {name:"모임 운영 · 7번째 모임"})).toBeInTheDocument();
+    expect(container.querySelector(".rm-host-dashboard-mobile__hero")).toHaveTextContent(current.currentSession!.bookTitle);
 
     const orderedLabels = [
-      "지금 처리할 일",
-      "현재 세션",
+      "이번 모임",
+      "지금 할 일",
       "확인할 운영 항목",
-      "예정 세션",
+      "예정 모임",
       "운영 흐름",
       "운영 도구",
     ];
@@ -1493,9 +1493,9 @@ describe("HostDashboard", () => {
     }
 
     expect(mobile.getByRole("group", { name: "No.07 · D-3" })).toBeInTheDocument();
-    expect(mobile.queryByRole("group", { name: /No.07 · 이번 세션 · 준비 중 · D-3/ })).not.toBeInTheDocument();
-    expect(mobile.getByText("2026.05.20 · 20:00 · 온라인")).toBeInTheDocument();
-    expect(within(mobileSessionCard).getByRole("link", { name: "세션 문서 열기" })).toHaveAttribute(
+    expect(mobile.queryByRole("group", { name: /No.07 · 이번 모임 · 준비 중 · D-3/ })).not.toBeInTheDocument();
+    expect(mobile.getByText("2026.05.20 · 20:00–22:00")).toBeInTheDocument();
+    expect(within(mobileSessionCard).getByRole("link", { name: "모임 정보 열기" })).toHaveAttribute(
       "href",
       "/app/host/sessions/session-7/edit",
     );
@@ -1529,9 +1529,9 @@ describe("HostDashboard", () => {
     expect(disclosures).toHaveLength(2);
     expect(ledger).not.toHaveAttribute("open");
     expect(tools).not.toHaveAttribute("open");
-    expect(within(ledger as HTMLElement).getByText("RSVP 미응답")).toBeInTheDocument();
+    expect(within(ledger as HTMLElement).getByText("참석 의사 미응답")).toBeInTheDocument();
     expect(
-      within(ledger as HTMLElement).getByRole("link", { name: "세션 기록 전체 보기" }),
+      within(ledger as HTMLElement).getByRole("link", { name: "모임 기록 전체 보기" }),
     ).toHaveAttribute("href", "/app/host/sessions");
     expect(within(tools as HTMLElement).getByText("알림 · 멤버 · 초대 · AI 설정")).toBeInTheDocument();
   });
@@ -1543,9 +1543,10 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
 
-    expect(desktop.getByRole("group", { name: "No.07 · D-3 · 이번 세션" })).toBeInTheDocument();
-    expect(desktop.queryByRole("group", { name: /No.07 · 이번 세션 · 준비 중 · D-3/ })).not.toBeInTheDocument();
-    expect(desktop.getByText("2026.05.20 20:00 · 온라인")).toBeInTheDocument();
+    expect(desktop.getByRole("group", { name: "No.07 · D-3 · 이번 모임" })).toBeInTheDocument();
+    expect(desktop.queryByRole("group", { name: /No.07 · 이번 모임 · 준비 중 · D-3/ })).not.toBeInTheDocument();
+    expect(desktop.getByRole("heading",{name:"이번 모임 · 온라인"})).toBeInTheDocument();
+    expect(desktop.getByText("2026.05.20 20:00–22:00")).toBeInTheDocument();
     expect(desktop.getByText("질문").parentElement).toHaveTextContent("2/10");
     expect(desktop.getByText("읽기").parentElement).toHaveTextContent("1/2");
     for (const value of container.querySelectorAll(".rm-host-current__metrics dd")) {
@@ -1565,7 +1566,7 @@ describe("HostDashboard", () => {
     expect(desktop.queryByText("김호스트")).not.toBeInTheDocument();
     expect(desktop.queryByText("안멤버1")).not.toBeInTheDocument();
     expect(desktop.queryByText("읽는 중")).not.toBeInTheDocument();
-    expect(desktop.getByRole("link", { name: "세션 문서 편집" })).toHaveAttribute("href", "/app/host/sessions/session-7/edit");
+    expect(desktop.getByRole("link", { name: "모임 편집" })).toHaveAttribute("href", "/app/host/sessions/session-7/edit");
     expect(desktop.queryByRole("link", { name: "공개 요약 편집" })).not.toBeInTheDocument();
     expect(desktop.queryByRole("link", { name: "피드백 문서 등록" })).not.toBeInTheDocument();
     expect(desktop.getByRole("link", { name: "참석 확정 마감" })).toHaveAttribute("href", "/app/host/sessions/session-7/edit");
@@ -1577,11 +1578,11 @@ describe("HostDashboard", () => {
     const { container } = render(<HostDashboardForTest current={current} data={emptyDashboard} />);
     const desktop = getDesktopView(container);
     const publicationRow = desktop
-      .getAllByText("공개 대기 중인 이전 세션이 없습니다.")
+      .getAllByText("공개 대기 중인 이전 모임이 없습니다.")
       .map((element) => element.closest("li"))
       .find(Boolean);
     const feedbackRow = desktop
-      .getAllByText("피드백 문서 등록 대기 중인 이전 세션이 없습니다.")
+      .getAllByText("피드백 문서 등록 대기 중인 이전 모임이 없습니다.")
       .map((element) => element.closest("li"))
       .find(Boolean);
 
@@ -1608,10 +1609,10 @@ describe("HostDashboard", () => {
     const mobile = getMobileView(container);
     const expectedHref = "/app/host/sessions/session%2F7%3Fdraft%3Dtrue/edit";
 
-    expect(desktop.getByRole("link", { name: "세션 문서 편집" })).toHaveAttribute("href", expectedHref);
+    expect(desktop.getByRole("link", { name: "모임 편집" })).toHaveAttribute("href", expectedHref);
     expect(
-      within(mobile.getByRole("article", { name: "현재 세션 요약" })).getByRole("link", {
-        name: "세션 문서 열기",
+      within(mobile.getByRole("article", { name: "이번 모임 요약" })).getByRole("link", {
+        name: "모임 정보 열기",
       }),
     ).toHaveAttribute("href", expectedHref);
     expect(desktop.getByRole("link", { name: "참석 확정 마감" })).toHaveAttribute("href", expectedHref);

@@ -46,7 +46,7 @@ describe("AdminAuditRoute", () => {
   it("renders cached audit ledger rows from URL filters", () => {
     const { container } = renderRoute();
 
-    expect(screen.getByRole("heading", { name: "감사" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "감사 기록" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
     expect(screen.getByRole("button", { name: /알림 재처리가 확정되었습니다/ })).toBeInTheDocument();

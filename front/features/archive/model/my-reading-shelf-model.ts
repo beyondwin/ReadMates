@@ -1,11 +1,5 @@
-import type {
-  MyPageProfile,
-} from "@/features/archive/model/archive-model";
-import {
-  clubDisplayName,
-  formatJoinedMonth,
-  membershipIdentityLabel,
-} from "@/features/archive/model/archive-model";
+import type { MyPageProfile } from "@/features/archive/model/archive-model";
+import { clubDisplayName, formatJoinedMonth, membershipIdentityLabel } from "@/features/archive/model/archive-model";
 
 export type MyJourneyFeedbackDocument = {
   available: boolean;
@@ -60,11 +54,7 @@ export type MemberSpaceRecordTrace = {
   unit: "개" | "편";
 };
 
-export type RecentReadingFeedbackStatus =
-  | "피드백 O"
-  | "피드백 제한"
-  | "피드백 준비중"
-  | null;
+export type RecentReadingFeedbackStatus = "피드백 있음" | "피드백 제한" | "피드백 준비중" | null;
 
 export type RecentReadingPreviewItem = {
   sessionId: string;
@@ -102,10 +92,7 @@ export function emptyMyJourneyPage(): MyJourneyPage {
   };
 }
 
-export function appendUniqueJourneyItems(
-  current: MyJourneyItem[],
-  incoming: MyJourneyItem[],
-): MyJourneyItem[] {
+export function appendUniqueJourneyItems(current: MyJourneyItem[], incoming: MyJourneyItem[]): MyJourneyItem[] {
   const seen = new Set(current.map((item) => item.sessionId));
   return [
     ...current,
@@ -134,9 +121,7 @@ export function groupJourneyByYear(items: MyJourneyItem[]): JourneyYearGroup[] {
   return Array.from(groups, ([year, groupedItems]) => ({ year, items: groupedItems }));
 }
 
-export function buildRecentReadingPreview(
-  items: MyJourneyItem[],
-): RecentReadingPreviewItem[] {
+export function buildRecentReadingPreview(items: MyJourneyItem[]): RecentReadingPreviewItem[] {
   return items.slice(0, RECENT_READING_LIMIT).map((item) => {
     const rawTitle = item.bookTitle.trim();
     const bookTitle = rawTitle || "제목 없는 책";
@@ -154,9 +139,8 @@ export function buildRecentReadingPreview(
         ...(item.reviewCount > 0 ? [`서평 ${item.reviewCount}`] : []),
       ],
       feedbackStatus: item.feedbackDocument.readable
-        ? "피드백 O"
-        : item.feedbackDocument.available &&
-            item.feedbackDocument.lockedReason === "ACTIVE_MEMBERSHIP_REQUIRED"
+        ? "피드백 있음"
+        : item.feedbackDocument.available && item.feedbackDocument.lockedReason === "ACTIVE_MEMBERSHIP_REQUIRED"
           ? "피드백 제한"
           : "피드백 준비중",
     };
@@ -235,9 +219,7 @@ export function buildMemberSpaceViewModel(input: {
       {
         kind: "reviews",
         label: "남긴 서평",
-        description: input.summary.reviewCount === 0
-          ? "아직 남긴 서평이 없어요"
-          : "읽고 난 마음을 풀어낸 기록",
+        description: input.summary.reviewCount === 0 ? "아직 남긴 서평이 없어요" : "읽고 난 마음을 풀어낸 기록",
         value: String(input.summary.reviewCount),
         unit: "편",
       },

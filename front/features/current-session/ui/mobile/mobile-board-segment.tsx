@@ -16,7 +16,7 @@ export function MobileBoardSegment({ session }: { session: CurrentSession }) {
 
       <section className="m-sec">
         <div className="m-eyebrow-row">
-          <span className="eyebrow">서평</span>
+          <span id="mobile-shared-reviews" tabIndex={-1} className="eyebrow">서평</span>
           <span className="tiny mono" style={{ color: "var(--text-3)" }}>
             {session.board.longReviews.length}개
           </span>

@@ -1,6 +1,7 @@
 package com.readmates.session.application.model
 
 import com.readmates.shared.security.CurrentMember
+import java.util.UUID
 
 data class UpdateRsvpCommand(
     val member: CurrentMember,
@@ -32,6 +33,7 @@ data class ReplaceQuestionCommandItem(
 data class SaveOneLineReviewCommand(
     val member: CurrentMember,
     val text: String,
+    val sessionId: UUID? = null,
 )
 
 data class SaveLongReviewCommand(

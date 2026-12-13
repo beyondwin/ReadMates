@@ -15,7 +15,7 @@ ReadMates는 여러 독서모임의 공개 소개, 멤버 세션 준비, 호스�
 | 로그인 후 진입 | `/app`, `/clubs/:slug/app`, 등록된 club host의 `/app` | 로그인 사용자 | 가입 클럽이 하나면 해당 클럽 앱으로 이동하고, 여러 개면 클럽 선택 화면을 보여주며, 선택한 클럽 context로 앱에 진입 |
 | 멤버 앱 | `/clubs/:slug/app`, `/clubs/:slug/app/pending`, `/clubs/:slug/app/session/current`, `/clubs/:slug/app/notes`, `/clubs/:slug/app/archive`, `/clubs/:slug/app/sessions/:sessionId`, `/clubs/:slug/app/feedback/:sessionId`, `/clubs/:slug/app/feedback/:sessionId/print`, `/clubs/:slug/app/me`, `/clubs/:slug/app/me/records`, `/clubs/:slug/app/me/settings`, `/clubs/:slug/app/notifications`, `/clubs/:slug/app/notifications/settings`, 등록된 club host의 `/app/**` | 둘러보기 멤버(`VIEWER`), 정식 멤버, 호스트 | 현재 세션 확인, 게스트 공개 예정 세션 확인, 둘러보기 멤버 승인 안내, 정식 멤버의 RSVP·읽은 분량·질문·서평, 아카이브, 정식 멤버용 피드백 문서, 개인 기록과 계정·멤버십 정보, 알림 설정과 알림함을 제공합니다. |
 | 호스트 앱 | `/clubs/:slug/app/host`, `/clubs/:slug/app/host/notifications`, `/clubs/:slug/app/host/members`, `/clubs/:slug/app/host/invitations`, `/clubs/:slug/app/host/sessions`, `/clubs/:slug/app/host/sessions/new`, `/clubs/:slug/app/host/sessions/:sessionId/edit`, `/clubs/:slug/app/host/sessions/:sessionId/closing`, `/clubs/:slug/app/host/sessions/:sessionId/feedback-document`, 등록된 club host의 `/app/host/**` | 현재 클럽의 호스트 | 전용 세션 기록 장부에서 과거/예정 회차 검색, 예정 세션 생성/수정, 공개 범위 설정, 현재 세션 시작, 참석 확정, 진행 세션 닫기, staged 기록 초안 검토·적용·revision 복원, AI 생성 또는 외부 JSON을 공통 초안으로 가져오기, live 피드백 문서 미리보기, 회차별 클로징 상태 확인, 초대 관리, 멤버 상태와 표시 이름 관리, 알림 발송 운영 |
-| 플랫폼 관리 | `/admin`(→ `/admin/today`), `/admin/today`, `/admin/health`, `/admin/notifications`, `/admin/clubs`, `/admin/clubs/:clubId`, `/admin/support`, `/admin/ai-ops`, `/admin/audit`, `/admin/analytics` | platform admin | `/admin/today`는 클럽 readiness·domain·첫 호스트, 알림 실패, AI job 이상, 회차 마감 위험을 운영 케이스 queue로 보여주고 acknowledge·snooze·resolve를 처리합니다. 그 밖에 클럽 생성·공개 상태·소개 정보, domain alias, 첫 호스트 온보딩, 운영 health, 알림 outbox/delivery, support access grant, AI job 조회·강제 취소, 통합 감사 ledger를 다룹니다. `/admin/analytics`는 활성 멤버, 세션 완료율, RSVP 응답률, AI 비용/세션, 알림 도달률을 7/30/90일 window로 보여주는 aggregate-only 표면입니다. 클럽 내부 운영(세션, 멤버, 알림 발송)은 호스트 앱 책임이고, platform admin은 aggregate 진단과 감사 가능한 복구만 다룹니다. |
+| 플랫폼 관리 | `/admin`(→ `/admin/today`), `/admin/today`, `/admin/health`, `/admin/notifications`, `/admin/clubs`, `/admin/clubs/:clubId`, `/admin/support`, `/admin/ai-ops`, `/admin/audit`, `/admin/analytics` | platform admin | `/admin/today`는 클럽 readiness·domain·첫 호스트, 알림 실패, AI job 이상, 회차 마감 위험을 운영 케이스 queue로 보여주고 acknowledge·snooze·resolve를 처리합니다. 그 밖에 클럽 생성·공개 상태·소개 정보, domain alias, 첫 호스트 개설 및 복구, 운영 health, 알림 outbox/delivery, support access grant, AI job 조회·강제 취소, 통합 감사 ledger를 다룹니다. `/admin/analytics`는 활성 멤버, 세션 완료율, RSVP 응답률, AI 비용/세션, 알림 도달률을 7/30/90일 window로 보여주는 aggregate-only 표면입니다. 클럽 내부 운영(세션, 멤버, 알림 발송)은 호스트 앱 책임이고, platform admin은 aggregate 진단과 감사 가능한 복구만 다룹니다. |
 
 ## 프런트엔드 route-first 경계
 
@@ -118,7 +118,9 @@ Platform admin의 domain 상태 확인은 `https://<hostname>/.well-known/readma
 
 사용자 역할은 club membership마다 독립적입니다. 현재 club membership role은 `HOST`와 `MEMBER`이고, platform admin 권한은 `platform_admins`의 `OWNER`, `OPERATOR`, `SUPPORT`로 별도 판정합니다. Platform `OPERATOR`는 club host가 아니며, 특정 클럽의 호스트 도구를 쓰려면 그 클럽 membership에서도 `HOST` 권한이 있어야 합니다.
 
-Platform admin today command center는 `admin.operations` workflow slice가 제공하는 `/api/admin/operations/cases` 목록·상세와 acknowledge/snooze/resolve lifecycle API만 소비합니다. 이 slice는 클럽 readiness·domain·첫 호스트, 알림 실패·backlog, AI failed/stale job, 회차 마감 위험의 네 source를 allowlist된 signal로 투영하고 Flyway V47의 `admin_operation_cases`, immutable `admin_operation_case_events`, `admin_operation_source_status` ledger를 소유합니다. Case는 `OPEN`, `ACKNOWLEDGED`, `SNOOZED`, `RESOLVED`로 전이하며 동일 source identity가 다시 나타나면 같은 case가 재개방됩니다. Source 조회 실패는 `UNAVAILABLE`, 정책상 AI 비활성은 `DISABLED`로 구분하고 어느 쪽도 가짜 incident나 해결 이력을 만들지 않습니다.
+플랫폼 소유자는 설정 중인 클럽에서 첫 호스트를 복구할 수 있습니다. `GET /api/admin/clubs/{clubId}/first-host`는 현재 상태와 역할에 맞는 조치를 제공하고 하위 `POST /preview`는 입력한 대상과 사유를 검토합니다. 원래 주소에 POST하면 해당 클럽을 잠그고 검토 결과를 다시 대조합니다. 변경과 감사 이벤트를 함께 저장하고 메일은 저장 후 발송합니다. 유효한 초대는 발송 실패가 확인된 경우에만 같은 수신자와 만료일로 링크를 교체합니다. 같은 확인을 다시 제출하면 기존 조치만 반환합니다. 직접 지정과 초대 수락은 클럽을 활성화하며 공개 범위를 바꾸지 않습니다. [ADR-0075](adr/0075-first-host-recovery.md)에 권한과 처리 범위를 정리했습니다.
+
+오늘의 운영은 클럽별 확인 사항에 관리자 클럽 목록을 사용하고, 운영 사건은 `admin.operations`의 `/api/admin/operations/cases` 목록·상세와 acknowledge/snooze/resolve API로 처리합니다. 이 slice는 클럽 readiness·domain·첫 호스트, 알림 실패·backlog, AI failed/stale job, 회차 마감 위험의 네 source를 allowlist된 signal로 투영하고 Flyway V47의 `admin_operation_cases`, immutable `admin_operation_case_events`, `admin_operation_source_status` ledger를 소유합니다. Case는 `OPEN`, `ACKNOWLEDGED`, `SNOOZED`, `RESOLVED`로 전이하며 동일 source identity가 다시 나타나면 같은 case가 재개방됩니다. Source 조회 실패는 `UNAVAILABLE`, 정책상 AI 비활성은 `DISABLED`로 구분하고 어느 쪽도 가짜 incident나 해결 이력을 만들지 않습니다.
 
 OWNER와 OPERATOR만 case lifecycle을 변경하고 SUPPORT는 safe projection만 읽습니다. Resolve는 exact source identity가 사라졌음을 authoritative하게 재검증해야 하며 active 또는 확인 불가 signal은 fail closed합니다. Case API는 safe summary code, aggregate impact, source freshness, canonical detail link만 노출하고 raw email·recipient·transcript·provider error·생성 JSON·private member content를 투영하지 않습니다. Frontend는 feature-owned operations API/query/model을 거쳐 queue와 inspector를 구성하며 기존 club publication, notification replay, AI recovery, support grant mutation route는 그대로 각 domain이 소유합니다. 범용 execute endpoint는 없습니다.
 
@@ -160,9 +162,11 @@ policy ON scheduler -> automatic reminder outbox
 
 `NotificationDeliveryEngine`은 claimed email delivery의 SMTP 전송, retry/dead 전환, redacted error 저장, metrics/logging을 한 곳에서 처리하고, automatic event dispatch path, manual event dispatch path, pending-delivery worker path가 같은 engine을 사용합니다. 이메일 copy는 `notification.application.model`의 순수 template helper가 in-app 제목/본문/deep link, 이메일 subject, plain text, HTML을 함께 렌더링하고, SMTP adapter는 HTML이 있으면 plain text fallback을 포함한 multipart MIME으로 발송합니다. 호스트 알림 상세 API는 subject, masked recipient, deep link, allowlist metadata만 노출하고 plain/HTML body는 노출하지 않습니다. 테스트 메일 audit은 별도 `notification_test_mail_audit` table에 masked email과 hash만 저장합니다. 발행 조건, 생성 시점, relay/consumer 주기, 재시도 정책은 [OCI backend runbook](../deploy/oci-backend.md#email-notification-operations)을 기준으로 운영합니다. 패키지 경계는 아래처럼 web/scheduler/Kafka inbound adapter, application service, outbound port, persistence/mail/Kafka adapter로 나눕니다.
 
-Platform admin 알림 운영은 `/api/admin/notifications/snapshot`, `/api/admin/notifications/events`, `/api/admin/notifications/deliveries`, `/api/admin/notifications/replay-preview`, `/api/admin/notifications/replay-confirm`을 사용합니다. Snapshot과 ledgers는 outbox/delivery 상태, relay lag, 실패 cluster, club별 health를 aggregate 중심으로 보여주며 raw email body나 원문 recipient를 노출하지 않습니다. Replay는 OWNER/OPERATOR만 사용할 수 있고, preview는 최대 1,000개(설정 범위 `1..5000`)의 byte-exact `EMAIL` + `FAILED|DEAD` + `MAIL_RETRYABLE|MAIL_PERMANENT` delivery identity와 상태를 10분 TTL, actor, optional club scope, canonical selection hash에 고정합니다. Ambiguous·expired·invalid-content·null/blank·unknown·case/padding lookalike는 고정 warning count로만 남고 target에서 제외됩니다.
+Platform admin 알림 운영은 `/api/admin/notifications/snapshot`, `/api/admin/notifications/events`, `/api/admin/notifications/deliveries`, `/api/admin/notifications/replay-preview`, `/api/admin/notifications/replay-confirm`, `/api/admin/notifications/replay-outcome`을 사용합니다. Snapshot과 ledgers는 outbox/delivery 상태, relay lag, 실패 cluster, club별 health를 aggregate 중심으로 보여주며 raw email body나 원문 recipient를 노출하지 않습니다. Replay는 OWNER/OPERATOR만 사용할 수 있고, preview는 최대 1,000개(설정 범위 `1..5000`)의 byte-exact `EMAIL` + `FAILED|DEAD` + `MAIL_RETRYABLE|MAIL_PERMANENT` delivery identity와 상태를 10분 TTL, actor, optional club scope, canonical selection hash에 고정합니다. Ambiguous·expired·invalid-content·null/blank·unknown·case/padding lookalike는 고정 warning count로만 남고 target에서 제외됩니다.
 
 Confirm은 live filter를 다시 실행하거나 새 event/outbox row를 만들지 않습니다. Preview target 중 status, attempt count, failure code, `updated_at`, lease가 그대로인 delivery만 직접 `PENDING`으로 되돌리고 달라진 row는 skip합니다. Delivery reset, 단일 `ADMIN_NOTIFICATION_REPLAY_CONFIRMED` platform audit, immutable confirmation receipt, preview consume는 하나의 트랜잭션이며 같은 actor/hash 명령의 응답 유실 재시도는 저장된 receipt를 반환합니다. Flyway V48은 exact targets와 receipt를 추가하고, V35 legacy v1 preview는 확정 결과를 지어내지 않으며 새 preview가 필요합니다.
+
+[V50](../../server/src/main/resources/db/mysql/migration/V50__track_notification_replay_outcome.sql)은 재처리한 전달 행에 마지막 미리보기 ID를 저장합니다. `GET /api/admin/notifications/replay-outcome`은 `previewId`와 선택한 `clubId`로 확정한 본인과 당시 역할·범위를 확인합니다. 전체 클럽으로 확정한 경우에만 `clubId`를 생략합니다. 응답은 확정 시각과 접수·확정 시 제외 수, 접수한 메일의 상태별 건수입니다. 재처리 접수와 메일 서비스의 발송 완료를 구분합니다. 호스트가 중단된 메일을 복구하면 기존 연결을 해제합니다. 과거 자료, 후속 재처리 또는 연결이 사라진 건은 미확인으로 남깁니다. [ADR-0077](adr/0077-notification-replay-outcome.md)을 따릅니다.
 
 Platform admin 감사 ledger는 `/api/admin/audit/events`와 `/admin/audit`에서 기존 `platform_audit_events`, `club_audit_events`, `ai_generation_audit_log`, `admin_notification_replay_previews`를 읽기 전용 cursor ledger로 통합합니다. Replay preview row는 v2 prepared/consumed 또는 v1 legacy evidence로만 투영하고, 확정 성공은 `platform_audit_events.ADMIN_NOTIFICATION_REPLAY_CONFIRMED` 한 건만 투영합니다. Persisted actor role과 optional club scope를 보존하며 source별 allowlist projection만 응답하므로 raw confirm reason, recipient/email, provider response, delivery ID list, raw metadata JSON, email body, transcript, generated result JSON은 노출하지 않습니다. Analytics와 호환되도록 date range, club scope, source slice, action category, actor role, outcome 필터 이름을 고정합니다.
 
@@ -271,11 +275,11 @@ lazy 및 scheduled trigger는 CAS로 설치한 정확히 하나의 in-flight fut
 
 ## Flyway migration 불변성
 
-운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V48`의 41개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다.
+운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V51`의 44개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다. V49는 [첫 호스트 복구](adr/0075-first-host-recovery.md)를 위해 초대에 마지막 발송 결과를 추가한다. 과거 발송 여부는 알 수 없으므로 빈 값으로 둔다. V50은 관리자 알림 재처리와 전달 상태를 연결한다. [V51](../../server/src/main/resources/db/mysql/migration/V51__club_directory_and_passages.sql)은 소개 동의와 운영 변경 버전, 개인 밑줄을 추가한다. 기존 클럽은 모두 미동의로 시작한다.
 
 과거 migration은 두 개의 보완 통제로 보호한다. `scripts/check-flyway-migration-immutability.py`는 명시한 trusted base ref의 merge base에 존재하던 migration을 현재 index와 worktree까지 비교해 수정·삭제·rename·이동을 merge 전에 차단한다. CI는 pull request의 base SHA와 `main` push의 before SHA를 사용하고, 비교 job에 complete Git history를 제공한다. Flyway는 적용된 database의 `flyway_schema_history` checksum을 startup에 검증해 repository gate 이후의 runtime drift를 다시 차단한다.
 
-위반을 `flyway repair`, baseline 증가, 과거 파일 복원 없는 삭제·rename, 낮거나 재사용한 version으로 우회하지 않는다. checker가 보고한 base 최고 version보다 큰 새 `V{N}__{lower_snake_case_description}.sql` forward-only migration으로 보정한다. Testcontainers는 clean install과 populated V42/V44 schema에서 V48까지의 upgrade를 유지하고, 합성 checksum fixture는 변조 거부와 정상 successor 적용을 검증한다.
+위반을 `flyway repair`, baseline 증가, 과거 파일 복원 없는 삭제·rename, 낮거나 재사용한 version으로 우회하지 않는다. checker가 보고한 base 최고 version보다 큰 새 `V{N}__{lower_snake_case_description}.sql` forward-only migration으로 보정한다. Testcontainers는 clean install과 populated V42/V44 schema에서 V49까지의 upgrade를 유지하고, 합성 checksum fixture는 변조 거부와 정상 successor 적용을 검증한다.
 
 ## 인증과 세션
 
@@ -330,21 +334,21 @@ AI Kafka exhaustion과 restart recovery는 application input port를 호출하�
 
 ## 공개 API 2계층 캐시
 
-공개 API 응답은 Spring과 Cloudflare Pages Functions BFF 두 계층에서 캐시합니다.
+[목록 동의](adr/0080-club-directory.md)에 따라 `GET /api/public/clubs`는 활성·공개·동의 조건을 모두 충족한 클럽의 주소, 이름과 한 줄 소개만 조회합니다. 직접 주소는 동의 여부와 무관하게 활성·공개 조건을 적용합니다. 목록·클럽·회차 응답은 `no-store`입니다. 서버 내부 공개 데이터 캐시가 적중해도 활성·공개 여부를 DB에서 다시 확인합니다. Pages Functions는 클럽 관련 경로에서 기존 응답 캐시를 사용하지 않습니다.
 
-**1계층: Spring `Cache-Control` 헤더**
-
-`/api/public/clubs/{slug}`, `/api/public/clubs/{slug}/sessions/{sessionId}` 등 `PublicController`의 GET endpoint는 `Cache-Control: public, max-age=120, stale-while-revalidate=600`을 응답 헤더에 포함합니다. CDN 또는 브라우저가 이 지시어를 해석해 120초간 신선한 캐시를 사용하고, 이후 최대 600초간 오래된 캐시를 허용하면서 백그라운드 재검증을 수행합니다.
-
-**2계층: BFF `caches.default` 저장**
-
-Cloudflare Pages Functions BFF(`front/functions/api/bff/[[path]].ts`)는 `/api/public/clubs/`, `/api/public/records/` 경로 prefix에 해당하는 GET 요청에 대해 `caches.default`를 사용합니다.
+Cloudflare Pages Functions BFF의 캐시 대상은 `/api/public/records/`로 시작하는 GET 요청입니다.
 
 - 캐시 히트 시 upstream fetch 없이 즉시 반환합니다.
 - 캐시 미스 시 upstream을 fetch하고, 응답이 캐시 가능한 조건(`response.ok`, `Cache-Control: public` 또는 `max-age` 포함, `Set-Cookie` 없음, `Vary: Cookie/Authorization` 없음)을 만족하면 `context.waitUntil`로 비동기 저장합니다.
 - 캐시 키는 pathname과 search만 포함하고 cookie, authorization 같은 사용자 컨텍스트를 제거합니다.
 - 저장하는 응답은 `copyUpstreamHeaders`로 내부 `x-readmates-*` 헤더와 `set-cookie`를 제거한 sanitized 응답입니다.
 - 변이 메서드(`POST`, `PUT`, `PATCH`, `DELETE`)와 prefix에 해당하지 않는 경로는 캐시 계층을 거치지 않습니다.
+
+## 클럽 운영권과 개인 기록
+
+[클럽 운영권](adr/0081-club-stewardship.md) 변경은 플랫폼 소유자가 검토한 버전에 한정합니다. 정지한 클럽은 공개·게스트·멤버·호스트 조회와 초대 수락에서 제외하며 운영자용 상세는 유지합니다. 진행 중인 외부 작업을 취소하는 동작은 포함하지 않습니다.
+
+[개인 밑줄](adr/0082-private-passages.md)은 `reading_passages`에 클럽·소속·회차를 함께 묶고 작성자만 변경할 수 있습니다. `GET /api/me/reading`은 실제 활성 소속이 있는 본인의 읽기 활동과 글만 반환합니다. 호스트 대리 접근은 허용하지 않습니다. [연간 결산](adr/0083-reading-year.md)은 마감 후 기록이 있는 회차를 모임 날짜로 나눕니다. 내려받기는 현재 클럽에서 조회할 수 있는 모든 연도의 내 글과 진행률, 출석, 밑줄을 포함하며 다른 사람의 글과 피드백 문서를 제외합니다. 소속 종료 시 밑줄을 삭제합니다.
 
 ## 멤버십과 역할 모델
 
@@ -391,6 +395,10 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 호스트는 `/api/host/sessions/{sessionId}/publish`로 `CLOSED` 세션을 발행합니다. 발행은 같은 club의 publication row가 있고, canonical `access_scope=GUEST_READABLE`이며, `public_summary`가 비어 있지 않을 때만 허용됩니다. `HOST_ONLY`, `DRAFT`, `OPEN`, publication row가 없는 `CLOSED` 세션은 발행할 수 없습니다. `site_visibility=PUBLIC_RECORD`면 compatibility `is_public`과 `published_at`도 함께 맞춥니다.
 
+게시 요청에는 검토한 `liveRevision`과 `liveSessionUpdatedAt`을 보냅니다. [게시 조건](adr/0078-reviewed-publication.md)에 따라 같은 회차의 최신 버전과 수정 시각을 상태 전환 SQL에서 비교합니다. 값이 달라졌거나 반영 이력이 있는데 요청 본문이 없으면 마감 상태를 유지하고 409를 반환합니다. 이미 게시했다면 다시 쓰지 않습니다.
+
+[이번 모임 한줄평](adr/0079-session-lines.md)은 `GET /api/sessions/current/one-line-reviews?sessionId={sessionId}`를 별도로 사용합니다. 조회자와 작성자가 모두 같은 클럽의 활성 소속이고 열린 회차의 활성 참여자인 경우에만 `SESSION`과 `PUBLIC` 글을 제공합니다. 표시 이름, 초상 키, 본인 여부, 본문으로만 구성한 전체 배열입니다. 참여 자격이 없으면 거절합니다. 홈과 이번 모임에서 한줄평을 저장하는 POST는 `sessionId`를 함께 보냅니다. 작성 중에 다른 회차가 열리면 해당 요청으로 새 회차의 한줄평을 변경할 수 없습니다. 회차 ID를 생략한 이전 요청은 현재 회차를 대상으로 합니다. 저장한 글은 공개 가능한 글이며 공개 사이트 노출에는 회차와 사이트의 공개 조건도 필요합니다.
+
 호스트 앱은 `/clubs/:slug/app/host/sessions/:sessionId/closing`에서 회차별 클로징 상태를 보여줍니다. 이 화면은 세션 종료, 기록 패키지, 피드백 문서, 멤버 알림, 공개 기록 노출을 하나의 host-safe read model로 묶고, member/public 표면에는 권한에 맞는 진입과 공개 가능한 기록만 노출합니다. 서버의 `sessionclosing` slice는 새 영속 상태나 DB migration 없이 기존 세션·공개 기록·피드백 문서·알림 outbox/inbox 데이터를 읽어 checklist, next action, Host/Member/Public surface 상태, evidence ledger를 계산합니다.
 
 로그인 audience의 멤버 홈은 `/api/sessions/upcoming`, 익명 audience의 scoped guest app은 `/api/public/clubs/{slug}/browse/sessions/upcoming`을 사용합니다. 두 경로 모두 `DRAFT + GUEST_READABLE`인 같은 클럽 세션을 반환하며 public-site placement를 요구하지 않습니다. 공개 클럽에 `OPEN + GUEST_READABLE` current session이 없으면 guest current API는 `404`가 아니라 `{currentSession:null}`을 반환해 정상 empty state를 표시하고, 존재하지 않거나 비공개·비활성인 클럽만 `404`로 숨깁니다. `GUEST`와 `VIEWER`는 읽을 수 있지만 RSVP/체크인/질문/서평 쓰기와 `/api/host/**` 운영 도구는 사용할 수 없습니다.
@@ -423,17 +431,19 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 Archive JDBC adapter는 요청마다 page query와 전체 summary query를 정확히 하나씩, 합계 두 statement로 실행하며 page 크기나 item 수에 따라 query 수가 늘지 않습니다. 이 projection은 기존 테이블만 읽으므로 Flyway migration이나 새 영속 상태를 추가하지 않습니다.
 
-`/app/me` loader는 profile과 `limit=3` journey를 병렬 로드하며, 누적 `summary`는 page 크기와 무관하게 유지됩니다. 화면은 읽기 전용 프로필 요약, 현재 클럽 멤버십 맥락, 누적 독서 성취가 이어지는 하나의 overview와 서버 정렬 순서를 따르는 최근 개인 기록을 최대 3건 보여줍니다. 프로필 요약의 단일 진입점은 표시 이름과 아바타를 함께 편집하는 adaptive dialog/bottom sheet를 열며, 최근 row는 club scope를 유지한 회차 상세로 연결되고 section의 `전체 보기`는 canonical `/app/archive?view=sessions`로 이어집니다.
+`/app/me`는 프로필과 최근 독서 기록(`limit=3`)을 병렬로 불러옵니다. 누적 통계는 페이지 크기와 무관합니다. 최근 세 건 중 열람 가능한 피드백이 있으면 서버가 정렬한 순서에서 첫 번째 문서로 연결합니다. 없으면 가장 최근 모임을 다시 읽을 수 있습니다. 각 기록은 현재 클럽의 회차 상세로, 전체 목록은 `/app/archive?view=sessions`로 연결합니다. 프로필 편집창에서 표시 이름과 독자 초상을 함께 바꿀 수 있습니다.
 
 `/app/me/records`는 `limit=12`부터 cursor continuation을 누적하는 개인 활동 기반 전체 목록으로 직접 접근과 기존 deep link를 유지하지만 `/app/me`의 새 사용자 진입점으로 노출하지 않습니다. 개인 journey와 archive sessions의 포함 조건이 다르므로 이 route를 삭제하거나 archive로 redirect하지 않습니다.
 
-계정·멤버십 정보와 탈퇴는 `/app/me/settings`, 알림 수신 설정은 알림함과 나란한 `/app/notifications/settings`가 소유합니다. `/app/me`는 `알림`과 `계정 설정` utility를 제공하고, 두 알림 route와 `/app/me/settings`는 scoped `내 공간`을 고정 상위 경로로 사용합니다. 전역 계정 메뉴는 identity, `알림`, `계정 설정`, `로그아웃`을 소유하며 `알림`은 club-scoped 알림함으로 연결합니다. 호스트 권한이 있을 때만 계정 control과 분리된 작업 공간 전환 control을 노출합니다. 표시 이름과 아바타의 통합 편집은 `/app/me`만 소유하며 atomic profile update controller, auth refresh, route revalidation 계약을 유지합니다. `/app/me/settings`에는 프로필 편집과 로그아웃을 중복하지 않습니다.
+계정·멤버십 정보와 탈퇴는 `/app/me/settings`, 알림 수신 설정은 알림함과 나란한 `/app/notifications/settings`가 소유합니다. `/app/me`는 `알림`과 `계정 설정` utility를 제공하고, 두 알림 route와 `/app/me/settings`는 scoped `내 공간`을 고정 상위 경로로 사용합니다. 전역 계정 메뉴는 identity, `알림`, `계정 설정`, `로그아웃`을 소유하며 `알림`은 club-scoped 알림함으로 연결합니다. 호스트 권한이 있을 때만 계정 control과 분리된 작업 공간 전환 control을 노출합니다. 표시 이름과 독자 초상의 통합 편집은 `/app/me`만 소유하며 atomic profile update controller, auth refresh, route revalidation 계약을 유지합니다. `/app/me/settings`에는 프로필 편집과 로그아웃을 중복하지 않습니다.
 
 ## 멤버 프로필과 표시 이름
 
 ReadMates에서 멤버를 부르는 앱 표시 이름은 `displayName`입니다. `displayName`은 현재 클럽 membership에 붙은 이름이며, 현재 스키마에서는 기존 `memberships.short_name` 컬럼에 저장합니다. Google 계정이나 초대에서 온 원본 이름은 `accountName`으로만 다루고, 멤버를 식별할 때는 `email`을 우선 보여줍니다.
 
-멤버 아바타는 `memberships.avatar_key`에 저장한 30개 allowlist 로컬 book-club key 중 하나입니다. Forward-only V46은 V44를 수정하지 않고 기존 membership을 클럽별 안정적 순서에 따라 30개 key로 결정적 재배정하며 named check constraint를 새 집합으로 교체합니다. Membership 생성 또는 재활성화 transaction은 유효한 이전 저장 key를 우선 보존하고, 그렇지 않으면 현재 노출 대상 멤버가 쓰지 않는 key 중 하나를 무작위로 배정해 영속화합니다. 30개가 모두 사용 중이면 전체 후보에서 무작위로 고릅니다. `/app/me`의 adaptive 프로필 편집기는 명시적으로 해석된 현재 클럽 context와 `PUT /api/me/profile`을 사용해 본인 membership의 표시 이름과 아바타를 한 transaction에서 함께 변경하며, 현재 클럽 context가 없으면 fail closed합니다. 수동 선택은 같은 클럽 안의 아바타 key 중복을 허용합니다. 서버의 auth, 현재·호스트 세션, archive, notes, public record projection은 필요한 멤버 표시 이름과 함께 `avatarKey`를 전달합니다. 프런트엔드는 이를 privacy-safe 로컬 `/assets/avatars/book-club/*.webp`로만 해석하고, 누락·알 수 없는 key·이미지 decode 실패는 로컬 기본 아바타로 정규화합니다. Google 프로필 이미지 URL은 멤버 아바타 렌더링에 사용하지 않습니다.
+클럽별 독자 초상의 저장값은 `memberships.avatar_key`에 허용된 기존 키 30개 중 하나입니다. Forward-only V46은 V44를 수정하지 않고 기존 membership을 클럽별 안정적 순서에 따라 30개 key로 결정적 재배정하며 named check constraint를 새 집합으로 교체합니다. Membership 생성 또는 재활성화 transaction은 유효한 이전 저장 key를 우선 보존하고, 그렇지 않으면 현재 노출 대상 멤버가 쓰지 않는 key 중 하나를 무작위로 배정해 영속화합니다. 30개가 모두 사용 중이면 전체 후보에서 무작위로 고릅니다. `/app/me`의 adaptive 프로필 편집기는 명시적으로 해석된 현재 클럽 context와 `PUT /api/me/profile`을 사용해 본인 membership의 표시 이름과 독자 초상을 한 transaction에서 함께 변경하며, 현재 클럽 context가 없으면 fail closed합니다. 수동 선택은 같은 클럽 안의 독자 초상 key 중복을 허용합니다. 서버의 auth, 현재·호스트 세션, archive, notes, public record projection은 필요한 멤버 표시 이름과 함께 `avatarKey`를 전달합니다.
+
+[ADR-0076](adr/0076-reader-portraits.md)에 따라 프런트엔드는 이 키를 [여섯 가지 독자 초상](../../front/shared/ui/book-club-avatar.ts)으로 표시합니다. 표시 이름만 바꾸거나 같은 초상을 선택하면 원래 키를 유지합니다. 다른 초상을 고르면 해당 그룹의 대표 키를 저장합니다. 로컬 삽화 `club.webp`와 `letters.webp`만 사용하며, 알 수 없는 키에는 기본 초상을 씁니다. 이미지 오류 시 기본 초상을 시도하고, 기본 그림도 읽을 수 없으면 이름으로 구분합니다.
 
 프로필 수정 API는 atomic 본인 편집 endpoint와 호환성 window, 호스트 endpoint로 구성됩니다.
 

@@ -234,6 +234,11 @@ private const val RESET_MEMBER1_ACTIVE_AVATAR_KEY_SQL = """
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD,
 )
 @Tag("integration")
+// These fixtures reuse episode 7. Restore the shared development records for other test classes.
+@Sql(
+    scripts = ["classpath:db/mysql/dev/R__readmates_dev_seed.sql"],
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS,
+)
 class HostSessionControllerDbTest(
     @param:Autowired private val mockMvc: MockMvc,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
@@ -1195,6 +1200,33 @@ class HostSessionControllerDbTest(
 
         assertEquals("PUBLISHED", findSessionState("00000000-0000-0000-0000-000000009777"))
         assertNotNull(findPublicationRow("00000000-0000-0000-0000-000000009777")["published_at"])
+    }
+
+    @Test
+    fun `publish compares revision and microsecond meeting timestamp before changing anything`() {
+        val id = "00000000-0000-0000-0000-000000009777"
+        createSessionSeven()
+        updateSessionState(id, "CLOSED")
+        updateSessionVisibility(id, "MEMBER")
+        insertPublicationRow(id, visibility = "MEMBER", isPublic = false, published = false)
+        jdbcTemplate.update("update sessions set updated_at = '2026-07-01 03:00:00.123456' where id = ?", id)
+
+        fun publish(
+            revision: Long,
+            micros: String,
+        ) = mockMvc.post("/api/host/sessions/$id/publish") {
+            with(user("host@example.com"))
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"liveRevision":$revision,"liveSessionUpdatedAt":"2026-07-01T12:00:00.$micros+09:00"}"""
+        }
+
+        val before = lifecycleDbEvidence(id)
+        publish(1, "123456").andExpect { status { isConflict() } }
+        publish(0, "123455").andExpect { status { isConflict() } }
+        assertEquals(before, lifecycleDbEvidence(id))
+        publish(0, "123456").andExpect { status { isOk() } }
+        assertEquals("PUBLISHED", findSessionState(id))
     }
 
     @Test

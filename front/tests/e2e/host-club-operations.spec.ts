@@ -124,8 +124,8 @@ async function routeHostSessionsPublicSafe(page: Page): Promise<void> {
         items: [{
           sessionId: "e2e-upcoming-session",
           sessionNumber: 8,
-          title: "8회차 모임 · E2E 예정 세션 책",
-          bookTitle: "E2E 예정 세션 책",
+          title: "8회차 모임 · E2E 예정 모임 책",
+          bookTitle: "E2E 예정 모임 책",
           bookAuthor: "테스트 저자",
           bookImageUrl: null,
           date: "2026-08-20",
@@ -186,11 +186,11 @@ async function expectHostOperatingSignalCardPublicSafe(page: Page): Promise<void
   await expect(card).toBeVisible();
   await expect(card.getByRole("heading", { name: "운영 신호" })).toBeVisible();
   await expect(card.getByText("READY")).toBeVisible();
-  await expect(card.getByText("마감 대기 중인 세션 기록이 있습니다. 공개 전 기록 완성을 먼저 확인하세요.")).toBeVisible();
-  await expect(card.getByText("열린 세션")).toBeVisible();
+  await expect(card.getByText("마감 대기 중인 모임 기록이 있습니다. 공개 전 기록 완성을 먼저 확인하세요.")).toBeVisible();
+  await expect(card.getByText("열린 모임")).toBeVisible();
   await expect(card.getByText("AI 실패", { exact: true })).toBeVisible();
   await expect(card.getByText("전주 대비")).toBeVisible();
-  await expect(card.getByRole("link", { name: "세션 문서 열기" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "모임 정보 열기" })).toBeVisible();
   await expect(card.getByRole("link", { name: "알림 장부 보기" })).toBeVisible();
   await expectNoHostPrivateSentinels(page);
 }
@@ -198,10 +198,10 @@ async function expectHostOperatingSignalCardPublicSafe(page: Page): Promise<void
 async function expectHostMobilePriorityLedgerPublicSafe(page: Page): Promise<void> {
   const mobileDashboard = page.locator("main.rm-host-dashboard-mobile");
   await expect(mobileDashboard.getByRole("heading", { name: "모임 운영" })).toBeVisible();
-  await expect(mobileDashboard.getByRole("heading", { name: "지금 처리할 일" })).toBeVisible();
-  await expect(mobileDashboard.getByRole("heading", { name: "현재 세션", exact: true })).toBeVisible();
+  await expect(mobileDashboard.getByRole("heading", { name: "지금 할 일" })).toBeVisible();
+  await expect(mobileDashboard.getByRole("heading", { name: /^이번 모임(?: · .+)?$/ })).toBeVisible();
   await expect(mobileDashboard.getByText("확인할 운영 항목")).toBeVisible();
-  await expect(mobileDashboard.getByRole("heading", { name: "예정 세션", exact: true })).toBeVisible();
+  await expect(mobileDashboard.getByRole("heading", { name: "예정 모임", exact: true })).toBeVisible();
   await expect(mobileDashboard.getByRole("heading", { name: "운영 흐름", exact: true })).toBeVisible();
   await expect(mobileDashboard.getByText("운영 도구", { exact: true })).toBeVisible();
   await expectNoHostPrivateSentinels(page);
@@ -291,7 +291,7 @@ test("host dashboard keeps operating-signal actions inside the scoped club works
   await page.goto("/clubs/reading-sai/app/host");
 
   const card = page.getByRole("region", { name: "운영 신호" });
-  await expect(card.getByRole("link", { name: "세션 문서 열기" })).toHaveAttribute(
+  await expect(card.getByRole("link", { name: "모임 정보 열기" })).toHaveAttribute(
     "href",
     "/clubs/reading-sai/app/host/sessions/new",
   );
@@ -318,7 +318,7 @@ test("host dashboard captures public-safe operating-signal and priority-ledger v
 
     if (viewport.width <= 768) {
       await expectHostMobilePriorityLedgerPublicSafe(page);
-      await expect(page.getByRole("article", { name: "현재 세션 요약" })).toBeVisible();
+      await expect(page.getByRole("article", { name: "이번 모임 요약" })).toBeVisible();
       await expectHostMobileNotificationSummaryLayout(page);
     } else {
       await expectHostOperatingSignalCardPublicSafe(page);
@@ -332,7 +332,7 @@ test("host dashboard captures public-safe operating-signal and priority-ledger v
       await page.keyboard.press("Enter");
       await expect(disclosure).toHaveAttribute("open", "");
 
-      const currentAction = page.getByRole("link", { name: "세션 문서 열기" });
+      const currentAction = page.getByRole("link", { name: "모임 정보 열기" });
       await currentAction.focus();
       await expect(currentAction).toBeFocused();
       const actionBox = await currentAction.boundingBox();
@@ -340,18 +340,18 @@ test("host dashboard captures public-safe operating-signal and priority-ledger v
 
       const upcomingSection = page
         .locator("main.rm-host-dashboard-mobile")
-        .getByRole("region", { name: "예정 세션", exact: true });
+        .getByRole("region", { name: "예정 모임", exact: true });
       for (const action of [
         upcomingSection.getByRole("link", {
-          name: "세션 문서 만들기",
+          name: "새 모임 만들기",
           exact: true,
         }),
         upcomingSection.getByRole("button", {
-          name: "E2E 예정 세션 책 게스트 접근을 게스트 공개로 변경",
+          name: "E2E 예정 모임 책 게스트 접근을 게스트 공개로 변경",
           exact: true,
         }),
         upcomingSection.getByRole("link", {
-          name: "세션 편집 · E2E 예정 세션 책",
+          name: "모임 편집 · E2E 예정 모임 책",
           exact: true,
         }),
       ]) {
@@ -380,10 +380,10 @@ test("host current-session card keeps balanced metrics at 320px", async ({ page 
   await page.goto("/clubs/reading-sai/app/host");
 
   const mobile = page.locator("main.rm-host-dashboard-mobile");
-  const card = mobile.getByRole("article", { name: "현재 세션 요약" });
+  const card = mobile.getByRole("article", { name: "이번 모임 요약" });
   const head = card.locator(".rm-host-dashboard-mobile__session-head");
   const metrics = card.locator(".rm-host-dashboard-mobile__session-metrics");
-  const cta = card.getByRole("link", { name: "세션 문서 열기" });
+  const cta = card.getByRole("link", { name: "모임 정보 열기" });
 
   await expect(head).toHaveCSS("padding-left", "18px");
   await expect(head).toHaveCSS("padding-right", "18px");
@@ -393,8 +393,8 @@ test("host current-session card keeps balanced metrics at 320px", async ({ page 
   expect(await metrics.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(3);
   await expect(cta).toHaveCSS("width", "44px");
   await expect(cta).toHaveCSS("height", "44px");
-  await expect(cta).toHaveAttribute("aria-label", "세션 문서 열기");
-  await expect(cta).not.toContainText("세션 문서 열기");
+  await expect(cta).toHaveAttribute("aria-label", "모임 정보 열기");
+  await expect(cta).not.toContainText("모임 정보 열기");
   const priorityState = mobile.locator(".rm-host-mobile-priority__state");
   expect(Number.parseFloat(await priorityState.evaluate((element) => getComputedStyle(element).rowGap)))
     .toBeGreaterThanOrEqual(8);
@@ -412,13 +412,13 @@ test("host empty current-session card uses the full text measure at 320px", asyn
 
   const card = page
     .locator("main.rm-host-dashboard-mobile")
-    .getByRole("article", { name: "현재 세션 요약" });
+    .getByRole("article", { name: "이번 모임 요약" });
   const head = card.locator(".rm-host-dashboard-mobile__session-head");
-  const heading = head.getByRole("heading", { name: "열린 세션 없음" });
-  const helper = head.getByText("새 세션을 등록하면 RSVP와 질문 작성이 열립니다.");
+  const heading = head.getByRole("heading", { name: "열린 모임 없음" });
+  const helper = head.getByText("새 모임을 등록하면 참석 의사와 질문 작성이 열립니다.");
 
-  await expect(card.getByRole("link", { name: "세션 문서 만들기" })).toBeVisible();
-  await expect(card.getByRole("link", { name: "세션 문서 열기" })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "새 모임 만들기" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "모임 정보 열기" })).toHaveCount(0);
   await expect(heading).toHaveCSS("padding-right", "0px");
   await expect(helper).toHaveCSS("padding-right", "0px");
   const measure = await Promise.all([head.boundingBox(), heading.boundingBox(), helper.boundingBox()]);

@@ -48,6 +48,6 @@ describe("AdminNotificationsRoute", () => {
 
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
-    expect(screen.getByText(/Health outbox backlog/)).toBeInTheDocument();
+    expect(screen.getByText(/발송 지연이 감지/)).toBeInTheDocument();
   });
 });

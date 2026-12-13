@@ -82,9 +82,9 @@ describe("LivingArchivePreviewPage", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "책 사이에 사람이 남습니다" })).toBeVisible();
     expect(screen.getByText("서로 다른 문장이 한 권의 기억이 됩니다")).toBeVisible();
-    expect(screen.getByText("ReadMates")).toBeVisible();
+    expect(screen.getByRole("img", { name: "ReadMates" })).toBeVisible();
     expect(screen.getByText("읽는사이")).toBeVisible();
-    expect(screen.getByLabelText("메뉴")).toBeVisible();
+    expect(screen.queryByLabelText("메뉴")).toBeNull();
 
     const recordsLinks = screen.getAllByRole("link", { name: "공개 기록 보기" });
     expect(recordsLinks.length).toBeGreaterThanOrEqual(1);
@@ -97,7 +97,7 @@ describe("LivingArchivePreviewPage", () => {
     const traceItems = within(traceList).getAllByRole("listitem");
     expect(traceItems).toHaveLength(model.readerTraces.length);
     model.readerTraces.forEach((trace, index) => {
-      expect(within(traceItems[index]!).getByRole("img", { name: `${trace.authorName} 아바타` })).toBeVisible();
+      expect(within(traceItems[index]!).getByRole("img", { name: `${trace.authorName} 초상` })).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.authorName)).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.text)).toBeVisible();
     });

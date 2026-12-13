@@ -29,7 +29,7 @@ test("TopNav keeps the host retry control typographically aligned with destinati
   );
 
   const destinationLink = navigation.getByRole("link", { name: "멤버", exact: true });
-  const retryButton = navigation.getByRole("button", { name: "세션 다시 확인" });
+  const retryButton = navigation.getByRole("button", { name: "모임 다시 확인" });
   const [linkTypography, retryTypography] = await Promise.all(
     [destinationLink, retryButton].map((locator) =>
       locator.evaluate((element) => {
@@ -72,7 +72,7 @@ test("TopNav shows the desktop avatar and preserves a long account name in its a
   const account = navigation.getByRole("button", { name: `${memberName} 계정 메뉴` });
   await expect(account.locator(".rm-account-menu__trigger-avatar img")).toHaveAttribute(
     "src",
-    "/assets/avatars/book-club/cloud-green-book.webp",
+    "/assets/reader/letters.webp#14",
   );
   await expect(account.locator(".rm-account-menu__trigger-name")).toHaveText(memberName);
   await expect(account.locator(".rm-account-menu__trigger-name")).toHaveCSS("text-overflow", "ellipsis");
@@ -80,6 +80,7 @@ test("TopNav shows the desktop avatar and preserves a long account name in its a
   expect((await account.locator(".rm-avatar-chip").boundingBox())?.width).toBe(36);
   const accountName = account.locator(".rm-account-menu__trigger-name");
   expect((await fontMetrics(accountName)).size).toBeGreaterThanOrEqual(14);
+  await page.evaluate(async () => { await document.fonts.ready; });
   await expect(navigation).toHaveScreenshot("top-nav-long-account-name-1280.png", {
     maxDiffPixelRatio: 0,
   });

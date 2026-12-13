@@ -6,6 +6,8 @@ import com.readmates.publication.application.model.PublicSessionDetailResult
 import java.util.UUID
 
 interface LoadPublishedPublicDataPort {
+    fun allowsCachedRead(clubSlug: String): Boolean = true
+
     fun loadClub(): PublicClubResult?
 
     fun loadClub(clubSlug: String): PublicClubResult? = if (clubSlug == LEGACY_PUBLIC_CLUB_SLUG) loadClub() else null

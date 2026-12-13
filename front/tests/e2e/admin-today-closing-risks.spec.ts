@@ -1,3 +1,4 @@
+import { routeEmptyRecentChanges } from "./admin-operations-e2e-fixtures";
 import { expect, test, type Route } from "@playwright/test";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 
@@ -26,7 +27,7 @@ async function json(route: Route, status: number, body: unknown): Promise<void> 
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
-test("owner sees a safe closing-risk case and follows its host board link", async ({ page }) => {
+test("owner without host membership sees the affected book and opens club operations", async ({ page }) => {
   const source = {
     sourceType: "CLOSING_RISK",
     status: "AVAILABLE",
@@ -62,7 +63,11 @@ test("owner sees a safe closing-risk case and follows its host board link", asyn
     domains: [],
     domainsRequiringAction: [],
   }));
+  await routeEmptyRecentChanges(page);
   await page.route("**/api/bff/api/admin/clubs", (route) => json(route, 200, { items: [] }));
+  await page.route("**/api/bff/api/admin/today/closing-risks", route => json(route, 200, {
+    items: [{clubId: item.clubId, clubSlug: "reading-room", hostClosingHref: item.detailHref, sessionNumber: 7, bookTitle: "페인트"}],
+  }));
   await page.route("**/api/bff/api/admin/operations/cases**", (route) => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname.endsWith("/cases/case-closing-risk")) {
@@ -91,10 +96,10 @@ test("owner sees a safe closing-risk case and follows its host board link", asyn
 
   await page.goto("/admin/today?case=case-closing-risk");
 
-  await expect(page.getByRole("button", { name: /회차 마감이 완료되지 않았습니다/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /7회 · 페인트/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "마감 운영에서 확인" })).toHaveAttribute(
     "href",
-    "/clubs/reading-room/app/host/sessions/session-closing/closing",
+    "/admin/clubs/club-reading-room#club-closing",
   );
   await expect(page.getByText("UNKNOWN_PRIVATE_BLOCKER_CODE")).toHaveCount(0);
 });

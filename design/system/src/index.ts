@@ -15,3 +15,5 @@ export { EmptyState, LockedState } from "./components/state-panel";
 export type { LockedStateProps, LockedStateReason, StatePanelProps } from "./components/state-panel";
 export { TextArea, TextField } from "./components/text-field";
 export type { TextAreaProps, TextFieldProps } from "./components/text-field";
+export { ReaderAction, ReaderIcon, ReaderPortrait, readerIconNames } from "./components/reader";
+export type { ReaderIconName } from "./components/reader";

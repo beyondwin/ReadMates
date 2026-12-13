@@ -68,6 +68,7 @@ function job(overrides: Record<string, unknown>) {
 }
 
 async function routeAiOps(page: Page): Promise<void> {
+  await page.route("**/api/bff/api/admin/ai-generation/capabilities",route=>route.fulfill({json:{enabled:true}}))
   await page.route("**/api/bff/api/admin/ai-generation/summary**", async (route) => {
     await json(route, 200, {
       activeJobCount: 0,
@@ -101,16 +102,16 @@ test("owner drills from a failure code into the affected jobs", async ({ page })
 
   await page.goto("/admin/ai-ops");
 
-  await expect(page.getByRole("heading", { name: "AI Ops", level: 1 })).toBeVisible();
-  await expect(page.getByText("표시할 AI job이 없습니다.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI 작업", level: 1 })).toBeVisible();
+  await expect(page.getByText("표시할 AI 작업이 없습니다.")).toBeVisible();
 
   await page.getByRole("button", { name: /PROVIDER_RATE_LIMITED/ }).click();
 
   await expect(page).toHaveURL(/errorCode=PROVIDER_RATE_LIMITED/);
   await expect(page.getByText("Club One")).toBeVisible();
-  await expect(page.getByRole("button", { name: "전체 보기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "오류 필터 해제" })).toBeVisible();
 
-  await page.getByRole("button", { name: "전체 보기" }).click();
+  await page.getByRole("button", { name: "오류 필터 해제" }).click();
   await expect(page).not.toHaveURL(/errorCode=/);
 
   await expect(page.getByText("@example.com")).toHaveCount(0);

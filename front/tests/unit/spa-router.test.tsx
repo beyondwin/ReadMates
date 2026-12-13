@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -150,7 +150,7 @@ function guestScopedFetchMock(input: RequestInfo | URL) {
       currentSession: {
         sessionId: "guest-session-current",
         sessionNumber: 12,
-        title: "게스트 현재 세션",
+        title: "게스트 이번 모임",
         bookTitle: "게스트 책",
         bookAuthor: "게스트 작가",
         bookLink: null,
@@ -307,8 +307,8 @@ describe("SPA router", () => {
   });
 
   it.each([
-    ["/missing-page", "페이지를 찾을 수 없습니다."],
-    ["/clubs/reading-sai/missing-page", "페이지를 찾을 수 없습니다."],
+    ["/missing-page", "이 페이지를 찾지 못했어요."],
+    ["/clubs/reading-sai/missing-page", "이 페이지를 찾지 못했어요."],
     ["/app/missing-page", "페이지를 찾을 수 없습니다."],
     ["/clubs/reading-sai/app/missing-page", "페이지를 찾을 수 없습니다."],
     ["/app/host/missing-page", "페이지를 찾을 수 없습니다."],
@@ -522,8 +522,8 @@ describe("SPA router", () => {
 
     renderWithRoutesQueryClient(<RouterProvider router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "읽는사이 들어가기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "다시 만나 반가워요." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app",
     );
@@ -681,18 +681,8 @@ describe("SPA router", () => {
       "href",
       "/clubs/reading-sai/records",
     );
-    expect(screen.getAllByRole("link", { name: /가난한 찰리의 연감/ }).at(0)).toHaveAttribute(
-      "href",
-      "/clubs/reading-sai/sessions/00000000-0000-0000-0000-000000000306",
-    );
-    expect(within(screen.getByRole("navigation", { name: "공개 내비게이션" })).getByRole("link", { name: "공개 기록" })).toHaveAttribute(
-      "href",
-      "/clubs/reading-sai/records",
-    );
-    expect(within(screen.getByRole("navigation", { name: "공개 하단 탐색" })).getByRole("link", { name: "클럽 소개" })).toHaveAttribute(
-      "href",
-      "/clubs/reading-sai/about",
-    );
+    expect(screen.getByRole("link", { name: /읽는사이/ })).toHaveAttribute("href", "/clubs/reading-sai/about");
+    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
   });
 
   it("renders the viewer explainer without fetching the legacy pending app endpoint", async () => {
@@ -729,10 +719,10 @@ describe("SPA router", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "기록은 읽을 수 있고, 참여 기능은 승인 뒤 열립니다." }),
+      await screen.findByRole("heading", { name: "승인을 기다리고 있어요." }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "아카이브 둘러보기" })).toHaveAttribute("href", "/app/archive");
-    expect(screen.getByRole("link", { name: "이번 세션 보기" })).toHaveAttribute("href", "/app/session/current");
+    expect(screen.getByRole("link", { name: "승인 전 둘러보기" })).toHaveAttribute("href", "/app");
+    expect(screen.queryByRole("link", { name: "이번 모임 보기" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalledWith("/api/bff/api/app/pending", expect.anything());
   });
 
@@ -865,7 +855,7 @@ describe("SPA router", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "읽는사이 들어가기" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "다시 만나 반가워요." })).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([input]) => input.toString())).not.toContain("/api/bff/api/sessions/current");
   });
 
@@ -878,7 +868,7 @@ describe("SPA router", () => {
 
       const router = renderGuestRouter(path);
 
-      expect(await screen.findByRole("heading", { name: "정식 멤버에게 열립니다" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "모임 피드백" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
       expect(protectedApiCalls(fetchMock)).toEqual([]);
     },
@@ -900,7 +890,7 @@ describe("SPA router", () => {
 
     const router = renderGuestRouter("/clubs/reading-sai/app/feedback/session-1?from=archive#document");
 
-    expect(await screen.findByRole("heading", { name: "정식 멤버에게 열립니다" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "모임 피드백" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/clubs/reading-sai/app/feedback/session-1");
     expect(router.state.location.search).toBe("?from=archive");
     expect(router.state.location.hash).toBe("#document");
@@ -914,7 +904,7 @@ describe("SPA router", () => {
 
     const router = renderGuestRouter("/clubs/reading-sai/app/host/members");
 
-    expect(await screen.findByRole("heading", { name: /게스트님,.*게스트 책.*함께 읽어요/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "게스트 책" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/clubs/reading-sai/app");
     expect(protectedApiCalls(fetchMock)).toEqual([]);
   });
@@ -976,7 +966,7 @@ describe("SPA router", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "읽는사이 들어가기" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "다시 만나 반가워요." })).toBeInTheDocument();
     expectNoMemberHomeChildDataFetch(fetchMock);
   });
 
@@ -1000,8 +990,8 @@ describe("SPA router", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "클럽을 선택하세요" })).toBeInTheDocument();
-    expect(screen.getByText("열 수 있는 클럽이 없습니다.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "아직 가입한 클럽이 없어요." })).toBeInTheDocument();
+    expect(screen.getByText(/초대 링크를 받았다면/)).toBeInTheDocument();
     expectNoMemberHomeChildDataFetch(fetchMock);
   });
 
@@ -1172,7 +1162,7 @@ describe("SPA router", () => {
       </AuthProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "읽는사이 들어가기" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "다시 만나 반가워요." })).toBeInTheDocument();
     expectNoArchiveChildDataFetch(fetchMock);
   });
 

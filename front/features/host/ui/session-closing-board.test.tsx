@@ -10,14 +10,14 @@ const view: SessionClosingBoardView = {
   statusTone: "accent",
   primaryAction: {
     label: "멤버 알림 확인",
-    reason: "멤버가 지난 모임 회고로 돌아갈 알림 흐름이 아직 완성되지 않았습니다.",
+    reason: "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
     tone: "warn",
     href: "/app/host/notifications",
   },
   checklist: [
     {
       id: "SESSION_CLOSED",
-      label: "세션 종료",
+      label: "모임 종료",
       detail: "닫힘",
       state: "DONE",
       stateLabel: "완료",
@@ -40,7 +40,7 @@ const view: SessionClosingBoardView = {
     {
       id: "HOST",
       title: "호스트 문서",
-      detail: "호스트가 기록 패키지와 마감 상태를 관리할 수 있습니다.",
+      detail: "호스트가 모임 기록과 마감 상태를 관리할 수 있어요.",
       tone: "accent",
       href: "/app/host/sessions/s1/edit",
       actionLabel: "호스트 문서 확인",
@@ -56,7 +56,7 @@ const view: SessionClosingBoardView = {
     {
       id: "PUBLIC",
       title: "공개 기록",
-      detail: "공개 기록 표면에서 발행 상태를 확인할 수 있습니다.",
+      detail: "공개 사이트에서 게시한 기록을 확인할 수 있어요.",
       tone: "ok",
       href: "/clubs/club-a/sessions/s1",
       actionLabel: "공개 기록 확인",
@@ -77,7 +77,7 @@ describe("SessionClosingBoard", () => {
 
     expect(screen.getByRole("heading", { name: "No.07 · E2E Book" })).toBeVisible();
     expect(screen.getByText("이번 회차 다음 조치")).toBeVisible();
-    expect(screen.getByText("멤버가 지난 모임 회고로 돌아갈 알림 흐름이 아직 완성되지 않았습니다.")).toBeVisible();
+    expect(screen.getByText("멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.")).toBeVisible();
     expect(screen.getByText("마감 단계")).toBeVisible();
     expect(screen.getByText("조치 필요")).toBeVisible();
     expect(screen.getByRole("link", { name: "호스트 문서 확인" })).toHaveAttribute("href", "/app/host/sessions/s1/edit");
@@ -100,7 +100,7 @@ describe("SessionClosingBoard", () => {
                   detail:
                     surface.id === "MEMBER"
                       ? "멤버 회고 진입은 아직 확인되지 않았습니다."
-                      : "공개 표면에는 아직 발행되지 않았습니다.",
+                      : "아직 공개 사이트에 게시되지 않았어요.",
                 },
           ),
         }}
@@ -108,7 +108,7 @@ describe("SessionClosingBoard", () => {
     );
 
     expect(screen.getByText("멤버 회고 진입은 아직 확인되지 않았습니다.")).toBeVisible();
-    expect(screen.getByText("공개 표면에는 아직 발행되지 않았습니다.")).toBeVisible();
+    expect(screen.getByText("아직 공개 사이트에 게시되지 않았어요.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "멤버 회고 확인" })).toBeNull();
     expect(screen.queryByRole("link", { name: "공개 기록 확인" })).toBeNull();
   });

@@ -127,12 +127,12 @@ test("host can preview a manual reminder from the notifications tab without typi
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto("/clubs/reading-sai/app/host/notifications");
 
-  await expect(page.getByLabel("세션 선택")).toBeVisible();
-  await expect(page.getByLabel("세션 선택")).toHaveValue(sessionId);
+  await expect(page.getByLabel("모임 선택")).toBeVisible();
+  await expect(page.getByLabel("모임 선택")).toHaveValue(sessionId);
   await expect(page.getByText("진행 중 · 호스트 전용 · 피드백 문서 준비 전", { exact: true })).toBeVisible();
 
   await page.getByRole("radio", { name: "모임 전날 리마인더" }).check();
-  await page.getByRole("button", { name: "미리보기 열기" }).click();
+  await page.getByRole("button", { name: "발송 문안 확인" }).click();
 
   const previewDialog = page.getByRole("dialog", { name: "발송 전 확인" });
   await expect(previewDialog).toBeVisible();
@@ -195,13 +195,13 @@ test("preview dismissal never dispatches a manual reminder", async ({ page }) =>
 });
 
 test("host can change the selected session before previewing a manual reminder", async ({ page }) => {
-  createOpenSessionFixture({ number: 7, bookTitle: "E2E 첫 세션 책" });
-  const secondSessionId = createOpenSessionFixture({ number: 8, bookTitle: "E2E 두 번째 세션 책" });
+  createOpenSessionFixture({ number: 7, bookTitle: "E2E 첫 모임 책" });
+  const secondSessionId = createOpenSessionFixture({ number: 8, bookTitle: "E2E 두 번째 모임 책" });
 
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto("/clubs/reading-sai/app/host/notifications");
 
-  await page.getByLabel("세션 선택").selectOption(secondSessionId);
+  await page.getByLabel("모임 선택").selectOption(secondSessionId);
   await expect(page.getByText("진행 중 · 호스트 전용 · 피드백 문서 준비 전", { exact: true })).toBeVisible();
 
   await page.getByRole("radio", { name: "모임 전날 리마인더" }).check();
@@ -504,8 +504,8 @@ test("resend requires an explicit confirmation and creates one separate event", 
 });
 
 test("session editor disables manual templates that do not match automatic predicates", async ({ page }) => {
-  const openSessionId = createOpenSessionFixture({ number: 9, bookTitle: "E2E 열림 세션 책" });
-  const feedbackSessionId = createOpenSessionFixture({ number: 10, bookTitle: "E2E 문서 세션 책" });
+  const openSessionId = createOpenSessionFixture({ number: 9, bookTitle: "E2E 열림 모임 책" });
+  const feedbackSessionId = createOpenSessionFixture({ number: 10, bookTitle: "E2E 문서 모임 책" });
   createFeedbackDocumentFixture(feedbackSessionId);
 
   await loginWithGoogleFixture(page, "host@example.com");

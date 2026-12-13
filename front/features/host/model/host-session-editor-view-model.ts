@@ -148,7 +148,7 @@ export function buildHostSessionHistoryItemView(item: HostSessionHistoryItem): H
 }
 
 export function compactSessionLifecycleLabel(state: HostSessionState | null): string {
-  return state === null ? "새 예정 세션" : compactSessionLifecycleLabels[state];
+  return state === null ? "새 예정 모임" : compactSessionLifecycleLabels[state];
 }
 
 function buildDraftOverview(input: HostSessionEditorOverviewInput): HostSessionEditorOverview["draft"] {

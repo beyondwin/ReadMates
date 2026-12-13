@@ -25,6 +25,7 @@ export function MobilePrepSegment({
   rsvp,
   readingProgress,
   onReadingProgressChange,
+  passagesLink,
   questionInputs,
   questionValidationMessage,
   onQuestionChange,
@@ -43,6 +44,7 @@ export function MobilePrepSegment({
   rsvp: RsvpStatus;
   readingProgress: number;
   onReadingProgressChange: (value: number) => void;
+  passagesLink?: React.ReactNode;
   questionInputs: QuestionInput[];
   questionValidationMessage: string;
   onQuestionChange: (index: number, value: string) => void;
@@ -61,31 +63,31 @@ export function MobilePrepSegment({
     <>
       <section className="m-sec">
         <div className="eyebrow" style={{ marginBottom: 10 }}>
-          RSVP
+          참석 의사
         </div>
         <div className="m-card">
           <div className="h4 editorial" style={{ marginBottom: 12 }}>
             이번 모임에 참석하시나요?
           </div>
-          <div className="m-chips">
+          <div className="m-chips nr-rsvp">
             {rsvpOptions.map((option) => {
               const selected = rsvp === option.status;
 
               return (
                 <button
                   key={option.status}
+                  aria-pressed={selected}
                   type="button"
                   className={`m-chip${selected ? " is-on" : ""}`}
                   disabled={!canWrite || rsvpSaveStatus === "saving"}
                   aria-disabled={!canWrite || rsvpSaveStatus === "saving"}
                   onClick={() => onRsvpChange(option.status)}
                   style={{
-                    minHeight: 32,
-                    height: 32,
-                    padding: "0 14px",
+                    minHeight: 44,
+                    padding: "0 6px",
                     fontSize: "var(--type-size-control)",
-                    borderColor: selected ? "var(--text)" : "var(--line)",
-                    background: selected ? "var(--text)" : "transparent",
+                    borderColor: selected ? "var(--accent)" : "var(--line)",
+                    background: selected ? "var(--accent)" : "transparent",
                     color: selected ? "var(--bg)" : "var(--text-2)",
                   }}
                 >
@@ -152,6 +154,7 @@ export function MobilePrepSegment({
         </div>
       </section>
 
+      {passagesLink}
       <QuestionEditor
         variant="mobile"
         questionInputs={questionInputs}
@@ -183,7 +186,7 @@ function MobilePrepMeta({
 }) {
   const attendees = activeAttendees(session);
   const statusItems = [
-    { label: "RSVP", value: rsvpLabel(rsvp), ok: rsvp === "GOING" },
+    { label: "참석 의사", value: rsvpLabel(rsvp), ok: rsvp === "GOING" },
     { label: "읽기", value: readingProgress >= 100 ? "완독" : `${readingProgress}%`, ok: readingProgress >= 100 },
     {
       label: "질문",
@@ -197,7 +200,7 @@ function MobilePrepMeta({
       <div className="m-eyebrow-row">
         <span className="eyebrow">내 상태</span>
         <span className="tiny mono" style={{ color: "var(--text-3)" }}>
-          세션 정보
+          모임 정보
         </span>
       </div>
       <div className="rm-current-session-mobile__meta-grid">
@@ -223,7 +226,7 @@ function MobilePrepMeta({
 
         <div className="m-card-quiet">
           <div className="eyebrow" style={{ marginBottom: 12 }}>
-            세션 정보
+            모임 정보
           </div>
           <dl className="rm-current-session-mobile__details">
             <dt>날짜</dt>

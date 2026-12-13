@@ -122,12 +122,12 @@ describe("AdminShellLayout", () => {
 
   it("renders the command status, ledger navigation, and breadcrumb", () => {
     const { container } = renderShell("/admin/today");
-    expect(screen.getAllByText("OWNER").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("소유자").length).toBeGreaterThan(0);
     expect(container.querySelector(".admin-command-status")).toHaveTextContent(
       "전체 신호 정상 · 8건 활성 · 19:00 기준",
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(screen.getByText("Command")).toBeInTheDocument();
+    expect(screen.getByText("운영 현황")).toBeInTheDocument();
     expect(screen.getByText("today content")).toBeInTheDocument();
     expect(screen.queryByText("조치 필요 클럽")).not.toBeInTheDocument();
     expect(screen.queryByText("공개 준비")).not.toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("AdminShellLayout", () => {
     );
 
     expect(screen.getByText("today content")).toBeInTheDocument();
-    expect(screen.getByText("Command")).toBeInTheDocument();
+    expect(screen.getByText("운영 현황")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(
         "운영 신호 확인 불가 · 잠시 후 다시 확인",
@@ -171,7 +171,7 @@ describe("AdminShellLayout", () => {
   it("keeps the operating wordmark and role badge", () => {
     renderShell("/admin/today");
     expect(screen.getByText("ReadMates · 운영")).toBeInTheDocument();
-    expect(screen.getByText("OWNER", { selector: ".admin-shell__role-badge" })).toBeInTheDocument();
+    expect(screen.getByText("소유자", { selector: ".admin-shell__role-badge" })).toBeInTheDocument();
   });
 
   it("shows the onboarding modal when ?onboarding=1 is present", () => {
