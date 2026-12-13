@@ -1,3 +1,4 @@
+import { InvitationGuide } from "@/shared/ui/invitation-guide";
 import type { GuestHomeContentProps } from "@/features/guest-browse/route/guest-scoped-app-route";
 import {
   guestMemberHomeReadView,
@@ -29,6 +30,11 @@ export function GuestHomeContent({
 
   return (
     <MemberHome
+      guestInvitation={
+        <InvitationGuide>
+          <LinkComponent to={"/login?returnTo=" + encodeURIComponent(appBasePath)}>기존 멤버 로그인</LinkComponent>
+        </InvitationGuide>
+      }
       view={guestMemberHomeReadView({ ...data, current })}
       widgetErrors={data.widgetErrors}
       LinkComponent={GuestMemberHomeLink}

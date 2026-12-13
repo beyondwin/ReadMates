@@ -44,6 +44,7 @@ const quickLinks = [
 
 export default function MemberHome({
   view,
+  guestInvitation,
   linesPanel,
   startOnLines,
   onRespond,
@@ -52,6 +53,7 @@ export default function MemberHome({
   onRetry,
 }: {
   view: MemberHomeReadView;
+  guestInvitation?: ReactNode;
   linesPanel?: ReactNode;
   startOnLines?: boolean;
   onRespond?: (status: Exclude<RsvpStatus, "NO_RESPONSE">) => Promise<void>;
@@ -76,6 +78,7 @@ export default function MemberHome({
 
   if (!capabilities.canViewPersonalState || view.viewer) {
     const latest = noteFeedItems[0];
+    const records = Array.from(new Map(noteFeedItems.map((note) => [note.sessionId, note.bookTitle])));
     return (
       <main className="nr-visit">
         <span className="nr-book-fish" aria-hidden="true" />
@@ -99,9 +102,18 @@ export default function MemberHome({
           <p role="note">
             {view.viewer
               ? "지금은 읽기 전용이에요. 호스트가 승인하면 참석 여부를 알리고 질문을 쓸 수 있어요."
-              : "멤버가 남긴 질문과 기록을 읽어 보세요. 참여하려면 호스트에게 초대장을 요청해 주세요."}
+              : "멤버가 되면 모임에 참석하고 질문을 남길 수 있어요."}
           </p>
           <h2 className="h2">둘러볼 수 있는 기록</h2>
+          {records.map(([id, bookTitle]) => (
+            <LinkComponent className="nr-guest-book" key={id} to={"/app/sessions/" + encodeURIComponent(id)}>
+              <strong>{bookTitle}</strong><span>열람 가능 <ReaderIcon name="next" size={16} /></span>
+            </LinkComponent>
+          ))}
+          <LinkComponent className="nr-all-records" to="/app/archive">
+            모임 기록 보기 <ReaderIcon name="library" size={19} />
+          </LinkComponent>
+          {guestInvitation}
           {currentSession && (
             <LinkComponent to="/app/session/current">
               <ReaderAction icon="book" detail={currentSession.board.questions.length + "개"}>
@@ -109,9 +121,6 @@ export default function MemberHome({
               </ReaderAction>
             </LinkComponent>
           )}
-          <LinkComponent to="/app/archive">
-            <ReaderAction icon="library">모임 기록 보기</ReaderAction>
-          </LinkComponent>
           <LinkComponent to="/app/notes">
             <ReaderAction icon="underline">클럽 노트</ReaderAction>
           </LinkComponent>
