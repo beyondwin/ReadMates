@@ -72,6 +72,7 @@ const adminAnalyticsOverview = {
   schema: "admin.analytics_overview.v2",
   generatedAt: "2026-05-30T00:00:00Z",
   window: "30d",
+  attendance: [{ bucketStart: "2026-05-01", count: 4 }],
   kpis: [
     {
       key: "SESSION_COMPLETION",
