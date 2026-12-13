@@ -255,7 +255,7 @@ async function routeSyntheticApp(
       return json(route, { items: [], unreadCount: 0, nextCursor: null });
     }
     if (path.endsWith("/api/app/me")) return json(route, memberProfile(role, savedAvatarKey));
-    if (path.endsWith("/api/archive/me/questions") || path.endsWith("/api/archive/me/reviews")) {
+    if (path.endsWith("/api/feedback-documents/me") || path.endsWith("/api/archive/me/questions") || path.endsWith("/api/archive/me/reviews")) {
       return json(route, {items:[], nextCursor:null});
     }
     if (path.endsWith("/api/archive/me/journey")) return json(route, journeyResponse());

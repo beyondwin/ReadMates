@@ -407,7 +407,8 @@
   .nr-public .public-record-index .page-header .body-lg { font-size: 16px; line-height: 1.5; }
   .nr-public .public-record-index .page-header .h1 { font-size: clamp(34px, 4vw, 56px); }
   .nr-public .public-record-index-row__body { gap: 3px; }
-  .nr-public .public-record-index-row__title { line-height: 1.35; }
+  .nr-public .public-record-index .public-record-index-row__title { line-height: 1.62; }
+  .nr-public .public-record-index .public-record-index-row__author { font-size: 16px; line-height: 1.62; }
   .nr-public .public-record-index .public-record-list { padding-top: 36px; }
   .nr-reader .auth-card--club .auth-card__lede { max-width: 22em; margin-inline: auto; text-wrap: balance; }
   .nr-reader .auth-card--club .auth-card__actions--primary .btn-primary { padding-inline: 24px; }

@@ -1283,7 +1283,7 @@ describe("HostDashboard", () => {
     expect(desktop.getByRole("heading", { name: "다음 모임과 운영 흐름" })).toBeInTheDocument();
     expect(desktop.getByRole("heading", { name: "운영 도구" })).toBeInTheDocument();
     expect(mobile.getByText(/호스트님, 새 모임을 열어 주세요/)).toBeInTheDocument();
-    expect(mobile.getByText("모임 운영")).toBeInTheDocument();
+    expect(mobile.getByRole("heading", { name: "모임 운영" })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "지금 할 일" })).toBeInTheDocument();
     expect(mobile.getByText("확인할 운영 항목")).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
@@ -1346,8 +1346,8 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
     const mobile = getMobileView(container);
     const desktopSessionCard = desktop.getByRole("heading", { name: "테스트 책" }).closest("article");
-    const mobileSessionCard = mobile.getByRole("heading", { name: "온라인" }).closest("article");
-    const mobileSessionSection = mobile.getByRole("heading", { name: "이번 모임" }).closest("section");
+    const mobileSessionCard = mobile.getByRole("article", {name:"이번 모임 요약"});
+    const mobileSessionSection = mobile.getByRole("heading", { name: "이번 모임 · 온라인" }).closest("section");
 
     expect(desktopSessionCard).not.toBeNull();
     expect(mobileSessionCard).not.toBeNull();
@@ -1473,7 +1473,7 @@ describe("HostDashboard", () => {
     const mobileSessionCard = mobile.getByRole("article", { name: "이번 모임 요약" });
 
     expect(mobile.getByText("7번째 모임")).toBeInTheDocument();
-    expect(mobile.getByText("모임 운영")).toBeInTheDocument();
+    expect(mobile.getByRole("heading", {name:"모임 운영 · 7번째 모임"})).toBeInTheDocument();
     expect(container.querySelector(".rm-host-dashboard-mobile__hero")).toHaveTextContent(current.currentSession!.bookTitle);
 
     const orderedLabels = [
@@ -1545,7 +1545,8 @@ describe("HostDashboard", () => {
 
     expect(desktop.getByRole("group", { name: "No.07 · D-3 · 이번 모임" })).toBeInTheDocument();
     expect(desktop.queryByRole("group", { name: /No.07 · 이번 모임 · 준비 중 · D-3/ })).not.toBeInTheDocument();
-    expect(desktop.getByText("2026.05.20 20:00–22:00 · 온라인")).toBeInTheDocument();
+    expect(desktop.getByRole("heading",{name:"이번 모임 · 온라인"})).toBeInTheDocument();
+    expect(desktop.getByText("2026.05.20 20:00–22:00")).toBeInTheDocument();
     expect(desktop.getByText("질문").parentElement).toHaveTextContent("2/10");
     expect(desktop.getByText("읽기").parentElement).toHaveTextContent("1/2");
     for (const value of container.querySelectorAll(".rm-host-current__metrics dd")) {

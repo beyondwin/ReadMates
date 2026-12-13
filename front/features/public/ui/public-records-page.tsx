@@ -40,10 +40,10 @@ function PublicRecordIndexRow({
           <span>{display.recordDensityLabel}</span>
         </span>
         <span className="editorial public-record-index-row__title">{display.title}</span>
-        <span className="small public-record-index-row__author" style={{ color: "var(--text-2)" }}>
+        <span className="body public-record-index-row__author" style={{ color: "var(--text-2)" }}>
           {display.author}
         </span>
-        <span className="rm-sr-only">{display.summary}</span>
+        <span className="public-record-index-row__summary body rm-sr-only">{display.summary}</span>
       </span>
     </Link>
   );

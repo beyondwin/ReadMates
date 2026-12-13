@@ -299,6 +299,7 @@ describe("ArchivePage", () => {
     expect(screen.getAllByText("공개 사이트 게시")).toHaveLength(seededSessions.length)
     expect(screen.getByText("피드백 있음")).toBeVisible()
     expect(screen.getAllByText("피드백 준비중")).toHaveLength(seededSessions.length-1)
+    await user.click(screen.getByRole("button",{name:"검색"}))
     await user.type(screen.getByRole("searchbox"),"팩트")
     expect(screen.queryByText("가난한 찰리의 연감")).not.toBeInTheDocument()
     expect(screen.getByText("팩트풀니스")).toBeVisible()
