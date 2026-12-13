@@ -203,8 +203,8 @@
 }
 @media (max-width: 880px) {
   .nr-table {
-    min-height: calc(100svh - 190px - env(safe-area-inset-bottom));
-    padding-top: 12px;
+    min-height: calc(100svh - 146px - env(safe-area-inset-bottom));
+    padding-top: 4svh;
   }
   .nr-table-nav {
     flex-direction: column-reverse;

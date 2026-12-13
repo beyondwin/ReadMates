@@ -849,7 +849,7 @@
     position: relative;
     width: 86px;
     max-width: 100%;
-    min-width: 0;
+    min-width: 78px;
   }
   .nr-reader .m-hdr .club-switcher__current {
     display: block;

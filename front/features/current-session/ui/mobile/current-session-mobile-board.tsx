@@ -172,20 +172,20 @@ export function MobileCurrentSessionBoard({
       <section className="rm-current-session-mobile__hero">
         <div className="m-row rm-current-session-mobile__hero-row">
           <div className="rm-current-session-mobile__hero-copy">
-            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 모임" />
             <h1 className="h2 editorial rm-current-session-mobile__title">{session.bookTitle}</h1>
             <div className="tiny" style={{ color: "var(--text-2)" }}>
               {session.bookAuthor}
-            </div>
-            <div className="tiny mono rm-current-session-mobile__meta-line">
-              {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}
-              {session.locationLabel ? ` · ${session.locationLabel}` : ""}
             </div>
           </div>
           {session.bookImageUrl
             ? <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={68} />
             : <span className="nr-book-fish" aria-hidden="true" />}
         </div>
+            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 모임" />
+            <div className="tiny mono rm-current-session-mobile__meta-line">
+              {formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}
+              {session.locationLabel ? ` · ${session.locationLabel}` : ""}
+            </div>
         {meetingUrl ? (
           <a className="rm-current-session-mobile__meeting" href={meetingUrl} target="_blank" rel="noreferrer">
             <span className="m-row" style={{ gap: 6 }}>

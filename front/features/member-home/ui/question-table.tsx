@@ -129,7 +129,7 @@ function Questions({ questions }: { questions: CurrentSessionQuestion[] }) {
             </button>
           )}
           <p>
-            {question.authorName}의 질문 · {current + 1} / {questions.length}
+            {question.authorName}의 질문{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
           </p>
         </div>
         <button
