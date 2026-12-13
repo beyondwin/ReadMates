@@ -565,14 +565,21 @@ describe("SPA router", () => {
     expect(document.body).not.toHaveTextContent(/provider_internal_detail|other\.example\.test/);
   });
 
+  it("offers another login attempt when there is no error context", async () => {
+    installRouterRequestShim();
+    renderRouterAt("/auth/error");
+    expect(await screen.findByRole("heading", { name: "로그인을 마치지 못했어요." })).toBeVisible();
+    expect(screen.getByRole("link", { name: "다시 로그인" })).toHaveAttribute("href", "/login");
+  });
+
   it("renders the reset password route", async () => {
     installRouterRequestShim();
     const router = createMemoryRouter(routes, { initialEntries: ["/reset-password/reset-token"] });
 
     renderWithRoutesQueryClient(<RouterProvider router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "비밀번호 로그인은 종료되었습니다." })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Google로 계속하기" })).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "계정을 찾고 있나요?" })).toBeInTheDocument();
+    expect(screen.getByText("Google로 계속하기")).toHaveAttribute(
       "href",
       "/oauth2/authorization/google",
     );

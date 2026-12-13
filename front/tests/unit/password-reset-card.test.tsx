@@ -29,14 +29,15 @@ describe("PasswordResetCard", () => {
   it("shows a Google-only legacy password endpoint is gone 안내 page", () => {
     render(<PasswordResetCard token="reset-token" />);
 
-    expect(screen.getByRole("heading", { name: "비밀번호 로그인은 종료되었습니다." })).toBeInTheDocument();
-    expect(screen.getByText("안내 전용")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "계정을 찾고 있나요?" })).toBeInTheDocument();
+    expect(screen.getByText("비밀번호 로그인은 종료되었습니다.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "복구 안내 보기" })).toBeVisible();
     expect(screen.getByText(/가입할 때 사용한 Google 계정/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Google로 계속하기" })).toHaveAttribute(
+    expect(screen.getByText("Google로 계속하기")).toHaveAttribute(
       "href",
       "/oauth2/authorization/google",
     );
-    expect(screen.getByText("이 링크로는 비밀번호를 재설정할 수 없어요.")).toBeInTheDocument();
+    expect(screen.getByText(/이 링크로는 비밀번호를 재설정할 수 없어요/)).toBeInTheDocument();
     expect(screen.queryByLabelText("새 비밀번호")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("새 비밀번호 확인")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "비밀번호 재설정" })).not.toBeInTheDocument();
@@ -51,7 +52,7 @@ describe("PasswordResetCard", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", { name: "Google로 계속하기" })).toHaveAttribute(
+    expect(screen.getByText("Google로 계속하기")).toHaveAttribute(
       "href",
       "/oauth2/authorization/google",
     );

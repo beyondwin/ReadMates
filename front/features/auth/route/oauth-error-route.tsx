@@ -10,7 +10,19 @@ export default function OAuthErrorRoute() {
   const kindValue = searchParams.get("kind");
   const returnToValue = searchParams.get("returnTo");
   const view = useMemo(
-    () => oauthErrorViewModel(kindValue, returnToValue),
+    () => {
+      const view = oauthErrorViewModel(kindValue, returnToValue);
+      if (kindValue || returnToValue) return view;
+      return {
+        ...view,
+        heading: "로그인을 마치지 못했어요.",
+        body: "초대장을 통해 들어왔다면 다시 같은 초대장을 열어 주세요.",
+        reassurance: "",
+        helpText: undefined,
+        primaryAction: { href: "/login", label: "다시 로그인" },
+        secondaryAction: { href: "/", label: "공개 메인" },
+      };
+    },
     [kindValue, returnToValue],
   );
 
