@@ -31,15 +31,12 @@ describe("PasswordResetCard", () => {
 
     expect(screen.getByRole("heading", { name: "비밀번호 로그인은 종료되었습니다." })).toBeInTheDocument();
     expect(screen.getByText("안내 전용")).toBeInTheDocument();
-    expect(screen.getByText(/읽는사이는 현재 Google OAuth와 서버 세션으로만 입장합니다/)).toBeInTheDocument();
-    expect(screen.getByText("현재 로그인")).toBeInTheDocument();
-    expect(screen.getByText("비밀번호 재설정")).toBeInTheDocument();
-    expect(screen.getByText("운영 경로에서 종료")).toBeInTheDocument();
+    expect(screen.getByText(/가입할 때 사용한 Google 계정/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 계속하기" })).toHaveAttribute(
       "href",
       "/oauth2/authorization/google",
     );
-    expect(screen.getByText("비밀번호 입력, 새 비밀번호 저장, 재설정 제출 버튼은 제공하지 않습니다.")).toBeInTheDocument();
+    expect(screen.getByText("이 링크로는 비밀번호를 재설정할 수 없어요.")).toBeInTheDocument();
     expect(screen.queryByLabelText("새 비밀번호")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("새 비밀번호 확인")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "비밀번호 재설정" })).not.toBeInTheDocument();

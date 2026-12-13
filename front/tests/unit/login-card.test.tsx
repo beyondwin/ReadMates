@@ -25,7 +25,7 @@ describe("LoginRoute", () => {
   it("offers reading-sai browse and member entry actions on bare login", () => {
     render(<LoginRoute />);
 
-    expect(screen.getByText("둘러보기부터 멤버 참여까지")).toBeVisible();
+    expect(screen.getByText(/참여 신청은 호스트가 승인해요/)).toBeVisible();
     expect(screen.getByRole("heading", { name: "읽는사이 들어가기" })).toBeVisible();
     expect(screen.getByText(/로그인 없이 공개된 클럽 기록을 둘러볼 수 있습니다/)).toBeVisible();
     expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute(

@@ -39,22 +39,25 @@ describe("PendingApprovalPage", () => {
 
     expect(screen.getByText("둘러보기 멤버")).toBeInTheDocument();
     expect(screen.getByText("승인 대기")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "기록은 읽을 수 있고, 참여 기능은 승인 뒤 열립니다." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "승인을 기다리고 있어요." })).toBeInTheDocument();
     expect(screen.getByText("viewer@example.com")).toBeInTheDocument();
-    expect(screen.getAllByText("VIEWER")).toHaveLength(2);
+    expect(screen.getByText(/승인되면 참석을 알리고 질문을 남길 수 있어요/)).toBeInTheDocument();
     expect(screen.getByText("초대 링크를 받았다면 해당 링크에서 같은 Google 계정으로 수락해 주세요.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "아카이브 둘러보기" })).toHaveAttribute("href", "/app/archive");
-    expect(screen.getByRole("link", { name: "이번 세션 보기" })).toHaveAttribute("href", "/app/session/current");
+    expect(screen.getByRole("link", { name: "모임 기록 둘러보기" })).toHaveAttribute("href", "/app/archive");
+    expect(screen.getByRole("link", { name: "이번 모임 보기" })).toHaveAttribute("href", "/app/session/current");
   });
 
   it("keeps member-app CTAs inside the scoped pending route", () => {
     renderPendingPage(viewerAuth, "/clubs/reading-sai/app/pending");
+    expect(screen.getByRole("link", { name: "승인 상태 다시 확인" })).toHaveAttribute(
+      "href", "/clubs/reading-sai/app/pending",
+    );
 
-    expect(screen.getByRole("link", { name: "아카이브 둘러보기" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "모임 기록 둘러보기" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/archive",
     );
-    expect(screen.getByRole("link", { name: "이번 세션 보기" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "이번 모임 보기" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/session/current",
     );
@@ -74,7 +77,7 @@ describe("PendingApprovalPage", () => {
     expect(screen.getByText("호스트가 이 멤버십을 비활성 상태로 전환했습니다. 공개 기록은 계속 읽을 수 있지만 멤버 앱은 열리지 않습니다.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "공개 기록 보기" })).toHaveAttribute("href", "/records");
     expect(screen.getByRole("link", { name: "공개 홈으로" })).toHaveAttribute("href", "/");
-    expect(screen.queryByRole("link", { name: "이번 세션 보기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "이번 모임 보기" })).not.toBeInTheDocument();
   });
 });
 

@@ -36,11 +36,11 @@ function copyForAuth(auth: AuthMeView): PendingStateCopy {
     return {
       eyebrow: "정식 멤버",
       title: "이미 멤버 공간이 열려 있습니다.",
-      body: "현재 계정은 정식 멤버 상태입니다. 홈으로 돌아가 이번 세션 준비와 개인 기록을 이어갈 수 있습니다.",
+      body: "현재 계정은 정식 멤버 상태입니다. 홈으로 돌아가 이번 모임 준비와 개인 기록을 이어갈 수 있습니다.",
       badge: "승인 완료",
       badgeClass: "badge-success",
       primary: { label: "멤버 홈으로", to: "/app" },
-      secondary: { label: "이번 세션 보기", to: "/app/session/current" },
+      secondary: { label: "이번 모임 보기", to: "/app/session/current" },
       note: "이 화면이 계속 보인다면 새로고침 후 다시 확인해 주세요.",
     };
   }
@@ -49,10 +49,10 @@ function copyForAuth(auth: AuthMeView): PendingStateCopy {
     return {
       eyebrow: "멤버십 제한",
       title: "현재 계정은 참여 기능이 잠시 닫혀 있습니다.",
-      body: "세션 기록은 읽을 수 있지만 RSVP, 체크인, 질문과 서평 작성은 호스트가 멤버십을 복구한 뒤 다시 열립니다.",
+      body: "모임 기록은 읽을 수 있지만 참석 의사, 읽기 진행률, 질문과 서평 작성은 호스트가 멤버십을 복구한 뒤 다시 열립니다.",
       badge: "제한됨",
       badgeClass: "badge-warning",
-      primary: { label: "아카이브 둘러보기", to: "/app/archive" },
+      primary: { label: "모임 기록 둘러보기", to: "/app/archive" },
       secondary: { label: "내 공간 확인", to: "/app/me" },
       note: "권한 상태에 대한 확인이 필요하면 호스트에게 문의해 주세요.",
     };
@@ -61,12 +61,12 @@ function copyForAuth(auth: AuthMeView): PendingStateCopy {
   if (approvalState === "VIEWER" || membershipStatus === "VIEWER") {
     return {
       eyebrow: "둘러보기 멤버",
-      title: "기록은 읽을 수 있고, 참여 기능은 승인 뒤 열립니다.",
-      body: "초대 없이 Google로 로그인한 계정은 둘러보기 멤버로 시작합니다. 호스트가 정식 멤버로 전환하면 RSVP, 체크인, 질문과 서평 작성이 열립니다.",
+      title: "승인을 기다리고 있어요.",
+      body: "호스트가 확인하는 동안 모임과 기록을 둘러볼 수 있어요. 승인되면 참석을 알리고 질문을 남길 수 있어요.",
       badge: "승인 대기",
       badgeClass: "badge-pending",
-      primary: { label: "아카이브 둘러보기", to: "/app/archive" },
-      secondary: { label: "이번 세션 보기", to: "/app/session/current" },
+      primary: { label: "모임 기록 둘러보기", to: "/app/archive" },
+      secondary: { label: "이번 모임 보기", to: "/app/session/current" },
       note: "초대 링크를 받았다면 해당 링크에서 같은 Google 계정으로 수락해 주세요.",
     };
   }
@@ -88,7 +88,13 @@ export function PendingApprovalPage({ auth }: { auth: AuthMeView }) {
   const email = auth.email ?? "Google 계정";
 
   return (
-    <main className="auth-pending-content">
+    <main className="auth-pending-content nr-reader">
+      <header className="nr-header">
+        <img src="/assets/reader/logo.svg" alt="ReadMates" />
+        <Link to="/app/pending" reloadDocument>
+          승인 상태 다시 확인
+        </Link>
+      </header>
       <section className="auth-pending-section">
         <div className="container">
           <div className="surface auth-card auth-card--pending">
@@ -98,21 +104,6 @@ export function PendingApprovalPage({ auth }: { auth: AuthMeView }) {
             </div>
             <h1 className="h1 editorial auth-card__title">{copy.title}</h1>
             <p className="body auth-card__lede">{copy.body}</p>
-            <div className="auth-boundary-list" aria-label="현재 계정 승인 상태">
-              <div className="auth-boundary-row">
-                <span>계정</span>
-                <strong>{email}</strong>
-              </div>
-              <div className="auth-boundary-row">
-                <span>멤버 상태</span>
-                <strong>{auth.membershipStatus ?? "확인 필요"}</strong>
-              </div>
-              <div className="auth-boundary-row">
-                <span>승인 상태</span>
-                <strong>{auth.approvalState}</strong>
-                <em>{copy.note}</em>
-              </div>
-            </div>
             <div className="auth-card__actions auth-card__actions--primary">
               <Link to={copy.primary.to} className="btn btn-primary">
                 {copy.primary.label}
@@ -123,6 +114,11 @@ export function PendingApprovalPage({ auth }: { auth: AuthMeView }) {
                 </Link>
               ) : null}
             </div>
+            <details className="nr-approval-details">
+              <summary>계정과 승인 정보</summary>
+              <p>{email}</p>
+              <p>{copy.note}</p>
+            </details>
           </div>
         </div>
       </section>

@@ -55,7 +55,7 @@ const errorCopy: Record<OAuthErrorKind, Omit<OAuthErrorViewModel, "kind" | "prim
   session_required: {
     eyebrow: "로그인 필요",
     heading: "로그인을 다시 시작해 주세요.",
-    body: "인증 흐름이 끝났거나 현재 세션을 확인할 수 없습니다.",
+    body: "인증 흐름이 끝났거나 이번 모임을 확인할 수 없습니다.",
     reassurance: "새 로그인 요청을 시작해도 기존 기록은 그대로 유지됩니다.",
     primaryLabel: "로그인으로 이동",
   },

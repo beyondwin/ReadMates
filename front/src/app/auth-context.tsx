@@ -4,6 +4,7 @@ import {
   READMATES_SESSION_EXPIRED_EVENT,
   sessionExpiryCause,
 } from "@/shared/auth/session-expiry";
+import { purgeAigenDrafts } from "@/features/host/aigen/storage/aigen-draft-storage";
 import { anonymousAuth, AuthActionsContext, AuthContext, type AuthState } from "@/src/app/auth-state";
 
 type FetchAuthMeOutcome =
@@ -26,6 +27,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
   const latestAuthRequestId = useRef(0);
   const latestExpiryEpisode = useRef(0);
+  const account = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (state.status !== "ready") return;
+    const nextAccount = state.auth.userId;
+    if (account.current && account.current !== nextAccount) purgeAigenDrafts(null);
+    account.current = nextAccount;
+  }, [state]);
 
   useEffect(() => {
     let cancelled = false;
