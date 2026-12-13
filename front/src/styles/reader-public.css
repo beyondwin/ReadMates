@@ -562,3 +562,22 @@
 .nr-reader .auth-card--pending::before { width: min(54vw, 23svh, 260px); margin-bottom: 28px; }
 .nr-reader .auth-pending-section, .nr-public .auth-shell { padding-top: 10svh; }
 .nr-public .auth-card--club { padding-top: 0; }
+
+.nr-reader :is(.nr-recovery, .nr-auth-error) > p { max-width: 17em; }
+.nr-reader .nr-recovery::before { background-image: url(/assets/reader/letters.webp); background-position: 0 0; }
+.nr-reader .nr-quiet .nr-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  min-height: 44px;
+  margin-top: 18px;
+  background: none;
+  color: inherit;
+  border: 0;
+  font: 700 16px var(--f-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.nr-reader .nr-quiet .nr-quiet-help { font-size: 14px; margin-top: 14px; }
+.nr-recovery dialog h2 { font-size: var(--nr-subtitle); margin-bottom: 20px; }
