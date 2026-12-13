@@ -121,6 +121,7 @@ function ArchivePage({
   const requested = onViewChange ? initialView : fallbackView;
   const personal = capabilities.canViewPersonalState;
   const view = !personal && requested !== "report" ? "sessions" : requested;
+  const [showSearch, setShowSearch] = useState(Boolean(initialSearch));
   const [query, setLocalSearch] = useState(initialSearch ?? "");
   const term = query.trim().toLocaleLowerCase();
   const matches = (...fields: (string | null | undefined)[]) =>
@@ -185,6 +186,15 @@ function ArchivePage({
           )}
           <h1 className="h1">{titles[view]}</h1>
         </div>
+        {view === "sessions" && !locked && <button type="button" className="nr-to-shelf"
+          aria-expanded={showSearch || Boolean(query)}
+          onClick={() => {
+            if (showSearch || query) { setLocalSearch(""); onSearch?.(""); setShowSearch(false); }
+            else setShowSearch(true);
+          }}>
+          <ReaderIcon name={showSearch || query ? "close" : "search"} size={18}/>
+          {showSearch || query ? "검색 닫기" : "검색"}
+        </button>}
       </header>
       {personal && (
         <nav aria-label="기록 종류" onKeyDown={(e) => handleArchiveTabKeyDown(e, view, select)}>
@@ -201,8 +211,9 @@ function ArchivePage({
           ))}
         </nav>
       )}
-      {!locked && (
+      {!locked && (view !== "sessions" || showSearch || query) && (
         <input
+          autoFocus={view === "sessions" && !initialSearch}
           type="search"
           aria-label="기록 검색"
           placeholder={

@@ -15,9 +15,10 @@ export type MyPageRouteProps = {
 };
 
 export function MyPageRoute({ canEditProfile, clubSlug, onProfileUpdated }: MyPageRouteProps) {
-  const { profile: sourceProfile, journey, writing } = useLoaderData() as MyPageRouteData;
+  const { profile: sourceProfile, journey, writing, feedback } = useLoaderData() as MyPageRouteData;
   const location = useLocation();
   const [search,setSearch]=useSearchParams();
+  const edit = search.get("edit");
   const revalidator = useRevalidator();
   const { profile, saveProfile } = useProfileUpdateController({
     sourceProfile,
@@ -44,10 +45,11 @@ export function MyPageRoute({ canEditProfile, clubSlug, onProfileUpdated }: MyPa
     <MyPage
       profile={profile}
       writing={writing}
+      latestFeedback={feedback}
       viewModel={viewModel}
       recentReadings={recentReadings}
       canEditProfile={canEditProfile}
-      editingFromSettings={canEditProfile && search.get("edit")==="profile"}
+      editingFromSettings={canEditProfile && (edit==="profile" || edit==="avatar") && edit}
       dismissSettings={()=>{
         const next = new URLSearchParams(search);
         next.delete("edit");

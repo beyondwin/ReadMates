@@ -553,6 +553,7 @@ test("책등과 목록에서 선택한 책을 다시 찾고 개인 검색어는 
     await book.click();
     const title = await book.getAttribute("aria-label");
     expect(title).toBeTruthy();
+    await page.getByRole("button", {name:"검색", exact:true}).click();
     await page.getByRole("searchbox", { name: "제목과 저자 검색" }).fill(title!);
     await page.getByRole("button", { name: "목록", exact: true }).click();
     const search = page.getByRole("searchbox", { name: "기록 검색" });

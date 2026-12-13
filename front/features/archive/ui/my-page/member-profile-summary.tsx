@@ -6,7 +6,7 @@ import { normalizeBookClubAvatarKey } from "@/shared/ui/book-club-avatar";
 import { ProfileEditorDialog } from "./profile-editor-dialog";
 import type { SaveProfile } from "./types";
 
-export type MemberProfileSummaryProps = { editingFromSettings?: boolean; dismissSettings?: ()=>void; profile: MyPageProfile; viewModel: MemberSpaceViewModel; canEditProfile: boolean; onSaveProfile: SaveProfile };
+export type MemberProfileSummaryProps = { editingFromSettings?: false | "profile" | "avatar"; dismissSettings?: ()=>void; profile: MyPageProfile; viewModel: MemberSpaceViewModel; canEditProfile: boolean; onSaveProfile: SaveProfile };
 
 function profileMetaLines(label: string): string[] {
   const parts = label.split(" · ");
@@ -31,7 +31,7 @@ export function MemberProfileSummary({ editingFromSettings,dismissSettings,profi
         </p>
         {canEditProfile ? <button type="button" className="rm-member-profile__edit" onClick={(event) => { setOpener(event.currentTarget); setEditing(true); }}>프로필 편집</button> : null}
       </div>
-      {canEditProfile && (editing || editingFromSettings) ? <ProfileEditorDialog profile={{ displayName: profile.displayName, avatarKey }} opener={opener} onClose={() => {setEditing(false);if(editingFromSettings)dismissSettings?.()}} onSaveProfile={onSaveProfile} /> : null}
+      {canEditProfile && (editing || editingFromSettings) ? <ProfileEditorDialog initialStep={editingFromSettings || "profile"} profile={{ displayName: profile.displayName, avatarKey }} opener={opener} onClose={() => {setEditing(false);if(editingFromSettings)dismissSettings?.()}} onSaveProfile={onSaveProfile} /> : null}
     </section>
   );
 }

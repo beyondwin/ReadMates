@@ -1378,7 +1378,7 @@
 @media(max-width:760px){.nr-reader .nr-current-passages{margin-left:5.5vw}}
 .nr-my-writing h2,.nr-settings-menu a {display:flex;align-items:center;justify-content:space-between;min-height:54px;gap:10px}
 .nr-my-writing h2 {font-size:22px;border-bottom:2px solid;margin:24px 0 0}
-.nr-my-writing h2 a,.nr-settings-menu span,.nr-my-writing b {font-size:14px;color:var(--accent)}
+.nr-my-writing h2 a,.nr-settings-menu small,.nr-my-writing b {font-size:14px;color:var(--accent)}
 .nr-my-writing > a,.nr-settings-menu a {font-weight:680;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .nr-my-writing > a {display:block;overflow-wrap:anywhere}
 .nr-my-writing > a span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.55;margin-top:5px}
@@ -1425,3 +1425,11 @@
   .nr-visit .h1 { font-size: clamp(29px, 8vw, 38px); text-wrap: balance; }
   .nr-visit [role="note"] { font-size: 16px; text-wrap: balance; margin-top: 24px; }
 }
+
+.nr-reader .nr-settings-menu h2 {font-size:var(--nr-subtitle);margin:0;border-bottom:2px solid;padding-bottom:14px}
+.nr-settings-menu .rm-reader-action {width:100%;overflow-wrap:anywhere}
+.nr-reader .rm-account-settings-page__header {display:flex;flex-direction:column-reverse;gap:6px}
+.nr-reader .rm-account-settings-page__header p.eyebrow {color:var(--accent);margin:0}
+.nr-reader .rm-notes-session-context-transition > .row {margin-top:8px!important}
+.nr-reader .rm-notes-feed-page__body {padding-top:12px}
+.nr-reader .rm-notes-session-context-transition > div:first-of-type h1 {margin-bottom:12px!important}
