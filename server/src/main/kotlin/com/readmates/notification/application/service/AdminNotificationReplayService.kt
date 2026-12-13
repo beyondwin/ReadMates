@@ -5,6 +5,7 @@ import com.readmates.notification.application.NotificationApplicationException
 import com.readmates.notification.application.config.AdminNotificationReplayProperties
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmCommand
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmResult
+import com.readmates.notification.application.model.AdminNotificationReplayOutcome
 import com.readmates.notification.application.model.AdminNotificationReplayPreview
 import com.readmates.notification.application.model.AdminNotificationReplayPreviewRequest
 import com.readmates.notification.application.model.adminNotificationReplaySelectionHash
@@ -15,6 +16,8 @@ import com.readmates.notification.application.port.out.AdminNotificationReplayCo
 import com.readmates.notification.application.port.out.AdminNotificationReplayPort
 import com.readmates.notification.application.port.out.AdminNotificationReplayPreviewInsert
 import com.readmates.notification.application.port.out.AdminNotificationReplayPreviewRecord
+import com.readmates.notification.domain.NotificationDeliveryStatus
+import com.readmates.shared.security.AccessDeniedException
 import com.readmates.shared.security.CurrentPlatformAdmin
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -95,6 +98,39 @@ class AdminNotificationReplayService(
         }
         AdminNotificationReplayPolicy.requireOpenPreview(preview, confirmedAt)
         return persistReplayConfirmation(admin, preview, reason, confirmedAt)
+    }
+
+    @Transactional(readOnly = true)
+    fun outcome(
+        admin: CurrentPlatformAdmin,
+        previewId: UUID,
+        clubId: UUID?,
+    ): AdminNotificationReplayOutcome {
+        AdminNotificationReplayPolicy.requireReplayRole(admin)
+        val receipt =
+            replayPort.findConfirmation(previewId)
+                ?: throw NotificationApplicationException(
+                    NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_PREVIEW_NOT_FOUND,
+                    "Replay confirmation not found",
+                )
+        if (receipt.actorUserId != admin.userId || receipt.actorPlatformRole != admin.role.name || receipt.clubId != clubId) {
+            throw AccessDeniedException("Replay confirmation scope changed")
+        }
+        val counts = replayPort.deliveryCounts(previewId)
+        val tracked = NotificationDeliveryStatus.entries.sumOf { counts[it.name] ?: 0 }
+        check(tracked <= receipt.replayedCount)
+        return AdminNotificationReplayOutcome(
+            confirmedAt = receipt.confirmedAt,
+            replayedCount = receipt.replayedCount,
+            skippedCount = receipt.skippedCount,
+            pending = counts["PENDING"] ?: 0,
+            sending = counts["SENDING"] ?: 0,
+            sent = counts["SENT"] ?: 0,
+            failed = counts["FAILED"] ?: 0,
+            dead = counts["DEAD"] ?: 0,
+            skipped = counts["SKIPPED"] ?: 0,
+            unknown = receipt.replayedCount - tracked,
+        )
     }
 
     private fun lockReplayPreview(previewId: UUID): AdminNotificationReplayPreviewRecord =

@@ -505,6 +505,12 @@ private class FakeNotificationOperationsUseCase(
         request: AdminNotificationReplayPreviewRequest,
     ): AdminNotificationReplayPreview = error("not used")
 
+    override fun replayOutcome(
+        admin: CurrentPlatformAdmin,
+        previewId: UUID,
+        clubId: UUID?,
+    ): Nothing = error("Unexpected replay outcome")
+
     override fun confirmReplay(
         admin: CurrentPlatformAdmin,
         command: AdminNotificationReplayConfirmCommand,

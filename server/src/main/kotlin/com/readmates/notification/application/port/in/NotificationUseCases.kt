@@ -6,6 +6,7 @@ import com.readmates.notification.application.model.AdminNotificationOperationsS
 import com.readmates.notification.application.model.AdminNotificationOutboxEvent
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmCommand
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmResult
+import com.readmates.notification.application.model.AdminNotificationReplayOutcome
 import com.readmates.notification.application.model.AdminNotificationReplayPreview
 import com.readmates.notification.application.model.AdminNotificationReplayPreviewRequest
 import com.readmates.notification.application.model.CompleteHostActionDecisionCommand
@@ -183,6 +184,12 @@ interface ManageAdminNotificationOperationsUseCase {
         admin: CurrentPlatformAdmin,
         request: AdminNotificationReplayPreviewRequest,
     ): AdminNotificationReplayPreview
+
+    fun replayOutcome(
+        admin: CurrentPlatformAdmin,
+        previewId: UUID,
+        clubId: UUID?,
+    ): AdminNotificationReplayOutcome
 
     fun confirmReplay(
         admin: CurrentPlatformAdmin,
