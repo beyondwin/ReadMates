@@ -12,17 +12,17 @@ for (const viewport of [{ width: 320, height: 700 }, { width: 390, height: 844 }
       </div>,
     );
     const avatarButtons = component.getByRole("button", { name: /선택$/ });
-    await expect(avatarButtons).toHaveCount(30);
+    await expect(avatarButtons).toHaveCount(6);
     const labels = component.locator(".rm-avatar-picker__label");
-    await expect(labels).toHaveCount(30);
+    await expect(labels).toHaveCount(6);
     expect((await labels.allTextContents()).every((text) => text.trim().length > 0)).toBe(true);
     const grid = component.locator(".rm-avatar-picker__grid");
     const resolvedTracks = await grid.evaluate((element) =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/),
     );
-    expect(resolvedTracks).toHaveLength(viewport.width < 768 ? 3 : 5);
-    const selected = component.getByRole("button", { name: "한 장 더 읽는 바나나, 초록 책을 읽는 바나나 선택" });
-    await expect(selected.locator(".rm-avatar-picker__check")).toHaveCount(0);
+    expect(resolvedTracks).toHaveLength(3);
+    const selected = component.getByRole("button", { name: "헤드폰, 헤드폰을 쓴 독자 선택" });
+    await expect(selected.locator(".rm-avatar-picker__check")).toBeVisible();
     const artwork = selected.locator(".rm-avatar-chip");
     const artworkBox = await artwork.boundingBox();
     expect(artworkBox!.width).toBe(viewport.width < 768 ? 58 : 64);

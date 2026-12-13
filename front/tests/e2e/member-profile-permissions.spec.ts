@@ -117,9 +117,11 @@ where lower(email) in (${seededEmails.map(sqlString).join(", ")});
 
 update memberships
 join users on users.id = memberships.user_id
-set memberships.short_name = users.short_name,
+join clubs on clubs.id = memberships.club_id
+set memberships.short_name = users.name,
     memberships.updated_at = utc_timestamp(6)
-where lower(users.email) in (${seededEmails.map(sqlString).join(", ")});
+where clubs.slug = 'reading-sai'
+  and lower(users.email) in (${seededEmails.map(sqlString).join(", ")});
 `);
 }
 
@@ -273,7 +275,7 @@ on duplicate key update
       "AVATAR_KEY_INVALID",
     );
     await assertRejectedWithoutMutation(
-      () => replaceProfileDirect(page, "멤버4", "moon-green-book", "reading-sai"),
+      () => replaceProfileDirect(page, "송멤버4", "moon-green-book", "reading-sai"),
       409,
       "DISPLAY_NAME_DUPLICATE",
     );
@@ -308,7 +310,7 @@ test("active member account settings expose read-only profile identity", async (
 
   await expect(page.getByRole("heading", { name: "계정 설정", level: 1 })).toBeVisible();
   await expect(page.getByText(selfEditMemberEmail)).toBeVisible();
-  await expect(page.getByText("멤버5", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("이멤버5", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("@멤버5")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "프로필 편집" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "이름" })).toHaveCount(0);
@@ -375,9 +377,9 @@ test("active members save an allowlisted avatar from My Space and refresh accoun
   const opener = page.getByRole("button", { name: "프로필 편집" });
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "프로필 편집" });
-  await dialog.getByRole("button", { name: "아바타 선택, 현재 문장 사이의 구름" }).click();
-  const picker = page.getByRole("dialog", { name: "아바타 선택" });
-  await picker.getByRole("button", { name: "문장 사이의 구름, 초록 책을 읽는 구름 선택" }).click();
+  await dialog.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" }).click();
+  const picker = page.getByRole("dialog", { name: "초상 선택" });
+  await picker.getByRole("button", { name: "헤드폰, 헤드폰을 쓴 독자 선택" }).click();
   await picker.getByRole("button", { name: "선택 완료" }).click();
   const saved = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/bff/api/me/profile"),
@@ -387,11 +389,12 @@ test("active members save an allowlisted avatar from My Space and refresh accoun
   expect((await saved).status()).toBe(200);
   await expect(page.locator(".rm-member-profile__avatar img")).toHaveAttribute(
     "src",
-    "/assets/avatars/book-club/cloud-green-book.webp",
+    "/assets/reader/club.webp#11",
   );
-  await expect(page.getByRole("button", { name: "E2E Active Avatar 계정 메뉴" }).locator("img")).toHaveAttribute(
+  await page.getByRole("button", { name: "E2E Active Avatar 계정 메뉴" }).click();
+  await expect(page.getByRole("dialog", { name: "E2E Active Avatar" }).locator("img")).toHaveAttribute(
     "src",
-    "/assets/avatars/book-club/cloud-green-book.webp",
+    "/assets/reader/club.webp#11",
   );
   expect(mysqlScalar(`
 select concat(memberships.short_name, '|', memberships.avatar_key)
@@ -399,7 +402,7 @@ from memberships
 join users on users.id = memberships.user_id
 where lower(users.email) = ${sqlString(email)}
   and memberships.club_id = '00000000-0000-0000-0000-000000000001';
-`)).toBe(`${originalProfile.displayName}|cloud-green-book`);
+`)).toBe(`${originalProfile.displayName}|banana-green-book`);
 });
 
 test("suspended members omit account navigation and profile editing from member space", async ({ page }) => {
@@ -417,7 +420,7 @@ test("suspended members omit account navigation and profile editing from member 
   })).toHaveCount(0);
   await expect(shelf.locator(".rm-member-profile__avatar img")).toHaveAttribute(
     "src",
-    /\/assets\/avatars\/book-club\/[a-z0-9-]+\.webp$/,
+    /^\/assets\/reader\/(?:club\.webp#(?:6|7|10|11)|letters\.webp#(?:14|15))$/,
   );
   await expect(shelf.getByRole("list", {
     name: "최근 독서 기록",
@@ -547,7 +550,7 @@ test("host edits a same-club member display name and sees the row update", async
   await page.goto("/app/me/settings");
 
   await expect(page.getByRole("heading", { name: "계정 설정", level: 1 })).toBeVisible();
-  await expect(page.getByText("호스트", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("김호스트", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "프로필 편집" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "이름" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "클럽 탈퇴…" })).toBeVisible();
@@ -558,11 +561,14 @@ test("host edits a same-club member display name and sees the row update", async
   await page.getByRole("tab", { name: "활성 멤버" }).click();
 
   const memberRow = page.getByRole("article").filter({ hasText: hostTargetMemberEmail });
-  await expect(memberRow).toContainText("멤버4");
+  await expect(memberRow).toContainText("송멤버4");
   await expect(memberRow).not.toContainText("@멤버4");
 
+  await expect(memberRow.getByRole("button", { name: "이름 변경" })).toBeHidden();
+  await memberRow.locator("summary").click();
   await memberRow.getByRole("button", { name: "이름 변경" }).click();
   const dialog = page.getByRole("dialog", { name: /이름 수정/ });
+  await expect(dialog).toHaveCSS("background-color", "rgb(255, 244, 216)");
   await dialog.getByRole("textbox", { name: "이름" }).fill(updatedDisplayName);
 
   const profileResponse = page.waitForResponse(

@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 type MemberSpaceUtilityNavProps = {
   notificationsHref: string;
   settingsHref: string;
@@ -16,7 +17,7 @@ function UtilityLink({ href, label, description }: UtilityLinkProps) {
         <span className="rm-member-space-utilities__label">{label}</span>
         <span className="rm-member-space-utilities__description">{description}</span>
       </span>
-      <span className="rm-member-space-utilities__chevron" aria-hidden="true">›</span>
+      <span className="rm-member-space-utilities__chevron" aria-hidden="true"><ReaderIcon name="next" size={17} /></span>
     </a>
   );
 }

@@ -35,6 +35,20 @@ function mockDesktopFocusGeometry() {
 }
 
 describe("ProfileEditorDialog", () => {
+  it("retains the membership key when returning to the original portrait", async () => {
+    const user = userEvent.setup();
+    const { onSaveProfile } = renderEditor({ profile: { ...profile, avatarKey: "mushroom-green-book" } });
+    await user.click(screen.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" }));
+    const original = screen.getByRole("button", { name: /^책 읽는 독자,/ });
+    expect(original).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: /^헤드폰,/ }));
+    await user.click(original);
+    await user.click(screen.getByRole("button", { name: "선택 완료" }));
+    expect(screen.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "변경사항 저장" }));
+    expect(onSaveProfile).toHaveBeenCalledWith({ ...profile, avatarKey: "mushroom-green-book" });
+  });
+
   it("focuses the name input initially even when mobile-back is CSS-hidden", () => {
     renderEditor();
     const mobileBack = screen.getByRole("button", { name: "프로필 편집 뒤로" });
@@ -53,10 +67,10 @@ describe("ProfileEditorDialog", () => {
     await user.clear(input);
     await user.type(input, "새 멤버");
     const avatarAction = within(dialog).getByRole("button", {
-      name: "아바타 선택, 현재 한 장 더 읽는 바나나",
+      name: "초상 선택, 현재 헤드폰",
     });
-    expect(avatarAction).toHaveTextContent("한 장 더 읽는 바나나");
-    expect(avatarAction).toHaveTextContent("눌러서 다른 아바타 선택");
+    expect(avatarAction).toHaveTextContent("헤드폰");
+    expect(avatarAction).toHaveTextContent("다른 초상 선택");
     expect(avatarAction.querySelector(".rm-avatar-chip")).toHaveAttribute(
       "data-avatar-size-role",
       "editor",
@@ -67,7 +81,7 @@ describe("ProfileEditorDialog", () => {
     );
     await user.click(avatarAction);
     await user.click(within(dialog).getByRole("button", {
-      name: "문장 사이의 구름, 초록 책을 읽는 구름 선택",
+      name: "책 읽는 독자, 빨간 책을 펼친 독자 선택",
     }));
     expect(onSaveProfile).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "프로필로 돌아가기" }));
@@ -169,7 +183,7 @@ describe("ProfileEditorDialog", () => {
 
   it.each([
     ["displayName", "같은 클럽에서 이미 쓰고 있는 이름입니다.", "textbox"],
-    ["avatarKey", "선택한 아바타를 사용할 수 없습니다.", "avatar"],
+    ["avatarKey", "선택한 초상을 사용할 수 없습니다.", "avatar"],
     ["form", "프로필을 저장하지 못했습니다.", "form"],
   ] as const)("keeps the draft and exposes a %s error", async (field, message, target) => {
     const user = userEvent.setup();
@@ -187,8 +201,8 @@ describe("ProfileEditorDialog", () => {
     if (target === "form") expect(screen.getByRole("button", { name: "변경사항 저장" })).toHaveFocus();
     if (target === "avatar") {
       expect(screen.getByRole("dialog", { name: "프로필 편집" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "아바타 선택, 현재 한 장 더 읽는 바나나" })).toHaveAttribute("aria-describedby", alert.id);
-      expect(screen.getByRole("button", { name: "아바타 선택, 현재 한 장 더 읽는 바나나" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "초상 선택, 현재 헤드폰" })).toHaveAttribute("aria-describedby", alert.id);
+      expect(screen.getByRole("button", { name: "초상 선택, 현재 헤드폰" })).toHaveFocus();
       expect(scrollBody.scrollTop).toBe(48);
     }
   });

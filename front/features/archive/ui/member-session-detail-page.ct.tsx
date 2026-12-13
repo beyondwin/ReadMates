@@ -10,21 +10,21 @@ const session = memberSessionDetailReadView(
 );
 
 for (const viewport of [
-  { name: "desktop", width: 1200, scope: ".desktop-only" },
-  { name: "mobile", width: 320, scope: ".mobile-only" },
+  { name: "desktop", width: 1200 },
+  { name: "mobile", width: 320 },
 ]) {
   test(`MemberSessionDetailPage scopes reading typography on ${viewport.name}`, async ({ mount, page }) => {
     await page.setViewportSize({ width: viewport.width, height: 900 });
     const component = await mount(
-      <MemberSessionDetailPage session={session} />,
+      <div className="nr-reader"><MemberSessionDetailPage session={session} /></div>,
     );
-    const scope = component.locator(viewport.scope);
+    const scope = component.locator(".nr-record");
     const summary = scope.getByText("데이터로 세상을 더 정확하게 보는 태도를 이야기했습니다.");
     const question = scope.getByRole("heading", {
       name: "이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요?",
     });
-    const interfaceHeading = scope.getByRole("heading", { name: "함께 남긴 질문", exact: true });
-    const recordHeading = scope.getByRole("heading", { name: "회차 하이라이트 · 1" });
+    const interfaceHeading = scope.getByRole("heading", { name: "그날의 질문", exact: true });
+    const recordHeading = scope.getByRole("heading", { name: "그날의 하이라이트" });
 
     await expect(scope).toBeVisible();
     await expect(summary).not.toHaveClass(/reading-editorial/);
@@ -42,7 +42,7 @@ for (const viewport of [
       });
       expect(recordHeadingTypography.fontFamily).toContain("Pretendard");
       expect(recordHeadingTypography.fontFamily).not.toContain("JetBrains Mono");
-      expect(recordHeadingTypography.fontSize).toBe(17);
+      expect(recordHeadingTypography.fontSize).toBeGreaterThanOrEqual(19);
     }
 
     const typography = await question.evaluate((element) => {

@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import type {
   ArchiveQuestionItem,
@@ -7,19 +8,19 @@ import type {
   ArchiveView,
   FeedbackDocumentListItem,
 } from "@/features/archive/model/archive-model";
-import { archiveTabs, selectedArchiveSectionMeta, toArchiveSessionRecords } from "@/features/archive/model/archive-model";
+import { archiveTabs, toArchiveSessionRecords } from "@/features/archive/model/archive-model";
 import { restoreReadmatesArchiveScroll } from "@/features/archive/ui/archive-route-continuity";
 import type { PagedResponse } from "@/shared/model/paging";
 import type { ReadSurfaceCapabilities } from "@/shared/model/read-surface-capabilities";
-import { ArchiveDesktop } from "./archive-desktop";
-import type { LoadMoreCallback } from "./archive-empty-state";
-import { ArchiveMobile } from "./archive-mobile";
+import { ArchiveRows } from "./archive-rows";
+import "./archive-index.css";
+import { LoadMoreButton, type LoadMoreCallback } from "./archive-empty-state";
 
 export type { ArchiveView } from "@/features/archive/model/archive-model";
 
-function moveArchiveTabFocus(nextView: ArchiveView, targetPrefix: "desktop" | "mobile") {
+function moveArchiveTabFocus(nextView: ArchiveView) {
   globalThis.setTimeout(() => {
-    document.getElementById(`archive-${targetPrefix}-tab-${nextView}`)?.focus();
+    document.getElementById(`archive-tab-${nextView}`)?.focus();
   }, 0);
 }
 
@@ -27,7 +28,6 @@ function handleArchiveTabKeyDown(
   event: KeyboardEvent<HTMLElement>,
   view: ArchiveView,
   setView: (view: ArchiveView) => void,
-  targetPrefix: "desktop" | "mobile",
 ) {
   const keys = archiveTabs.map((tab) => tab.key);
   const currentIndex = keys.indexOf(view);
@@ -50,7 +50,7 @@ function handleArchiveTabKeyDown(
   event.preventDefault();
   const nextView = keys[nextIndex];
   setView(nextView);
-  moveArchiveTabFocus(nextView, targetPrefix);
+  moveArchiveTabFocus(nextView);
 }
 
 type ArchivePageAccessProps = {
@@ -82,6 +82,9 @@ function feedbackHiddenSessionRecord(session: ArchiveSessionItemLike): ArchiveSe
 
 function ArchivePage({
   sessions,
+  onShelf,
+  initialSearch,
+  onSearch,
   questions,
   reviews,
   reports,
@@ -97,6 +100,9 @@ function ArchivePage({
   onLoadMoreReviews,
   onLoadMoreReports,
 }: {
+  onShelf?: (search: string) => void;
+  initialSearch?: string;
+  onSearch?: (q: string) => void;
   sessions: PagedResponse<ArchiveSessionItemLike>;
   questions: PagedResponse<ArchiveQuestionItem>;
   reviews: PagedResponse<ArchiveReviewItem>;
@@ -112,10 +118,16 @@ function ArchivePage({
   onLoadMoreReports?: LoadMoreCallback;
 } & ArchivePageAccessProps) {
   const [fallbackView, setFallbackView] = useState<ArchiveView>(initialView);
-  const view = onViewChange ? initialView : fallbackView;
+  const requested = onViewChange ? initialView : fallbackView;
+  const personal = capabilities.canViewPersonalState;
+  const view = !personal && requested !== "report" ? "sessions" : requested;
+  const [query, setLocalSearch] = useState(initialSearch ?? "");
+  const term = query.trim().toLocaleLowerCase();
+  const matches = (...fields: (string | null | undefined)[]) =>
+    fields.some((f) => f?.toLocaleLowerCase().includes(term));
   const sessionItems = sessions.items;
-  const questionItems = questions.items;
-  const reviewItems = reviews.items;
+  const questionItems = personal ? questions.items : [];
+  const reviewItems = personal ? reviews.items : [];
   const canReadFeedback = capabilities.canReadFeedback;
   const reportItems = canReadFeedback ? reports.items : [];
   const archiveSessions = canReadFeedback
@@ -126,7 +138,14 @@ function ArchivePage({
 
   useEffect(() => {
     return restoreReadmatesArchiveScroll(archivePathname, archiveSearch);
-  }, [archivePathname, archiveSearch, sessionItems.length, questionItems.length, reviewItems.length, reportItems.length]);
+  }, [
+    archivePathname,
+    archiveSearch,
+    sessionItems.length,
+    questionItems.length,
+    reviewItems.length,
+    reportItems.length,
+  ]);
 
   const handleViewChange = (nextView: ArchiveView) => {
     if (onViewChange) {
@@ -137,101 +156,86 @@ function ArchivePage({
     setFallbackView(nextView);
   };
 
-  const handleDesktopTabKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    handleArchiveTabKeyDown(event, view, handleViewChange, "desktop");
+  const titles = { sessions: "모임 기록", report: "모임 피드백", questions: "내 질문", reviews: "내 서평" };
+  const locked = view === "report" && !canReadFeedback;
+  const more = {
+    sessions: sessions.nextCursor,
+    report: canReadFeedback && reports.nextCursor,
+    questions: personal && questions.nextCursor,
+    reviews: personal && reviews.nextCursor,
   };
-
-  const handleMobileTabKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    handleArchiveTabKeyDown(event, view, handleViewChange, "mobile");
+  const load = {
+    sessions: onLoadMoreSessions,
+    report: onLoadMoreReports,
+    questions: onLoadMoreQuestions,
+    reviews: onLoadMoreReviews,
   };
-
+  function select(key: ArchiveView) {
+    setLocalSearch("");
+    handleViewChange(key);
+  }
   return (
-    <main className="rm-archive-page">
-      <div className="desktop-only">
-        <ArchiveDesktop
-          view={view}
-          setView={handleViewChange}
-          SelectedSection={ArchiveSelectedSection}
-          onTabKeyDown={handleDesktopTabKeyDown}
-          sessions={archiveSessions}
-          questions={questionItems}
-          reviews={reviewItems}
-          reports={reportItems}
-          canReadFeedback={canReadFeedback}
-          feedbackLockedAction={feedbackLockedAction}
-          reviewAuthorName={reviewAuthorName}
-          hasMoreSessions={Boolean(sessions.nextCursor)}
-          hasMoreQuestions={Boolean(questions.nextCursor)}
-          hasMoreReviews={Boolean(reviews.nextCursor)}
-          hasMoreReports={canReadFeedback && Boolean(reports.nextCursor)}
-          onLoadMoreSessions={onLoadMoreSessions}
-          onLoadMoreQuestions={onLoadMoreQuestions}
-          onLoadMoreReviews={onLoadMoreReviews}
-          onLoadMoreReports={onLoadMoreReports}
+    <main className="nr-index" data-view={view}>
+      <header>
+        <div>
+          {onShelf && (
+            <button type="button" className="nr-to-shelf" onClick={() => onShelf(query)}>
+              <ReaderIcon name="previous" size={18} /> 책등으로 보기
+            </button>
+          )}
+          <h1 className="h1">{titles[view]}</h1>
+        </div>
+      </header>
+      {personal && (
+        <nav aria-label="기록 종류" onKeyDown={(e) => handleArchiveTabKeyDown(e, view, select)}>
+          {archiveTabs.map((t) => (
+            <button
+              type="button"
+              id={`archive-tab-${t.key}`}
+              key={t.key}
+              aria-pressed={view === t.key}
+              onClick={() => select(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {!locked && (
+        <input
+          type="search"
+          aria-label="기록 검색"
+          placeholder={
+            view === "sessions"
+              ? "책 제목이나 저자 검색"
+              : view === "report"
+                ? "책 제목이나 피드백 검색"
+                : "책 제목이나 내용 검색"
+          }
+          value={query}
+          onChange={(e) => {
+            setLocalSearch(e.currentTarget.value);
+            onSearch?.(e.currentTarget.value);
+          }}
         />
-      </div>
-      <div className="mobile-only">
-        <ArchiveMobile
-          view={view}
-          setView={handleViewChange}
-          onTabKeyDown={handleMobileTabKeyDown}
-          sessions={archiveSessions}
-          questions={questionItems}
-          reviews={reviewItems}
-          reports={reportItems}
-          canReadFeedback={canReadFeedback}
-          feedbackLockedAction={feedbackLockedAction}
-          hasMoreSessions={Boolean(sessions.nextCursor)}
-          hasMoreQuestions={Boolean(questions.nextCursor)}
-          hasMoreReviews={Boolean(reviews.nextCursor)}
-          hasMoreReports={canReadFeedback && Boolean(reports.nextCursor)}
-          onLoadMoreSessions={onLoadMoreSessions}
-          onLoadMoreQuestions={onLoadMoreQuestions}
-          onLoadMoreReviews={onLoadMoreReviews}
-          onLoadMoreReports={onLoadMoreReports}
-        />
-      </div>
+      )}
+      {more[view] && term && <p>지금까지 불러온 기록에서 검색해요.</p>}
+      <ArchiveRows
+        key={view}
+        view={view}
+        personal={personal}
+        search={query}
+        sessions={archiveSessions}
+        questions={questionItems}
+        reviews={reviewItems}
+        reports={reportItems}
+        canReadFeedback={canReadFeedback}
+        feedbackLockedAction={feedbackLockedAction}
+        reviewAuthorName={reviewAuthorName}
+        matches={matches}
+      />
+      <LoadMoreButton key={view + "-more"} visible={Boolean(more[view])} onLoadMore={load[view]} />
     </main>
   );
 }
-
 export default ArchivePage;
-
-export function ArchiveSelectedSection({ view, children }: { view: ArchiveView; children: ReactNode }) {
-  const meta = selectedArchiveSectionMeta(view);
-
-  return (
-    <section
-      aria-labelledby={`archive-${view}-heading`}
-      style={{
-        padding: "0 0 36px",
-        borderBottom: "1px solid var(--line)",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) auto",
-          gap: "20px",
-          alignItems: "end",
-          paddingBottom: "22px",
-          borderBottom: "1px solid var(--line)",
-          marginBottom: "8px",
-        }}
-      >
-        <div>
-          <h2 id={`archive-${view}-heading`} className="h2 editorial" style={{ margin: 0 }}>
-            {meta.title}
-          </h2>
-          <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0", maxWidth: 560 }}>
-            {meta.body}
-          </p>
-        </div>
-        <span className="tiny mono" style={{ color: "var(--text-3)" }}>
-          {meta.contextLabel}
-        </span>
-      </div>
-      {children}
-    </section>
-  );
-}

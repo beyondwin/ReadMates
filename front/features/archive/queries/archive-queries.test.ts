@@ -18,7 +18,7 @@ const archiveApi = vi.hoisted(() => ({
 
 vi.mock("@/features/archive/api/archive-api", () => archiveApi);
 
-import { combineArchiveListPages, fetchMemberArchiveSessionQueryData, type ArchiveListQueryData } from "./archive-queries";
+import { appendArchiveSurface, nextArchivePage, combineArchiveListPages, fetchMemberArchiveSessionQueryData, type ArchiveListQueryData } from "./archive-queries";
 
 const session: MemberArchiveSessionDetailResponse = {
   sessionId: "session-7",
@@ -51,6 +51,38 @@ beforeEach(() => {
 });
 
 describe("combineArchiveListPages", () => {
+  it("keeps the other cursors while loading one tab and ignores repeated responses", async () => {
+    const current = {
+      sessions: { ...archiveSessionPageContractFixture, nextCursor: "sessions-next" },
+      questions: { ...myArchiveQuestionPageContractFixture, nextCursor: "questions-next" },
+      reviews: myArchiveReviewPageContractFixture,
+      reports: feedbackDocumentListPageContractFixture,
+    };
+    const item = { ...current.questions.items[0], sessionId: "extra" };
+    archiveApi.fetchMyArchiveQuestions.mockResolvedValue({ items: [item, item], nextCursor: "questions-next" });
+    const next = await nextArchivePage({ clubSlug: "alpha" }, "questions", "questions-next");
+    expect(archiveApi.fetchArchiveSessions).not.toHaveBeenCalled();
+    expect(archiveApi.fetchMyFeedbackDocuments).not.toHaveBeenCalled();
+    expect(archiveApi.fetchMyArchiveReviews).not.toHaveBeenCalled();
+    const merged = appendArchiveSurface(current, "questions", "questions-next", next);
+    expect(merged.questions.nextCursor).toBeNull();
+    expect(merged.questions.items).toEqual([...current.questions.items, item]);
+    expect(merged.sessions).toBe(current.sessions);
+    expect(appendArchiveSurface(merged, "questions", "questions-next", next)).toBe(merged);
+  });
+
+  it("renders a repeated session once and stops pagination when the server repeats a cursor", () => {
+    const page = {
+      sessions: { items: [archiveSessionPageContractFixture.items[0]], nextCursor: "same" },
+      questions: myArchiveQuestionPageContractFixture,
+      reviews: myArchiveReviewPageContractFixture,
+      reports: feedbackDocumentListPageContractFixture,
+    };
+    const combined = combineArchiveListPages([page, page]);
+    expect(combined.sessions.items).toEqual(page.sessions.items);
+    expect(combined.sessions.nextCursor).toBeNull();
+  });
+
   it("appends next-page items per archive surface and keeps the trailing cursor", () => {
     const current: ArchiveListQueryData = {
       sessions: { items: [{ ...archiveSessionPageContractFixture.items[0], sessionId: "s1" }], nextCursor: "s2" },
