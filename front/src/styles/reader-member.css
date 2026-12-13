@@ -507,7 +507,7 @@
   .nr-visit p {
     margin: 0 0 16px;
   }
-  .nr-visit a,
+  .nr-visit > div > a,
   .nr-visit section > span {
     display: block;
     border-bottom: 1px solid var(--line);
@@ -1389,3 +1389,39 @@
 .nr-reader .rm-notes-feed-page .rm-notes-question-text {font-size:clamp(20px,2.4vw,27px);line-height:1.52}
 
 .nr-notes-jump {float:right;align-items:center;color:var(--accent);min-height:44px;font-weight:700}
+
+@media screen {
+  .nr-visit > div > :is(.nr-guest-book, .nr-all-records) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    gap: 16px;
+    min-height: 60px;
+    padding-block: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nr-guest-book span {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 560;
+  }
+  .nr-visit > div > .nr-all-records {
+    color: var(--accent);
+    justify-content: center;
+    border: 0;
+    gap: 8px;
+  }
+  .nr-visit .nr-invite { margin: 14px auto 28px; display: flex; }
+}
+@media screen and (max-width: 760px) {
+  .nr-visit .nr-book-fish { width: min(50%, 190px); margin-bottom: 10px; }
+  .nr-visit > div > :is(.nr-guest-book, .nr-all-records) { min-height: 52px; }
+  .nr-visit .h1 { font-size: clamp(29px, 8vw, 38px); text-wrap: balance; }
+  .nr-visit [role="note"] { font-size: 16px; text-wrap: balance; margin-top: 24px; }
+}
