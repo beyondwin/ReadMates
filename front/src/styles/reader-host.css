@@ -812,3 +812,14 @@
   .nr-host .nr-ledger-link h2 {font-size:18px;margin-block:4px}
   .nr-host .nr-ledger-link {padding:6px 0;gap:8px}
 }
+
+.nr-host .rm-host-closing-board .nr-closing-book {
+  font-size:var(--nr-subtitle);
+  margin:26px 0 6px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.nr-host .rm-host-closing-board__header {align-items:flex-end;gap:8px}
+.nr-host .rm-host-closing-board__header p {margin:0;font-size:15px}
+.nr-host .rm-host-closing-board .rm-host-closing-board__primary {border-top:2px solid;gap:12px}
+.nr-host .rm-host-closing-board .rm-host-closing-board__body {padding-top:0}

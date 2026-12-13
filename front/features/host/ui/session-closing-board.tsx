@@ -28,8 +28,9 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
         <div className="container">
           <div className="row-between rm-host-closing-board__header">
             <div>
-              <div className="eyebrow">호스트 · 마감과 공개</div>
-              <h1 className="h1 editorial">{view.title}</h1>
+              <div className="eyebrow">호스트</div>
+              <h1 className="h1 editorial">마감과 공개</h1>
+              <h2 className="nr-closing-book">{view.title}</h2>
               <p className="body muted">{view.subtitle}</p>
             </div>
             <span className={badgeClass(view.statusTone)}>{view.statusLabel}</span>

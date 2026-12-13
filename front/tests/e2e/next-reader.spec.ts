@@ -119,12 +119,15 @@ test("printing restores every participant and omits selection and workspace cont
   await page.goto(member + "/feedback/" + documentId);
   const all = page.locator(".rm-feedback-participant-document");
   await expect(all.first()).toBeVisible();
+  await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(1);
+  await expect(page.locator(".nr-feedback-overview")).toBeHidden();
   const count = await all.count();
   expect(count).toBeGreaterThan(1);
   await page.locator(".nr-participants button").last().click();
   await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(1);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(count);
+  await expect(page.locator(".nr-feedback-overview")).toBeVisible();
   await expect(page.locator(".nr-participants:visible,.club-switcher:visible,.m-tabbar:visible")).toHaveCount(0);
 });
 

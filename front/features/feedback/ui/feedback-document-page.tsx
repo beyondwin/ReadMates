@@ -59,8 +59,11 @@ export default function FeedbackDocumentPage({
 }
 
 function FeedbackReader({ document, printMode, returnTarget, presentation }: Required<FeedbackDocumentPageProps>) {
-  const [selection, select] = useState<number | null>(null);
-  const selected = document.participants.some(person => person.number === selection) ? selection : null;
+  // Never infer the signed-in reader from a speaker's name or position.
+  const [selection, select] = useState<number | null>(() =>
+    !printMode && document.participants.length > 1 ? document.participants[0].number : null,
+  );
+  const selected = !printMode && document.participants.some(person => person.number === selection) ? selection : null;
   const feedbackHref = appFeedbackHref(document.sessionId);
   const returnState = readmatesReturnState(returnTarget);
   const showHeaderActions = printMode && feedbackDocumentPdfDownloadsEnabled;
@@ -92,7 +95,7 @@ function FeedbackReader({ document, printMode, returnTarget, presentation }: Req
                   <p className="tiny mono" style={{ color: "var(--text-3)", margin: "8px 0 0" }}>
                     {presentation === "hostPreview"
                       ? "운영 확인본 · 이 미리보기 경로는 멤버에게 공개되지 않습니다."
-                      : "정식 멤버 전용"}
+                      : <><ReaderIcon name="lock" size={14}/> 정식 멤버 전용</>}
                   </p>
                 </div>
                 {!printMode && feedbackDocumentPdfDownloadsEnabled ? (
