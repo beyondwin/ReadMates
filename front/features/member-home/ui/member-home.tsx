@@ -44,6 +44,7 @@ const quickLinks = [
 
 export default function MemberHome({
   view,
+  clubName,
   guestInvitation,
   linesPanel,
   startOnLines,
@@ -53,6 +54,7 @@ export default function MemberHome({
   onRetry,
 }: {
   view: MemberHomeReadView;
+  clubName?: string;
   guestInvitation?: ReactNode;
   linesPanel?: ReactNode;
   startOnLines?: boolean;
@@ -77,13 +79,14 @@ export default function MemberHome({
   const recentRecordEntry = getMemberHomeRecentRecordEntry(noteFeedItems, { feedbackStates });
 
   if (!capabilities.canViewPersonalState || view.viewer) {
-    const latest = noteFeedItems[0];
     const records = Array.from(new Map(noteFeedItems.map((note) => [note.sessionId, note.bookTitle])));
     return (
       <main className="nr-visit">
         <span className="nr-book-fish" aria-hidden="true" />
         <div>
-          <p className="eyebrow">{view.viewer ? "둘러보기 멤버" : "게스트"}</p>
+          <p className="eyebrow">
+            {view.viewer ? "둘러보기 멤버" : "게스트"}{clubName && <> &nbsp; / &nbsp; {clubName}</>}
+          </p>
           {widgetErrors?.current ? (
             <>
               <h1 className="h1">이번 모임</h1>
@@ -105,54 +108,35 @@ export default function MemberHome({
               : "멤버가 되면 모임에 참석하고 질문을 남길 수 있어요."}
           </p>
           <h2 className="h2">둘러볼 수 있는 기록</h2>
-          {records.map(([id, bookTitle]) => (
+          {records.slice(0, 2).map(([id, bookTitle]) => (
             <LinkComponent className="nr-guest-book" key={id} to={"/app/sessions/" + encodeURIComponent(id)}>
-              <strong>{bookTitle}</strong><span>열람 가능 <ReaderIcon name="next" size={16} /></span>
+              <strong>{bookTitle}</strong>
+              <span>{view.viewer ? "열람 가능" : "게스트 열람 허용"} <ReaderIcon name="next" size={16} /></span>
             </LinkComponent>
           ))}
           <LinkComponent className="nr-all-records" to="/app/archive">
-            모임 기록 보기 <ReaderIcon name="library" size={19} />
+            모임 기록 보기 <ReaderIcon name="book" size={19} />
           </LinkComponent>
           {guestInvitation}
-          {currentSession && (
-            <LinkComponent to="/app/session/current">
-              <ReaderAction icon="book" detail={currentSession.board.questions.length + "개"}>
-                모임 질문
-              </ReaderAction>
-            </LinkComponent>
-          )}
-          <LinkComponent to="/app/notes">
-            <ReaderAction icon="underline">클럽 노트</ReaderAction>
-          </LinkComponent>
-          {widgetErrors?.recentNotes ? (
+          <nav aria-label="앱 내비게이션">
+            {currentSession && <LinkComponent to="/app/session/current">이번 모임 질문</LinkComponent>}
+            <LinkComponent to="/app/notes">클럽 노트</LinkComponent>
+          </nav>
+          {widgetErrors?.recentNotes && (
             <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
-          ) : (
-            latest && (
-              <blockquote>
-                <p>{latest.text}</p>
-                <cite>
-                  {latest.authorName} · {latest.bookTitle}
-                </cite>
-              </blockquote>
-            )
           )}
           {widgetErrors?.upcoming ? (
             <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
-          ) : (
-            upcomingSessions.length > 0 && (
-              <section>
-                <h2 className="h2">다음 모임</h2>
-                {upcomingSessions.map((item) => (
-                  <ReaderAction key={item.sessionId} icon="calendar" detail={item.date} end={null}>
-                    {item.bookTitle}
-                  </ReaderAction>
-                ))}
-              </section>
-            )
+          ) : upcomingSessions.length > 0 && (
+            <details>
+              <summary>다음 모임</summary>
+              {upcomingSessions.map((item) => (
+                <ReaderAction key={item.sessionId} icon="calendar" detail={item.date} end={null}>
+                  {item.bookTitle}
+                </ReaderAction>
+              ))}
+            </details>
           )}
-          <LinkComponent className="nr-guide" to="/about">
-            <ReaderAction icon="letter">클럽 안내문</ReaderAction>
-          </LinkComponent>
         </div>
       </main>
     );

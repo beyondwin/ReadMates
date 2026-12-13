@@ -1,7 +1,7 @@
+import { MeetingHeading } from "./meeting-heading";
 import { MeetingPaper } from "./meeting-paper";
 import { MeetingOverview, type MeetingTarget } from "./meeting-overview";
 import { OneLineReviewPanel } from "./one-line-review-panel";
-import { BookCover } from "@/shared/ui/book-cover";
 import { type CSSProperties, type KeyboardEvent, useEffect, useState } from "react";
 import { MobileCurrentSessionBoard, type MobileSessionTab } from "@/features/current-session/ui/current-session-mobile";
 import { QuestionEditor, type QuestionInput } from "@/features/current-session/ui/current-session-question-editor";
@@ -45,8 +45,6 @@ import {
   type CurrentSessionBoardTab,
 } from "@/features/current-session/model/current-session-view-model";
 import { ReaderIcon } from "@readmates/design-system";
-import { formatDateLabel, formatDeadlineLabel } from "@/shared/ui/readmates-display";
-import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 
 const emptySaveStatuses: Record<SaveScope, SaveState> = {
   rsvp: "idle",
@@ -561,22 +559,8 @@ export function CurrentSessionBoard({
       />
 
       <main className="desktop-only rm-current-session-desktop" data-guest={!session.capabilities.canViewPersonalState}>
-        <header className="container nr-meeting">
-          <div>
-            <h1 className="h1">{session.bookTitle}</h1>
-            <p>{session.bookAuthor}</p>
-          </div>
-          {session.bookImageUrl
-            ? <div className="nr-meeting-cover"><BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={132} /></div>
-            : <span className="nr-book-fish" aria-hidden="true" />}
-          <div>
-            <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} phaseLabel="이번 모임" />
-            <strong>{formatDateLabel(session.date)} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}</strong>
-            {session.locationLabel && <p>{session.locationLabel}</p>}
-            <p className="nr-deadline"><ReaderIcon name="time" size={17} /> 질문 제출 마감 · {formatDeadlineLabel(session.questionDeadlineAt)}</p>
-          </div>
-        </header>
-
+        <MeetingHeading session={session} />
+        {session.locationLabel && <p className="container">{session.locationLabel}</p>}
         {overview}
         <section className="nr-preparation" aria-labelledby="current-session-prep-heading">
           <div className="container">

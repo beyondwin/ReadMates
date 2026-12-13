@@ -16,8 +16,8 @@ export function GuestMySpace({ returnTo, LinkComponent }: { returnTo: string; Li
           내 공간
         </h1>
         <p className="body">멤버로 시작하면 내가 참석한 모임, 질문과 서평, 알림 설정을 이곳에서 이어볼 수 있어요.</p>
-        <LinkComponent className="btn btn-primary rm-guest-my-space__action" to={loginPathForReturnTo(returnTo)}>
-          멤버로 시작
+        <LinkComponent className="nr-write rm-guest-my-space__action" to={loginPathForReturnTo(returnTo)}>
+          멤버로 시작 <i className="nr-icon nr-next" aria-hidden="true" />
         </LinkComponent>
       </section>
     </main>

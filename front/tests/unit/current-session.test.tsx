@@ -398,10 +398,8 @@ describe("CurrentSession", () => {
     expect(within(desktop).queryByText("Question")).not.toBeInTheDocument();
     expect(within(desktop).getByText("테스트 책")).toBeInTheDocument();
     expect(within(desktop).getByText(/테스트 저자/)).toBeInTheDocument();
-    expect(within(desktop).getByRole("img", { name: "테스트 책 표지" })).toHaveAttribute(
-      "src",
-      "https://example.com/covers/test-book.jpg",
-    );
+    expect(desktop.querySelector(".nr-occasion .nr-book-fish")).toHaveAttribute("aria-hidden", "true");
+    expect(desktop.querySelector(".nr-datebox time")).toHaveAttribute("dateTime", currentSessionData.currentSession!.date);
     expect(within(desktop).getByRole("link", { name: "미팅 입장" })).toHaveAttribute(
       "href",
       "https://meet.google.com/readmates-current",

@@ -70,7 +70,7 @@ describe("guest shell UI", () => {
       />,
     );
 
-    expect(screen.getByText("이미 멤버라면 로그인해 주세요. 처음이라면 클럽에 가입하고 호스트의 승인을 받은 뒤 피드백을 읽을 수 있어요.")).toBeInTheDocument();
+    expect(screen.getByText("피드백 문서는 정식 멤버에게만 열립니다.")).toBeInTheDocument();
     const conversionLinks = screen.getAllByRole("link", { name: "멤버로 시작" });
     expect(conversionLinks).toHaveLength(1);
     expect(conversionLinks[0]).toHaveAttribute(

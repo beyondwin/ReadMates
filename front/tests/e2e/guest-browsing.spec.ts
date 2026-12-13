@@ -81,7 +81,7 @@ test("guest app headers omit persistent conversion and public-home actions", asy
     await page.setViewportSize({ width, height: width < 720 ? 844 : 900 });
     await page.goto(`${appBase}/archive?view=report#sessions`);
 
-    const header = page.locator(width < 720 ? ".mobile-only .m-hdr" : ".desktop-only .topnav");
+    const header = page.locator(".nr-guest-shell .nr-header");
     await expect(header).toBeVisible();
     await expect(header.getByLabel("게스트 계정")).toHaveCount(0);
     await expect(header.getByRole("link", { name: "공개 홈으로 나가기" })).toHaveCount(0);
@@ -120,13 +120,16 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await expect(failedResponses).toEqual([]);
   await expect(page.locator(".nr-visit").getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
   await expect(page.locator(".nr-visit").getByRole("link", { name: /모임 질문/ })).toBeVisible();
-  const desktopHeader = page.locator(".desktop-only .topnav");
+  const desktopHeader = page.locator(".nr-guest-shell .nr-header");
+  await expect(desktopHeader.getByRole("link", { name: "읽는사이" })).toHaveAttribute("href", clubBase + "/about");
+  await expect(page.locator(".m-tabbar")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "초대장 보기" })).toBeVisible();
   await expect(desktopHeader.getByLabel("게스트 계정")).toHaveCount(0);
   await expectNoPersistentGuestConversion(page);
 
   const nav = page.getByRole("navigation", { name: "앱 내비게이션" });
   await expect(nav.getByRole("link", { name: "노트" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "모임 기록" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", appBase + "/archive");
 
   await page.goto(`${appBase}/session/current`);
   await expect(page.getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
@@ -157,7 +160,7 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await expectNoPersistentGuestConversion(page);
 
   await page.goto(`${appBase}/feedback/${seededArchiveSessionId}`);
-  await expect(page.getByRole("heading", { name: "정식 멤버에게 열립니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "모임 피드백" })).toBeVisible();
   await expect(page.getByRole("link", { name: "멤버로 시작", exact: true })).toHaveCount(1);
 
   await page.goto(`${appBase}/me`);
@@ -280,13 +283,20 @@ test("authenticated users keep public browse and explicit target join actions", 
     await route.fulfill({ status: 204 });
   });
 
-  for (const path of ["/clubs/sample-book-club", `${clubBase}/about`, `${clubBase}/records`, `${clubBase}/sessions/${seededArchiveSessionId}`]) {
+  await page.goto(`${clubBase}/about`);
+  const intro = page.getByRole("main");
+  await expect(intro.getByRole("link")).toHaveCount(2);
+  await expect(intro.getByRole("link", {name:"지난 이야기 읽기"})).toHaveAttribute("href", clubBase + "/records");
+  await expect(intro.getByRole("link", {name:"모임으로 가기"})).toHaveAttribute("href", appBase);
+
+  for (const path of [`${clubBase}/records`, `${clubBase}/sessions/${seededArchiveSessionId}`]) {
     await page.goto(path);
-    await expect(page.getByRole("link", { name: "둘러보기", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "멤버로 시작", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "모임으로 가기" }).first()).toHaveAttribute("href", appBase);
+    await expect(page.getByRole("link", { name: /멤버로 시작|로그인|게스트로 둘러보기/ })).toHaveCount(0);
   }
 
   await page.goto("/clubs/sample-book-club");
+  await expect(page.getByRole("link", { name: "둘러보기", exact: true })).toHaveAttribute("href", emptyClubAppBase);
   await page.getByRole("link", { name: "멤버로 시작", exact: true }).first().click();
   await expect.poll(() => issuedIntentRequests).toBe(1);
   await expect.poll(() => oauthStartUrl).toContain("joinClub=sample-book-club");
@@ -396,7 +406,13 @@ test("public entry and every guest reading surface remain responsive at mobile a
         await target.focus();
         expect(await target.evaluate((element) => getComputedStyle(element).outlineWidth)).not.toBe("0px");
       }
-      if (surface.app && width < 720) {
+      if (surface.path === appBase) {
+        await expect(page.locator(".m-tabbar")).toHaveCount(0);
+        await expectTapTarget(page.getByRole("button", { name: "초대장 보기" }));
+      } else if (surface.path === appBase + "/session/current") {
+        await expect(page.locator(".m-tabbar")).toHaveCount(0);
+        await expect(page.getByRole("banner").getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", appBase);
+      } else if (surface.app && width < 720) {
         await expectMobileNavigationClearance(page, surface.clearanceTarget());
       }
     }

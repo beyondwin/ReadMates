@@ -43,10 +43,14 @@ async function expectPublicRecordMetadataLayout(page: Page, width: number) {
   const row = page.locator(".public-record-index-row").first();
   await expect(row).toBeVisible();
 
+  await expect(row).not.toContainText(/하이라이트|한줄평/);
+  const mast = page.locator(".public-record-index .page-header .container");
+  await expect(mast).toHaveCSS("border-bottom-width", "2px");
+  if (width === 390) expect(Math.abs((await mast.boundingBox())!.y + (await mast.boundingBox())!.height - 216)).toBeLessThan(3);
   const layout = await row.evaluate((element) => {
     const body = element.querySelector<HTMLElement>(".public-record-index-row__body")!;
     const meta = element.querySelector<HTMLElement>(".public-record-index-row__meta")!;
-    const counts = element.querySelector<HTMLElement>(".public-record-index-row__counts")!;
+    const title = element.querySelector<HTMLElement>(".public-record-index-row__title")!;
     const rect = (target: HTMLElement) => {
       const box = target.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
@@ -56,21 +60,21 @@ async function expectPublicRecordMetadataLayout(page: Page, width: number) {
       body: { clientWidth: body.clientWidth, scrollWidth: body.scrollWidth },
       row: { clientWidth: element.clientWidth, scrollWidth: element.scrollWidth },
       meta: rect(meta),
-      counts: rect(counts),
+      title: rect(title),
     };
   });
 
   const overlaps =
-    layout.meta.left < layout.counts.right &&
-    layout.meta.right > layout.counts.left &&
-    layout.meta.top < layout.counts.bottom &&
-    layout.meta.bottom > layout.counts.top;
+    layout.meta.left < layout.title.right &&
+    layout.meta.right > layout.title.left &&
+    layout.meta.top < layout.title.bottom &&
+    layout.meta.bottom > layout.title.top;
 
   expect(overlaps, `${width}px metadata must not overlap`).toBe(false);
   expect(layout.body.scrollWidth, `${width}px body must not overflow`).toBeLessThanOrEqual(layout.body.clientWidth);
   expect(layout.row.scrollWidth, `${width}px row must not overflow`).toBeLessThanOrEqual(layout.row.clientWidth);
 
-  expect(layout.counts.top).toBeGreaterThanOrEqual(layout.meta.bottom);
+  expect(layout.title.top).toBeGreaterThanOrEqual(layout.meta.bottom);
 }
 
 const memberMobileTabs = ["홈", "이번 모임", "노트", "모임 기록", "내 공간"];
@@ -99,9 +103,10 @@ test("desktop public and host pages show the expected top navigation", async ({ 
   await expect(page.getByRole("navigation", { name: "앱 탭" })).toHaveCount(0);
 
   await page.goto("/about");
-  await expect(page.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/records");
-
-  await page.goto("/records");
+  await expect(page.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+  const stories = page.getByRole("link", { name: "지난 이야기 읽기" });
+  await expect(stories).toHaveAttribute("href", "/records");
+  await stories.click();
   await expect(page).toHaveURL(/\/records$/);
   await expect(page.getByRole("heading", { name: "공개 기록" })).toBeVisible();
   const firstPublicRecord = page.locator(".public-record-index-row").first();

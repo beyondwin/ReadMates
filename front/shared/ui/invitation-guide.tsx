@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import "./invitation-guide.css";
 
-export function InvitationGuide({ children }: { children: ReactNode }) {
+export function InvitationGuide({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -14,8 +14,8 @@ export function InvitationGuide({ children }: { children: ReactNode }) {
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
-        <i className="nr-icon" aria-hidden="true" />
-        받은 초대장 열기
+        {guest ? <>초대장 보기 <i className="nr-icon nr-next" aria-hidden="true" /></>
+          : <><i className="nr-icon" aria-hidden="true" />받은 초대장 열기</>}
       </button>
       <dialog
         ref={dialog}

@@ -1,4 +1,4 @@
 import { createContext } from "react";
 
-export const HostClubName = createContext<string | undefined>(undefined);
+export { ReaderClubName as HostClubName } from "@/shared/ui/reader-club";
 export const HostMembershipId = createContext<string | null>(null);
