@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
-private const val PUBLIC_CACHE_CONTROL = "public, max-age=120, stale-while-revalidate=600"
+private const val PUBLIC_CACHE_CONTROL = "no-store"
 
 @RestController
 @RequestMapping("/api/public")

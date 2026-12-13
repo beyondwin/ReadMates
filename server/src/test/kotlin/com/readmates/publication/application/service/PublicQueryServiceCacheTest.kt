@@ -96,13 +96,24 @@ class PublicQueryServiceCacheTest {
         assertEquals(2, loader.sessionLoads)
     }
 
+    @Test
+    fun `an existing cache cannot expose a suspended or private club`() {
+        val cache = PublicReadCachePort.InMemoryForTest(club = publicClub())
+        val loader = RecordingPublicLoader(allowed = false)
+        assertNull(PublicQueryService(loader, cache).getClub())
+        assertEquals(0, loader.clubLoads)
+    }
+
     private class RecordingPublicLoader(
+        private val allowed: Boolean = true,
         private val club: PublicClubResult? = publicClub(),
         private val session: PublicSessionDetailResult? =
             publicSession(
                 UUID.fromString("00000000-0000-0000-0000-000000000301"),
             ),
     ) : LoadPublishedPublicDataPort {
+        override fun allowsCachedRead(clubSlug: String) = allowed
+
         var clubLoads = 0
         var sessionLoads = 0
 
