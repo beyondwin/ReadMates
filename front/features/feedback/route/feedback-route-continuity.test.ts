@@ -34,7 +34,7 @@ describe("readFeedbackReturnTarget", () => {
       }),
     ).toEqual({
       href: "/app/archive?view=report",
-      label: "아카이브로 돌아가기",
+      label: "모임 기록으로 돌아가기",
     });
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FeedbackDocumentView } from "@/features/feedback/model/feedback-document-model";
 import FeedbackDocumentPage, { FeedbackDocumentUnavailablePage } from "@/features/feedback/ui/feedback-document-page";
@@ -135,4 +135,36 @@ describe("FeedbackDocumentPage v2 sections", () => {
     expect(screen.getByText("의사결정 기준을 설명했다. [10:00]")).toBeInTheDocument();
     expect(screen.getByText("판단 기준을 세우는 연습에 집중했다.")).toBeInTheDocument();
   });
+});
+
+it("focuses on a participant without removing the shared document from the print layout", () => {
+  render(<FeedbackDocumentPage document={v2Document} />);
+  const group = within(screen.getByRole("group", { name: "피드백 읽기 범위" }));
+  fireEvent.click(group.getByRole("button", { name: "김호스트" }));
+  expect(document.getElementById("feedback-participant-1")).toHaveAttribute("data-excluded","true");
+  expect(document.getElementById("feedback-participant-2")).toHaveAttribute("data-excluded","false");
+  expect(screen.getByText(/개인별 피드백은/)).toBeVisible();
+  fireEvent.click(group.getByRole("button", { name: "모임 전체" }));
+  expect(document.getElementById("feedback-participant-1")).toHaveAttribute("data-excluded","false");
+});
+
+it("keeps the overview when there are no observer notes", () => {
+  render(<FeedbackDocumentPage document={{...v2Document,observerNotes:[]}}/>);
+  expect(screen.getByText("가장 좋았던 순간")).toBeVisible();
+});
+
+it("shows the selected speaker's evidence on demand and resets when opening another session", () => {
+  const { rerender } = render(<FeedbackDocumentPage document={v1Document} />);
+  fireEvent.click(screen.getByRole("button", { name: v1Participant.name }));
+  const show = screen.getByRole("button", { name: "대화 근거 보기" });
+  const content = document.getElementById(show.getAttribute("aria-controls")!);
+  expect(show).toHaveAttribute("aria-expanded", "false");
+  expect(content).toHaveAttribute("data-excluded", "true");
+  fireEvent.click(show);
+  expect(show).toHaveAttribute("aria-expanded", "true");
+  expect(content).toHaveAttribute("data-excluded", "false");
+  expect(content).toHaveTextContent(v1Participant.contributions[0]);
+  rerender(<FeedbackDocumentPage document={{ ...v1Document, sessionId: "different" }} />);
+  expect(screen.getByRole("button", { name: "모임 전체" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: "대화 근거 접기" })).not.toBeInTheDocument();
 });
