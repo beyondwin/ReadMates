@@ -9,7 +9,7 @@ import { readFeedbackReturnTarget } from "@/features/feedback/route/feedback-rou
 import FeedbackDocumentPage, {
   FeedbackDocumentUnavailablePage,
 } from "@/features/feedback/ui/feedback-document-page";
-import { feedbackDocumentPdfDownloadsEnabled } from "@/shared/config/readmates-feature-flags";
+
 
 export function FeedbackDocumentRoute({
   printMode = false,
@@ -31,7 +31,9 @@ export function FeedbackDocumentRoute({
     : documentQuery.data;
   const location = useLocation();
   const returnTarget = readFeedbackReturnTarget(location.state);
-  const effectivePrintMode = printMode && feedbackDocumentPdfDownloadsEnabled;
+
+
+  if (!unavailableReason && documentQuery.isError) throw documentQuery.error;
 
   if (!result) {
     return null;
@@ -39,15 +41,16 @@ export function FeedbackDocumentRoute({
 
   return result.status === "ready" ? (
     <FeedbackDocumentPage
+      key={JSON.stringify([clubSlug, sessionId, hostPreview])}
       document={result.document}
-      printMode={effectivePrintMode}
+      printMode={printMode}
       returnTarget={returnTarget}
       presentation={hostPreview ? "hostPreview" : "member"}
     />
   ) : (
     <FeedbackDocumentUnavailablePage
       reason={result.reason}
-      printMode={effectivePrintMode}
+      printMode={printMode}
       returnTarget={returnTarget}
       presentation={hostPreview ? "hostPreview" : "member"}
     />

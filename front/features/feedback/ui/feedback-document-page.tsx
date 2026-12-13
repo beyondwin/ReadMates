@@ -1,5 +1,6 @@
+import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { FeedbackDocumentView, FeedbackUnavailableReason } from "@/features/feedback/model/feedback-document-model";
 import {
   appFeedbackHref,
@@ -54,6 +55,12 @@ export default function FeedbackDocumentPage({
   returnTarget = archiveReportReturnTarget,
   presentation = "member",
 }: FeedbackDocumentPageProps) {
+  return <FeedbackReader key={document.sessionId} {...{ document, printMode, returnTarget, presentation }} />;
+}
+
+function FeedbackReader({ document, printMode, returnTarget, presentation }: Required<FeedbackDocumentPageProps>) {
+  const [selection, select] = useState<number | null>(null);
+  const selected = document.participants.some(person => person.number === selection) ? selection : null;
   const feedbackHref = appFeedbackHref(document.sessionId);
   const returnState = readmatesReturnState(returnTarget);
   const showHeaderActions = printMode && feedbackDocumentPdfDownloadsEnabled;
@@ -72,11 +79,7 @@ export default function FeedbackDocumentPage({
                 {shouldShowFeedbackReturnLink(returnTarget) ? (
                   <span className="rm-feedback-document-kicker__divider">·</span>
                 ) : null}
-                <span>
-                  {presentation === "hostPreview"
-                    ? "피드백 문서 · 호스트 미리보기"
-                    : "피드백 문서"}
-                </span>
+                <span>{presentation === "hostPreview" ? "피드백 문서 · 호스트 미리보기" : "피드백 문서"}</span>
               </p>
               <h1 className="h1 editorial" style={{ margin: "6px 0 6px" }}>
                 {document.title}
@@ -89,7 +92,7 @@ export default function FeedbackDocumentPage({
                   <p className="tiny mono" style={{ color: "var(--text-3)", margin: "8px 0 0" }}>
                     {presentation === "hostPreview"
                       ? "운영 확인본 · 이 미리보기 경로는 멤버에게 공개되지 않습니다."
-                      : "보존 문서 · 참석자 열람본"}
+                      : "정식 멤버 전용"}
                   </p>
                 </div>
                 {!printMode && feedbackDocumentPdfDownloadsEnabled ? (
@@ -104,7 +107,10 @@ export default function FeedbackDocumentPage({
               </div>
             </div>
             {showHeaderActions ? (
-              <div className="row rm-feedback-document-actions rm-feedback-document-header-actions" style={{ gap: 8, flexWrap: "wrap" }}>
+              <div
+                className="row rm-feedback-document-actions rm-feedback-document-header-actions"
+                style={{ gap: 8, flexWrap: "wrap" }}
+              >
                 {printMode ? (
                   <>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={printFeedbackDocumentAsSinglePage}>
@@ -123,22 +129,62 @@ export default function FeedbackDocumentPage({
 
       <section style={{ padding: "32px 0 84px" }}>
         <div className="container">
-          <div className="stack" style={{ "--stack": "40px", maxWidth: 920, margin: "0 auto" } as CSSProperties}>
-            {hasGroupSections ? (
-              <div className="stack" style={{ "--stack": "16px" } as CSSProperties}>
-                <DocumentMeta document={document} />
-                <FeedbackJumpNav document={document} />
+          <div className="stack nr-document-body" style={{ "--stack": printMode ? "40px" : "16px", maxWidth: 920, margin: "0 auto" } as CSSProperties}>
+            {presentation==="hostPreview" && <div className="nr-review-route">
+              <strong>피드백 검토</strong>
+              <Link to={"/app/host/sessions/"+encodeURIComponent(document.sessionId)+"/closing"}>마감과 공개 →</Link>
+            </div>}
+            {printMode && !feedbackDocumentPdfDownloadsEnabled && <div className="nr-review-route">
+              <strong>전체 문서 미리보기</strong>
+              <Link to={feedbackHref} state={returnState}>문서로 돌아가기 →</Link>
+            </div>}
+            {!printMode && document.participants.length > 0 && (
+              <div className="nr-participants">
+                <div role="group" aria-label="피드백 읽기 범위">
+                  <button type="button" aria-pressed={selected === null} onClick={() => select(null)}>
+                    모임 전체
+                  </button>
+                  {document.participants.map((person, index) => (
+                    <button
+                      type="button"
+                      key={person.number}
+                      aria-pressed={selected === person.number}
+                      onClick={() => select(person.number)}
+                    >
+                      <ReaderPortrait index={index} />
+                      {person.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="rm-sr-only">개인별 피드백은 이름을 눌러 읽어요. 인쇄에는 전체 문서가 담겨요.</p>
               </div>
-            ) : (
-              <DocumentMeta document={document} />
             )}
-            {hasGroupSections ? <FeedbackGroupLabel>모임 전체</FeedbackGroupLabel> : null}
-            <ObserverNotes notes={document.observerNotes} overview={document.overview ?? []} />
-            <FeedbackHighlightsSection highlights={document.highlights ?? []} />
-            <FeedbackGroupSection group={document.groupFeedback ?? null} />
-            <FeedbackTrendSection trend={document.trend ?? null} followUpQuestions={document.followUpQuestions ?? []} />
-            {hasGroupSections ? <FeedbackGroupLabel>멤버별 피드백</FeedbackGroupLabel> : null}
-            <ParticipantSections participants={document.participants} showTimestamps={document.templateVersion === 2} />
+            <div className="nr-feedback-overview stack" data-excluded={selected !== null}>
+              <ObserverNotes notes={document.observerNotes} overview={document.overview ?? []} />
+              {printMode ? (
+                <DocumentMeta document={document} />
+              ) : (
+                <details className="nr-document-info">
+                  <summary>모임 정보{hasGroupSections ? "와 목차" : ""}</summary>
+                  <DocumentMeta document={document} />
+                  {hasGroupSections && <FeedbackJumpNav document={document} />}
+                </details>
+              )}
+              {hasGroupSections ? <FeedbackGroupLabel>모임 전체</FeedbackGroupLabel> : null}
+              <FeedbackHighlightsSection highlights={document.highlights ?? []} />
+              <FeedbackGroupSection group={document.groupFeedback ?? null} />
+              <FeedbackTrendSection
+                trend={document.trend ?? null}
+                followUpQuestions={document.followUpQuestions ?? []}
+              />
+              {hasGroupSections ? <FeedbackGroupLabel>멤버별 피드백</FeedbackGroupLabel> : null}
+            </div>
+            <ParticipantSections
+              selected={selected}
+              participants={document.participants}
+              showTimestamps={document.templateVersion === 2}
+              printMode={printMode}
+            />
           </div>
         </div>
       </section>
@@ -168,11 +214,11 @@ function feedbackBackLabel(returnTarget: ReadmatesReturnTarget) {
   }
 
   if (returnTarget.href.startsWith("/app/sessions/")) {
-    return "세션";
+    return "모임";
   }
 
   if (returnTarget.href.startsWith("/app/archive")) {
-    return "아카이브";
+    return "모임 기록";
   }
 
   return "이전 화면";
@@ -250,6 +296,7 @@ function printFeedbackDocumentAsSinglePage() {
       .rm-feedback-document-page section,
       .rm-feedback-document-page article,
       .rm-feedback-document-page blockquote {
+        break-before: auto !important;
         break-inside: auto !important;
         page-break-inside: auto !important;
       }
@@ -321,7 +368,10 @@ export function FeedbackDocumentUnavailablePage({
       <FeedbackDocumentStyles />
       <section className="page-header-compact">
         <div className="container">
-          <div className="rm-feedback-locked-document stack" style={{ "--stack": "14px", maxWidth: 720 } as CSSProperties}>
+          <div
+            className="rm-feedback-locked-document stack"
+            style={{ "--stack": "14px", maxWidth: 720 } as CSSProperties}
+          >
             <p className="eyebrow" style={{ margin: 0 }}>
               {copy.eyebrow}
             </p>
@@ -331,18 +381,25 @@ export function FeedbackDocumentUnavailablePage({
             <p className="body" style={{ color: "var(--text-2)", margin: 0, maxWidth: 560 }}>
               {copy.body}
             </p>
-            <div className={reason === "forbidden" ? "rm-locked-state" : "rm-empty-state"} role="note" style={{ padding: "18px 20px" }}>
+            <div
+              className={reason === "forbidden" ? "rm-locked-state" : "rm-empty-state"}
+              role="note"
+              style={{ padding: "18px 20px" }}
+            >
               <div className="eyebrow">열람 규칙</div>
               <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
                 {presentation === "hostPreview"
                   ? hostPreviewCopy.rule
                   : reason === "forbidden"
-                    ? "active 정식 멤버로 확인된 계정만 문서 본문을 열람할 수 있습니다."
+                    ? "정식 멤버로 확인된 계정만 문서 본문을 열람할 수 있습니다."
                     : "문서가 등록되지 않은 회차는 본문을 표시하지 않습니다."}
               </p>
             </div>
             <div className="row rm-feedback-document-actions" style={{ gap: 8, flexWrap: "wrap" }}>
-              <FeedbackReturnLink returnTarget={returnTarget} className="btn btn-ghost rm-feedback-document-return-action" />
+              <FeedbackReturnLink
+                returnTarget={returnTarget}
+                className="btn btn-ghost rm-feedback-document-return-action"
+              />
             </div>
           </div>
         </div>
@@ -378,21 +435,26 @@ function DocumentMeta({ document }: { document: FeedbackDocumentView }) {
   );
 }
 
+function LeadSentence({text}:{text:string}) {
+  const first = text.match(/^.{1,86}?[.!?。](?=\s|$)/u)?.[0];
+  return first ? <><strong>{first}</strong>{text.slice(first.length)}</> : text;
+}
+
 function ObserverNotes({ notes, overview }: { notes: string[]; overview: NonNullable<FeedbackDocumentView["overview"]> }) {
-  if (notes.length === 0) {
+  if (notes.length === 0 && overview.length === 0) {
     return null;
   }
 
   return (
     <section id={feedbackSectionIds.summary} className="surface-quiet rm-feedback-observer-notes" style={{ padding: 26 }}>
       <div className="eyebrow" style={{ marginBottom: 14 }}>
-        관찰 메모
+        {notes.length ? "관찰 메모" : "모임 요약"}
       </div>
       <FeedbackOverviewFields items={overview} />
       <div className="stack" style={{ "--stack": "12px" } as CSSProperties}>
-        {notes.map((note) => (
+        {notes.map((note,index) => (
           <p key={note} className="body editorial" style={{ fontSize: 16, lineHeight: 1.65, margin: 0 }}>
-            {note}
+            {index === 0 ? <LeadSentence text={note}/> : note}
           </p>
         ))}
       </div>
@@ -401,54 +463,81 @@ function ObserverNotes({ notes, overview }: { notes: string[]; overview: NonNull
 }
 
 function ParticipantSections({
+  selected,
   participants,
   showTimestamps,
+  printMode,
 }: {
+  printMode: boolean;
+  selected: number | null;
   participants: FeedbackDocumentView["participants"];
   showTimestamps: boolean;
 }) {
   return (
     <div className="stack" style={{ "--stack": "32px" } as CSSProperties}>
-      {participants.map((participant) => (
+      {participants.map((participant, index) => (
         <section
           key={`${participant.number}-${participant.name}`}
+          data-excluded={selected !== null && selected !== participant.number}
           id={feedbackParticipantAnchor(participant)}
           className="surface rm-feedback-participant-document"
           style={{ padding: 30 }}
         >
-          <div className="row-between" style={{ alignItems: "flex-start", gap: 18, flexWrap: "wrap" }}>
-            <div>
-              <div className="tiny mono" style={{ color: "var(--text-3)" }}>
-                참여자 {String(participant.number).padStart(2, "0")}
-              </div>
+          <div className="row-between nr-voice" style={{ alignItems: "flex-start", gap: 18, flexWrap: "wrap" }}>
+            <ReaderPortrait className={selected === participant.number ? "nr-voice-art is-highlighted" : "nr-voice-art"} index={index} />
+            <div className="nr-speaker">
               <h2 className="h3 editorial" style={{ margin: "6px 0 0" }}>
                 {participant.name}
               </h2>
-              <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
+              <p className="small nr-observation" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
                 {participant.role}
               </p>
             </div>
             <ParticipantBadges badges={participant.badges ?? []} />
           </div>
 
+          <QuoteBlock quote={participant.revealingQuote} />
           <ParticipantJourney participant={participant} />
 
-          <div className="grid-2 rm-feedback-grid" style={{ gap: 18, marginTop: (participant.journey?.length ?? 0) > 0 || (participant.baseline?.length ?? 0) > 0 ? 18 : 24 }}>
-            <BulletSection title="발화 스타일" items={participant.style} />
-            {showTimestamps ? (
-              <ContributionSection items={participant.contributions} />
-            ) : (
-              <BulletSection title="기여" items={participant.contributions} />
-            )}
+          <div className="nr-speaking-style">
+            {participant.style.map((text, i) => <p key={i}>{text}</p>)}
           </div>
-
-          <ParticipantSessionQuotes quotes={participant.sessionQuotes ?? []} />
-
+          <ConversationEvidence
+            key={selected === participant.number ? "selected" : "all"}
+            participant={participant}
+            showTimestamps={showTimestamps}
+            collapsible={!printMode && selected === participant.number}
+          />
           <ProblemBlocks problems={participant.problems} />
           <ActionItems items={participant.actionItems} />
-          <QuoteBlock quote={participant.revealingQuote} />
         </section>
       ))}
+    </div>
+  );
+}
+
+function ConversationEvidence({ participant, showTimestamps, collapsible }: {
+  participant: FeedbackDocumentView["participants"][number];
+  showTimestamps: boolean;
+  collapsible: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!participant.contributions.length && !participant.sessionQuotes?.length) return null;
+  const id = feedbackParticipantAnchor(participant) + "-evidence";
+  return (
+    <div className="nr-conversation">
+      {collapsible && (
+        <button type="button" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <ReaderIcon name="talk" size={20} />
+          대화 근거 {open ? "접기" : "보기"}
+          <ReaderIcon name="more" size={16} />
+        </button>
+      )}
+      <div id={id} data-excluded={collapsible && !open}>
+        {showTimestamps ? <ContributionSection items={participant.contributions} />
+          : <BulletSection title="대화에 보탠 이야기" items={participant.contributions} />}
+        <ParticipantSessionQuotes quotes={participant.sessionQuotes ?? []} />
+      </div>
     </div>
   );
 }
@@ -481,13 +570,13 @@ function ContributionSection({ items }: { items: string[] }) {
 
   const entries = items.map((item) => splitTrailingTimestamp(item));
   if (entries.every((entry) => entry.time === null)) {
-    return <BulletSection title="기여" items={items} />;
+    return <BulletSection title="대화에 보탠 이야기" items={items} />;
   }
 
   return (
     <section className="surface-quiet" style={{ padding: 18 }}>
       <div className="eyebrow" style={{ marginBottom: 4 }}>
-        기여
+        대화에 보탠 이야기
       </div>
       <ul className="rm-feedback-contributions">
         {entries.map((entry) => (
@@ -509,7 +598,7 @@ function ProblemBlocks({ problems }: { problems: FeedbackDocumentView["participa
   return (
     <section style={{ marginTop: 28 }}>
       <div className="eyebrow" style={{ marginBottom: 12 }}>
-        문제
+        한 번 더 생각해 볼 점
       </div>
       <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
         {problems.map((problem) => (
@@ -548,14 +637,12 @@ function ActionItems({ items }: { items: string[] }) {
   return (
     <section style={{ marginTop: 28 }}>
       <div className="eyebrow" style={{ marginBottom: 12 }}>
-        다음 액션
+        다음 모임에서 해 볼 일
       </div>
       <div className="stack" style={{ "--stack": "8px" } as CSSProperties}>
         {items.map((item) => (
           <div key={item} className="row" style={{ alignItems: "flex-start", gap: 10 }}>
-            <span className="badge" style={{ flexShrink: 0 }}>
-              다음
-            </span>
+            <ReaderIcon name="next" size={20} />
             <p className="small" style={{ color: "var(--text-2)", margin: 0, lineHeight: 1.6 }}>
               {item}
             </p>
@@ -750,6 +837,13 @@ function FeedbackDocumentStyles() {
           -webkit-print-color-adjust: exact;
         }
 
+        .club-switcher,
+        .nr-participants,
+        .nr-conversation > button,
+        .nr-voice-art,
+        .rm-feedback-jump,
+        .rm-feedback-document-return-action,
+        .rm-feedback-document-kicker__divider,
         .topnav,
         .public-footer,
         .m-hdr,
@@ -789,7 +883,7 @@ function FeedbackDocumentStyles() {
         }
 
         .rm-feedback-document-page > section:last-child {
-          padding: 32px 0 56px !important;
+          padding: 16px 0 0 !important;
         }
 
         .rm-feedback-document-page .surface,
@@ -805,7 +899,24 @@ function FeedbackDocumentStyles() {
           -webkit-box-decoration-break: clone;
         }
 
-        .rm-feedback-document-page section,
+        .rm-feedback-document-page .rm-feedback-participant-document {
+          break-before: page;
+          padding: 0 !important;
+          border: 0;
+          margin-top: 0 !important;
+          box-shadow: none;
+        }
+        .rm-feedback-document-page .rm-feedback-participant-document article {
+          padding: 14px !important;
+        }
+        .rm-feedback-document-page .rm-feedback-participant-document .eyebrow {
+          break-after: avoid;
+        }
+        .rm-feedback-document-page .stack { display: block; }
+        .rm-feedback-document-page .stack > * + * { margin-top: 14pt; }
+        .rm-feedback-document-page :is(h1,h2,h3) { break-after: avoid; }
+        .rm-feedback-document-page .rm-feedback-grid { grid-template-columns: minmax(0,1fr); }
+        .rm-feedback-document-page li,
         .rm-feedback-document-page article,
         .rm-feedback-document-page blockquote {
           break-inside: avoid;

@@ -10,7 +10,7 @@ type Participant = FeedbackDocumentView["participants"][number];
 
 export function FeedbackJumpNav({ document }: { document: FeedbackDocumentView }) {
   const links = [
-    { href: feedbackSectionIds.summary, label: "모임 요약", visible: true },
+    { href: feedbackSectionIds.summary, label: "모임 요약", visible: document.observerNotes.length > 0 || Boolean(document.overview?.length) },
     { href: feedbackSectionIds.highlights, label: "하이라이트", visible: (document.highlights?.length ?? 0) > 0 },
     { href: feedbackSectionIds.group, label: "모임 피드백", visible: Boolean(document.groupFeedback) },
     { href: feedbackSectionIds.trend, label: "모임의 흐름", visible: Boolean(document.trend) || (document.followUpQuestions?.length ?? 0) > 0 },
