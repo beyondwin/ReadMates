@@ -134,7 +134,7 @@ Spring Boot API
 | 영역 | 기술 |
 | --- | --- |
 | Frontend | `React 19`, `React Router 8`, `TanStack Query v5`, `TypeScript`, `Vite`, `Zod` |
-| Design system | `@readmates/design-system`, `design/docs` static catalog |
+| Design system | [다음 사람 시안과 공통 부품](design/README.md) |
 | Frontend tests | `Vitest`, `Testing Library`, `Playwright E2E`, `Playwright CT`(Docker), `Lighthouse` diagnostic |
 | Edge/BFF | `Cloudflare Pages Functions` |
 | Backend | `Kotlin`, `Spring Boot 4`, `Spring Security`, `OAuth2 Client`, `JDBC`, `Flyway`, `detekt`, `ArchUnit` |

@@ -19,7 +19,7 @@
 | Spring AI provider, 비용·복구, trace/privacy | [spring-ai-2-provider-architecture.md](spring-ai-2-provider-architecture.md) |
 | TanStack Query 이관 현황과 패턴 | [server-state-migration.md](server-state-migration.md) |
 | Admin 화면 하드닝 체크리스트 | [admin-hardening-baseline.md](admin-hardening-baseline.md) |
-| 디자인 시스템과 pattern catalog | [../../design/README.md](../../design/README.md) |
+| 통합 시안과 디자인 시스템 | [../../design/README.md](../../design/README.md) |
 | 주요 기술적 의사결정 | [technical-decisions.md](technical-decisions.md) |
 | Architecture Decision Records | [adr/README.md](adr/README.md) |
 | 버저닝과 release tag 기준 | [versioning.md](versioning.md) |
