@@ -81,20 +81,21 @@ for (const viewport of [
       </div>,
     );
     const title = component.locator(".public-record-index-row__title").first();
-    const summary = component.locator(".public-record-index-row__summary").first();
+    await expect(component.locator(".public-record-index-row__summary").first()).toHaveClass(/rm-sr-only/);
+    const author = component.locator(".public-record-index-row__author").first();
     const interfaceHeading = component.getByRole("heading", { name: "발행된 기록" });
 
     await expect(title).toHaveClass(/editorial/);
     await expect(title).not.toHaveClass(/reading-editorial/);
-    await expect(summary).toHaveClass(/body/);
-    await expect(summary).not.toHaveClass(/reading-editorial/);
+    await expect(author).toHaveClass(/body/);
+    await expect(author).not.toHaveClass(/reading-editorial/);
     await expect(interfaceHeading).not.toHaveClass(/reading-editorial/);
 
     const publicCopyMetrics = await Promise.all(
       (
         [
           ["title", title],
-          ["summary", summary],
+          ["author", author],
         ] as const
       ).map(async ([name, locator]) => ({
         name,
@@ -115,7 +116,7 @@ for (const viewport of [
       expect(metrics.fontFamily, metrics.name).toContain("Pretendard");
       expect(metrics.fontFamily, metrics.name).not.toContain("Iowan Old Style");
       expect(metrics.fontSize, metrics.name).toBeGreaterThanOrEqual(16);
-      if (metrics.name === "summary") {
+      if (metrics.name === "author") {
         expect(metrics.fontSize, metrics.name).toBeLessThanOrEqual(17);
       }
       expect(metrics.lineHeightRatio, metrics.name).toBeGreaterThanOrEqual(1.6);

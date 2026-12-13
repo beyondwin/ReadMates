@@ -18,7 +18,7 @@ import {
 import type { ReadmatesReturnState, ReadmatesReturnTarget } from "@/shared/routing/readmates-route-state";
 import type { HostPrepPace } from "@/features/host/model/host-prep-pace";
 import type { HostSessionAttentionData } from "@/features/host/model/host-session-ledger-model";
-import { formatDateOnlyLabel, formatMobileTodayLabel } from "@/shared/ui/readmates-display";
+import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
 import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import { HostSessionAttentionSummary } from "../host-session-ledger";
 import { HostNotificationLedger } from "./host-notification-ledger";

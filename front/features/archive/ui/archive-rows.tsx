@@ -191,8 +191,7 @@ export function ArchiveRows({
         <h2>{item.text}</h2>
         {q?.draftThought && <p>{q.draftThought}</p>}
         <div>
-          {!q && (reviewAuthorName ?? "나") + " · "}
-          <span className={q ? "rm-sr-only" : undefined}>{item.sessionNumber}회 · </span><span>{item.bookTitle}</span> {arrow}
+          <span className={q ? "rm-sr-only" : undefined}>{!q && (reviewAuthorName ?? "나") + " · "}{item.sessionNumber}회 · </span><span>{item.bookTitle}</span> {arrow}
         </div>
       </Link>
     );
