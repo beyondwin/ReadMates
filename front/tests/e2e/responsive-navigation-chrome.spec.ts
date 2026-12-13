@@ -37,7 +37,7 @@ async function expectReducedAccountDialog(
   await expect(dialog.getByRole("link", { name: "내 공간" })).toHaveCount(0);
 }
 
-async function expectPublicRecordMetadataLayout(page: Page, width: number, stacked: boolean) {
+async function expectPublicRecordMetadataLayout(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
 
   const row = page.locator(".public-record-index-row").first();
@@ -70,16 +70,11 @@ async function expectPublicRecordMetadataLayout(page: Page, width: number, stack
   expect(layout.body.scrollWidth, `${width}px body must not overflow`).toBeLessThanOrEqual(layout.body.clientWidth);
   expect(layout.row.scrollWidth, `${width}px row must not overflow`).toBeLessThanOrEqual(layout.row.clientWidth);
 
-  if (stacked) {
-    expect(layout.counts.top).toBeGreaterThanOrEqual(layout.meta.bottom);
-  } else {
-    const sharedRowHeight = Math.min(layout.meta.bottom, layout.counts.bottom) - Math.max(layout.meta.top, layout.counts.top);
-    expect(sharedRowHeight).toBeGreaterThan(0);
-  }
+  expect(layout.counts.top).toBeGreaterThanOrEqual(layout.meta.bottom);
 }
 
-const memberMobileTabs = ["오늘", "노트", "기록", "내 공간"];
-const hostMobileTabs = ["오늘", "세션", "멤버", "기록"];
+const memberMobileTabs = ["홈", "이번 모임", "노트", "모임 기록", "내 공간"];
+const hostMobileTabs = ["모임 운영", "회차", "멤버", "마감·기록"];
 const baselineClubAppPath = "/clubs/reading-sai/app";
 const baselineClubHostPath = `${baselineClubAppPath}/host`;
 
@@ -95,11 +90,12 @@ test("desktop public and host pages show the expected top navigation", async ({ 
   await page.setViewportSize({ width: 1366, height: 900 });
 
   await page.goto("/");
-  const publicNav = page.getByRole("navigation", { name: "공개 내비게이션" });
-  await expect(publicNav.getByRole("link", { name: "홈" })).toBeVisible();
-  await expect(publicNav.getByRole("link", { name: "클럽 소개" })).toBeVisible();
-  await expect(publicNav.getByRole("link", { name: "공개 기록" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/records");
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("img", { name: "ReadMates" })).toBeVisible();
+  await expect(banner.getByRole("link")).toHaveCount(1);
+  await expect(banner.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: /읽는사이/ })).toHaveAttribute("href", "/about");
+  await expect(page.getByRole("link", { name: "최근 공개 기록 보기" })).toHaveAttribute("href", "/records");
   await expect(page.getByRole("navigation", { name: "앱 탭" })).toHaveCount(0);
 
   await page.goto("/about");
@@ -123,9 +119,9 @@ test("desktop public and host pages show the expected top navigation", async ({ 
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}$`));
   await expect(page.locator(".app-content > .rm-route-reveal")).toBeVisible();
   const appNav = page.getByRole("navigation", { name: "앱 내비게이션" });
-  await expect(appNav.getByRole("link", { name: "오늘" })).toBeVisible();
+  await expect(appNav.getByRole("link", { name: "홈" })).toBeVisible();
   await expect(appNav.getByRole("link", { name: "노트" })).toBeVisible();
-  await expect(appNav.getByRole("link", { name: "기록" })).toBeVisible();
+  await expect(appNav.getByRole("link", { name: "모임 기록" })).toBeVisible();
   await expect(appNav.getByRole("link", { name: "내 공간" })).toBeVisible();
   const accountMenu = page.getByRole("button", { name: /계정 메뉴$/ });
   await expect(accountMenu).toHaveCount(1);
@@ -146,10 +142,10 @@ test("desktop public and host pages show the expected top navigation", async ({ 
 
   await hostEntry.click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}$`));
-  await expect(appNav.getByRole("link", { name: "오늘" })).toHaveAttribute("aria-current", "page");
-  await expect(appNav.getByRole("link", { name: "세션" })).toBeVisible();
+  await expect(appNav.getByRole("link", { name: "모임 운영" })).toHaveAttribute("aria-current", "page");
+  await expect(appNav.getByRole("link", { name: "회차" })).toBeVisible();
   await expect(appNav.getByRole("link", { name: "멤버" })).toBeVisible();
-  await expect(appNav.getByRole("link", { name: "기록" })).toBeVisible();
+  await expect(appNav.getByRole("link", { name: "마감·기록" })).toBeVisible();
 
   await page.getByRole("link", { name: "멤버 화면으로" }).first().click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}$`));
@@ -158,12 +154,8 @@ test("desktop public and host pages show the expected top navigation", async ({ 
 test("public record metadata adapts without overlap from mobile to desktop", async ({ page }) => {
   await page.goto("/records");
 
-  for (const width of [320, 390, 520]) {
-    await expectPublicRecordMetadataLayout(page, width, true);
-  }
-
-  for (const width of [540, 768, 1024, 1366]) {
-    await expectPublicRecordMetadataLayout(page, width, false);
+  for (const width of [320, 390, 520, 540, 768, 1024, 1366]) {
+    await expectPublicRecordMetadataLayout(page, width);
   }
 });
 
@@ -173,18 +165,20 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
 
   await page.goto("/");
   await expect(mobileHeader).toBeVisible();
-  await expect(mobileHeader).toContainText("읽는사이");
+  await expect(mobileHeader.getByRole("img", { name: "ReadMates" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "앱 탭" })).toHaveCount(0);
-  const heroPeekBox = await page.getByLabel("다음 섹션 미리보기").boundingBox();
-  expect(heroPeekBox).not.toBeNull();
-  expect(heroPeekBox!.y + heroPeekBox!.height).toBeLessThanOrEqual(812);
-  const heroLatestBox = await page.locator(".public-home-hero__latest").boundingBox();
-  expect(heroLatestBox).not.toBeNull();
-  expect(heroLatestBox!.y).toBeLessThan(812);
+  await expect(page.getByRole("link", { name: /읽는사이/ })).toBeInViewport();
+  const invite = page.getByRole("button", { name: "받은 초대장 열기" });
+  await expectPracticalTapTarget(invite);
+  await invite.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(invite).toBeFocused();
 
   await page.goto("/login");
   await expect(mobileHeader).toBeVisible();
-  await expect(mobileHeader).toContainText("로그인");
+  await expect(mobileHeader.getByRole("img", { name: "ReadMates" })).toBeVisible();
   await expect(mobileHeader.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
   await expectPracticalTapTarget(mobileHeader.getByRole("link", { name: "뒤로" }));
   await loginWithGoogleFixture(page, "host@example.com");
@@ -226,7 +220,7 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(page.locator(".desktop-only .rm-account-menu__trigger")).toBeHidden();
   await expect(mobileHeader.locator(".m-hdr-side")).toHaveCount(2);
   await expect(memberTabs.getByRole("link")).toHaveText(memberMobileTabs);
-  await expectPracticalTapTarget(memberTabs.getByRole("link", { name: "오늘" }));
+  await expectPracticalTapTarget(memberTabs.getByRole("link", { name: "홈" }));
   await mobileHeader.getByRole("link", { name: "호스트 화면" }).click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}$`));
   await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveAttribute("href", baselineClubAppPath);
@@ -235,17 +229,17 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expectPracticalTapTarget(mobileHeader.getByRole("link", { name: "멤버 화면으로" }));
   await mobileHeader.getByRole("link", { name: "멤버 화면으로" }).click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}$`));
-  await memberTabs.getByRole("link", { name: "기록" }).click();
+  await memberTabs.getByRole("link", { name: "모임 기록" }).click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}/archive$`));
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveAttribute("href", baselineClubHostPath);
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveText("");
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveClass(/m-hdr-link--icon/);
   await expect(memberTabs.getByRole("link")).toHaveText(memberMobileTabs);
-  await expect(memberTabs.getByRole("link", { name: "기록" })).toHaveAttribute("aria-current", "page");
+  await expect(memberTabs.getByRole("link", { name: "모임 기록" })).toHaveAttribute("aria-current", "page");
 
   await page.goto(`${baselineClubHostPath}/sessions/new`);
   await expect(mobileHeader).toBeVisible();
-  await expect(mobileHeader).toContainText("세션");
+  await expect(mobileHeader).toContainText("회차");
   await expect(mobileHeader.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", baselineClubHostPath);
   await expect(mobileHeader.getByRole("link", { name: "뒤로" })).toHaveText("");
   await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveAttribute("href", baselineClubAppPath);
@@ -255,19 +249,20 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   const tabs = page.getByRole("navigation", { name: "앱 탭" });
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole("link")).toHaveText(hostMobileTabs);
-  await expect(tabs.getByRole("link", { name: "오늘" })).toHaveAttribute("href", baselineClubHostPath);
-  await expect(tabs.getByRole("link", { name: "세션" })).toHaveAttribute("href", /\/app\/host\/sessions\/(.+\/edit|new)$/);
+  await expect(tabs.getByRole("link", { name: "모임 운영" })).toHaveAttribute("href", baselineClubHostPath);
+  await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("href", /\/app\/host\/sessions\/(.+\/edit|new)$/);
   await expect(tabs.getByRole("link", { name: "멤버" })).toHaveAttribute("href", `${baselineClubHostPath}/members`);
-  await expect(tabs.getByRole("link", { name: "기록" })).toHaveAttribute("href", `${baselineClubHostPath}/sessions`);
-  await expect(tabs.getByRole("link", { name: "세션" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", `${baselineClubHostPath}/sessions`);
+  await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "호스트" })).toHaveCount(0);
-  await expect(tabs.getByRole("link", { name: "이번 세션" })).toHaveCount(0);
-  await expectPracticalTapTarget(tabs.getByRole("link", { name: "세션" }));
+  await expect(tabs.getByRole("link", { name: "이번 모임" })).toHaveCount(0);
+  await expectPracticalTapTarget(tabs.getByRole("link", { name: "회차" }));
 
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(`${baselineClubHostPath}/sessions`);
-  await expect(page.getByRole("heading", { name: "세션 기록 장부" })).toBeVisible();
-  await expect(page.getByRole("searchbox", { name: "세션 기록 검색" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "회차 관리" })).toBeVisible();
+  await page.getByText("회차 검색과 필터").click();
+  await expect(page.getByRole("searchbox", { name: "모임 기록 검색" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const firstLedgerAction = page.locator("article[data-session-id]").first().getByRole("link");
   await expect(firstLedgerAction).toBeVisible();
@@ -278,28 +273,28 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(editorSections.getByRole("tab")).toHaveCount(5);
   await expect(editorSections.getByRole("tab", { name: "개요" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "개요" })).toBeVisible();
-  await editorSections.getByRole("tab", { name: "기록 작업대" }).click();
-  await expect(editorSections.getByRole("tab", { name: "기록 작업대" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: "기록 작업대" })).toBeVisible();
+  await editorSections.getByRole("tab", { name: "기록 편집" }).click();
+  await expect(editorSections.getByRole("tab", { name: "기록 편집" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "기록 편집" })).toBeVisible();
   await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1);
   await expect(page.locator(".rm-host-session-editor__aside:visible")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  await tabs.getByRole("link", { name: "기록" }).click();
+  await tabs.getByRole("link", { name: "마감·기록" }).click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}/sessions$`));
-  await expect(mobileHeader).toContainText("기록");
+  await expect(mobileHeader).toContainText("마감·기록");
   await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveAttribute("href", baselineClubAppPath);
   await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveText("");
   await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveClass(/m-hdr-link--icon/);
   await expect(tabs.getByRole("link")).toHaveText(hostMobileTabs);
-  await expect(tabs.getByRole("link", { name: "기록" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "마감·기록" })).toHaveAttribute("aria-current", "page");
 
-  const editHref = await tabs.getByRole("link", { name: "세션" }).getAttribute("href");
+  const editHref = await tabs.getByRole("link", { name: "회차" }).getAttribute("href");
   expect(editHref).toBeTruthy();
 
   await page.goto(editHref!);
-  await expect(mobileHeader).toContainText("세션");
-  await expect(tabs.getByRole("link", { name: "세션" })).toHaveAttribute("aria-current", "page");
+  await expect(mobileHeader).toContainText("회차");
+  await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
 });
 
 test("mobile public record detail returns to the public records index without duplicate header returns", async ({ page }) => {
@@ -338,12 +333,12 @@ test("mobile app route continuity returns to archive tabs and host dashboard sou
 
   await page.getByRole("banner").getByRole("link", { name: "뒤로" }).click();
   await expect(page).toHaveURL(/\/app\/archive\?view=sessions$/);
-  await expect(page.getByRole("button", { name: "세션" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "모임" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("link", { name: "No.1 팩트풀니스 열기" })).toBeVisible();
 
   await page.goto("/app/archive?view=report");
   await expect(page).toHaveURL(/\/app\/archive\?view=report$/);
-  const feedbackLink = page.getByRole("link", { name: "No.01 팩트풀니스 피드백 문서 읽기" });
+  const feedbackLink = page.getByRole("link", { name: "1회 팩트풀니스 피드백 문서 읽기" });
   await expect(feedbackLink).toBeVisible();
   await feedbackLink.click();
   await expect(page).toHaveURL(/\/app\/feedback\//);
@@ -352,13 +347,13 @@ test("mobile app route continuity returns to archive tabs and host dashboard sou
   await page.getByRole("banner").getByRole("link", { name: "뒤로" }).click();
   await expect(page).toHaveURL(/\/app\/archive\?view=report$/);
   await expect(page.getByRole("button", { name: "피드백 문서" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".rm-archive-mobile").getByText("팩트풀니스")).toBeVisible();
-  await expect(page.locator(".rm-archive-mobile").getByText("No.01 · 2025.11.26")).toBeVisible();
+  await expect(page.locator(".nr-index").getByText("팩트풀니스")).toBeVisible();
+  await expect(page.locator(".nr-index").getByText("1회 · 2025년 11월 26일")).toBeVisible();
 
   await page.goto("/app/host");
   await expect(page).toHaveURL(/\/app\/host$/);
   await expect(page.getByRole("heading", { name: "모임 운영" })).toBeVisible();
-  await page.getByRole("link", { name: /세션 문서 편집|세션 문서 만들기/ }).first().click();
+  await page.getByRole("link", { name: /모임 편집|새 모임 만들기/ }).first().click();
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/app\/host\/sessions\/(.+\/edit|new)$/);
   await expect(page.getByRole("banner").getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/app/host");
 
