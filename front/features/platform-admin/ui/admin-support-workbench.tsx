@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { platformRole } from "../model/club-labels";
 import {
   SUPPORT_REASON_PRESETS,
   buildSupportGrantRiskSummary,
@@ -25,6 +27,10 @@ export type AdminSupportWorkbenchProps = {
   busy: boolean;
   error: string | null;
   canCreateGrant: boolean;
+  canSearch?: boolean;
+  success?: string;
+  ledgerFailed?: boolean;
+  retryLedger?: () => void;
   onQueryChange: (value: string) => void;
   onSearch: () => Promise<void>;
   onSelectResult: (result: AdminSupportSearchResult) => void;
@@ -36,7 +42,17 @@ export type AdminSupportWorkbenchProps = {
 };
 
 export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const expiryTimes = [props.expiresAt, ...props.ledger.map(item => item.expiresAt)].map(Date.parse);
+    const next = Math.min(...expiryTimes.filter(time => time > now));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(60000, Math.max(0, next - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [now, props.expiresAt, props.ledger]);
+  const [pendingRevoke, setPendingRevoke] = useState<string | null>(null);
   const riskSummary = buildSupportGrantRiskSummary({
+    now: new Date(now),
     selectedResult: props.selectedResult,
     selectedClubId: props.selectedClubId,
     canCreateGrant: props.canCreateGrant,
@@ -55,10 +71,10 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
   return (
     <section className="admin-support-workbench" aria-labelledby="admin-support-title">
       <header className="admin-support-workbench__header">
-        <h1 id="admin-support-title" className="h1 editorial">지원</h1>
+        <h1 id="admin-support-title" className="h1 editorial">지원 권한</h1>
         <label className="field-group">
           <span className="label">클럽</span>
-          <select className="input" value={props.selectedClubId ?? ""} onChange={(event) => props.onClubChange(event.currentTarget.value)}>
+          <select disabled={props.busy} className="input" value={props.selectedClubId ?? ""} onChange={(event) => props.onClubChange(event.currentTarget.value)}>
             <option value="">전체</option>
             {props.clubs.map((club) => (
               <option key={club.clubId} value={club.clubId}>{club.name}</option>
@@ -67,8 +83,10 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
         </label>
       </header>
 
+      {props.success && <p role="status">{props.success}</p>}
       {props.error ? <p className="admin-support-workbench__error" role="alert">{props.error}</p> : null}
 
+      {props.canSearch === false ? <p>지원 담당자는 권한 이력만 조회할 수 있습니다.</p> :
       <section className="admin-support-workbench__panel" aria-labelledby="support-search-title">
         <h2 id="support-search-title" className="h3 editorial">지원 대상 검색</h2>
         <form className="admin-support-workbench__search" onSubmit={(event) => {
@@ -77,6 +95,7 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
         }}>
           <input
             className="input"
+            aria-label="지원 대상 이름 또는 이메일"
             value={props.query}
             onChange={(event) => props.onQueryChange(event.currentTarget.value)}
             placeholder="이름 또는 이메일"
@@ -93,7 +112,7 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
               <button key={result.subjectId} type="button" onClick={() => props.onSelectResult(result)}>
                 <strong>{result.displayName}</strong>
                 <span>{result.maskedEmail}</span>
-                <em>{result.platformAdminRole ?? result.kind}</em>
+                <em>{result.platformAdminRole ? platformRole[result.platformAdminRole] : "회원"}</em>
               </button>
             ))}
           </div>
@@ -102,7 +121,7 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
         ) : (
           <p className="muted">이름 또는 이메일로 지원 대상을 검색하세요.</p>
         )}
-      </section>
+      </section>}
 
       {props.selectedResult ? (
         <section className="admin-support-workbench__panel" aria-labelledby="support-grant-title">
@@ -145,25 +164,41 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
       ) : null}
 
       <section className="admin-support-workbench__panel" aria-labelledby="support-ledger-title">
-        <h2 id="support-ledger-title" className="h3 editorial">지원 grant ledger</h2>
-        {props.ledger.length > 0 ? (
+        <h2 id="support-ledger-title" className="h3 editorial">권한 발급 이력</h2>
+        {props.ledgerFailed ? <p role="alert">권한 이력을 불러오지 못했습니다. <button className="btn" onClick={props.retryLedger}>다시 시도</button></p> : props.ledger.length > 0 ? (
           <div className="admin-support-workbench__ledger">
-            {props.ledger.map((item) => (
+            {props.ledger.map((item) => {
+              const expired = !(Date.parse(item.expiresAt) > now);
+              const active = item.status === "ACTIVE" && !item.revokedAt && !expired;
+              const status = item.revokedAt || item.status === "REVOKED" ? "취소됨" : expired || item.status === "EXPIRED" ? "만료" : active ? "사용 중" : "상태 확인 필요";
+              return (
               <article key={item.grantId} className="admin-support-workbench__ledger-row">
                 <div>
                   <p>{item.clubName} · {item.granteeDisplayName}</p>
-                  <p className="small muted">{item.granteeMaskedEmail} · {item.status} · {item.reason}</p>
+                  <p className="small muted">{item.granteeMaskedEmail} · {status} · {item.reason}</p>
+                  <p className="small muted">만료 시각 {new Date(item.expiresAt).toLocaleString("ko-KR")}</p>
                 </div>
-                {item.status === "ACTIVE" ? (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void props.onRevokeGrant(item.grantId)}>
+                {props.canCreateGrant && active && (pendingRevoke === item.grantId ? (
+                  <div className="nr-admin-check">
+                    <p>{item.granteeDisplayName}님의 {item.clubName} 지원 권한을 지금 종료할까요?</p>
+                    <div className="nr-club-controls">
+                      <button className="btn" disabled={props.busy} onClick={() => setPendingRevoke(null)}>돌아가기</button>
+                      <button className="btn btn-primary" disabled={props.busy} onClick={() => {
+                        setPendingRevoke(null);
+                        void props.onRevokeGrant(item.grantId);
+                      }}>권한 취소 확정</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={props.busy} onClick={() => setPendingRevoke(item.grantId)}>
                     권한 취소
                   </button>
-                ) : null}
+                ))}
               </article>
-            ))}
+            );})}
           </div>
         ) : (
-          <p className="muted">활성 지원 접근 권한이 없습니다.</p>
+          <p className="muted">권한 발급 이력이 없습니다.</p>
         )}
       </section>
     </section>

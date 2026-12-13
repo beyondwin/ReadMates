@@ -12,7 +12,7 @@ export function adminShellLoaderFactory(queryClient: QueryClient) {
     const auth = await requirePlatformAdminLoaderAuth(args);
     await Promise.all([
       queryClient.fetchQuery(platformAdminSummaryQuery()),
-      queryClient.fetchQuery(platformAdminClubsQuery()),
+      queryClient.prefetchQuery(platformAdminClubsQuery()),
     ]);
     await queryClient.prefetchQuery(platformAdminOperationCasesQuery());
     return auth;

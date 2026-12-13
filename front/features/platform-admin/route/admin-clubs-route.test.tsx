@@ -43,8 +43,8 @@ describe("AdminClubsRoute", () => {
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
     expect(screen.getByText("alpha")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
-    expect(screen.getByText("ACTIVE")).toBeInTheDocument();
-    expect(screen.getByText("PRIVATE")).toBeInTheDocument();
+    expect(screen.getByText("운영 중")).toBeInTheDocument();
+    expect(screen.getByText("비공개")).toBeInTheDocument();
   });
 
   it("navigates to club detail on row click", () => {
@@ -124,7 +124,7 @@ describe("AdminClubsRoute", () => {
       },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "긴급" }));
-    expect(screen.getByText("선택한 필터에 해당하는 클럽이 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("검색 조건에 맞는 클럽이 없습니다.")).toBeInTheDocument();
   });
 
   it("shows a notification-failure reason and ranks the club critical", () => {

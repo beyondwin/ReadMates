@@ -150,9 +150,9 @@ describe("AdminTodayRoute", () => {
   it("restores a seeded case selection and renders the queue and inspector", async () => {
     const { container } = renderRoute(seededClient(), "/admin/today?case=case-notification");
 
-    expect(await screen.findByRole("heading", { name: "오늘의 운영 케이스" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "운영 케이스 큐" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "운영 케이스 상세" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "처리할 일 목록" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "처리할 일 상세" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ })).toHaveAttribute("aria-pressed", "true");
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
   });
@@ -253,10 +253,10 @@ describe("AdminTodayRoute", () => {
       "aria-pressed",
       "true",
     );
-    await user.click(screen.getByRole("button", { name: "운영 케이스 더 보기" }));
+    await user.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
 
     expect(await screen.findAllByRole("button", { name: /알림 전달 실패/ })).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "운영 케이스 더 보기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "처리할 일 더 보기" })).not.toBeInTheDocument();
     expect(operationsApi.fetchList).toHaveBeenNthCalledWith(1, {
       states: ["OPEN"],
       sources: ["NOTIFICATION"],
@@ -347,9 +347,9 @@ describe("AdminTodayRoute", () => {
     renderRoute(client);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "현재 역할로 운영 케이스를 확인할 수 없습니다. 권한을 확인해 주세요.",
+      "현재 역할로 처리할 일을 확인할 수 없습니다. 권한을 확인해 주세요.",
     );
-    expect(screen.queryByRole("region", { name: "운영 케이스 큐" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "처리할 일 목록" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "확인 처리" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "해결 확인" })).not.toBeInTheDocument();
   });

@@ -45,10 +45,10 @@ describe("AdminTodayLedger", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "오늘의 운영 케이스" })).toBeInTheDocument();
-    expect(screen.getByLabelText("운영 케이스 요약")).toHaveTextContent("활성 0건 · 긴급 0건 · 내 담당 0건");
+    expect(screen.getByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
+    expect(screen.getByLabelText("처리할 일 요약")).toHaveTextContent("활성 0건 · 긴급 0건 · 내 담당 0건");
     expect(screen.getByRole("combobox", { name: "상태 필터" })).toBeInTheDocument();
-    expect(screen.getByText("현재 조건에 맞는 운영 케이스가 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("현재 조건에 맞는 처리할 일이 없습니다.")).toBeInTheDocument();
     expect(container.querySelector(".admin-today-ledger__columns")).toBeInTheDocument();
   });
 
@@ -241,12 +241,12 @@ describe("AdminTodayLedger", () => {
 
     render(<MemoryRouter><Harness /></MemoryRouter>);
     await user.click(screen.getByRole("button", { name: /알림 전달 실패/ }));
-    expect(screen.getByRole("region", { name: "운영 케이스 상세" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "처리할 일 상세" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "배경 갱신" }));
 
     expect(screen.getByRole("status")).toHaveTextContent("새 신호 확인 중");
-    expect(screen.getByRole("region", { name: "운영 케이스 상세" })).toHaveTextContent("영향 3건");
+    expect(screen.getByRole("region", { name: "처리할 일 상세" })).toHaveTextContent("영향 3건");
     expect(screen.getByRole("combobox", { name: "심각도 필터" })).toHaveValue("warning");
   });
 });

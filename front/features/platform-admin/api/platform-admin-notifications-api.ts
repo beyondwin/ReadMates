@@ -8,6 +8,7 @@ import type {
   AdminNotificationReplayConfirmRequest,
   AdminNotificationReplayConfirmResult,
   AdminNotificationReplayFilter,
+  AdminNotificationReplayOutcome,
   AdminNotificationReplayPreview,
 } from "@/features/platform-admin/model/platform-admin-notifications-model";
 
@@ -59,5 +60,13 @@ export function confirmAdminNotificationReplay(request: AdminNotificationReplayC
     "/api/admin/notifications/replay-confirm",
     { method: "POST", body: JSON.stringify(request) },
     { clubSlug: undefined },
+  );
+}
+
+export function fetchAdminNotificationReplayOutcome(previewId: string, clubId?: string) {
+  const params = new URLSearchParams({ previewId });
+  if (clubId) params.set("clubId", clubId);
+  return readmatesFetch<AdminNotificationReplayOutcome>(
+    `/api/admin/notifications/replay-outcome?${params}`, undefined, { clubSlug: undefined },
   );
 }

@@ -12,8 +12,8 @@ export function adminClubDetailLoaderFactory(queryClient: QueryClient) {
     if (!clubId) throw new Response("Missing clubId", { status: 400 });
     await Promise.all([
       queryClient.fetchQuery(platformAdminClubsQuery()),
-      queryClient.fetchQuery(platformAdminSupportGrantsQuery(clubId)),
-      queryClient.fetchQuery(platformAdminClubOperationsQuery(clubId)),
+      queryClient.prefetchQuery(platformAdminSupportGrantsQuery(clubId)),
+      queryClient.prefetchQuery(platformAdminClubOperationsQuery(clubId)),
     ]);
     return { clubId };
   };

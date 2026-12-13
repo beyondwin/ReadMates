@@ -5,12 +5,12 @@ import { AdminBreadcrumb } from "./admin-breadcrumb";
 describe("AdminBreadcrumb", () => {
   it("renders 'today' breadcrumb as a single label", () => {
     render(<AdminBreadcrumb routePath="today" />);
-    expect(screen.getByText("오늘 할 일")).toBeInTheDocument();
+    expect(screen.getByText("오늘의 운영")).toBeInTheDocument();
   });
 
   it("renders 'clubs' breadcrumb as group · label", () => {
     render(<AdminBreadcrumb routePath="clubs" />);
-    expect(screen.getByText(/Command/)).toBeInTheDocument();
+    expect(screen.getByText(/운영 현황/)).toBeInTheDocument();
     expect(screen.getByText(/클럽/)).toBeInTheDocument();
   });
 
@@ -21,7 +21,7 @@ describe("AdminBreadcrumb", () => {
 
   it("renders the now-ready analytics route without a '준비 중' suffix", () => {
     render(<AdminBreadcrumb routePath="analytics" />);
-    expect(screen.getByText("분석")).toBeInTheDocument();
+    expect(screen.getByText("이용 분석")).toBeInTheDocument();
     expect(screen.queryByText(/준비 중/)).not.toBeInTheDocument();
   });
 });

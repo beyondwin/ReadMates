@@ -326,7 +326,7 @@ describe("buildPlatformAdminWorkbench — closing risk queue", () => {
       name: "Ready Club · No.12",
       slug: "ready-club",
       reason: "모던 자바스크립트 · 피드백 문서 다시 확인",
-      primaryActionLabel: "호스트 클로징 보드",
+      primaryActionLabel: "호스트 전용 마감 화면",
       href: "/clubs/ready-club/app/host/sessions/session-1/closing",
     });
     expect(result.selectedBrief?.item.id).toBe("closing-risk-session-1");

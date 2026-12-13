@@ -43,14 +43,14 @@ describe("ADMIN_ROUTES catalog", () => {
         groupLabel,
       })),
     ).toEqual([
-      { path: "today", label: "오늘", group: "command", groupLabel: "Command" },
-      { path: "clubs", label: "클럽", group: "command", groupLabel: "Command" },
-      { path: "health", label: "사건", group: "operations", groupLabel: "Operations" },
-      { path: "notifications", label: "알림", group: "operations", groupLabel: "Operations" },
-      { path: "ai-ops", label: "AI 작업", group: "operations", groupLabel: "Operations" },
-      { path: "support", label: "지원", group: "operations", groupLabel: "Operations" },
-      { path: "audit", label: "감사", group: "review", groupLabel: "Review" },
-      { path: "analytics", label: "분석", group: "review", groupLabel: "Review" },
+      { path: "today", label: "오늘의 운영", group: "command", groupLabel: "운영 현황" },
+      { path: "clubs", label: "클럽 목록", group: "command", groupLabel: "운영 현황" },
+      { path: "health", label: "서비스 상태", group: "operations", groupLabel: "문제 처리" },
+      { path: "notifications", label: "알림 발송", group: "operations", groupLabel: "문제 처리" },
+      { path: "ai-ops", label: "AI 작업", group: "operations", groupLabel: "문제 처리" },
+      { path: "support", label: "지원 권한", group: "operations", groupLabel: "문제 처리" },
+      { path: "audit", label: "감사 기록", group: "review", groupLabel: "이력과 분석" },
+      { path: "analytics", label: "이용 분석", group: "review", groupLabel: "이력과 분석" },
     ]);
   });
 

@@ -102,7 +102,7 @@ describe("AdminSupportWorkbench", () => {
         granteeMaskedEmail: "a***@example.com",
         scope: "HOST_SUPPORT_READ",
         reason: "ticket",
-        expiresAt: "2026-05-27T11:00:00Z",
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
         createdAt: "2026-05-27T10:00:00Z",
         revokedAt: null,
         status: "ACTIVE",
@@ -112,6 +112,8 @@ describe("AdminSupportWorkbench", () => {
 
     await user.click(screen.getByRole("button", { name: "권한 취소" }));
 
+    expect(onRevokeGrant).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "권한 취소 확정" }));
     expect(onRevokeGrant).toHaveBeenCalledWith("grant-1");
   });
 
@@ -127,7 +129,7 @@ describe("AdminSupportWorkbench", () => {
         granteeMaskedEmail: "a***@example.com",
         scope: "HOST_SUPPORT_READ",
         reason: "고객 문의 재현 지원",
-        expiresAt: "2026-05-27T11:00:00Z",
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
         createdAt: "2026-05-27T10:00:00Z",
         revokedAt: null,
         status: "ACTIVE",
@@ -136,7 +138,7 @@ describe("AdminSupportWorkbench", () => {
     });
 
     expect(screen.getByText(/^대상: 지원관리자/)).toHaveClass("small");
-    expect(screen.getByText(/ACTIVE · 고객 문의 재현 지원/)).toHaveClass("small");
+    expect(screen.getByText(/사용 중 · 고객 문의 재현 지원/)).toHaveClass("small");
   });
 
   it("renders support risk summary and reason presets for a selected result", async () => {
@@ -167,4 +169,18 @@ describe("AdminSupportWorkbench", () => {
     expect(screen.getByText("지원 접근 권한을 발급할 준비가 되었습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "발급" })).not.toBeDisabled();
   });
+});
+
+it.each([
+  { owner: false, expiry: 3600000, status: "ACTIVE" },
+  { owner: true, expiry: -3600000, status: "ACTIVE" },
+  { owner: true, expiry: 3600000, status: "REVOKED" },
+])("does not offer an invalid revocation for %o", ({owner, expiry, status}) => {
+  renderWorkbench({ canCreateGrant: owner, ledger: [{
+    grantId: "grant-1", clubId: "club-1", clubName: "읽는사이", granteeUserId: "user-1",
+    granteeDisplayName: "지원 담당", granteeMaskedEmail: "a***@example.com", scope: "HOST_SUPPORT_READ",
+    reason: "문의 확인", expiresAt: new Date(Date.now() + expiry).toISOString(),
+    createdAt: "2026-05-27T10:00:00Z", revokedAt: null, status, createdByRole: "OWNER",
+  }] });
+  expect(screen.queryByRole("button", { name: "권한 취소" })).not.toBeInTheDocument();
 });

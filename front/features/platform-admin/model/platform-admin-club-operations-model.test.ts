@@ -37,13 +37,13 @@ describe("club operations trend helpers", () => {
     expect(aiFailureDelta(snapshot())).toBe(0);
   });
 
-  it("maps known blocker codes to host next actions", () => {
-    expect(blockerNextAction("HOST_REQUIRED", "alpha")).toEqual({ label: "호스트 지정", href: "/clubs/alpha/app", kind: "HOST_ROUTE" });
-    expect(blockerNextAction("DOMAIN_ACTION_REQUIRED", "alpha")?.href).toBe("/clubs/alpha/app");
-    expect(blockerNextAction("CLUB_NOT_ACTIVE", "alpha")?.label).toBe("클럽 상태 확인");
+  it("maps known blocker codes to club detail sections", () => {
+    expect(blockerNextAction("HOST_REQUIRED")).toEqual({ label: "첫 호스트 상태", href: "#club-setup", kind: "ADMIN_ROUTE" });
+    expect(blockerNextAction("DOMAIN_ACTION_REQUIRED")?.href).toBe("#club-domains");
+    expect(blockerNextAction("CLUB_NOT_ACTIVE")?.label).toBe("클럽 상태 확인");
   });
 
   it("returns null for an unknown blocker code", () => {
-    expect(blockerNextAction("MYSTERY_CODE", "alpha")).toBeNull();
+    expect(blockerNextAction("MYSTERY_CODE")).toBeNull();
   });
 });

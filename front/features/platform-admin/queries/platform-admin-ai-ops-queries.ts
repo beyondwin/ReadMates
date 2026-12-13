@@ -1,3 +1,4 @@
+import { refreshAdminViews } from "./refresh-admin-views";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchPlatformAdminAiGenerationCapabilities,
@@ -35,6 +36,8 @@ export function platformAdminAiGenerationCapabilitiesQuery() {
 
 export function platformAdminAiOpsSummaryQuery(window?: string) {
   return queryOptions({
+    retry: false,
+    retryOnMount: false,
     queryKey: platformAdminAiOpsKeys.summary(window),
     queryFn: () => fetchPlatformAdminAiOpsSummary(window),
   });
@@ -42,6 +45,8 @@ export function platformAdminAiOpsSummaryQuery(window?: string) {
 
 export function platformAdminAiOpsJobsQuery(filters?: PlatformAdminAiOpsFilters) {
   return queryOptions({
+    retry: false,
+    retryOnMount: false,
     queryKey: platformAdminAiOpsKeys.jobs(filters),
     queryFn: () => fetchPlatformAdminAiOpsJobs(filters),
   });
@@ -51,7 +56,10 @@ export function useForceCancelPlatformAdminAiJobMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (jobId: string) => forceCancelPlatformAdminAiJob(jobId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformAdminAiOpsKeys.all }),
+    onSuccess: () => {
+      refreshAdminViews(queryClient);
+      return queryClient.invalidateQueries({ queryKey: platformAdminAiOpsKeys.all });
+    },
   });
 }
 
@@ -59,6 +67,9 @@ export function useRetryCommitPlatformAdminAiJobMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (jobId: string) => retryCommitPlatformAdminAiJob(jobId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformAdminAiOpsKeys.all }),
+    onSuccess: () => {
+      refreshAdminViews(queryClient);
+      return queryClient.invalidateQueries({ queryKey: platformAdminAiOpsKeys.all });
+    },
   });
 }

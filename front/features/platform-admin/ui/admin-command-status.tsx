@@ -2,6 +2,7 @@ export type AdminCommandStatusProps =
   | {
       state: "ready";
       sourceStatusLabel: string;
+      degraded?: boolean;
       openCount: number;
       generatedAtLabel: string;
     }
@@ -25,7 +26,7 @@ export function AdminCommandStatus(props: AdminCommandStatusProps) {
     );
   }
 
-  const isDegraded = props.sourceStatusLabel !== "전체 신호 정상";
+  const isDegraded = props.degraded ?? props.sourceStatusLabel !== "전체 신호 정상";
   return (
     <div
       className={

@@ -3,7 +3,7 @@ import { platformAdminHealthSnapshotQuery } from "@/features/platform-admin/quer
 
 export function adminHealthLoaderFactory(queryClient: QueryClient) {
   return async function loadAdminHealth() {
-    await queryClient.fetchQuery(platformAdminHealthSnapshotQuery());
+    await queryClient.prefetchQuery(platformAdminHealthSnapshotQuery());
     return null;
   };
 }

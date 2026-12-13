@@ -22,6 +22,7 @@ export function AdminAnalyticsRoute() {
 
   return (
     <AdminAnalyticsOverviewView
+      retry={() => void query.refetch()}
       overview={query.data ?? null}
       window={window}
       loading={query.isLoading}

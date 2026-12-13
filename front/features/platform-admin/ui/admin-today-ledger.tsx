@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { AdminOperationsView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import {
+  hasSourceIssue,
+  type AdminOperationsView,
+} from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminOperationMobileDetail } from "./admin-operation-mobile-detail";
 import { AdminOperationsInspector } from "./admin-operations-inspector";
 import { AdminOperationsQueue } from "./admin-operations-queue";
@@ -24,6 +27,7 @@ type Props = {
   view: AdminOperationsView;
   filters: AdminTodayFilters;
   history: readonly HistoryEvent[];
+  priorities?: ReactNode;
   lifecycleControls: ReactNode;
   detailLoading?: boolean;
   detailUnavailable?: boolean;
@@ -41,6 +45,7 @@ export function AdminTodayLedger({
   view,
   filters,
   history,
+  priorities,
   lifecycleControls,
   detailLoading = false,
   detailUnavailable = false,
@@ -54,22 +59,60 @@ export function AdminTodayLedger({
   onRetrySource,
 }: Props) {
   const mobileLayout = useMobileOperationsLayout();
+  const degraded = hasSourceIssue(view.sources);
+  const activeCount = Object.values(filters).filter(Boolean).length;
+  const [filtersOpen, setFiltersOpen] = useState(activeCount > 0);
 
   return (
     <section className="admin-today-ledger" aria-labelledby="admin-today-title">
       <header className="admin-today-ledger__header">
-        <div>
-          <h1 id="admin-today-title" className="h1 editorial">오늘의 운영 케이스</h1>
-          <p className="admin-today-ledger__lede">
-            감지된 운영 신호를 영향과 최신성에 따라 확인하고 상태를 기록합니다.
-          </p>
+        <div className="nr-today-title">
+          <h1 id="admin-today-title" className="h1 editorial">
+            오늘의 운영
+          </h1>
+          {priorities && <a href="#today-priorities">일정과 변경 ↓</a>}
         </div>
-        <p className="admin-today-ledger__summary" aria-label="운영 케이스 요약">
+        <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
           {view.mobileSummary.open} · {view.mobileSummary.critical} · {view.mobileSummary.assignedToMe}
         </p>
       </header>
 
-      <div className="admin-today-ledger__toolbar" aria-label="운영 케이스 필터">
+      {mobileLayout && (
+        <div className="nr-case-filters">
+          {(
+            [
+              ["", "전체"],
+              ["open", "미확인"],
+              ["acknowledged", "확인됨"],
+              ["resolved", "해결됨"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={filters.state === value}
+              onClick={() => onFilterChange("state", value)}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            className="nr-filter-toggle"
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="today-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            필터 {activeCount > 0 && `· ${activeCount}개 적용`} {filtersOpen ? "접기" : "펼치기"}
+          </button>
+        </div>
+      )}
+      <div
+        id="today-filters"
+        hidden={mobileLayout && !filtersOpen}
+        className="admin-today-ledger__toolbar"
+        aria-label="처리할 일 필터"
+      >
         <FilterSelect
           label="상태 필터"
           value={filters.state}
@@ -95,11 +138,11 @@ export function AdminTodayLedger({
           ]}
         />
         <FilterSelect
-          label="Source 필터"
+          label="업무 필터"
           value={filters.source}
           onChange={(value) => onFilterChange("source", value)}
           options={[
-            ["", "모든 source"],
+            ["", "모든 업무"],
             ["club_readiness", "클럽 준비"],
             ["notification", "알림"],
             ["ai_job", "AI 작업"],
@@ -114,14 +157,24 @@ export function AdminTodayLedger({
           />
           내 담당만
         </label>
-        {refreshing ? <span className="admin-today-ledger__refresh" role="status">새 신호 확인 중</span> : null}
       </div>
+      {refreshing ? (
+        <span className="admin-today-ledger__refresh" role="status">
+          새 신호 확인 중
+        </span>
+      ) : null}
 
       {view.sources.length > 0 ? (
-        <section className="admin-operation-sources" aria-labelledby="admin-operation-sources-title">
+        <section
+          data-healthy={!degraded}
+          className="admin-operation-sources"
+          aria-labelledby="admin-operation-sources-title"
+        >
           <header className="admin-operation-sources__header">
-            <h2 id="admin-operation-sources-title" className="h3">신호 상태</h2>
-            <p role={view.allSourcesAvailable ? undefined : "status"}>{view.sourceStatusLabel}</p>
+            <h2 id="admin-operation-sources-title" className="h3">
+              신호 상태
+            </h2>
+            <p role={degraded ? "status" : undefined}>{view.sourceStatusLabel}</p>
           </header>
           <ul className="admin-operation-sources__list">
             {view.sources.map((source) => (
@@ -178,6 +231,11 @@ export function AdminTodayLedger({
           />
         </div>
       )}
+      {priorities && (
+        <div id="today-priorities" tabIndex={-1}>
+          {priorities}
+        </div>
+      )}
     </section>
   );
 }
@@ -203,7 +261,9 @@ function FilterSelect({
         onChange={(event) => onChange(event.target.value)}
       >
         {options.map(([optionValue, optionLabel]) => (
-          <option value={optionValue} key={optionValue || "all"}>{optionLabel}</option>
+          <option value={optionValue} key={optionValue || "all"}>
+            {optionLabel}
+          </option>
         ))}
       </select>
     </label>
@@ -211,11 +271,11 @@ function FilterSelect({
 }
 
 function useMobileOperationsLayout(): boolean {
-  const [mobile, setMobile] = useState(() => (
+  const [mobile, setMobile] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia("(max-width: 600px)").matches
-      : false
-  ));
+      : false,
+  );
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
