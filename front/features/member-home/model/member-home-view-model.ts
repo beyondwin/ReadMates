@@ -96,7 +96,7 @@ const NOTE_KIND_LABELS: Record<NoteFeedItem["kind"], string> = {
 const MEMBER_HOME_FEEDBACK_STATUS_LABELS: Record<MemberHomeFeedbackState, string> = {
   AVAILABLE: "피드백 문서를 바로 열 수 있습니다.",
   MISSING: "아직 열람 가능한 피드백 문서가 없습니다.",
-  LOCKED: "참석 멤버에게만 피드백 문서가 열립니다.",
+  LOCKED: "피드백 문서는 정식 멤버에게만 열립니다.",
   UNKNOWN: "피드백 문서는 열람 화면에서 확인합니다.",
 };
 
@@ -187,7 +187,7 @@ export function getMemberHomeNextReadingAction({
     return {
       state,
       label: READING_LOOP_LABELS[state],
-      message: isViewer ? "다음 세션이 열리면 읽기 전용으로 확인할 수 있어요." : "호스트가 세션을 열면 준비를 시작합니다.",
+      message: isViewer ? "다음 모임이 열리면 읽기 전용으로 확인할 수 있어요." : "호스트가 모임을 열면 준비를 시작합니다.",
       href: null,
       ctaLabel: null,
       pace: null,
@@ -198,9 +198,9 @@ export function getMemberHomeNextReadingAction({
     return {
       state,
       label: READING_LOOP_LABELS[state],
-      message: "세션을 읽고 공동 보드를 확인할 수 있어요.",
+      message: "모임을 읽고 함께 읽기를 확인할 수 있어요.",
       href: "/app/session/current",
-      ctaLabel: "세션 읽기",
+      ctaLabel: "모임 읽기",
       pace: null,
     };
   }
@@ -213,7 +213,7 @@ export function getMemberHomeNextReadingAction({
       return {
         state,
         label: READING_LOOP_LABELS[state],
-        message: "RSVP를 먼저 선택해 주세요.",
+        message: "참석 여부를 알려 주세요.",
         href: action.href,
         ctaLabel: action.label,
         pace,

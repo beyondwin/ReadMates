@@ -70,7 +70,7 @@ const viewerCurrentSessionData: CurrentSessionResponse = {
 const routeAuthFixture = {
   authenticated: true,
   userId: "user-active-member",
-  membershipId: "membership-active-member",
+  membershipId: "member-guest",
   clubId: "club-id",
   email: "member@example.com",
   displayName: "멤버",
@@ -116,7 +116,11 @@ function CurrentSession({
   return (
     <CurrentSessionPage
       auth={auth}
-      data={memberCurrentSessionReadPage(data, readSurfaceCapabilitiesForAuth(auth ?? activeMemberAuthFixture))}
+      data={memberCurrentSessionReadPage(
+        data,
+        readSurfaceCapabilitiesForAuth(auth ?? activeMemberAuthFixture),
+        routeAuthFixture.membershipId,
+      )}
       actions={currentSessionTestActions}
       internalLinkComponent={TestInternalLink}
       onSaveSuccess={onSaveSuccess}
@@ -228,7 +232,7 @@ describe("CurrentSession", () => {
           path: "/",
           element: <CurrentSessionRoute />,
           loader: () => ({ auth: routeAuthFixture, current: currentSessionData }),
-          hydrateFallbackElement: <div>세션을 불러오는 중</div>,
+          hydrateFallbackElement: <div>모임을 불러오는 중</div>,
         },
       ],
       { initialEntries: ["/"] },
@@ -271,7 +275,7 @@ describe("CurrentSession", () => {
           element: <CurrentSessionRoute />,
           loader: currentSessionLoaderFactory(client),
           errorElement: <div>route error</div>,
-          hydrateFallbackElement: <div>세션을 불러오는 중</div>,
+          hydrateFallbackElement: <div>모임을 불러오는 중</div>,
         },
       ],
       { initialEntries: ["/"] },
@@ -320,7 +324,7 @@ describe("CurrentSession", () => {
           element: <CurrentSessionRoute />,
           loader: currentSessionLoaderFactory(client),
           errorElement: <div>route error</div>,
-          hydrateFallbackElement: <div>세션을 불러오는 중</div>,
+          hydrateFallbackElement: <div>모임을 불러오는 중</div>,
         },
       ],
       { initialEntries: ["/clubs/reading-sai/app/session/current"] },
@@ -360,9 +364,9 @@ describe("CurrentSession", () => {
   it("shows the empty state when there is no current session", () => {
     render(<CurrentSession data={{ currentSession: null }} />);
 
-    expect(screen.getByText("아직 열린 세션이 없습니다")).toBeInTheDocument();
+    expect(screen.getByText("아직 열린 모임이 없습니다")).toBeInTheDocument();
     expect(
-      screen.getByText("새 세션이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다."),
+      screen.getByText("새 모임이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/6회차는 종료되었습니다/)).not.toBeInTheDocument();
   });
@@ -370,11 +374,11 @@ describe("CurrentSession", () => {
   it("shows the no-session create action only for hosts", () => {
     const { rerender } = render(<CurrentSession auth={activeMemberAuthFixture} data={{ currentSession: null }} />);
 
-    expect(screen.queryByRole("link", { name: "세션 문서 만들기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "새 모임 만들기" })).not.toBeInTheDocument();
 
     rerender(<CurrentSession auth={{ ...activeMemberAuthFixture, role: "HOST" }} data={{ currentSession: null }} />);
 
-    expect(screen.getByRole("link", { name: "세션 문서 만들기" })).toHaveAttribute("href", "/app/host/sessions/new");
+    expect(screen.getByRole("link", { name: "새 모임 만들기" })).toHaveAttribute("href", "/app/host/sessions/new");
   });
 
   it("shows RSVP, check-in, and question sections", () => {
@@ -382,7 +386,7 @@ describe("CurrentSession", () => {
     const desktop = getDesktop(container);
     const rsvpEditWindow = within(desktop).getByText("변경 가능 · 모임 당일까지");
 
-    expect(within(desktop).getAllByText("RSVP").length).toBeGreaterThan(0);
+    expect(within(desktop).getAllByText("참석 의사").length).toBeGreaterThan(0);
     expect(rsvpEditWindow).toHaveClass("small");
     expect(rsvpEditWindow).not.toHaveClass("tiny", "mono");
     expect(within(desktop).getByText("참석 여부")).toBeInTheDocument();
@@ -402,7 +406,7 @@ describe("CurrentSession", () => {
       "href",
       "https://meet.google.com/readmates-current",
     );
-    expect(within(desktop).getByText("Passcode currentpass")).toBeInTheDocument();
+    expect(within(desktop).getByText("입장 번호 currentpass")).toBeInTheDocument();
     expect(within(desktop).getByText("참석자 · 1/2")).toBeInTheDocument();
     expect(within(desktop).getAllByText("우").length).toBeGreaterThan(0);
     expect(within(desktop).getAllByText("수").length).toBeGreaterThan(0);
@@ -423,10 +427,10 @@ describe("CurrentSession", () => {
     const desktopScope = within(getDesktop(container));
     const mobileScope = within(await screen.findByTestId("current-session-mobile"));
 
-    expect(desktopScope.getByText("멤버 준비 필요")).toBeVisible();
-    expect(desktopScope.getByText("RSVP를 먼저 선택하고, 읽기 진행률과 질문을 이어서 정리합니다.")).toBeVisible();
-    expect(mobileScope.getByText("멤버 준비 필요")).toBeVisible();
-    expect(mobileScope.getByText("RSVP를 먼저 선택하고, 읽기 진행률과 질문을 이어서 정리합니다.")).toBeVisible();
+    expect(desktopScope.getByText("모임 준비")).toBeVisible();
+    expect(desktopScope.getByText("참석 여부를 알려 주세요.")).toBeVisible();
+    expect(mobileScope.getByText("모임 준비")).toBeVisible();
+    expect(mobileScope.getByText("참석 여부를 알려 주세요.")).toBeVisible();
   });
 
   it("disables personal save actions for suspended members", () => {
@@ -455,8 +459,8 @@ describe("CurrentSession", () => {
     const desktopScope = within(getDesktop(container));
 
     expect(desktopScope.getByText("읽기 전용")).toBeVisible();
-    expect(desktopScope.getByText("세션 준비됨")).toBeVisible();
-    expect(desktopScope.getByText("세션 내용을 읽고 공동 보드를 확인할 수 있습니다.")).toBeVisible();
+    expect(desktopScope.getByText("모임 준비됨")).toBeVisible();
+    expect(desktopScope.getByText("모임 내용을 읽고 함께 읽기를 확인할 수 있습니다.")).toBeVisible();
     for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장", "한줄평 저장", "서평 저장"]) {
       expect(desktopScope.getByRole("button", { name: label })).toBeDisabled();
     }
@@ -467,7 +471,7 @@ describe("CurrentSession", () => {
     expect(desktopScope.getByRole("textbox", { name: "질문 1 내용" })).toHaveValue("API에서 온 내 질문");
     expect(desktopScope.getByRole("textbox", { name: "한줄평 내용" })).toHaveValue("API에서 온 한줄평");
     expect(desktopScope.getByRole("textbox", { name: "서평 내용" })).toHaveValue("API에서 온 장문 서평");
-    expect(desktopScope.queryByText("읽기 전용 세션 상세")).not.toBeInTheDocument();
+    expect(desktopScope.queryByText("읽기 전용 모임 상세")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -480,7 +484,7 @@ describe("CurrentSession", () => {
     expect(desktopScope.getByRole("button", { name: "참석" })).toBeInTheDocument();
     expect(desktopScope.getByRole("button", { name: "진행률 저장" })).toBeInTheDocument();
     expect(desktopScope.queryByText("호스트 맥락")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "세션 운영으로" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "모임 운영으로" })).not.toBeInTheDocument();
   });
 
   it("keeps saved viewer values in disabled mobile member controls without mutations", async () => {
@@ -495,8 +499,8 @@ describe("CurrentSession", () => {
     const mobileScope = within(await screen.findByTestId("current-session-mobile"));
 
     expect(mobileScope.getByText("읽기 전용")).toBeVisible();
-    expect(mobileScope.getByText("세션 준비됨")).toBeVisible();
-    expect(mobileScope.getByText("세션 내용을 읽고 공동 보드를 확인할 수 있습니다.")).toBeVisible();
+    expect(mobileScope.getByText("모임 준비됨")).toBeVisible();
+    expect(mobileScope.getByText("모임 내용을 읽고 함께 읽기를 확인할 수 있습니다.")).toBeVisible();
     for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장"]) {
       expect(mobileScope.getByRole("button", { name: label })).toBeDisabled();
     }
@@ -504,9 +508,9 @@ describe("CurrentSession", () => {
     // Production break caught: replacing the saved progress with a default value hides a viewer's actual check-in.
     expect(mobileScope.getByDisplayValue("72")).toBeDisabled();
     expect(mobileScope.getAllByRole("textbox").every((input) => input.hasAttribute("disabled"))).toBe(true);
-    expect(mobileScope.getByRole("button", { name: "참석" })).toHaveStyle({ background: "var(--text)" });
+    expect(mobileScope.getByRole("button", { name: "참석" })).toHaveStyle({ background: "var(--accent)" });
     expect(mobileScope.getByRole("textbox", { name: "질문 1 내용" })).toHaveValue("API에서 온 내 질문");
-    expect(mobileScope.queryByText("읽기 전용 세션 상세")).not.toBeInTheDocument();
+    expect(mobileScope.queryByText("읽기 전용 모임 상세")).not.toBeInTheDocument();
 
     await user.click(mobileScope.getByRole("button", { name: "내 기록" }));
 
@@ -518,9 +522,9 @@ describe("CurrentSession", () => {
     expect(mobileScope.getByRole("button", { name: "서평 저장" })).toBeDisabled();
     expect(mobileScope.getAllByRole("textbox").every((input) => input.hasAttribute("disabled"))).toBe(true);
     expect(
-      mobileScope.getByText("둘러보기 멤버는 현재 세션 내용은 읽을 수 있지만, 참석자 피드백 문서와 작성 기능은 제한됩니다."),
+      mobileScope.getByText("둘러보기 멤버는 이번 모임 내용은 읽을 수 있지만, 참석자 피드백 문서와 작성 기능은 제한됩니다."),
     ).toBeVisible();
-    expect(mobileScope.queryByText("세션 후 호스트가 피드백 문서를 업로드하면 active 정식 멤버에게 열립니다.")).not.toBeInTheDocument();
+    expect(mobileScope.queryByText("모임 후 호스트가 피드백 문서를 업로드하면 정식 멤버에게 열립니다.")).not.toBeInTheDocument();
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -533,18 +537,17 @@ describe("CurrentSession", () => {
     expect(mobile).toBeInTheDocument();
     expect(container.querySelector(".rm-current-session-desktop")).toBeInTheDocument();
     expect(
-      within(within(mobile).getByRole("group", { name: "세션 보기" }))
+      within(within(mobile).getByRole("group", { name: "모임 보기" }))
         .getAllByRole("button")
         .map((tab) => tab.textContent),
-    ).toEqual(["내 준비", "내 기록", "공동 보드"]);
+    ).toEqual(["내 준비", "내 기록", "함께 읽기"]);
     expect(within(mobile).getByRole("button", { name: "내 준비" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(mobile).getByRole("button", { name: "공동 보드" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(mobile).getByRole("button", { name: "함께 읽기" })).toHaveAttribute("aria-pressed", "false");
     expect(within(mobile).getByRole("button", { name: "내 기록" })).toHaveAttribute("aria-pressed", "false");
     for (const label of ["참석", "아직 미정", "불참"]) {
       expect(within(mobile).getByRole("button", { name: label })).toHaveStyle({
-        minHeight: "32px",
-        height: "32px",
-        padding: "0 14px",
+        minHeight: "44px",
+        padding: "0 6px",
         fontSize: "var(--type-size-control)",
         borderColor: "var(--line)",
         background: "transparent",
@@ -580,9 +583,9 @@ describe("CurrentSession", () => {
     const desktopScope = within(getDesktop(container));
     const mobileScope = within(screen.getByTestId("current-session-mobile"));
 
-    expect(desktopScope.getByRole("group", { name: "No.14 · D-3 · 이번 세션" })).toBeInTheDocument();
+    expect(desktopScope.getByRole("group", { name: "No.14 · D-3 · 이번 모임" })).toBeInTheDocument();
     expect(desktopScope.getByText("D-3")).toHaveClass("rm-session-identity__chip", "rm-state", "rm-state--pending");
-    const mobileIdentity = mobileScope.getByRole("group", { name: "No.14 · D-3 · 이번 세션" });
+    const mobileIdentity = mobileScope.getByRole("group", { name: "No.14 · D-3 · 이번 모임" });
     expect(mobileIdentity).toBeInTheDocument();
     expect(within(mobileIdentity).getByText("D-3")).toHaveClass(
       "rm-session-identity__chip",
@@ -601,11 +604,11 @@ describe("CurrentSession", () => {
       "href",
       "https://meet.google.com/readmates-test",
     );
-    expect(desktopScope.getByText("Passcode currentpass")).toBeInTheDocument();
+    expect(desktopScope.getByText("입장 번호 currentpass")).toBeInTheDocument();
     expect(desktopScope.getByText("녹음을 원하지 않으면 모임 중 언제든 알려 주세요.")).toHaveClass("small");
     expect(desktopScope.getByText("음성만 · 자동 정리 참고용")).toBeInTheDocument();
     expect([...container.querySelectorAll(".desktop-only .rm-avatar-chip img")].map((image) => image.getAttribute("src"))).toContain(
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
     );
     expect(container.querySelector(".desktop-only .rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
     expect(container.querySelector(".desktop-only .rm-avatar-chip")).not.toHaveAttribute("data-rsvp-status");
@@ -647,18 +650,18 @@ describe("CurrentSession", () => {
         myQuestions: [
           {
             priority: 1,
-            text: "새 세션 질문",
-            draftThought: "새 세션 초안",
+            text: "새 모임 질문",
+            draftThought: "새 모임 초안",
             authorName: "이멤버5",
             authorShortName: "수",
             avatarKey: "cloud-green-book",
           },
         ],
         myOneLineReview: {
-          text: "새 세션 한줄평",
+          text: "새 모임 한줄평",
         },
         myLongReview: {
-          body: "새 세션 장문 서평",
+          body: "새 모임 장문 서평",
         },
       },
     };
@@ -672,13 +675,13 @@ describe("CurrentSession", () => {
     expect(desktopScope().getByText("다음 테스트 책")).toBeInTheDocument();
     expect(desktopScope().getByDisplayValue("21")).toBeInTheDocument();
     expect(desktopScope().queryByLabelText(removedLabel("체크", "인 메모"))).not.toBeInTheDocument();
-    expect(desktopScope().getByText("새 세션 질문")).toBeInTheDocument();
-    expect(desktopScope().queryByDisplayValue("새 세션 초안")).not.toBeInTheDocument();
+    expect(desktopScope().getByText("새 모임 질문")).toBeInTheDocument();
+    expect(desktopScope().queryByDisplayValue("새 모임 초안")).not.toBeInTheDocument();
     expect(desktopScope().queryByRole("button", { name: "질문 2 삭제" })).not.toBeInTheDocument();
-    expect(desktopScope().getByRole("textbox", { name: "질문 1 내용" })).toHaveValue("새 세션 질문");
+    expect(desktopScope().getByRole("textbox", { name: "질문 1 내용" })).toHaveValue("새 모임 질문");
     expect(desktopScope().getByRole("textbox", { name: "질문 2 내용" })).toHaveValue("");
-    expect(desktopScope().getByDisplayValue("새 세션 장문 서평")).toBeInTheDocument();
-    expect(desktopScope().getByRole("textbox", { name: "한줄평 내용" })).toHaveValue("새 세션 한줄평");
+    expect(desktopScope().getByDisplayValue("새 모임 장문 서평")).toBeInTheDocument();
+    expect(desktopScope().getByRole("textbox", { name: "한줄평 내용" })).toHaveValue("새 모임 한줄평");
   });
 
   it("shows post-session prep, roster, and shared board layers", async () => {
@@ -692,9 +695,9 @@ describe("CurrentSession", () => {
     expect(desktopScope.getByText("이 책을 한 문장으로")).toBeInTheDocument();
     expect(longReviewHeading).toBeInTheDocument();
     expect(desktopScope.getByText("참석자 · 1/2")).toBeInTheDocument();
-    expect(desktopScope.getByText("단계 02")).toBeInTheDocument();
-    expect(desktopScope.getByText("공동 보드 · 다른 멤버의 기록")).toBeInTheDocument();
-    const boardTabs = within(desktopScope.getByLabelText("공동 보드"));
+    expect(getDesktop(container).querySelector('[data-reader-icon="talk"]')).toBeInTheDocument();
+    expect(desktopScope.getByText("함께 읽기 · 다른 멤버의 기록")).toBeInTheDocument();
+    const boardTabs = within(desktopScope.getByLabelText("함께 읽기"));
     expect(boardTabs.getByRole("button", { name: /질문 · 1/ })).toBeInTheDocument();
     expect(desktopScope.queryByText(removedLabel("읽기 ", "흔적"))).not.toBeInTheDocument();
     expect(boardTabs.getByRole("button", { name: /서평 · 1/ })).toBeInTheDocument();
@@ -743,16 +746,16 @@ describe("CurrentSession", () => {
     const mobileScope = within(mobile);
 
     expect(mobileScope.getByRole("button", { name: "내 준비" })).toHaveAttribute("aria-pressed", "true");
-    expect(mobileScope.getByRole("button", { name: "공동 보드" })).toHaveAttribute("aria-pressed", "false");
+    expect(mobileScope.getByRole("button", { name: "함께 읽기" })).toHaveAttribute("aria-pressed", "false");
     expect(mobileScope.getByRole("button", { name: "내 기록" })).toHaveAttribute("aria-pressed", "false");
     expect(mobileScope.getByRole("button", { name: "진행률 저장" })).toBeInTheDocument();
     expect(mobileScope.queryByLabelText(removedLabel("체크", "인 메모"))).not.toBeInTheDocument();
     expect(mobileScope.getByRole("button", { name: "질문 저장" })).toBeInTheDocument();
     expect(mobileScope.queryByRole("textbox", { name: "서평 내용" })).not.toBeInTheDocument();
 
-    await user.click(mobileScope.getByRole("button", { name: "공동 보드" }));
+    await user.click(mobileScope.getByRole("button", { name: "함께 읽기" }));
 
-    expect(mobileScope.getByRole("button", { name: "공동 보드" })).toHaveAttribute("aria-pressed", "true");
+    expect(mobileScope.getByRole("button", { name: "함께 읽기" })).toHaveAttribute("aria-pressed", "true");
     expect(mobileScope.getAllByText("1개")).toHaveLength(2);
     expect(mobileScope.getByText("API에서 온 질문")).toBeInTheDocument();
     expect(mobileScope.queryByText(removedLabel("읽기 ", "흔적"))).not.toBeInTheDocument();
@@ -789,7 +792,7 @@ describe("CurrentSession", () => {
 
     await user.keyboard("{End}");
 
-    expect(mobileScope.getByRole("button", { name: "공동 보드" })).toHaveAttribute("aria-pressed", "true");
+    expect(mobileScope.getByRole("button", { name: "함께 읽기" })).toHaveAttribute("aria-pressed", "true");
     expect(mobileScope.getByText("API에서 온 질문")).toBeInTheDocument();
   });
 
@@ -875,7 +878,7 @@ describe("CurrentSession", () => {
     const mobileScope = within(await screen.findByTestId("current-session-mobile"));
 
     await user.click(desktopScope.getByRole("button", { name: /서평 · 1/ }));
-    await user.click(mobileScope.getByRole("button", { name: "공동 보드" }));
+    await user.click(mobileScope.getByRole("button", { name: "함께 읽기" }));
 
     expect(onSaveSuccess).not.toHaveBeenCalled();
   });
@@ -1028,7 +1031,7 @@ describe("CurrentSession", () => {
     const desktopScope = within(getDesktop(container));
 
     await user.click(desktopScope.getByRole("button", { name: "참석" }));
-    expect(await desktopScope.findByText("RSVP 저장됨")).toHaveClass("small");
+    expect(await desktopScope.findByText("참석 의사 저장됨")).toHaveClass("small");
 
     await user.click(desktopScope.getByRole("button", { name: "진행률 저장" }));
     expect(await desktopScope.findByText("진행률 저장됨")).toHaveClass("small");
@@ -1109,7 +1112,7 @@ describe("CurrentSession", () => {
 
     await user.click(desktopScope.getByRole("button", { name: "참석" }));
 
-    expect(await desktopScope.findByText("RSVP 저장 실패 · 다시 시도해 주세요")).toBeInTheDocument();
+    expect(await desktopScope.findByText("참석 의사 저장 실패 · 다시 시도해 주세요")).toBeInTheDocument();
     expect(desktopScope.getByText("현재 상태: 미응답")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/bff/api/sessions/current/rsvp",

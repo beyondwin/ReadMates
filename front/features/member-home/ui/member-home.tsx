@@ -1,3 +1,6 @@
+import { ReaderAction, ReaderIcon } from "@readmates/design-system";
+import { QuestionTable } from "./question-table";
+import type { RsvpStatus } from "@/shared/model/current-session-contracts";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   MemberHomeNextActionPace,
@@ -26,7 +29,7 @@ import type {
 } from "@/features/member-home/model/member-home-read-view";
 import type { CurrentSessionReadPageData } from "@/shared/model/current-session-read-view";
 import type { NoteFeedItem } from "@/shared/model/notes-feed-model";
-import { formatMobileTodayLabel, rsvpLabel } from "@/shared/ui/readmates-display";
+import { formatDateLabel, formatMobileTodayLabel, rsvpLabel } from "@/shared/ui/readmates-display";
 import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 
 const quickLinks = [
@@ -41,16 +44,27 @@ const quickLinks = [
 
 export default function MemberHome({
   view,
+  linesPanel,
+  startOnLines,
+  onRespond,
   LinkComponent = PlainMemberHomeLink,
   widgetErrors,
   onRetry,
 }: {
   view: MemberHomeReadView;
+  linesPanel?: ReactNode;
+  startOnLines?: boolean;
+  onRespond?: (status: Exclude<RsvpStatus, "NO_RESPONSE">) => Promise<void>;
   LinkComponent?: MemberHomeLinkComponent;
   widgetErrors?: MemberHomeWidgetErrors;
   onRetry?: MemberHomeRetryHandlers;
 }) {
-  const { displayName, isHost, current, noteFeedItems, upcomingSessions, capabilities } = view;
+  const { displayName, isHost, noteFeedItems, upcomingSessions, capabilities } = view;
+  const [answer, setAnswer] = useState<{ source: MemberHomeReadView["current"]; status: RsvpStatus }>();
+  const current =
+    view.current.currentSession && answer?.source === view.current
+      ? { ...view.current, currentSession: { ...view.current.currentSession, myRsvpStatus: answer.status } }
+      : view.current;
   const currentSession = current.currentSession;
   const memberName = displayName ?? "게스트";
   const canWrite = capabilities.canWrite;
@@ -60,59 +74,232 @@ export default function MemberHome({
     : new Map(noteFeedItems.map((item) => [item.sessionId, "LOCKED" as const]));
   const recentRecordEntry = getMemberHomeRecentRecordEntry(noteFeedItems, { feedbackStates });
 
-  return (
-    <main>
-      <div className="desktop-only rm-member-home-desktop">
-        <section className="page-header-compact">
-          <div className="container">
-            <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "28px" }}>
-              <div>
-                <p className="eyebrow" style={{ margin: 0 }}>
-                  읽는사이 · 홈
+  if (!capabilities.canViewPersonalState || view.viewer) {
+    const latest = noteFeedItems[0];
+    return (
+      <main className="nr-visit">
+        <span className="nr-book-fish" aria-hidden="true" />
+        <div>
+          <p className="eyebrow">{view.viewer ? "둘러보기 멤버" : "게스트"}</p>
+          {widgetErrors?.current ? (
+            <>
+              <h1 className="h1">이번 모임</h1>
+              <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+            </>
+          ) : (
+            <>
+              <h1 className="h1">{currentSession?.bookTitle ?? "다음 모임을 기다리고 있어요."}</h1>
+              {currentSession && (
+                <p>
+                  {currentSession.bookAuthor} · {formatDateLabel(currentSession.date)}
                 </p>
-                <h1 className="h1 editorial" style={{ margin: "8px 0 0" }}>
-                  {memberName}님,{" "}
-                  {currentSession ? (
-                    <>
-                      이번 달은 <span style={{ color: "var(--accent)" }}>{currentSession.bookTitle}</span>을 함께 읽어요.
-                    </>
-                  ) : (
-                    "다음 세션을 기다리고 있어요."
-                  )}
-                </h1>
-                <p className="body" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
-                  {currentSession
-                    ? `${currentSession.bookTitle} 준비 보드가 열려 있습니다. 질문은 최대 5개까지 남길 수 있어요.`
-                    : "호스트가 새 세션을 등록하면 준비 보드가 열립니다."}
-                </p>
-              </div>
-            </div>
+              )}
+            </>
+          )}
+          <p role="note">
+            {view.viewer
+              ? "지금은 읽기 전용이에요. 호스트가 승인하면 참석 여부를 알리고 질문을 쓸 수 있어요."
+              : "멤버가 남긴 질문과 기록을 읽어 보세요. 참여하려면 호스트에게 초대장을 요청해 주세요."}
+          </p>
+          <h2 className="h2">둘러볼 수 있는 기록</h2>
+          {currentSession && (
+            <LinkComponent to="/app/session/current">
+              <ReaderAction icon="book" detail={currentSession.board.questions.length + "개"}>
+                모임 질문
+              </ReaderAction>
+            </LinkComponent>
+          )}
+          <LinkComponent to="/app/archive">
+            <ReaderAction icon="library">모임 기록 보기</ReaderAction>
+          </LinkComponent>
+          <LinkComponent to="/app/notes">
+            <ReaderAction icon="underline">클럽 노트</ReaderAction>
+          </LinkComponent>
+          {widgetErrors?.recentNotes ? (
+            <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
+          ) : (
+            latest && (
+              <blockquote>
+                <p>{latest.text}</p>
+                <cite>
+                  {latest.authorName} · {latest.bookTitle}
+                </cite>
+              </blockquote>
+            )
+          )}
+          {widgetErrors?.upcoming ? (
+            <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+          ) : (
+            upcomingSessions.length > 0 && (
+              <section>
+                <h2 className="h2">다음 모임</h2>
+                {upcomingSessions.map((item) => (
+                  <ReaderAction key={item.sessionId} icon="calendar" detail={item.date} end={null}>
+                    {item.bookTitle}
+                  </ReaderAction>
+                ))}
+              </section>
+            )
+          )}
+          <LinkComponent className="nr-guide" to="/about">
+            <ReaderAction icon="letter">클럽 안내문</ReaderAction>
+          </LinkComponent>
+        </div>
+      </main>
+    );
+  }
 
-            {isViewer ? <ViewerMemberHomeNotice /> : null}
-
-            <HomeAnswerStrip
-              session={currentSession}
-              noteFeedItems={noteFeedItems}
-              isViewer={isViewer}
-              canWrite={canWrite}
-            />
-
-            <section aria-label="이번 세션">
-              {widgetErrors?.current ? (
+  if (!currentSession && !isViewer) {
+    const latest = widgetErrors?.recentNotes ? undefined : noteFeedItems[0];
+    const quote =
+      latest &&
+      (noteFeedItems
+        .filter((item) => item.sessionId === latest.sessionId && item.text.length <= 110)
+        .sort(
+          (a, b) => Number(b.kind === "QUESTION") - Number(a.kind === "QUESTION") || a.text.length - b.text.length,
+        )[0] ??
+        latest);
+    return (
+      <main className="nr-between">
+        <header>
+          <div>
+            <p className="eyebrow">{memberName}님의 독서모임</p>
+            {widgetErrors?.current ? (
+              <>
+                <h1 className="h1">이번 모임</h1>
                 <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
-              ) : (
-                <PrepCard
-                  session={currentSession}
-                  isHost={isHost}
-                  isViewer={isViewer}
-                  canWrite={canWrite}
-                  canViewPersonalState={capabilities.canViewPersonalState}
-                  LinkComponent={LinkComponent}
-                />
+              </>
+            ) : (
+              <>
+                <h1 className="h1">{upcomingSessions.length ? "다음에 읽을 책" : "다음 모임을 기다리고 있어요."}</h1>
+                {isHost && (
+                  <LinkComponent to="/app/host/sessions/new" className="nr-write">
+                    새 모임 만들기 <ReaderIcon name="next" size={18} />
+                  </LinkComponent>
+                )}
+              </>
+            )}
+            {widgetErrors?.upcoming ? (
+              <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+            ) : (
+              upcomingSessions.map((item) => (
+                <p key={item.sessionId}>
+                  <strong>{item.bookTitle}</strong> · {formatDateLabel(item.date)}
+                </p>
+              ))
+            )}
+          </div>
+          <span className="nr-book-fish" aria-hidden="true" />
+        </header>
+        {widgetErrors?.recentNotes ? (
+          <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
+        ) : (
+          quote &&
+          recentRecordEntry && (
+            <section aria-label="지난 모임 회고">
+              <p className="eyebrow">지난 모임에서 · {quote.sessionNumber}회</p>
+              <h2>{quote.text.length > 110 ? quote.bookTitle : quote.text}</h2>
+              <p>
+                {quote.text.length > 110 ? (
+                  "함께 남긴 질문과 문장을 다시 읽어 보세요."
+                ) : (
+                  <>
+                    {quote.authorName && quote.authorName + " · "}
+                    {quote.bookTitle}
+                  </>
+                )}
+              </p>
+              <LinkComponent to={recentRecordEntry.href}>
+                <ReaderAction icon="book">모임 기록 보기</ReaderAction>
+              </LinkComponent>
+              {capabilities.canReadFeedback && (
+                <LinkComponent to={recentRecordEntry.feedbackHref}>
+                  <ReaderAction icon="letter">피드백 문서 보기</ReaderAction>
+                </LinkComponent>
               )}
             </section>
-          </div>
-        </section>
+          )
+        )}
+        <LinkComponent to="/app/notes">
+          <ReaderAction icon="underline">클럽 노트</ReaderAction>
+        </LinkComponent>
+        <LinkComponent to="/app/archive">
+          <ReaderAction icon="library">모든 모임 기록</ReaderAction>
+        </LinkComponent>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      {canWrite && currentSession && onRespond && (
+        <QuestionTable
+          key={currentSession.sessionId}
+          session={currentSession}
+          participating={currentSession.capabilities.canWrite}
+          linesPanel={linesPanel}
+          startOnLines={startOnLines}
+          Link={LinkComponent}
+          onRespond={async (status) => {
+            await onRespond(status);
+            setAnswer({ source: view.current, status });
+          }}
+        />
+      )}
+      <div className="desktop-only rm-member-home-desktop">
+        {!(canWrite && currentSession && onRespond) && (
+          <section className="page-header-compact">
+            <div className="container">
+              <div className="row-between" style={{ alignItems: "flex-start", marginBottom: "28px" }}>
+                <div>
+                  <p className="eyebrow" style={{ margin: 0 }}>
+                    모임 준비
+                  </p>
+                  <h1 className="h1 editorial" style={{ margin: "8px 0 0" }}>
+                    {memberName}님,{" "}
+                    {currentSession ? (
+                      <>
+                        이번 달은 <span style={{ color: "var(--accent)" }}>{currentSession.bookTitle}</span>을 함께
+                        읽어요.
+                      </>
+                    ) : (
+                      "다음 모임을 기다리고 있어요."
+                    )}
+                  </h1>
+                  <p className="body" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
+                    {currentSession
+                      ? `${currentSession.bookTitle} 준비 화면이 열려 있습니다. 질문은 최대 5개까지 남길 수 있어요.`
+                      : "호스트가 새 모임을 등록하면 준비 화면이 열립니다."}
+                  </p>
+                </div>
+              </div>
+
+              {isViewer ? <ViewerMemberHomeNotice /> : null}
+
+              <HomeAnswerStrip
+                session={currentSession}
+                noteFeedItems={noteFeedItems}
+                isViewer={isViewer}
+                canWrite={canWrite}
+              />
+
+              <section aria-label="이번 모임">
+                {widgetErrors?.current ? (
+                  <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+                ) : (
+                  <PrepCard
+                    session={currentSession}
+                    isHost={isHost}
+                    isViewer={isViewer}
+                    canWrite={canWrite}
+                    canViewPersonalState={capabilities.canViewPersonalState}
+                    LinkComponent={LinkComponent}
+                  />
+                )}
+              </section>
+            </div>
+          </section>
+        )}
 
         <section style={{ padding: "40px 0" }}>
           <div className="container">
@@ -131,7 +318,7 @@ export default function MemberHome({
               </div>
               <div className="stack" style={{ "--stack": "24px" } as CSSProperties}>
                 <RosterSummary current={current} />
-                <section aria-label="예정 세션">
+                <section aria-label="예정 모임">
                   {widgetErrors?.upcoming ? (
                     <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
                   ) : (
@@ -146,6 +333,7 @@ export default function MemberHome({
       </div>
 
       <MobileMemberHome
+        hasTable={Boolean(canWrite && currentSession && onRespond)}
         current={current}
         noteFeedItems={noteFeedItems}
         upcomingSessions={upcomingSessions}
@@ -190,7 +378,9 @@ function HomeAnswerStrip({
           {session ? session.bookTitle : "다음 책을 기다리는 중"}
         </div>
         <p className="tiny" style={{ color: "var(--text-3)", margin: "6px 0 0" }}>
-          {session ? `${session.bookAuthor} · 현재 RSVP ${rsvpLabel(session.myRsvpStatus)}` : "새 세션이 열리면 이곳에 표시됩니다."}
+          {session
+            ? `${session.bookAuthor} · 현재 참석 의사 ${rsvpLabel(session.myRsvpStatus)}`
+            : "새 모임이 열리면 이곳에 표시됩니다."}
         </p>
       </div>
       <div className="surface-quiet rm-home-answer-strip__item">
@@ -213,6 +403,7 @@ function HomeAnswerStrip({
 }
 
 function MobileMemberHome({
+  hasTable,
   current,
   noteFeedItems,
   upcomingSessions,
@@ -225,6 +416,7 @@ function MobileMemberHome({
   widgetErrors,
   onRetry,
 }: {
+  hasTable: boolean;
   current: CurrentSessionReadPageData;
   noteFeedItems: NoteFeedItem[];
   upcomingSessions: MemberHomeReadView["upcomingSessions"];
@@ -248,46 +440,57 @@ function MobileMemberHome({
 
   return (
     <div className="mobile-only rm-member-home-mobile m-body">
-      <section className="rm-member-home-mobile__hero">
-        <div className="tiny mono" style={{ color: "var(--text-3)", letterSpacing: "0.1em" }}>
-          {formatMobileTodayLabel()}
-        </div>
-        <h1 className="h2 editorial" style={{ margin: "8px 0 0" }}>
-          안녕하세요, {memberName}님.
-        </h1>
-        <div className="small" style={{ color: "var(--text-2)", marginTop: 4 }}>
-          {session ? `다음 모임은 ${session.bookTitle}로 준비 중이에요.` : "다음 세션을 기다리고 있어요."}
-        </div>
-        {isViewer ? <MobileViewerMemberHomeNotice /> : null}
-      </section>
+      {!hasTable && (
+        <>
+          <section className="rm-member-home-mobile__hero">
+            <div className="tiny mono" style={{ color: "var(--text-3)", letterSpacing: "0.1em" }}>
+              {formatMobileTodayLabel()}
+            </div>
+            <h1 className="h2 editorial" style={{ margin: "8px 0 0" }}>
+              {!canViewPersonalState && session ? session.bookTitle : <>안녕하세요, {memberName}님.</>}
+            </h1>
+            <div className="small" style={{ color: "var(--text-2)", marginTop: 4 }}>
+              {!canViewPersonalState && session
+                ? session.bookAuthor
+                : session
+                  ? `다음 모임은 ${session.bookTitle}로 준비 중이에요.`
+                  : "다음 모임을 기다리고 있어요."}
+            </div>
+            {!canViewPersonalState && (
+              <p>게스트로 둘러보고 있어요. 멤버가 되면 모임에 참석하고 질문을 남길 수 있어요.</p>
+            )}
+            {isViewer ? <MobileViewerMemberHomeNotice /> : null}
+          </section>
 
-      <section className="m-sec" aria-label="이번 세션">
-        <div className="m-eyebrow-row">
-          <span className="eyebrow">이번 세션</span>
-        </div>
-        {widgetErrors?.current ? (
-          <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
-        ) : (
-          <MobileCurrentSessionCard
+          <section className="m-sec" aria-label="이번 모임">
+            <div className="m-eyebrow-row">
+              <span className="eyebrow">이번 모임</span>
+            </div>
+            {widgetErrors?.current ? (
+              <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+            ) : (
+              <MobileCurrentSessionCard
+                session={session}
+                isHost={isHost}
+                isViewer={isViewer}
+                canWrite={canWrite}
+                canViewPersonalState={canViewPersonalState}
+                LinkComponent={LinkComponent}
+              />
+            )}
+          </section>
+
+          <MobileTodayActions
             session={session}
-            isHost={isHost}
             isViewer={isViewer}
             canWrite={canWrite}
-            canViewPersonalState={canViewPersonalState}
+            nextActionMessage={nextAction.message}
+            pace={nextAction.pace}
             LinkComponent={LinkComponent}
           />
-        )}
-      </section>
-
-      <MobileTodayActions
-        session={session}
-        isViewer={isViewer}
-        canWrite={canWrite}
-        nextActionMessage={nextAction.message}
-        pace={nextAction.pace}
-        LinkComponent={LinkComponent}
-      />
-      <section aria-label="예정 세션">
+        </>
+      )}
+      <section aria-label="예정 모임">
         {widgetErrors?.upcoming ? (
           <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
         ) : (
@@ -316,7 +519,7 @@ function ViewerMemberHomeNotice() {
         둘러보기 멤버
       </p>
       <p className="body" style={{ margin: "6px 0 0", color: "var(--text-2)" }}>
-        세션 기록은 읽을 수 있어요. 정식 멤버가 되면 RSVP, 읽기 진행률, 질문 작성 기능이 열립니다.
+        모임 기록은 읽을 수 있어요. 정식 멤버가 되면 참석 의사, 읽기 진행률, 질문 작성 기능이 열립니다.
       </p>
     </section>
   );
@@ -329,7 +532,7 @@ function MobileViewerMemberHomeNotice() {
         둘러보기 멤버
       </p>
       <p className="small" style={{ margin: "6px 0 0", color: "var(--text-2)" }}>
-        세션 기록은 읽을 수 있어요. 정식 멤버가 되면 RSVP, 읽기 진행률, 질문 작성 기능이 열립니다.
+        모임 기록은 읽을 수 있어요. 정식 멤버가 되면 참석 의사, 읽기 진행률, 질문 작성 기능이 열립니다.
       </p>
     </div>
   );
@@ -368,7 +571,7 @@ function MobileUpcomingSessions({ upcomingSessions }: { upcomingSessions: Member
   return (
     <section className="m-sec">
       <div className="eyebrow" style={{ marginBottom: 12 }}>
-        예정 세션
+        예정 모임
       </div>
       <div className="rm-mobile-shortcuts">
         {upcomingSessions.slice(0, 4).map((session) => (
@@ -432,9 +635,10 @@ function MemberHomeWidgetFailure({
   let message: ReactNode = "기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
   if (error.status === 429) {
-    message = error.retryAfterSeconds !== undefined
-      ? `${error.retryAfterSeconds}초 뒤에 다시 시도해 주세요.`
-      : "요청이 많습니다. 잠시 뒤에 다시 시도해 주세요.";
+    message =
+      error.retryAfterSeconds !== undefined
+        ? `${error.retryAfterSeconds}초 뒤에 다시 시도해 주세요.`
+        : "요청이 많습니다. 잠시 뒤에 다시 시도해 주세요.";
   }
 
   return (
@@ -489,7 +693,7 @@ function QuickLinks({ LinkComponent }: { LinkComponent: MemberHomeLinkComponent 
               <span className="tiny">{item.sub}</span>
             </span>
             <span className="rm-recent-record__destination-chevron" aria-hidden>
-              ›
+              <ReaderIcon name="next" size={17} />
             </span>
           </Link>
         ))}
