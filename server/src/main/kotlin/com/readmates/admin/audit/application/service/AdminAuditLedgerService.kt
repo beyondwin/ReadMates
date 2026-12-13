@@ -185,7 +185,12 @@ class AdminAuditLedgerService(
             sourceTable = row.sourceType.tableName,
             actionCategory = AdminAuditActionCategory.CLUB_LIFECYCLE,
             actionType = row.actionType,
-            outcome = row.outcomeHint.toOutcome(default = AdminAuditOutcome.SUCCESS),
+            outcome =
+                when (row.actionType) {
+                    "FIRST_HOST_MAIL_FAILED" -> AdminAuditOutcome.FAILED
+                    "FIRST_HOST_MAIL_SKIPPED" -> AdminAuditOutcome.UNKNOWN
+                    else -> row.outcomeHint.toOutcome(default = AdminAuditOutcome.SUCCESS)
+                },
             actor = actor(row.actorUserId, row.actorRole),
             target = AdminAuditTarget(row.clubId, null, null, null, row.clubId?.toString() ?: "클럽"),
             summary = clubSummary(row.actionType),
@@ -402,7 +407,16 @@ private fun replayPreviewSummary(actionType: String): String =
 
 private fun clubSummary(actionType: String): String =
     when (actionType) {
+        "FIRST_HOST_ASSIGN" -> "기존 계정을 첫 호스트로 지정했습니다."
+        "FIRST_HOST_INVITE" -> "첫 호스트 초대장을 만들었습니다."
+        "FIRST_HOST_RESEND" -> "첫 호스트 초대 링크를 갱신했습니다."
+        "FIRST_HOST_MAIL_SENT" -> "첫 호스트 초대 메일을 보냈습니다."
+        "FIRST_HOST_MAIL_FAILED" -> "첫 호스트 초대 메일을 보내지 못했습니다."
+        "FIRST_HOST_MAIL_SKIPPED" -> "첫 호스트 초대 메일 발송을 건너뛰었습니다."
         "CLUB_ACTIVATED" -> "클럽이 활성화되었습니다."
+        "DIRECTORY_CONSENTED" -> "클럽 소개를 공개 목록에 올렸습니다."
+        "DIRECTORY_WITHDRAWN" -> "클럽 소개를 공개 목록에서 내렸습니다."
+        "HOST_TRANSFERRED" -> "클럽 운영권을 이관했습니다."
         "CLUB_SUSPENDED" -> "클럽이 일시 중지되었습니다."
         "CLUB_RESTORED" -> "클럽이 복구되었습니다."
         "CLUB_ARCHIVED" -> "클럽이 보관 처리되었습니다."

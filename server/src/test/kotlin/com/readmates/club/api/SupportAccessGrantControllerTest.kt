@@ -219,6 +219,37 @@ class SupportAccessGrantControllerTest(
     }
 
     @Test
+    fun `expired support remains expired when a stale confirmation arrives`() {
+        val owner = createPlatformAdminUser(role = "OWNER", status = "ACTIVE")
+        val grantee = createPlatformAdminUser(role = "SUPPORT", status = "ACTIVE")
+        val grant = UUID.randomUUID().toString()
+        createdGrantIds += grant
+        jdbcTemplate.update(
+            """
+            insert into support_access_grants
+              (id, club_id, granted_by_user_id, grantee_user_id, scope, reason, expires_at, created_at)
+            values (?, ?, ?, ?, 'HOST_SUPPORT_READ', 'Expired support', utc_timestamp(6) - interval 1 minute,
+                    utc_timestamp(6) - interval 2 minute)
+            """.trimIndent(),
+            grant,
+            TEST_CLUB_ID,
+            owner,
+            grantee,
+        )
+        mockMvc
+            .delete("/api/admin/support-access-grants/$grant") {
+                cookie(sessionCookieForUser(owner))
+            }.andExpect { status { isNotFound() } }
+        val count =
+            jdbcTemplate.queryForObject(
+                "select count(*) from support_access_grants where id = ? and revoked_at is null",
+                Int::class.java,
+                grant,
+            )
+        check(count == 1)
+    }
+
+    @Test
     fun `revoking a nonexistent grant returns not found`() {
         val owner = createPlatformAdminUser(role = "OWNER", status = "ACTIVE")
 

@@ -16,6 +16,7 @@ import com.readmates.auth.application.port.out.MemberAvatarAllocationPort
 import com.readmates.auth.application.port.out.MemberIdentityLookupPort
 import com.readmates.auth.domain.InvitationStatus
 import com.readmates.auth.domain.MembershipRole
+import com.readmates.club.application.port.`in`.ClubLifecycleUseCase
 import com.readmates.shared.db.dbString
 import com.readmates.shared.paging.CursorPage
 import com.readmates.shared.paging.PageRequest
@@ -69,6 +70,7 @@ class InvitationService(
     private val memberIdentityLookup: MemberIdentityLookupPort,
     private val googleAccountStore: GoogleAccountStorePort,
     private val avatarAllocation: MemberAvatarAllocationPort,
+    private val lifecycle: ClubLifecycleUseCase,
     @param:Value("\${readmates.app-base-url:http://localhost:3000}")
     private val appBaseUrl: String,
 ) : ManageHostInvitationsUseCase,
@@ -185,6 +187,9 @@ class InvitationService(
                 displayName = displayName ?: invitation.name,
                 profileImageUrl = profileImageUrl,
             )
+        if (invitation.firstHost && !invitationStore.canJoinAsFirstHost(invitation.clubId, userId)) {
+            throw InvitationDomainException("FIRST_HOST_CHANGED", InvitationDomainError.CONFLICT, "First host no longer available")
+        }
         val avatarKey = avatarAllocation.allocate(invitation.clubId, userId)
         val membershipId = invitationStore.upsertActiveMembership(invitation.clubId, userId, invitation.role, avatarKey)
 
@@ -196,6 +201,7 @@ class InvitationService(
             )
         }
 
+        if (invitation.firstHost) lifecycle.activateAfterFirstHostJoin(invitation.clubId)
         if (invitation.applyToCurrentSession) {
             invitationStore.addToCurrentOpenSessionIfSafe(invitation.clubId, membershipId)
         }

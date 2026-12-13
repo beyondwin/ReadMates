@@ -116,6 +116,12 @@ class SecurityConfig(
                     methodAndPath("PATCH", Regex("^/api/admin/clubs/[^/]+$")),
                     methodAndPath("POST", Regex("^/api/admin/clubs/onboarding/preview$")),
                     methodAndPath("POST", Regex("^/api/admin/clubs/onboarding$")),
+                    methodAndPath("PUT", Regex("^/api/host/directory$")),
+                    methodAndPath("POST", Regex("^/api/me/reading/passages$")),
+                    methodAndPath("PUT", Regex("^/api/me/reading/passages/[^/]+$")),
+                    methodAndPath("DELETE", Regex("^/api/me/reading/passages/[^/]+$")),
+                    methodAndPath("POST", Regex("^/api/admin/clubs/[^/]+/stewardship(/preview)?$")),
+                    methodAndPath("POST", Regex("^/api/admin/clubs/[^/]+/first-host(/preview)?$")),
                     methodAndPath("POST", Regex("^/api/admin/clubs/[^/]+/domains$")),
                     methodAndPath("POST", Regex("^/api/admin/domains/[^/]+/check$")),
                     methodAndPath("POST", Regex("^/api/admin/notifications/replay-preview$")),
@@ -148,7 +154,7 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, "/api/auth/me")
                     .permitAll()
                     .requestMatchers(
-                        methodAndPath("GET", Regex("^/api/public/club$")),
+                        methodAndPath("GET", Regex("^/api/public/clubs?$")),
                         methodAndPath("GET", PUBLIC_CLUB_PATH),
                         methodAndPath("GET", PUBLIC_SESSION_PATH),
                         methodAndPath("GET", PUBLIC_CLUB_SESSION_PATH),

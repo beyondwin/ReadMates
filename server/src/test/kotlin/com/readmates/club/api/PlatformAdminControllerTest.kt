@@ -56,6 +56,7 @@ class PlatformAdminControllerTest(
     @AfterEach
     fun cleanupCreatedRows() {
         try {
+            deleteWhereIn("club_audit_events", "club_id", createdClubIds)
             deleteWhereIn("invitations", "id", createdInvitationIds)
             deleteWhereIn("club_domains", "id", createdClubDomainIds)
             deleteWhereIn("memberships", "id", createdMembershipIds)
@@ -374,7 +375,7 @@ class PlatformAdminControllerTest(
     }
 
     @Test
-    fun `operator creates private setup club and assigns existing user as host after confirmation`() {
+    fun `operator activates private club and assigns existing user as host after confirmation`() {
         val operator = createPlatformAdminUser(role = "OPERATOR", status = "ACTIVE")
         val hostUserId = createGoogleUser("assign.host.${UUID.randomUUID()}@example.com", "Assign Host")
         val hostEmail = emailForUser(hostUserId)
@@ -392,7 +393,7 @@ class PlatformAdminControllerTest(
                 }.andExpect {
                     status { isOk() }
                     jsonPath("$.club.publicVisibility") { value("PRIVATE") }
-                    jsonPath("$.club.status") { value("SETUP_REQUIRED") }
+                    jsonPath("$.club.status") { value("ACTIVE") }
                     jsonPath("$.hostOnboarding.kind") { value("EXISTING_USER_ASSIGNED") }
                     jsonPath("$.hostOnboarding.emailDelivery.status") { value("SKIPPED") }
                 }.andReturn()

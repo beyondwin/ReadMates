@@ -2,7 +2,9 @@ package com.readmates.club.adapter.out.persistence
 
 import com.readmates.auth.application.port.out.MemberAvatarAllocationPort
 import com.readmates.club.application.model.FirstHostOnboardingState
+import com.readmates.club.application.model.FirstHostState
 import com.readmates.club.application.model.PlatformAdminClubListItem
+import com.readmates.club.application.model.PlatformAdminEmailDeliveryStatus
 import com.readmates.club.application.port.out.CreatePlatformAdminClubCommand
 import com.readmates.club.application.port.out.CreatePlatformAdminHostInvitationCommand
 import com.readmates.club.application.port.out.LoadPlatformAdminClubsPort
@@ -58,7 +60,9 @@ class JdbcPlatformAdminClubAdapter(
             jdbcTemplate.update(
                 """
                 update clubs
-                set name = coalesce(?, name),
+                set directory_consent = if(binary name = binary coalesce(?,name)
+                      and binary tagline = binary coalesce(?,tagline), directory_consent, false),
+                    name = coalesce(?, name),
                     tagline = coalesce(?, tagline),
                     about = coalesce(?, about),
                     status = coalesce(?, status),
@@ -66,6 +70,8 @@ class JdbcPlatformAdminClubAdapter(
                     updated_at = utc_timestamp(6)
                 where id = ?
                 """.trimIndent(),
+                patch.name,
+                patch.tagline,
                 patch.name,
                 patch.tagline,
                 patch.about,
@@ -197,6 +203,28 @@ class JdbcPlatformAdminClubAdapter(
         )
     }
 
+    @Transactional
+    override fun recordDelivery(
+        invitationId: UUID,
+        status: PlatformAdminEmailDeliveryStatus,
+    ) {
+        val changed =
+            jdbcTemplate.update(
+                "update invitations set host_delivery_status = ? where id = ? and role = 'HOST' and host_delivery_status is null",
+                status.name,
+                invitationId.dbString(),
+            )
+        check(changed == 1)
+        jdbcTemplate.update(
+            """
+            insert into club_audit_events (id, club_id, event_type, metadata_json)
+            select uuid(), club_id, ?, json_object('trigger', 'FIRST_HOST') from invitations where id = ?
+            """.trimIndent(),
+            "FIRST_HOST_MAIL_$status",
+            invitationId.dbString(),
+        )
+    }
+
     private companion object {
         private const val MAX_CLUB_LIST_LIMIT = 100
         private const val HOST_DISPLAY_NAME_MAX_LENGTH = 50
@@ -210,6 +238,11 @@ class JdbcPlatformAdminClubAdapter(
               clubs.about,
               clubs.status,
               clubs.public_visibility,
+              (select count(*) from memberships m where m.club_id = clubs.id and m.status = 'ACTIVE') as active_members,
+              (select timestamp(s.session_date, s.start_time) from sessions s
+                where s.club_id = clubs.id and clubs.status = 'ACTIVE' and s.state in ('DRAFT', 'OPEN')
+                  and timestamp(s.session_date, s.start_time) >= utc_timestamp() + interval 9 hour
+                order by s.session_date, s.start_time limit 1) as next_meeting_at,
               coalesce(domain_counts.domain_count, 0) as domain_count,
               coalesce(domain_counts.action_required_count, 0) as domain_action_required_count,
               coalesce(notification_failures.failure_count, 0) as notification_failure_count,
@@ -229,7 +262,16 @@ class JdbcPlatformAdminClubAdapter(
                     and invitations.expires_at >= utc_timestamp(6)
                 ) then 'INVITED'
                 else 'MISSING'
-              end as first_host_state
+              end as first_host_state,
+              case when clubs.status = 'SETUP_REQUIRED' then (
+                select case
+                  when status='PENDING' and expires_at >= utc_timestamp(6)
+                    then if(host_delivery_status='FAILED', 'FAILED', null)
+                  when status in ('PENDING','EXPIRED') then 'EXPIRED'
+                  when status='REVOKED' then 'REVOKED'
+                end from invitations where club_id=clubs.id and role='HOST'
+                order by (status='PENDING' and expires_at >= utc_timestamp(6)) desc, created_at desc, id desc limit 1
+              ) end as first_host_issue
             from clubs
             left join (
               select
@@ -275,9 +317,16 @@ private fun mapPlatformAdminClub(
         about = resultSet.getString("about"),
         status = ClubStatus.valueOf(resultSet.getString("status")),
         publicVisibility = ClubPublicVisibility.valueOf(resultSet.getString("public_visibility")),
+        nextMeetingAt = resultSet.getObject("next_meeting_at", java.time.LocalDateTime::class.java),
+        activeMemberCount = resultSet.getInt("active_members"),
         domainCount = resultSet.getInt("domain_count"),
         domainActionRequiredCount = resultSet.getInt("domain_action_required_count"),
         notificationFailureCount = resultSet.getInt("notification_failure_count"),
         aiFailureCount = resultSet.getInt("ai_failure_count"),
+        firstHostIssue =
+            resultSet
+                .getString("first_host_issue")
+                ?.takeUnless { resultSet.getString("first_host_state") == "ASSIGNED" }
+                ?.let(FirstHostState::valueOf),
         firstHostOnboardingState = FirstHostOnboardingState.valueOf(resultSet.getString("first_host_state")),
     )

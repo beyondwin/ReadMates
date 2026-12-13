@@ -11,6 +11,7 @@ import com.readmates.club.application.model.PlatformAdminOnboardingClubInput
 import com.readmates.club.application.model.PlatformAdminOnboardingCommand
 import com.readmates.club.application.model.PlatformAdminOnboardingDomainInput
 import com.readmates.club.application.model.PlatformAdminOnboardingHostInput
+import com.readmates.club.application.port.`in`.ClubLifecycleUseCase
 import com.readmates.club.application.port.out.CreateClubDomainPort
 import com.readmates.club.application.port.out.CreateClubDomainResult
 import com.readmates.club.application.port.out.CreatePlatformAdminClubCommand
@@ -134,6 +135,7 @@ private fun service(
 ): PlatformAdminOnboardingService =
     PlatformAdminOnboardingService(
         onboardingPort = ports,
+        lifecycle = org.mockito.Mockito.mock(ClubLifecycleUseCase::class.java),
         loadClubsPort = ports,
         createClubDomainPort = ports,
         sendHostInvitationEmailPort = mail,
@@ -208,9 +210,10 @@ private class FakePlatformAdminInvitationMail : SendPlatformAdminHostInvitationE
         to: String,
         clubName: String,
         acceptUrl: String,
-    ) {
+    ): PlatformAdminEmailDeliveryStatus {
         transactionStates += transactionState()
         sent += Sent(to, clubName, acceptUrl)
+        return PlatformAdminEmailDeliveryStatus.SENT
     }
 }
 
@@ -227,6 +230,11 @@ private class FakePlatformAdminOnboardingPorts :
     val createdClubs = mutableListOf<CreatePlatformAdminClubCommand>()
     val createdInvitations = mutableListOf<CreatePlatformAdminHostInvitationCommand>()
     val upsertedMemberships = mutableListOf<Triple<UUID, UUID, String>>()
+
+    override fun recordDelivery(
+        invitationId: UUID,
+        status: PlatformAdminEmailDeliveryStatus,
+    ) = Unit
 
     override fun slugExists(slug: String): Boolean {
         onboardingReads += 1

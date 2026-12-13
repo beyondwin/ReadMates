@@ -99,7 +99,7 @@ class AuthMeControllerTest(
                 jsonPath("$.clubId") { value("00000000-0000-0000-0000-000000000001") }
                 jsonPath("$.email") { value("member5@example.com") }
                 jsonPath("$.role") { value("MEMBER") }
-                jsonPath("$.displayName") { value("멤버5") }
+                jsonPath("$.displayName") { value("이멤버5") }
                 jsonPath("$.accountName") { value("이멤버5") }
                 jsonPath("$.currentMembership.avatarKey") { value("apple-green-book") }
                 jsonPath("$.avatarKey") { value("apple-green-book") }

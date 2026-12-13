@@ -76,7 +76,7 @@ class JdbcSupportAccessGrantAdapter(
                 """
                 update support_access_grants
                 set revoked_at = ?
-                where id = ? and revoked_at is null
+                where id = ? and revoked_at is null and expires_at > utc_timestamp(6)
                 """.trimIndent(),
                 revokedAt.toTimestamp(),
                 grantId.dbString(),
