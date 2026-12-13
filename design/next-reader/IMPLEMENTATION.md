@@ -31,12 +31,12 @@ ADR 영향은 `none`이다. [독자 초상](../../docs/development/adr/0076-read
 | 접근 | `#guest` `#viewer` `#pending` `#waiting` | `M`, `M/pending`, `/app/pending`. 익명 둘러보기, 로그인한 열람자, 승인 대기와 재조회 구분 |
 | C1 | `#switcher` `#night` `#suspended` `#unjoined` | `/app`, `M`. 명시적 전환, 소속 없음, 정지 상태를 각각 처리 |
 | M1 | `#betweenMeetings` | `M`에 열린 회차가 없으면 예정 도서, 이전 모임의 질문이나 문장과 기록을 안내한다. 호스트는 다음 회차를 만들 수 있다. 현재 회차 조회 실패 시 재시도를 먼저 제공한다. |
-| M1 | `#home` `#current` `#board` `#write` | `M`, `M/session/current`. 질문 넘기기와 모아보기, 준비·참석·진행률·질문 수정 |
+| M1 | `#home` `#current` `#board` `#write` | `M`, `M/session/current`. 질문 넘기기와 모아보기, 준비·참석·진행률·질문 수정. `?panel=write`는 한 번에 한 질문을 편집하고 `?panel=board`는 작성자와 질문을 함께 표시한다. 임시 저장은 현재 탭에서 이어 쓰는 용도다. 별도 쪽수 필드가 없어 [질문 끝의 쪽수](../../front/shared/model/question-page.ts)를 읽고 쓸 때 분리한다. |
 | M1 | `#lines` `#reviews` | `M?panel=lines`에서 이번 모임의 공유 글을 읽고 바로 작성한다. 닫은 초안은 `M/session/current?panel=after`에서 이어 쓴다. 긴 서평은 `?panel=reviews`에서 읽는다. |
-| M2 | `#archive` `#list` `#detail` `#notes` | `M/archive`, `M/sessions/:sessionId`, `M/notes`. 책등과 목록 전환, 상세에서 목록으로 복귀, 모임·글 종류별 노트와 빈 상태 |
+| M2 | `#archive` `#list` `#detail` `#notes` | `M/archive`, `M/sessions/:sessionId`, `M/notes`. 검색 열기와 닫기, 책등과 목록 전환, 상세에서 목록으로 복귀, 모임·글 종류별 노트와 빈 상태 |
 | M2 | `#feedbackList` `#myQuestions` `#myReviews` | `M/archive?view=report`, `?view=questions`, `?view=reviews`. 모임 피드백은 문서로, 내가 쓴 글은 해당 회차의 질문·서평 구역으로 연결한다. |
-| M2 | `#me` `#mine` `#settings` `#inbox` `#alerts` | `M/me`, `M/me/records`, `M/me/settings`, `M/notifications`, `M/notifications/settings`. 내 기록에서 최근 질문과 서평을 먼저 읽고 책별 기록으로 이어진다. 질문과 서평 한쪽의 조회가 실패해도 다른 글을 유지한다. 설정에는 계정·클럽 범위를 표시한다. |
-| F1 | `#report` `#feedback` `#follow` `#print` | `M/feedback/:sessionId` 및 `/print` 하위 경로. 같은 문서의 전체·개인 관점과 인쇄 |
+| M2 | `#me` `#mine` `#settings` `#inbox` `#alerts` | `M/me`, `M/me/records`, `M/me/settings`, `M/notifications`, `M/notifications/settings`. 내 기록에서 최근 질문과 서평을 먼저 읽고 책별 기록으로 이어진다. 질문과 서평 한쪽의 조회가 실패해도 다른 글을 유지한다. 내 공간에는 열람 가능한 최신 피드백을 연결한다. 설정에서 클럽별 이름과 초상 편집 화면으로 각각 들어갈 수 있다. |
+| F1 | `#report` `#feedback` `#follow` `#print` | `M/feedback/:sessionId` 및 `/print` 하위 경로. 참여자가 여러 명인 문서는 첫 사람부터 보여 준다. 로그인한 독자와 동일인이라고 추정하지 않는다. 모임 전체를 누르면 관찰 메모와 전체 문서가 열린다. 인쇄에는 현재 선택과 관계없이 모든 참여자가 포함된다. |
 | M2 | `#portrait` | ADR 영향 new · [ADR-0076](../../docs/development/adr/0076-reader-portraits.md). `M/me` → 프로필 편집 → 독자 초상. 선택 완료 후 변경사항 저장으로 이름과 함께 반영한다. |
 | X3 | `#passages` `#year` | `M/me/reading`과 `?view=year`. 소속별 밑줄, 질문 초안으로 복사, 연도별 회차, 내 기록 내려받기 |
 | 확장 | `#growth` `#poll` | 누적 AI 회고와 투표는 제안이다. 미연결 진입점은 숨긴다. |
@@ -85,7 +85,7 @@ ADR 영향은 `new`다. [열람 조건](../../docs/development/adr/0079-session-
 
 ## 운영 장부의 밀도와 권한
 
-첫 화면은 ‘오늘의 운영’이다. 문제 유형, 대상 클럽, 발생 시각, 상태, 다음 행동을 먼저 보여 준다. 목록에서 상세로 들어가면 같은 필터와 검색어로 복귀한다. 알림 전달 실패와 AI 지연은 별도 상세로 연결하고 읽던 항목을 식별할 수 있게 한다. 집계는 조회 기간과 기준 시점을 표기하고 원문은 표시하지 않는다.
+첫 화면은 ‘오늘의 운영’이다. 처음 세 건과 건수를 표시하고 ‘모두 보기’로 나머지를 펼친다. 직접 선택한 항목이나 유효한 상세 주소가 있을 때만 세부 내용을 조회한다. 해당 항목이 사라지면 다른 건을 자동으로 고르지 않는다. 문제 유형, 대상 클럽, 발생 시각, 상태, 다음 행동을 먼저 보여 준다. 목록에서 상세로 들어가면 같은 필터와 검색어로 복귀한다. 알림 전달 실패와 AI 지연은 별도 상세로 연결하고 읽던 항목을 식별할 수 있게 한다. 집계는 조회 기간과 기준 시점을 표기하고 원문은 표시하지 않는다.
 
 | 작업 | OWNER | OPERATOR | SUPPORT |
 | --- | --- | --- | --- |
