@@ -431,7 +431,7 @@ describe("ArchivePage", () => {
       <ArchivePage sessions={pageOf([seededSessions[0]])} questions={pageOf([])} reviews={pageOf([])} reports={pageOf([])} />,
     );
 
-    expect(getDesktop(validRender.container).getByText("04.15")).toBeInTheDocument();
+    expect(getDesktop(validRender.container).getByText(/^4월 15일/)).toBeInTheDocument();
 
     validRender.unmount();
 

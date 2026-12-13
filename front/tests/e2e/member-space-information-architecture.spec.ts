@@ -563,7 +563,7 @@ test("책등과 목록에서 선택한 책을 다시 찾고 개인 검색어는 
     await expect(page).toHaveURL(/\/app\/sessions\//);
     await page.goBack();
     await expect(search).toHaveValue(title!);
-    await page.getByRole("button", { name: "책등으로 보기" }).click();
+    await page.getByRole("button", { name: "책장", exact: true }).click();
     await expect(spines.getByRole("button", { pressed: true })).toHaveAccessibleName(title!);
     await page.getByRole("link", { name: "피드백 모아보기" }).click();
     await expect(page.getByRole("heading", { name: "모임 피드백", exact: true })).toBeVisible();

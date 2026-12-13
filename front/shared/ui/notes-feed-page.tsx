@@ -1,5 +1,7 @@
 
-import { type ComponentType, type CSSProperties, useRef, useState } from "react";
+import { ReaderIcon } from "@readmates/design-system";
+import { ReaderClubName } from "./reader-club";
+import { useContext, type ComponentType, type CSSProperties, useRef, useState } from "react";
 import type { FeedFilter, NoteFeedItem, NoteSessionItem } from "@/shared/model/notes-feed-model";
 import { resolveSelectedSession } from "@/shared/model/notes-feed-model";
 import { FeedSections, NotesFilterBar, type NotesFeedCopy } from "@/shared/ui/notes-feed-list";
@@ -21,6 +23,7 @@ export type NotesFeedPageProps = {
   noteSessions: PagedResponse<NoteSessionItem>;
   selectedSessionId: string | null;
   selectedSession: NoteSessionItem | null;
+  overview?: boolean;
   initialFilter?: FeedFilter;
   onFilterChange?: (filter: FeedFilter) => void;
   onLoadMoreItems?: LoadMoreCallback;
@@ -34,6 +37,7 @@ export default function NotesFeedPage({
   noteSessions,
   selectedSessionId,
   selectedSession,
+  overview = false,
   initialFilter = "all",
   onFilterChange,
   onLoadMoreItems,
@@ -41,6 +45,7 @@ export default function NotesFeedPage({
   LinkComponent,
   copy,
 }: NotesFeedPageProps) {
+  const clubName = useContext(ReaderClubName);
   const [fallbackFilter, setFallbackFilter] = useState<FeedFilter>(initialFilter);
   const [sessionQuery, setSessionQuery] = useState("");
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -62,6 +67,28 @@ export default function NotesFeedPage({
 
     setFallbackFilter(nextFilter);
   };
+
+  if (overview && LinkComponent && feedItems.length) {
+    const entries = feedItems.slice(0, 2);
+    const topics = { QUESTION: "질문", ONE_LINE_REVIEW: "한줄평", LONG_REVIEW: "서평", HIGHLIGHT: "하이라이트" };
+    return (
+      <main className="nr-notebook">
+        {clubName && <p className="eyebrow">{clubName}</p>}
+        <h1 className="h1">클럽 노트</h1>
+        <h2>함께 남긴 것들</h2>
+        {entries.map((entry, index) => (
+          <article key={index}>
+            <h3>{entry.bookTitle} · {topics[entry.kind]}</h3>
+            <p>{entry.text}</p>
+          </article>
+        ))}
+        <div>
+          <LinkComponent to="/app/archive">모임 기록 <ReaderIcon name="next" size={19} /></LinkComponent>
+          <LinkComponent to="/app/notes?view=feed">회차별 노트 <ReaderIcon name="next" size={19} /></LinkComponent>
+        </div>
+      </main>
+    );
+  }
 
   return <NotesLinkProvider LinkComponent={LinkComponent}>
     <main className="rm-notes-feed-page">

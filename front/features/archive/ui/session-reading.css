@@ -128,3 +128,10 @@
 @media (max-width: 480px) {
   .nr-record-voice .rm-avatar-chip { --avatar-mobile-size: 48px !important; }
 }
+
+.nr-guest-shell .nr-record { margin-top: calc(var(--nr-start) + 4px); }
+@media (max-width: 880px) {
+  .nr-guest-shell .nr-record .nr-detail-cover { margin-bottom: 42px; }
+  .nr-guest-shell .nr-record .nr-detail-cover .rm-book-cover { max-width: min(37vw, 24svh); }
+  .nr-record-text h2.nr-record-lead { font-size: clamp(24px, 6.9vw, 36px); }
+}

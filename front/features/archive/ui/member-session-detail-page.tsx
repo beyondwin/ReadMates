@@ -83,7 +83,7 @@ export default function MemberSessionDetailPage({
       <header className="nr-detail-cover">
         <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl}
           width="100%" decorative />
-        <p className="eyebrow">{session.sessionNumber}번째 모임 &nbsp; / &nbsp; <time dateTime={session.date}>{formatDateOnlyLabel(session.date)}</time></p>
+        <p className="eyebrow">{session.sessionNumber}번째 모임 &nbsp; / &nbsp; <time dateTime={session.date}>{formatDateOnlyLabel(session.date).replace(/^\d{4}\.(\d{2})\.(\d{2})$/, "$1월 $2일")}</time></p>
         <h1>{session.bookTitle}</h1>
         <p>{session.bookAuthor}</p>
       </header>

@@ -15,15 +15,15 @@ it("searches only loaded books and opens the selected spine", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "두 번째" }));
-  expect(screen.getByRole("link", { name: "기록 열기" })).toHaveAttribute("href", "/app/sessions/b");
+  expect(screen.getByRole("link", { name: "기록 읽기" })).toHaveAttribute("href", "/app/sessions/b");
   expect(screen.queryByRole("searchbox")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "검색" }));
   expect(screen.getByRole("searchbox")).toHaveFocus();
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "가" } });
-  expect(screen.getByRole("link", { name: "기록 열기" })).toHaveAttribute("href", "/app/sessions/a");
+  expect(screen.getByRole("link", { name: "기록 읽기" })).toHaveAttribute("href", "/app/sessions/a");
   expect(screen.getByText(/불러온/)).toBeVisible();
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "없는 책" } });
-  expect(screen.queryByRole("link", { name: "기록 열기" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "기록 읽기" })).toBeNull();
   fireEvent.keyDown(screen.getByRole("searchbox"), {key:"Escape"});
   expect(screen.getByRole("button", {name:"검색"})).toHaveFocus();
   expect(screen.getByRole("button", {name:"두 번째"})).toHaveAttribute("aria-pressed","true");
@@ -43,7 +43,7 @@ it("reaches all twelve books and keeps the selected record in the active shelf",
   for (let i = 1; i < 12; i++) fireEvent.click(screen.getByRole("button", { name: "다음 책" }));
   expect(screen.getByRole("button", { name: "다음 책" })).toBeDisabled();
   expect(screen.getByText("12 / 12")).toBeVisible();
-  expect(screen.getByRole("link", { name: "기록 열기" })).toHaveAttribute("href", "/app/sessions/11");
+  expect(screen.getByRole("link", { name: "기록 읽기" })).toHaveAttribute("href", "/app/sessions/11");
   fireEvent.click(screen.getByRole("button", { name: "이전 책" }));
   expect(screen.getByText("11 / 12")).toBeVisible();
 });

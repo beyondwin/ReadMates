@@ -280,7 +280,7 @@ describe("MemberSessionDetailPage", () => {
     const { container } = renderDetail();
     expect(screen.getByRole("heading", { level: 1, name:"팩트풀니스" })).toBeVisible();
     expect(screen.getByText(/한스 로슬링/)).toBeVisible();
-    expect(screen.getByText("2025.11.26", {selector:"time"})).toBeVisible();
+    expect(screen.getByText("11월 26일", { selector: "time" })).toHaveAttribute("datetime", "2025-11-26");
     expect(screen.getByText("참석 5/6")).toBeVisible();
     expect(screen.getByRole("link", { name: "모임 기록으로 돌아가기" })).toHaveAttribute("href", "/app/archive?view=sessions");
     expect(screen.getByRole("link", { name: "피드백 보기" })).toHaveAttribute("href", "/app/feedback/00000000-0000-0000-0000-000000000301");

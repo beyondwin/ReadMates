@@ -93,11 +93,10 @@ export function ArchiveRows({
             <BookCover title={s.book} author={s.author} imageUrl={s.bookImageUrl} width={58} decorative />
             <div>
               <small aria-label={`No.${String(s.number).padStart(2, "0")} · ${formatSessionMonthDayLabel(s.date)}`}>
-                {s.number}회 · <span>{formatSessionMonthDayLabel(s.date)}</span>{" "}
-                {s.total > 0 && ` · 참석 ${s.attendance}/${s.total}`}
+                {s.number}회 · {s.author}
               </small>
               <h3>{s.book}</h3>
-              <span>{s.author}</span>
+              <span>{reportDate(s.date, s.date)}{s.total > 0 && ` · 참석 ${s.attendance}/${s.total}`}</span>
               {canReadFeedback && (
                 <div className="nr-index-meta">
                   <span>{publicationLabel(s.published)}</span> ·{" "}
