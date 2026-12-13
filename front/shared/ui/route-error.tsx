@@ -67,7 +67,7 @@ function classifyStatus(
     return {
       eyebrow: "로그인 필요",
       heading: "로그인을 다시 시작해 주세요.",
-      body: "인증 흐름이 끝났거나 현재 세션을 확인할 수 없습니다.",
+      body: "인증 흐름이 끝났거나 이번 모임을 확인할 수 없습니다.",
       reassurance: "기존 기록과 입력한 내용은 그대로 유지됩니다.",
       actionHref,
       actionLabel,

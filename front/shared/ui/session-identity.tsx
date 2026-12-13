@@ -37,8 +37,8 @@ function ddayLabel(date: string, now = new Date()) {
 }
 
 function phaseLabel(state: SessionState) {
-  if (state === "DRAFT") return "예정 세션";
-  if (state === "OPEN") return "이번 세션";
+  if (state === "DRAFT") return "예정 모임";
+  if (state === "OPEN") return "이번 모임";
   return "지난 회차";
 }
 

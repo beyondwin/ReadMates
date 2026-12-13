@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { RouteObject } from "react-router";
+import { useLoaderData, type RouteObject } from "react-router";
+import { loadMemberAppAuth } from "@/shared/auth/member-app-loader";
 import { RequireAuth } from "@/src/app/route-guards";
 import { ReadmatesRouteLoading } from "@/src/pages/readmates-page";
 
@@ -33,14 +34,16 @@ export function authRoutes(_queryClient: QueryClient): RouteObject[] {
     },
     {
       path: "/clubs/:clubSlug/app/pending",
+      loader: loadMemberAppAuth,
       hydrateFallbackElement: <ReadmatesRouteLoading label="승인 상태를 확인하는 중" variant="member" />,
       lazy: async () => {
-        const { default: PendingApprovalPage } = await import("@/src/pages/pending-approval");
+        const { PendingApprovalRoute } = await import("@/features/auth/route/pending-approval-route");
 
         function PendingApprovalRouteElement() {
+          const { auth } = useLoaderData<typeof loadMemberAppAuth>();
           return (
             <RequireAuth>
-              <PendingApprovalPage />
+              <PendingApprovalRoute state={{ status: "ready", auth }} />
             </RequireAuth>
           );
         }

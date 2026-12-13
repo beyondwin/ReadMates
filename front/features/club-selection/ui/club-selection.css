@@ -1,0 +1,54 @@
+.nr-selection {
+  width: var(--nr-width);
+  max-width: 1090px;
+  margin: var(--nr-start) auto 0;
+  padding-bottom: 48px;
+}
+.nr-selection h1 {
+  margin: 14px 0 var(--nr-gap);
+}
+.nr-memberships {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5vw;
+  border-top: 2px solid;
+}
+.nr-memberships a {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 148px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.nr-memberships strong {
+  display: block;
+  font-size: var(--nr-subtitle);
+  font-weight: 760;
+  line-height: 1.2;
+  margin: 6px 0 10px;
+}
+.nr-memberships a:hover strong {
+  color: var(--accent);
+}
+.nr-club-art {
+  aspect-ratio: 1;
+  background: url(/assets/reader/online.webp) center/contain no-repeat;
+  mix-blend-mode: multiply;
+}
+.nr-memberships a:nth-child(even) .nr-club-art {
+  background: url(/assets/reader/letters.webp) 50% 0 /300% 200%;
+}
+@media (max-width: 880px) {
+  .nr-memberships {
+    grid-template-columns: 1fr;
+  }
+  .nr-memberships a {
+    gap: 12px;
+    padding: 18px 0;
+  }
+}

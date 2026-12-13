@@ -71,25 +71,28 @@ describe("AccountMenu", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveTextContent("멤버1");
     expect(trigger).toHaveTextContent("계정");
-    expect(trigger).toHaveTextContent("▾");
-    expect(trigger.querySelector(".rm-avatar-chip img")).toHaveAttribute(
+    expect(trigger.querySelector('[data-reader-icon="more"]')).toBeInTheDocument();
+    expect(trigger.querySelector(".nr-account-reader")).toBeInTheDocument();
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector(".rm-avatar-chip img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/banana-green-book.webp",
+      "/assets/reader/club.webp#11",
     );
-    expect(trigger.querySelector(".rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
-    expect(trigger.querySelector(".rm-avatar-chip")).toHaveAttribute(
+    expect(dialog.querySelector(".rm-avatar-chip")).toHaveClass("rm-avatar-chip--artwork");
+    expect(dialog.querySelector(".rm-avatar-chip")).toHaveAttribute(
       "data-avatar-size-role",
       "navigation",
     );
     expect(
-      trigger.querySelector<HTMLElement>(".rm-avatar-chip")?.style.getPropertyValue("--avatar-size"),
+      dialog.querySelector<HTMLElement>(".rm-avatar-chip")?.style.getPropertyValue("--avatar-size"),
     ).toBe("36px");
 
-    await user.click(trigger);
+
 
     expect(trigger).toHaveAccessibleName("멤버1 계정 메뉴");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(trigger).toHaveTextContent("▴");
+    expect(trigger.querySelector('[data-reader-icon="more"]')).toBeInTheDocument();
   });
 
   it("dismisses when a pointer starts outside the account control", async () => {

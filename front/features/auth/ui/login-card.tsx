@@ -56,11 +56,10 @@ export function LoginCard({
 
   return (
     <section className="surface auth-card auth-card--club">
-      <p className="eyebrow">둘러보기부터 멤버 참여까지</p>
-      <h1 className="h1 editorial">읽는사이 들어가기</h1>
+
+      <h1 className="h1 editorial">{joinClub && joinClub !== "reading-sai" ? "클럽 들어가기" : "읽는사이 들어가기"}</h1>
       <p className="body auth-card__lede">
-        로그인 없이 공개된 클럽 기록을 둘러볼 수 있습니다. 멤버로 시작하면 Google 계정으로 참여 대기 상태가 열리고,
-        호스트 승인 뒤 활동 권한이 생깁니다.
+        로그인 없이 공개된 클럽 기록을 둘러볼 수 있습니다. 참여 신청은 호스트가 승인해요.
       </p>
       {error ? (
         <p className="small auth-card__error" role="alert">

@@ -255,6 +255,9 @@ async function routeSyntheticApp(
       return json(route, { items: [], unreadCount: 0, nextCursor: null });
     }
     if (path.endsWith("/api/app/me")) return json(route, memberProfile(role, savedAvatarKey));
+    if (path.endsWith("/api/archive/me/questions") || path.endsWith("/api/archive/me/reviews")) {
+      return json(route, {items:[], nextCursor:null});
+    }
     if (path.endsWith("/api/archive/me/journey")) return json(route, journeyResponse());
     if (path.endsWith("/api/sessions/current")) return json(route, currentSessionResponse());
     if (path.endsWith("/api/notes/feed")) return json(route, { items: [], nextCursor: null });
@@ -265,6 +268,9 @@ async function routeSyntheticApp(
     if (path.endsWith("/api/host/sessions/session-avatar-roster/history")) return json(route, { items: [], nextCursor: null });
     if (path.endsWith("/api/host/notifications/manual/dispatches")) return json(route, { items: [], nextCursor: null });
 
+    if (path.endsWith("/api/host/directory")) {
+      return json(route, {entry:{name:"읽는사이",slug:CLUB_SLUG,tagline:"함께 읽기"},listed:true,eligible:true,version:"1"});
+    }
     if (path.endsWith("/api/host/dashboard")) {
       return json(route, {
         rsvpPending: 0,
@@ -337,11 +343,17 @@ type ImageNetworkEvidence = {
 
 function observeImageNetwork(page: Page): ImageNetworkEvidence {
   const evidence: ImageNetworkEvidence = { requests: [], responses: [] };
+  const brand = (url: string) => {
+    const asset = new URL(url);
+    if (asset.host !== new URL(page.url()).host) return false;
+    if (asset.pathname.endsWith("/design/system/src/styles/readers.webp") || /^\/assets\/readers-[\w-]+\.webp$/.test(asset.pathname)) return true;
+    return /^\/assets\/reader\/(logo|mark|previous|next|pen|letter|bell|book|library|people|readers|online)\.(svg|webp)$/.test(asset.pathname);
+  };
   page.on("request", (request) => {
-    if (request.resourceType() === "image") evidence.requests.push(request.url());
+    if (!brand(request.url()) && request.resourceType() === "image") evidence.requests.push(request.url());
   });
   page.on("response", (response) => {
-    if (response.request().resourceType() === "image") {
+    if (!brand(response.url()) && response.request().resourceType() === "image") {
       evidence.responses.push({ url: response.url(), contentType: response.headers()["content-type"] ?? "" });
     }
   });
@@ -354,13 +366,13 @@ function resetImageNetwork(evidence: ImageNetworkEvidence) {
 }
 
 async function assertVisibleAvatarNetwork(evidence: ImageNetworkEvidence, localHost: string, expectedPaths: string[]) {
-  const uniqueExpectedPaths = new Set(expectedPaths);
+  const uniqueExpectedPaths = new Set(expectedPaths.map(path => path.split("#")[0]));
   await expect.poll(() => new Set(evidence.responses.map(({ url }) => new URL(url).pathname)).size).toBe(uniqueExpectedPaths.size);
   const requested = evidence.requests.map((url) => new URL(url));
   const responded = evidence.responses.map(({ url }) => new URL(url));
   expect(requested.length).toBeGreaterThan(0);
   expect(new Set(requested.map((url) => url.host))).toEqual(new Set([localHost]));
-  expect(requested.every((url) => url.pathname.startsWith("/assets/avatars/book-club/") && url.pathname.endsWith(".webp"))).toBe(true);
+  expect(requested.every((url) => ["/assets/reader/club.webp", "/assets/reader/letters.webp"].includes(url.pathname))).toBe(true);
   expect(new Set(requested.map((url) => url.pathname))).toEqual(uniqueExpectedPaths);
   expect(new Set(responded.map((url) => url.pathname))).toEqual(uniqueExpectedPaths);
   expect(evidence.responses.every(({ contentType }) => contentType.startsWith("image/webp"))).toBe(true);
@@ -369,7 +381,8 @@ async function assertVisibleAvatarNetwork(evidence: ImageNetworkEvidence, localH
 async function expectVisibleUnclippedMobileAccount(page: Page, width: number) {
   const account = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
   await expect(account).toBeVisible();
-  await expect(account).toContainText("계정");
+  await expect(account.locator(".rm-account-menu__trigger-mobile-label")).toHaveText("읽는사이");
+  await expect(account).toHaveAccessibleName(/계정 메뉴$/);
   const box = await account.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.x + box!.width).toBeLessThanOrEqual(width);
@@ -402,6 +415,11 @@ async function expectVisibleLocalArtwork(page: Page, evidence: ImageNetworkEvide
   const expectedPaths = await artwork.locator("img").evaluateAll((images) =>
     images.map((image) => new URL((image as HTMLImageElement).src).pathname),
   );
+  const cover = page.locator(".public-session-record__identity .rm-book-cover__fallback:visible").first();
+  if (await cover.isVisible()) {
+    await expect.poll(() => cover.evaluate(el => getComputedStyle(el, "::after").backgroundImage)).toContain("/assets/reader/club.webp");
+    expectedPaths.push("/assets/reader/club.webp");
+  }
   await assertVisibleAvatarNetwork(evidence, new URL(page.url()).host, expectedPaths);
 }
 
@@ -417,50 +435,26 @@ test("non-host member keeps the explicit account action without a workspace swit
   }
 });
 
-test("My Space keeps a long poetic avatar caption wrapped below its artwork", async ({ page }) => {
-  await routeSyntheticApp(page, "MEMBER", "moon-green-book");
-
-  for (const viewport of [
-    { width: 1280, height: 900 },
-    { width: 390, height: 844 },
-    { width: 320, height: 700 },
-  ]) {
-    await page.setViewportSize(viewport);
+test("the same portrait is visible in the club header and profile without a second nickname", async ({ page }) => {
+  await routeSyntheticApp(page, "MEMBER", "mushroom-green-book");
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 780 });
     await page.goto(`${APP_BASE}/me`);
-
-    const figure = page.locator(".rm-member-profile__avatar-figure");
-    const artwork = figure.locator(".rm-member-profile__avatar");
-    const caption = figure.locator("figcaption");
-    await expect(caption).toHaveText("밤의 페이지를 지키는 초승달");
-    const geometry = await figure.evaluate((element) => {
-      const artworkElement = element.querySelector(".rm-member-profile__avatar");
-      const captionElement = element.querySelector("figcaption");
-      if (!artworkElement || !captionElement) throw new Error("avatar figure is incomplete");
-      const figureBox = element.getBoundingClientRect();
-      const artworkBox = artworkElement.getBoundingClientRect();
-      const captionBox = captionElement.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(captionElement);
-      return {
-        lineCount: range.getClientRects().length,
-        overflowWrap: getComputedStyle(captionElement).overflowWrap,
-        horizontalContentFits: captionElement.scrollWidth <= captionElement.clientWidth + 1,
-        verticalContentFits: captionElement.scrollHeight <= captionElement.clientHeight + 1,
-        captionBelowArtwork: captionBox.top >= artworkBox.bottom - 1,
-        captionInsideFigure:
-          captionBox.left >= figureBox.left - 1
-          && captionBox.right <= figureBox.right + 1
-          && captionBox.bottom <= figureBox.bottom + 1,
-      };
-    });
-
-    await expect(artwork).toBeVisible();
-    expect(geometry.lineCount).toBeGreaterThanOrEqual(2);
-    expect(geometry.overflowWrap).toBe("anywhere");
-    expect(geometry.horizontalContentFits).toBe(true);
-    expect(geometry.verticalContentFits).toBe(true);
-    expect(geometry.captionBelowArtwork).toBe(true);
-    expect(geometry.captionInsideFigure).toBe(true);
+    for (const scope of [".rm-member-profile__avatar", ".nr-account-reader"]) {
+      const crop = page.locator(scope + ":visible .nr-portrait-crop");
+      await expect(crop).toBeVisible();
+      await expect(crop.locator("img")).toHaveAttribute("src", "/assets/reader/letters.webp#14");
+      await expect.poll(() => crop.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const image = element.querySelector("img")!;
+        const bounds = image.getBoundingClientRect();
+        return image.naturalWidth > 0 && rect.width >= 24 && rect.height >= 24
+          && bounds.left <= rect.left && bounds.right >= rect.right
+          && bounds.top <= rect.top && bounds.bottom >= rect.bottom;
+      })).toBe(true);
+    }
+    await expect(page.locator(".rm-member-profile figcaption")).toHaveCount(0);
+    await expect(page.getByText("문장을 줍는 버섯")).toHaveCount(0);
   }
 });
 
@@ -561,7 +555,7 @@ test("member-home shortcuts keep the desktop divider inset and mobile cards divi
 });
 
 test("My Space avatar save refreshes the account identity and persists at mobile and desktop widths", async ({ browser }, testInfo) => {
-  const savedAvatarSrc = "/assets/avatars/book-club/teacup-green-book.webp";
+  const savedAvatarSrc = "/assets/reader/letters.webp#15";
 
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
@@ -581,55 +575,59 @@ test("My Space avatar save refreshes the account identity and persists at mobile
       "profile",
       width === 390 ? 64 : 88,
     );
-    await expectAvatarRoleSize(account.locator(".rm-avatar-chip"), "navigation", 36);
-    await expect(page.locator(".rm-member-profile__avatar-figure figcaption")).toHaveText("한 장 더 읽는 바나나");
+    await expect(account.locator(".nr-account-reader")).toBeVisible();
+    await expect(page.locator(".rm-member-profile figcaption")).toHaveCount(0);
     await expect(profileAvatar).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/banana-green-book.webp",
+      "/assets/reader/club.webp#11",
     );
-    await expect(account.locator("img")).toHaveAttribute(
+    await account.click();
+    const identity = page.locator(".rm-account-menu__identity:visible");
+    await expectAvatarRoleSize(identity.locator(".rm-avatar-chip"), "navigation", 36);
+    await expect(identity.locator("img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/banana-green-book.webp",
+      "/assets/reader/club.webp#11",
     );
-
+    await account.click();
     await opener.click();
     const dialog = page.getByRole("dialog", { name: "프로필 편집" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "아바타 선택, 현재 한 장 더 읽는 바나나" }).click();
-    const picker = page.getByRole("dialog", { name: "아바타 선택" });
-    await expect(picker.locator(".rm-avatar-picker__label")).toHaveCount(30);
+    await dialog.getByRole("button", { name: "초상 선택, 현재 헤드폰" }).click();
+    const picker = page.getByRole("dialog", { name: "초상 선택" });
+    await expect(picker.locator(".rm-avatar-picker__label")).toHaveCount(6);
     const selectedTile = picker.getByRole("button", {
-      name: "한 장 더 읽는 바나나, 초록 책을 읽는 바나나 선택",
+      name: "헤드폰, 헤드폰을 쓴 독자 선택",
     });
     const selectedArtwork = selectedTile.locator(".rm-avatar-chip");
     await expectAvatarRoleSize(selectedArtwork, "picker", width === 390 ? 58 : 64);
     const selectedTileBox = await selectedTile.boundingBox();
     expect(selectedTileBox).not.toBeNull();
-    await expect(selectedTile.locator(".rm-avatar-picker__check")).toHaveCount(0);
+    await expect(selectedTile.locator(".rm-avatar-picker__check")).toBeVisible();
     expect(selectedTileBox!.height).toBeLessThanOrEqual(width === 390 ? 126 : 136);
     await page.screenshot({
       path: testInfo.outputPath(`${width}-my-space-avatar-picker.png`),
       fullPage: true,
     });
     await expectVisibleLocalArtwork(page, imageEvidence);
-    await picker.getByRole("button", { name: "책 곁에 머문 찻잔, 초록 책을 읽는 찻잔 선택" }).click();
+    await picker.getByRole("button", { name: "돋보기, 돋보기를 든 독자 선택" }).click();
 
-    await expect(account.locator("img")).toHaveAttribute(
+    await expect(profileAvatar).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/banana-green-book.webp",
+      "/assets/reader/club.webp#11",
     );
 
     await picker.getByRole("button", { name: "선택 완료" }).click();
     await expectFrameFreeArtwork(dialog.locator(".rm-profile-editor__avatar-action .rm-avatar-chip"));
-    resetImageNetwork(imageEvidence);
     await dialog.getByRole("button", { name: "변경사항 저장" }).click();
 
     await expect(dialog).toHaveCount(0);
     await expect(profileAvatar).toHaveAttribute("src", savedAvatarSrc);
+    await account.click();
+    await expect(identity.locator("img")).toHaveAttribute("src", savedAvatarSrc);
+    await expect(page.locator(".rm-member-profile figcaption")).toHaveCount(0);
+    await expectFrameFreeArtwork(identity.locator(".rm-avatar-chip"));
+    await account.click();
     await expect(account.locator("img")).toHaveAttribute("src", savedAvatarSrc);
-    await expect(page.locator(".rm-member-profile__avatar-figure figcaption")).toHaveText("책 곁에 머문 찻잔");
-    await expectFrameFreeArtwork(account.locator(".rm-avatar-chip"));
-    await expectVisibleLocalArtwork(page, imageEvidence);
     await page.screenshot({
       path: testInfo.outputPath(`${width}-my-space-avatar-saved.png`),
       fullPage: true,
@@ -638,8 +636,9 @@ test("My Space avatar save refreshes the account identity and persists at mobile
     await page.reload();
 
     await expect(page.locator(".rm-member-profile__avatar img")).toHaveAttribute("src", savedAvatarSrc);
-    await expect(page.locator(".rm-member-profile__avatar-figure figcaption")).toHaveText("책 곁에 머문 찻잔");
-    await expect(page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` }).locator("img")).toHaveAttribute(
+    await expect(page.locator(".rm-member-profile figcaption")).toHaveCount(0);
+    await account.click();
+    await expect(identity.locator("img")).toHaveAttribute(
       "src",
       savedAvatarSrc,
     );
@@ -672,7 +671,8 @@ test("scoped account navigation preserves local avatar identity across mobile an
   await expect(page).toHaveURL(`${APP_BASE}/me`);
 
   const account = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
-  await expect(account).toContainText("계정");
+  await expect(account.locator(".rm-account-menu__trigger-mobile-label")).toHaveText("읽는사이");
+  await expect(account).toHaveAccessibleName(/계정 메뉴$/);
   await account.click();
   const dialog = page.getByRole("dialog", { name: MEMBER_NAME });
   await expect(dialog).toBeVisible();
@@ -692,7 +692,7 @@ test("scoped account navigation preserves local avatar identity across mobile an
   await expect(page.getByRole("link", { name: "호스트 화면" })).toBeVisible();
   const narrowAccount = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
   await expect(narrowAccount).toBeVisible();
-  await expectAvatarRoleSize(narrowAccount.locator(".rm-avatar-chip"), "navigation", 36);
+  await expect(narrowAccount.locator(".nr-account-reader")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("320-member-header.png"), fullPage: true });
   await page.getByRole("link", { name: "호스트 화면" }).click();
   await expect(page).toHaveURL(`${APP_BASE}/host`);
@@ -712,7 +712,7 @@ test("scoped account navigation preserves local avatar identity across mobile an
   await expect(desktopNavigation.getByRole("link", { name: "내 공간" })).toHaveAttribute("aria-current", "page");
   const desktopNotificationAccount = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
   await expect(desktopNotificationAccount).toContainText(MEMBER_NAME);
-  await expect(desktopNotificationAccount.locator("img")).toHaveAttribute("src", "/assets/avatars/book-club/banana-green-book.webp");
+  await expect(desktopNotificationAccount.locator(".nr-account-reader")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("1280-notifications-account.png"), fullPage: true });
 
   const cdp = await page.context().newCDPSession(page);
@@ -721,8 +721,8 @@ test("scoped account navigation preserves local avatar identity across mobile an
   await page.goto(`${APP_BASE}/session/current`);
   const desktopAccount = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
   await expect(desktopAccount).toContainText(MEMBER_NAME);
-  await expect(desktopAccount.locator("img")).toHaveAttribute("src", "/assets/avatars/book-club/banana-green-book.webp");
-  const roster = page.getByRole("main").filter({ hasText: "참석자 · 3/3" });
+  await expect(desktopAccount.locator(".nr-account-reader")).toBeVisible();
+  const roster = page.locator("section.surface:visible, .rm-current-session-mobile__roster:visible").filter({ hasText: "참석자 · 3/3" });
   await expect(roster).toHaveCount(1);
   await expect(roster.getByText(/^김독서/)).toBeVisible();
   await expect(roster.getByText("김책가방", { exact: true })).toBeVisible();
@@ -730,27 +730,27 @@ test("scoped account navigation preserves local avatar identity across mobile an
   const rosterImages = roster.locator("img");
   await expect(rosterImages).toHaveCount(3);
   expect(await rosterImages.evaluateAll((images) => images.map((image) => image.getAttribute("src")))).toEqual([
-    "/assets/avatars/book-club/banana-green-book.webp",
-    "/assets/avatars/book-club/star-notebook.webp",
-    "/assets/avatars/book-club/moon-green-book.webp",
+    "/assets/reader/club.webp#11",
+    "/assets/reader/club.webp#7",
+    "/assets/reader/club.webp#6",
   ]);
   await expectFrameFreeArtwork(roster.locator(".rm-avatar-chip").first());
   await page.screenshot({ path: testInfo.outputPath("1280-desktop-account-roster.png"), fullPage: true });
   await assertVisibleAvatarNetwork(imageEvidence, new URL(page.url()).host, [
-    "/assets/avatars/book-club/banana-green-book.webp",
-    "/assets/avatars/book-club/star-notebook.webp",
-    "/assets/avatars/book-club/moon-green-book.webp",
+    "/assets/reader/club.webp#11",
+    "/assets/reader/club.webp#7",
+    "/assets/reader/club.webp#6",
   ]);
 
   resetImageNetwork(imageEvidence);
-  await page.route("**/assets/avatars/book-club/banana-green-book.webp", (route) => route.abort());
+  await page.route("**/assets/reader/club.webp*", (route) => route.abort());
   await page.reload();
   await expect(page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` }).locator("img")).toHaveAttribute(
-    "src",
-    "/assets/avatars/book-club/cloud-green-book.webp",
-  );
   await page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` }).click();
+  await expect(page.locator(".rm-account-menu__identity:visible img")).toHaveAttribute(
+    "src",
+    "/assets/reader/letters.webp#14",
+  );
   await expect(page.getByRole("dialog", { name: MEMBER_NAME }).getByRole("button", { name: "로그아웃" })).toBeVisible();
 });
 
@@ -765,7 +765,7 @@ test("member roster and host attendance/member artwork stay frame-free at mobile
 
     resetImageNetwork(imageEvidence);
     await page.goto(`${APP_BASE}/session/current`);
-    const roster = page.getByRole("main").filter({ hasText: "참석자 · 3/3" });
+    const roster = page.locator("section.surface:visible, .rm-current-session-mobile__roster:visible").filter({ hasText: "참석자 · 3/3" });
     await expect(roster.getByText("김책가방", { exact: true })).toBeVisible();
     await expect(roster.getByText("김달력책", { exact: true })).toBeVisible();
     await expectAvatarRoleSize(
@@ -820,9 +820,9 @@ test("public record requests exactly its visible local WebP avatars at mobile an
     await expect(page.getByText("안전 독자", { exact: true })).toBeVisible();
     await expect(page.getByText("공개 한줄평", { exact: true })).toBeVisible();
     expect(await page.locator("main img").evaluateAll((images) => images.map((image) => image.getAttribute("src")))).toEqual([
-      "/assets/avatars/book-club/cloud-green-book.webp",
-      "/assets/avatars/book-club/cloud-green-book.webp",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
+      "/assets/reader/letters.webp#14",
+      "/assets/reader/letters.webp#14",
     ]);
     await expectAvatarRoleSize(
       page.locator(".public-note-author-row .rm-avatar-chip").first(),

@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import {
-  createOpenSessionFixture,
   loginWithGoogleFixture,
   resetE2eState,
 } from "./readmates-e2e-db";
@@ -30,21 +29,35 @@ function expectedGoogleInviteHref(inviteUrl: string) {
 
 test.beforeEach(() => {
   cleanupGoogleInviteFlowState();
-  createOpenSessionFixture();
 });
 
 test.afterEach(() => {
   cleanupGoogleInviteFlowState();
 });
 
-test("host creates invite and member is directed to Google acceptance", async ({ context, page }) => {
+test("host opens a session, invited reader joins and writes a question, host closes it", async ({ context, page }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: appOrigin,
   });
   await loginWithGoogleFixture(page, "host@example.com");
 
+  await page.goto("/app/host/sessions/new");
+  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await page.getByLabel("모임 제목").fill("첫 모임");
+  await page.getByLabel("책 제목").fill("초대받은 독자");
+  await page.getByLabel("저자").fill("가을");
+  await page.getByLabel("모임 날짜").fill(new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
+  await page.waitForURL(/sessions\/.+\/edit/);
+  const editor = page.url();
+  await page.goto("/app/host");
+  await page.locator("main.rm-host-dashboard-desktop details.rm-host-flow > summary").click();
+  await Promise.all([
+    page.waitForResponse(r => r.url().endsWith("/open") && r.ok()),
+    page.getByRole("button", {name: "현재로 시작 · 초대받은 독자"}).click(),
+  ]);
   await page.goto("/app/host/invitations");
-  await expect(page.getByLabel("수락하면 이번 세션에도 추가")).toBeChecked();
+  await expect(page.getByLabel("수락하면 이번 모임에도 추가")).toBeChecked();
   await page.getByLabel("이름").fill("테스트멤버");
   await page.getByLabel("초대 이메일").fill(invitedEmail);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
@@ -93,4 +106,24 @@ test("host creates invite and member is directed to Google acceptance", async ({
   });
   expect(authMe.membershipStatus).toBe("ACTIVE");
   expect(authMe.approvalState).toBe("ACTIVE");
+
+  const question = "이 책에서 처음 누군가에게 말을 건 장면은 어디였나요?";
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes("/sessions/current/rsvp") && r.ok()),
+    page.getByRole("button", { name: "참석" }).click(),
+  ]);
+  const desktop = page.locator(".desktop-only");
+  await desktop.getByRole("textbox", {name: "질문 1 내용"}).fill(question);
+  const saved = page.waitForResponse(r => r.url().includes("/sessions/current/questions") && r.request().method() === "PUT");
+  await desktop.getByRole("button", {name: "질문 저장"}).click();
+  expect((await saved).ok()).toBe(true);
+  await loginWithGoogleFixture(page, "host@example.com");
+  await page.goto("/clubs/reading-sai/app");
+  await expect(page.getByText(question).first()).toBeVisible();
+  await page.goto(editor);
+  await page.getByRole("button", { name: "모임 마감", exact: true }).click();
+  await expect(page.getByText(/요약이 있는 기록을 반영한 뒤/)).toBeVisible();
+  await loginWithGoogleFixture(page, invitedEmail);
+  await page.goto("/clubs/reading-sai/app");
+  await expect(page.getByRole("link", {name: "질문 쓰기"})).toHaveCount(0);
 });

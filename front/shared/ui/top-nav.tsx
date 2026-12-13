@@ -61,7 +61,13 @@ const memberLinks: NavLink[] = [
     href: "/app",
     label: READMATES_PRIMARY_NAV_LABELS.member.today,
     current: (pathname) =>
-      pathname === "/app" || pathname === "/app/session" || pathname.startsWith("/app/session/"),
+      pathname === "/app",
+  },
+  {
+    key: "current",
+    href: "/app/session/current",
+    label: READMATES_PRIMARY_NAV_LABELS.member.current,
+    current: (pathname) => pathname === "/app/session" || pathname.startsWith("/app/session/"),
   },
   {
     key: "notes",
@@ -128,10 +134,10 @@ function hostLinks({
       pendingLabel: currentSessionStatus === "error" ? "다시 확인" : "확인 중",
       pendingAriaLabel:
         currentSessionStatus === "error"
-          ? "세션 다시 확인"
+          ? "모임 다시 확인"
           : currentSessionStatus === "retrying"
-            ? "세션 다시 확인 중"
-            : "세션 불러오는 중",
+            ? "모임 다시 확인 중"
+            : "모임 불러오는 중",
       retry,
       current: (pathname) =>
         pathname === "/app/host/sessions/new" || /^\/app\/host\/sessions\/[^/]+\/edit$/.test(pathname),
@@ -215,7 +221,7 @@ function guestLinks(publicBasePath: string): NavLink[] {
 
 function Brand({ href, LinkComponent }: { href: string; LinkComponent: AppLinkComponent }) {
   return (
-    <LinkComponent to={href} className="row" style={{ gap: "10px" }}>
+    <LinkComponent to={href} className="row" aria-label={href.includes("/app") ? "ReadMates 홈" : undefined} style={{ gap: "10px" }}>
       <ReadmatesBrandMark />
       <span>
         <span
@@ -310,7 +316,7 @@ function TopNavFrame({
                   aria-label={workspaceAction.label}
                   title={workspaceAction.label}
                 >
-                  <WorkspaceSwitchIcon size={22} />
+                  <WorkspaceSwitchIcon host={workspaceAction.key === "member-workspace"} />
                 </LinkComponent>
               ) : null}
               {accountControl ?? (memberName ? <AvatarChip avatarKey={memberAvatarKey} name={memberName} label="" sizeRole="navigation" /> : null)}

@@ -31,6 +31,8 @@ test("app chrome logout prevents re-entry through the public top navigation", as
   expect(authMe.status).toBe(200);
   expect(authMe.body.authenticated).toBe(false);
   expect(authMe.body.approvalState).toBe("ANONYMOUS");
+  await page.getByRole("link", { name: "뒤로" }).click();
+  await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
   await expect(page.getByRole("link", { name: "멤버 화면" })).toHaveCount(0);
 

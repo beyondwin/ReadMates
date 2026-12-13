@@ -62,7 +62,7 @@ export default function InviteAcceptanceCard({
   const isLoading = !isCurrentPreview || previewState.isLoading;
   const copy = preview ? statusCopy[preview.status] : null;
   const title = preview?.status === "PENDING" ? `${preview.clubName} 초대` : copy?.title;
-  const heading = title ?? "초대장을 확인하는 중입니다.";
+  const heading = title ?? (error ? "초대장을 열 수 없어요." : "초대장을 확인하는 중입니다.");
   const canAccept = preview?.canAccept === true;
   const isAccepted = preview?.status === "ACCEPTED";
   const acceptHref = googleInviteHref(token, preview);
@@ -70,10 +70,10 @@ export default function InviteAcceptanceCard({
   return (
     <section className="auth-shell">
       <div className="container" style={{ maxWidth: 520 }}>
-        <Link to="/" className="btn btn-quiet btn-sm auth-back-link">
+        <Link to={clubSlug ? `/clubs/${encodeURIComponent(clubSlug)}` : "/"} className="btn btn-quiet btn-sm auth-back-link">
           ← 공개 화면으로
         </Link>
-        <div className="surface auth-card auth-card--boundary" aria-busy={isLoading}>
+        <div className="surface auth-card auth-card--boundary" data-can-accept={canAccept} aria-busy={isLoading}>
           <div className="row-between auth-card__kicker">
             <div className="eyebrow">초대 확인</div>
             {copy ? <span className={`badge badge-dot ${copy.badgeClass}`}>{copy.badge}</span> : null}
@@ -119,7 +119,7 @@ export default function InviteAcceptanceCard({
           {canAccept ? (
             <>
               <p className="small auth-card__next-step">
-                Google 인증이 끝나면 정식 멤버로 연결되고 현재 세션, RSVP, 질문과 서평 작성 권한이 열립니다.
+                Google 인증이 끝나면 정식 멤버로 연결되고 이번 모임, 참석 의사, 질문과 서평 작성 권한이 열립니다.
               </p>
               <div className="auth-card__actions auth-card__actions--primary">
                 <a className="btn btn-primary btn-lg" href={acceptHref}>
@@ -130,7 +130,7 @@ export default function InviteAcceptanceCard({
           ) : null}
           {isAccepted ? (
             <div className="auth-card__actions auth-card__actions--primary">
-              <Link className="btn btn-primary btn-lg" to="/login">
+              <Link className="btn btn-primary btn-lg" to={clubSlug ? `/login?returnTo=${encodeURIComponent("/clubs/" + clubSlug + "/app")}` : "/login"}>
                 로그인하기
               </Link>
             </div>
