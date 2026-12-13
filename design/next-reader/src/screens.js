@@ -73,6 +73,7 @@ const header = () => {
     records: 'wave',
     record: 'records',
     guest: 'wave',
+    guestCurrent: 'guest',
     guestSpace: 'guest',
     guestFeedback: 'guest',
     guestRecord: 'guest',
@@ -110,7 +111,8 @@ const header = () => {
     : ''
   const tools = []
   if (external) {
-    if (['viewer', 'pending'].includes(page)) tools.push(btn('logout', '로그아웃'))
+    if (page === 'living') tools.push(link('records', '공개 기록 보기'))
+    else if (['viewer', 'pending'].includes(page)) tools.push(btn('logout', '로그아웃'))
     else if (page !== 'login' && page !== 'recovery' && page !== 'authError')
       tools.push(link('login', '로그인'))
   }
@@ -354,6 +356,16 @@ function frontDoor() {
 const entry = {
   wave: frontDoor,
   records: () => shelf(true),
+  living: () => `<article class="livingSpread">
+    <div><h1>책 사이에<br><span>사람이</span> 남습니다</h1>
+    <p>서로 다른 문장이 한 권의 기억이 됩니다</p>${art(10)}</div>
+    <section>${historyBooks.slice(1).map((book, index) => link('record/' + (index + 2), esc(book.title), 'livingSpine')).join('')}
+    ${link('record/1', `<span><b>12</b>2026<br>10<strong>${esc(books[1].title)}</strong>${art(7)}</span>
+    <div><b>“</b><h2>${oldLines[1]}</h2><small>— ${people[0]}</small>${head(0)}<strong>기록 펼치기 ${icon('next')}</strong></div>`, 'spreadBook')}
+    </section>
+    <aside>${head(0)}<div><b>${people[0]}</b><p>${oldLines[1]}</p></div></aside>
+    ${sub('다음 책은 함께 읽어요.')}${arrow('guest','둘러보기','write')} ${arrow('login','멤버로 시작')}
+    ${row('records','우리의 책장','공개 기록 보기')}</article>`,
   record: () => detail(true),
   invite: () =>
     state.active
@@ -405,6 +417,15 @@ const entry = {
           arrow('viewer', '승인 전 둘러보기', 'write'),
         ),
   guest: () => browse('게스트'),
+  guestCurrent: () => `<article class="prep gathering guestMeeting">
+    <div class="occasion"><div><h1>물고기는<br>존재하지 않는다</h1><p>룰루 밀러 · 곰출판</p></div>${art(8)}
+    <div class="datebox"><div><small>읽는사이 &nbsp; · &nbsp; 13번째 모임 · 게스트</small>
+    <div class="when"><strong>${meeting.date} · ${meeting.time}</strong></div></div>
+    <div class="attendance"><b>5명 참석</b>${[0,1,2,3,4].map(head).join('')}</div></div></div>
+    <p>멤버가 되면 모임에 참석하고 질문을 남길 수 있어요.</p>
+    <div class="spread"><section>${sub('모임 질문','1개')}<b>${head(2)} ${people[2]}</b><p>${prompts[2].join(' ')}</p></section>
+    <section>${sub('서평','1편')}<b>${head(0)} ${people[0]}</b><p>이름표가 떨어진 물고기보다 그걸 다시 붙이던 사람이 더 오래 생각났어요.</p></section></div>
+    ${arrow('guest','둘러보기','red')}</article>`,
   guestRecord: () => detail(false, true),
   guestSpace: () => guestAccess(false),
   guestFeedback: () => guestAccess(true),
@@ -436,7 +457,7 @@ function browse(role) {
         role === '게스트' ? 'invite' : 'pending',
         role === '게스트' ? '초대장 보기' : '승인 상태',
         'write',
-      ),
+      ) + (role === '게스트' ? link('guestCurrent','이번 모임 질문') : ''),
     'browse',
   )
 }

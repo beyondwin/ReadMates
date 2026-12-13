@@ -27,6 +27,8 @@ ADR 영향은 `none`이다. [독자 초상](../../docs/development/adr/0076-read
 | 공개 | `#public` `#wave` `#forest` | `/`, `C`, `C/about`, `/about`. 클럽 소개와 공개 기록, 게스트 입구. 복수 목록은 X1 |
 | 공개 | `#records` `#record` `#dispatch` | `C/records`, `C/sessions/:sessionId` 및 기존 비범위 경로. 게시된 공개 본문과 허용된 발췌만 표시 |
 | 접근 | `#invite` `#invalid` `#login` `#recovery` `#authError` | 초대 링크, `/login`, `/reset-password/:token`, `/auth/error`. 실패해도 대상 클럽과 안전한 복귀 경로 유지 |
+| 공개 | `#living` | `/living-archive-preview`의 추가 시안. 공개된 기록만 책등과 펼친 책에 배치하고 원문과 기록 목록으로 연결한다. |
+| 접근 | `#guestCurrent` | `M/session/current`의 게스트용 추가 시안. 이번 모임의 책과 일정, 참석 독자, 열람이 허용된 질문과 서평을 표시한다. 개인 진도와 작성 도구는 표시하지 않는다. |
 | 접근 | `#guestSpace` `#guestRecord` `#guestFeedback` | 로그인 전 `M/me`와 `M/me/records`는 같은 안내 화면을 사용한다. `M/archive?view=report`에서는 문서 내용을 표시하지 않는다. |
 | 접근 | `#guest` `#viewer` `#pending` `#waiting` | `M`, `M/pending`, `/app/pending`. 익명 둘러보기, 로그인한 열람자, 승인 대기와 재조회 구분 |
 | C1 | `#switcher` `#night` `#suspended` `#unjoined` | `/app`, `M`. 명시적 전환, 소속 없음, 정지 상태를 각각 처리 |
