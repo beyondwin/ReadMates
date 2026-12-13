@@ -10,6 +10,7 @@ export type AdminCapability =
   | "view_notifications"
   | "view_audit"
   | "view_analytics"
+  | "recover_first_host"
   | "create_club"
   | "edit_club_metadata"
   | "toggle_club_visibility"
@@ -32,6 +33,7 @@ const ALL_VIEWS: readonly AdminCapability[] = [
 
 const OWNER_CAPS: ReadonlySet<AdminCapability> = new Set<AdminCapability>([
   ...ALL_VIEWS,
+  "recover_first_host",
   "create_club",
   "edit_club_metadata",
   "toggle_club_visibility",

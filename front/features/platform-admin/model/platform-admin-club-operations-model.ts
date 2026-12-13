@@ -98,7 +98,7 @@ export function closingRiskBlockerLabel(code: string | null): string {
     case "FEEDBACK_DOCUMENT_INVALID":
       return "피드백 문서 확인 필요";
     case "SESSION_CLOSE_REQUIRED":
-      return "세션 종료 필요";
+      return "모임 종료 필요";
     case "RECORD_PACKAGE_REQUIRED":
       return "기록 패키지 필요";
     case "FEEDBACK_DOCUMENT_REQUIRED":
@@ -172,17 +172,17 @@ export function closingRiskOverflowCount(snapshot: AdminClubOperationsSnapshot):
   const closingRisks = snapshot.closingRisks;
   if (!closingRisks) return 0;
 
-  return Math.max(0, closingRisks.incompleteCount - Math.min(closingRisks.items.length, 5));
+  return Math.max(0, closingRisks.incompleteCount - closingRisks.items.length);
 }
 
-export function blockerNextAction(code: string, slug: string): ClubNextAction | null {
+export function blockerNextAction(code: string): ClubNextAction | null {
   switch (code) {
     case "HOST_REQUIRED":
-      return { label: "호스트 지정", href: `/clubs/${slug}/app`, kind: "HOST_ROUTE" };
+      return { label: "첫 호스트 상태", href: "#club-setup", kind: "ADMIN_ROUTE" };
     case "DOMAIN_ACTION_REQUIRED":
-      return { label: "도메인 조치", href: `/clubs/${slug}/app`, kind: "HOST_ROUTE" };
+      return { label: "도메인 상태", href: "#club-domains", kind: "ADMIN_ROUTE" };
     case "CLUB_NOT_ACTIVE":
-      return { label: "클럽 상태 확인", href: `/clubs/${slug}/app`, kind: "HOST_ROUTE" };
+      return { label: "클럽 상태 확인", href: "#club-overview", kind: "ADMIN_ROUTE" };
     default:
       return null;
   }

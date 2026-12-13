@@ -126,16 +126,16 @@ describe("AdminHealthRoute", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("heading", { name: "Platform Health" })).toBeInTheDocument();
-    expect(await screen.findByText("Outbox backlog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "서비스 상태" })).toBeInTheDocument();
+    expect(await screen.findByText("발송 대기 요청")).toBeInTheDocument();
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
-    expect(screen.getByText("Kafka consumer lag")).toBeInTheDocument();
+    expect(screen.getByText("메시지 처리 지연")).toBeInTheDocument();
     expect(screen.getByText("Redis")).toBeInTheDocument();
-    expect(screen.getByText("DB pool")).toBeInTheDocument();
-    expect(screen.getByText("Notification dispatch success")).toBeInTheDocument();
-    expect(screen.getByText("AI provider availability")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "최근 deploy" })).toBeInTheDocument();
+    expect(screen.getByText("데이터베이스 연결")).toBeInTheDocument();
+    expect(screen.getByText("알림 발송 성공률")).toBeInTheDocument();
+    expect(screen.getByText("AI 서비스 연결")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "최근 배포" })).toBeInTheDocument();
     expect(screen.getByText(/readmates-api:dev-20260526/)).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).toBeNull();
     expect(fetchSpy).toHaveBeenCalled();

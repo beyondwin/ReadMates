@@ -1,3 +1,4 @@
+import { hostStateLabels } from "./first-host";
 import type { PlatformAdminClub } from "@/features/platform-admin/model/platform-admin-domain-types";
 
 export type ClubTriageSeverity = "critical" | "attention" | "ok";
@@ -26,7 +27,9 @@ export function clubTriageReasons(club: PlatformAdminClub): string[] {
   if (club.domainActionRequiredCount > 0) {
     reasons.push("도메인 조치 필요");
   }
-  if (club.firstHostOnboardingState === "MISSING") {
+  if (club.firstHostIssue) {
+    reasons.push(hostStateLabels[club.firstHostIssue]);
+  } else if (club.firstHostOnboardingState === "MISSING") {
     reasons.push("호스트 없음");
   } else if (club.firstHostOnboardingState === "INVITED") {
     reasons.push("호스트 초대 대기");
@@ -43,6 +46,7 @@ export function clubTriageReasons(club: PlatformAdminClub): string[] {
 
 export function clubTriageSeverity(club: PlatformAdminClub): ClubTriageSeverity {
   if (
+    club.firstHostIssue === "FAILED" ||
     club.notificationFailureCount > 0 ||
     club.aiFailureCount > 0 ||
     club.domainActionRequiredCount > 0 ||

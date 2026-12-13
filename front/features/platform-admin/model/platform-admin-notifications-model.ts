@@ -115,3 +115,21 @@ export type AdminNotificationReplayConfirmResult = {
   skippedCount: number;
   selectionHash: string;
 };
+
+export type AdminNotificationReplayOutcome = {
+  confirmedAt: string;
+  replayedCount: number;
+  skippedCount: number;
+  pending: number;
+  sending: number;
+  sent: number;
+  failed: number;
+  dead: number;
+  skipped: number;
+  unknown: number;
+};
+
+export function replayReasonTooLong(reason: string) {
+  const text = reason.trim();
+  return Array.from(text).length > 500 || new TextEncoder().encode(text).length > 1000;
+}

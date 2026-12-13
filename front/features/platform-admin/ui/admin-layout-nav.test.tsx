@@ -14,14 +14,14 @@ function renderNav(opts: { role?: "OWNER" | "OPERATOR" | "SUPPORT"; activePath?:
 describe("AdminLayoutNav", () => {
   it("renders the 3 group headers", () => {
     renderNav({});
-    expect(screen.getByText("Command")).toBeInTheDocument();
-    expect(screen.getByText("Operations")).toBeInTheDocument();
-    expect(screen.getByText("Review")).toBeInTheDocument();
+    expect(screen.getByText("운영 현황")).toBeInTheDocument();
+    expect(screen.getByText("문제 처리")).toBeInTheDocument();
+    expect(screen.getByText("이력과 분석")).toBeInTheDocument();
   });
 
   it("renders all 8 nav items", () => {
     renderNav({});
-    for (const label of ["오늘", "클럽", "사건", "알림", "AI 작업", "지원", "감사", "분석"]) {
+    for (const label of ["오늘", "클럽", "서비스 상태", "알림", "AI 작업", "지원", "감사", "분석"]) {
       expect(screen.getByRole("link", { name: new RegExp(label) })).toBeInTheDocument();
     }
   });

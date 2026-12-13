@@ -57,12 +57,12 @@ describe("PlatformAdminAiOps", () => {
   it("shows safe aggregate and job metadata without raw content fields", () => {
     render(<PlatformAdminAiOps role="SUPPORT" summary={summary} jobs={[runningJob]} />);
 
-    const section = screen.getByRole("region", { name: "AI 운영" });
-    expect(within(section).getByText("Active")).toBeInTheDocument();
+    const section = screen.getByRole("region", { name: "생성과 비용" });
+    expect(within(section).getByText("진행 중")).toBeInTheDocument();
     expect(within(section).getByText("2")).toBeInTheDocument();
     expect(within(section).getByText("$0.2000")).toBeInTheDocument();
     expect(within(section).getByText(/읽는사이/)).toBeInTheDocument();
-    expect(within(section).queryByRole("button", { name: "Force cancel" })).not.toBeInTheDocument();
+    expect(within(section).queryByRole("button", { name: "강제 취소" })).not.toBeInTheDocument();
     expect(section.textContent).not.toContain("transcript");
     expect(section.textContent).not.toContain("feedbackDocumentMarkdown");
     expect(section.textContent).not.toContain("instructions");
@@ -71,9 +71,9 @@ describe("PlatformAdminAiOps", () => {
   it("shows recovery revision and cleanup state without exposing generation content", () => {
     render(<PlatformAdminAiOps role="OWNER" summary={summary} jobs={[committingJob]} />);
 
-    const section = screen.getByRole("region", { name: "AI 운영" });
-    expect(within(section).getByText(/revision 2/)).toBeInTheDocument();
-    expect(within(section).getByText(/cleanup pending/)).toBeInTheDocument();
+    const section = screen.getByRole("region", { name: "생성과 비용" });
+    expect(within(section).getByText(/버전 2/)).toBeInTheDocument();
+    expect(within(section).getByText(/정리 대기/)).toBeInTheDocument();
     expect(section.textContent).not.toContain("transcript");
     expect(section.textContent).not.toContain("evidence");
     expect(section.textContent).not.toContain("result");
@@ -85,15 +85,15 @@ describe("PlatformAdminAiOps", () => {
 
     render(<PlatformAdminAiOps role="OWNER" summary={summary} jobs={[runningJob]} onForceCancel={onForceCancel} />);
 
-    await user.click(screen.getByRole("button", { name: "Force cancel" }));
+    await user.click(screen.getByRole("button", { name: "강제 취소" }));
 
     expect(onForceCancel).toHaveBeenCalledWith("job-1");
   });
 
   it("shows errors without hiding the ledger", () => {
-    render(<PlatformAdminAiOps role="OPERATOR" summary={summary} jobs={[runningJob]} error="AI Ops 로딩 실패" />);
+    render(<PlatformAdminAiOps role="OPERATOR" summary={summary} jobs={[runningJob]} error="AI 작업 로딩 실패" />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("AI Ops 로딩 실패");
+    expect(screen.getByRole("alert")).toHaveTextContent("AI 작업 로딩 실패");
     expect(screen.getByText(/Book/)).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe("PlatformAdminAiOps", () => {
     );
     const banner = screen.getByRole("status");
     expect(within(banner).getByText(/PROVIDER_RATE_LIMITED/)).toBeInTheDocument();
-    await userEvent.click(within(banner).getByRole("button", { name: "전체 보기" }));
+    await userEvent.click(within(banner).getByRole("button", { name: "오류 필터 해제" }));
     expect(onClearFilter).toHaveBeenCalledTimes(1);
   });
 
@@ -137,7 +137,7 @@ describe("PlatformAdminAiOps", () => {
         activeFilter={{ errorCode: "PROVIDER_RATE_LIMITED", clubId: null }}
       />,
     );
-    expect(screen.getByText("이 필터에 해당하는 AI job이 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("이 필터에 해당하는 AI 작업이 없습니다.")).toBeInTheDocument();
   });
 
   it("lets owner and operator roles retry-commit a committing job", async () => {
@@ -148,7 +148,7 @@ describe("PlatformAdminAiOps", () => {
       <PlatformAdminAiOps role="OPERATOR" summary={summary} jobs={[committingJob]} onRetryCommit={onRetryCommit} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Retry commit" }));
+    await user.click(screen.getByRole("button", { name: "저장 재시도" }));
 
     expect(onRetryCommit).toHaveBeenCalledWith("job-2");
   });
@@ -156,13 +156,13 @@ describe("PlatformAdminAiOps", () => {
   it("hides retry-commit from support role", () => {
     render(<PlatformAdminAiOps role="SUPPORT" summary={summary} jobs={[committingJob]} />);
 
-    expect(screen.queryByRole("button", { name: "Retry commit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "저장 재시도" })).not.toBeInTheDocument();
   });
 
   it("does not show retry-commit when the job does not offer it", () => {
     render(<PlatformAdminAiOps role="OWNER" summary={summary} jobs={[runningJob]} onRetryCommit={vi.fn()} />);
 
-    expect(screen.queryByRole("button", { name: "Retry commit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "저장 재시도" })).not.toBeInTheDocument();
   });
 
   it("shows the windowed cost trend with a delta direction", () => {
@@ -191,7 +191,7 @@ describe("PlatformAdminAiOps", () => {
       />,
     );
     expect(screen.getByText(/\$2\.0000/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/cost trend direction/i)).toHaveTextContent(/▲|UP/);
+    expect(screen.getByLabelText(/비용 증감/i)).toHaveTextContent(/▲|UP/);
   });
 
   it("shows an honest empty state when the trend lacks prior data", () => {

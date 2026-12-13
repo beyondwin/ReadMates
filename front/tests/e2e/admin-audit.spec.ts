@@ -93,7 +93,7 @@ test("owner reviews admin audit ledger without raw private fields", async ({ pag
 
   await page.goto("/admin/audit");
 
-  await expect(page.getByRole("heading", { name: "감사" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "감사 기록" })).toBeVisible();
   await expect(page.getByLabel("감사 이벤트 목록").getByText("알림 재처리가 확정되었습니다.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "알림 재처리가 확정되었습니다." })).toBeVisible();
   await expect(page.getByLabel("감사 이벤트 목록").getByText("support grant가 생성되었습니다.")).toBeVisible();
@@ -113,7 +113,7 @@ test("owner captures audit operation summary visual evidence on desktop and mobi
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/admin/audit");
-  await expect(page.getByRole("heading", { name: "감사" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "감사 기록" })).toBeVisible();
   await expect(page.getByText("운영 판단")).toBeVisible();
   await expectNoAuditPrivateSentinels(page);
   const desktopScreenshot = await page.screenshot({
@@ -124,7 +124,7 @@ test("owner captures audit operation summary visual evidence on desktop and mobi
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/audit");
-  await expect(page.getByRole("heading", { name: "감사" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "감사 기록" })).toBeVisible();
   await page.getByRole("button", { name: /support grant가 생성되었습니다/ }).click();
   await expect(page.getByText("확인 필요")).toBeVisible();
   await expectNoAuditPrivateSentinels(page);

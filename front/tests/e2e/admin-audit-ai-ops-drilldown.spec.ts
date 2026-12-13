@@ -94,6 +94,7 @@ function aiJob(clubId: string) {
 }
 
 async function routeAiOps(page: Page, opts: { matchClubId: string }): Promise<void> {
+  await page.route("**/api/bff/api/admin/ai-generation/capabilities",route=>route.fulfill({json:{enabled:true}}))
   await page.route("**/api/bff/api/admin/ai-generation/summary**", async (route) => {
     await json(route, 200, {
       activeJobCount: 0,
@@ -131,14 +132,14 @@ test("owner drills from an AI_OPS audit row into the affected club's ai-ops jobs
   await page.getByRole("button", { name: /AI 커밋 재시도를 실행했습니다/ }).click();
 
   const detail = page.getByRole("region", { name: "감사 이벤트 상세" });
-  await detail.getByRole("link", { name: /AI Ops에서 보기/ }).click();
+  await detail.getByRole("link", { name: /AI 작업에서 보기/ }).click();
 
   await expect(page).toHaveURL(/\/admin\/ai-ops\?clubId=club-1/);
-  await expect(page.getByRole("heading", { name: "AI Ops", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI 작업", level: 1 })).toBeVisible();
   await expect(page.getByText("Club One")).toBeVisible();
-  await expect(page.getByRole("button", { name: "전체 보기" })).toBeVisible();
+  await expect(page.getByLabel("처리할 클럽")).toHaveValue("club-1");
 
-  await page.getByRole("button", { name: "전체 보기" }).click();
+  await page.getByLabel("처리할 클럽").selectOption("");
   await expect(page).not.toHaveURL(/clubId=/);
 
   await expect(page.getByText("@example.com")).toHaveCount(0);
@@ -152,9 +153,9 @@ test("ai-ops drilldown shows an honest empty state when the club has no jobs", a
 
   await page.goto("/admin/audit");
   await page.getByRole("button", { name: /AI 커밋 재시도를 실행했습니다/ }).click();
-  await page.getByRole("region", { name: "감사 이벤트 상세" }).getByRole("link", { name: /AI Ops에서 보기/ }).click();
+  await page.getByRole("region", { name: "감사 이벤트 상세" }).getByRole("link", { name: /AI 작업에서 보기/ }).click();
 
   await expect(page).toHaveURL(/\/admin\/ai-ops\?clubId=club-1/);
-  await expect(page.getByText("이 필터에 해당하는 AI job이 없습니다.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "전체 보기" })).toBeVisible();
+  await expect(page.getByText("이 필터에 해당하는 AI 작업이 없습니다.")).toBeVisible();
+  await expect(page.getByLabel("처리할 클럽")).toHaveValue("club-1");
 });

@@ -78,6 +78,13 @@ function overview(windowValue: "7d" | "30d" | "90d") {
         key: "SESSION_COMPLETION",
         unit: "PERCENT",
         points: [
+          ...(windowValue === "90d"
+            ? Array.from({ length: 11 }, (_, index) => ({
+                bucketStart: new Date(Date.UTC(2026, 1, 13 + index * 7)).toISOString().slice(0, 10),
+                availability: "AVAILABLE",
+                value: 60 + index,
+              }))
+            : []),
           { bucketStart: "2026-05-01", availability: "AVAILABLE", value: windowValue === "7d" ? 65 : 75 },
           { bucketStart: "2026-05-08", availability: "NOT_ENOUGH_DATA", value: null },
         ],
@@ -107,10 +114,12 @@ test("owner reviews admin analytics overview and switches window", async ({ page
 
   await page.goto("/admin/analytics");
 
-  await expect(page.getByRole("heading", { name: "분석" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이용 분석" })).toBeVisible();
   await expect(page.getByText("80%")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "KPI 추세" })).toBeVisible();
-  const trendTable = page.getByRole("table", { name: "KPI 추세" });
+  await expect(page.getByRole("heading", { name: "주요 지표 변화" })).toBeVisible();
+  const chart = page.getByRole("region", { name: "모임 완료율 추이 그래프" });
+  await expect(chart).toContainText("75%");
+  const trendTable = page.getByRole("table", { name: "주요 지표 변화" });
   await expect(trendTable).toBeVisible();
   await expect(trendTable.getByText("2026-05-01")).toBeVisible();
   await expect(trendTable.getByText("75%")).toBeVisible();
@@ -120,7 +129,7 @@ test("owner reviews admin analytics overview and switches window", async ({ page
     /readmates-admin-analytics-30d-2026-05-30\.csv/,
   );
   await expect(page.getByRole("link", { name: "알림 운영 보기" })).toHaveAttribute("href", "/admin/notifications");
-  await expect(page.getByRole("link", { name: "AI Ops 보기" })).toHaveAttribute("href", "/admin/ai-ops");
+  await expect(page.getByRole("link", { name: "AI 작업 보기" })).toHaveAttribute("href", "/admin/ai-ops");
   await expect(page.getByRole("link", { name: "클럽 운영 보기" }).first()).toHaveAttribute("href", "/admin/clubs");
 
   await page.getByRole("button", { name: "최근 7일" }).click();
@@ -128,6 +137,7 @@ test("owner reviews admin analytics overview and switches window", async ({ page
   await expect(page).toHaveURL(/window=7d/);
   await expect(page.getByText("70%")).toBeVisible();
   await expect(trendTable.getByText("65%")).toBeVisible();
+  await expect(chart).toContainText("65%");
 
   await expectNoPrivateSentinels(page);
 });
@@ -138,8 +148,8 @@ test("owner captures public-safe analytics visual evidence on desktop and mobile
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/admin/analytics");
-  await expect(page.getByRole("heading", { name: "분석" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "KPI 추세" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이용 분석" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "주요 지표 변화" })).toBeVisible();
   const desktopScreenshot = await page.screenshot({
     path: testInfo.outputPath("admin-analytics-desktop.png"),
     fullPage: true,
@@ -148,13 +158,23 @@ test("owner captures public-safe analytics visual evidence on desktop and mobile
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/analytics");
-  await expect(page.getByRole("heading", { name: "분석" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이용 분석" })).toBeVisible();
   await expect(page.getByRole("link", { name: "CSV 내려받기" })).toBeVisible();
   const mobileScreenshot = await page.screenshot({
     path: testInfo.outputPath("admin-analytics-mobile.png"),
     fullPage: true,
   });
   expect(mobileScreenshot.byteLength).toBeGreaterThan(10_000);
+
+  await page.getByRole("button", { name: "최근 90일" }).click();
+  const chart = page.getByRole("region", { name: "모임 완료율 추이 그래프" });
+  await expect(chart).toContainText("02.13");
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByRole("link", { name: "CSV 내려받기" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await chart.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  }
 
   await expectNoPrivateSentinels(page);
 });

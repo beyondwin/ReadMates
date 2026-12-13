@@ -380,9 +380,9 @@ function buildAiQueueItems(
       type: "ai",
       clubId: null,
       slug: "platform",
-      name: "AI Ops",
+      name: "AI 작업",
       severity: "info",
-      reason: "AI generation이 비활성 상태입니다.",
+      reason: "AI 생성이 비활성 상태입니다.",
       primaryActionLabel: "AI 비활성",
       badges: ["AI_DISABLED"],
       sortRank: 90,
@@ -396,9 +396,9 @@ function buildAiQueueItems(
       type: "partial-error",
       clubId: null,
       slug: "platform",
-      name: "AI Ops",
+      name: "AI 작업",
       severity: "warn",
-      reason: "AI Ops 작업 목록을 확인하지 못했습니다.",
+      reason: "AI 작업 목록을 확인하지 못했습니다.",
       primaryActionLabel: "AI 확인 불가",
       badges: ["ai unavailable"],
       sortRank: 36,
@@ -447,7 +447,7 @@ function buildClosingRiskQueueItems(
       name: `${risk.clubName} · No.${risk.sessionNumber}`,
       severity: closingRiskSeverity(risk.overallState),
       reason: reasonParts.join(" · "),
-      primaryActionLabel: risk.hostClosingHref ? "호스트 클로징 보드" : "클럽 운영 상세",
+      primaryActionLabel: risk.hostClosingHref ? "호스트 전용 마감 화면" : "클럽 운영 상세",
       badges: closingRiskBadges(risk, blockerLabel),
       sortRank: closingRiskSortRank(risk.overallState),
       href: risk.hostClosingHref || `/admin/clubs/${risk.clubId}`,
@@ -508,7 +508,7 @@ function closingRiskStateLabel(state: string): string {
 
 function closingRiskBlockerLabel(blocker: string | null): string {
   if (blocker === "FEEDBACK_DOCUMENT_INVALID") return "피드백 문서 다시 확인";
-  if (blocker === "SESSION_CLOSE_REQUIRED") return "세션 종료 필요";
+  if (blocker === "SESSION_CLOSE_REQUIRED") return "모임 종료 필요";
   if (blocker === "RECORD_PACKAGE_REQUIRED") return "기록 패키지 필요";
   if (blocker === "FEEDBACK_DOCUMENT_REQUIRED") return "피드백 문서 필요";
   if (blocker === "MEMBER_NOTIFICATION_REQUIRED") return "멤버 알림 확인";
@@ -624,7 +624,7 @@ function buildSelectedAction(
   if (item.type === "ai") {
     return {
       kind: "open-ai-ops",
-      label: "AI Ops 열기",
+      label: "AI 작업 열기",
       href: item.href,
       disabled: false,
       reason: null,
@@ -633,7 +633,7 @@ function buildSelectedAction(
 
   if (item.type === "closing-risk") {
     return {
-      kind: item.primaryActionLabel === "호스트 클로징 보드" ? "open-host-closing" : "open-detail",
+      kind: item.primaryActionLabel === "호스트 전용 마감 화면" ? "open-host-closing" : "open-detail",
       label: item.primaryActionLabel,
       href: item.href,
       disabled: false,
@@ -710,7 +710,7 @@ function buildDrillLinks(
     links.push({ label: "알림 운영", href: item.href });
   }
   if (item.type === "ai") {
-    links.push({ label: "AI Ops", href: item.href });
+    links.push({ label: "AI 작업", href: item.href });
   }
   if (item.type === "closing-risk") {
     links.push({ label: item.primaryActionLabel, href: item.href });

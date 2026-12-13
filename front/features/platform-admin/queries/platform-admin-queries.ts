@@ -1,3 +1,4 @@
+import { refreshAdminViews } from "./refresh-admin-views";
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as platformAdminApi from "@/features/platform-admin/api/platform-admin-api";
 import {
@@ -144,12 +145,26 @@ function setRetainedQueryData<T>(
   queryClient.setQueryData(queryKey, updater);
 }
 
+export function useRequestClubDomainMutation(clubId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: Parameters<typeof platformAdminApi.createPlatformAdminDomain>[1]) =>
+      platformAdminApi.createPlatformAdminDomain(clubId, request),
+    onSuccess: domain => {
+      client.setQueryData<PlatformAdminSummaryResponse>(platformAdminKeys.summary(),
+        summary => summaryWithUpdatedDomain(summary, domain));
+      refreshAdminViews(client);
+    },
+  });
+}
+
 export function useCheckPlatformAdminDomainProvisioningMutation() {
   const queryClient = useQueryClient();
   const summarySnapshot = queryClient.getQueryData<PlatformAdminSummaryResponse>(platformAdminKeys.summary());
   return useMutation({
     mutationFn: (domainId: string) => checkPlatformAdminDomainProvisioning(domainId),
     onSuccess: (domain) => {
+      refreshAdminViews(queryClient);
       setRetainedQueryData(queryClient, platformAdminKeys.summary(), (summary: PlatformAdminSummaryResponse | undefined) =>
         summaryWithUpdatedDomain(summary ?? summarySnapshot, domain),
       );
@@ -174,7 +189,7 @@ export function useCommitPlatformAdminOnboardingMutation() {
         );
       }
       void queryClient.invalidateQueries({ queryKey: platformAdminKeys.summary() });
-      void queryClient.invalidateQueries({ queryKey: platformAdminKeys.clubs() });
+      refreshAdminViews(queryClient);
     },
   });
 }
@@ -186,6 +201,7 @@ export function useUpdatePlatformAdminClubMutation() {
     mutationFn: ({ clubId, request }: { clubId: string; request: UpdatePlatformAdminClubRequest }) =>
       updatePlatformAdminClub(clubId, request),
     onSuccess: (club) => {
+      void queryClient.invalidateQueries({queryKey: ["platform-admin", "audit"]});
       setRetainedQueryData(queryClient, platformAdminKeys.clubs(), (clubs: PlatformAdminClubListResponse | undefined) =>
         replaceClub(clubs ?? clubsSnapshot, club),
       );

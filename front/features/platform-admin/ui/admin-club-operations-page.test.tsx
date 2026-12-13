@@ -23,33 +23,33 @@ describe("AdminClubOperationsPage", () => {
   it("renders snapshot heading and support grant count", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={snapshot} supportGrantCount={3} />
+        <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={3} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "읽는사이 운영 스냅샷" })).toBeInTheDocument();
-    expect(screen.getByText("지원 grant")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "읽는사이 운영 현황" })).toBeInTheDocument();
+    expect(screen.getByText("지원 권한")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
   it("links notification health to the selected club and avoids host commands", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={snapshot} supportGrantCount={0} />
+        <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={0} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", { name: "알림 ledger" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "발송 이력 보기" })).toHaveAttribute(
       "href",
       "/admin/notifications?clubId=club-1",
     );
-    expect(screen.queryByRole("button", { name: /RSVP|출석|세션 편집|발행/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /참석 의사|출석|모임 편집|발행/ })).not.toBeInTheDocument();
   });
 
   it("shows the 7-day notification failure count with a trend delta", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={snapshot} supportGrantCount={0} />
+        <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={0} />
       </MemoryRouter>,
     );
     expect(screen.getByText("알림 실패 (7일)")).toBeInTheDocument();
@@ -64,16 +64,16 @@ describe("AdminClubOperationsPage", () => {
     };
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={blocked} supportGrantCount={0} />
+        <AdminClubOperationsPage canOpenHost snapshot={blocked} supportGrantCount={0} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "호스트 지정" })).toHaveAttribute("href", "/clubs/reading-sai/app");
+    expect(screen.getByRole("link", { name: "첫 호스트 상태" })).toHaveAttribute("href", "#club-setup");
   });
 
   it("separates platform-owned and host-owned sections", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={snapshot} supportGrantCount={0} />
+        <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={0} />
       </MemoryRouter>,
     );
     expect(screen.getByRole("region", { name: "플랫폼 운영" })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("AdminClubOperationsPage", () => {
   it("renders closing risks with safe state labels and host board links", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage
+        <AdminClubOperationsPage canOpenHost
           snapshot={{
             ...snapshot,
             closingRisks: {
@@ -126,7 +126,7 @@ describe("AdminClubOperationsPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "클로징 확인 필요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "마감 확인 필요" })).toBeInTheDocument();
     expect(screen.getByText("미완료 2 · 차단 1 · 준비 1")).toBeInTheDocument();
     expect(screen.getByText("No.07 · 페인트")).toBeInTheDocument();
     expect(screen.getByText("차단")).toBeInTheDocument();
@@ -135,17 +135,17 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.getByText("피드백 문서 확인 필요")).toBeInTheDocument();
     expect(screen.getByText("기록 패키지 필요")).toBeInTheDocument();
     expect(screen.getByText("멤버 알림 확인")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "호스트 클로징 보드" })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "호스트 전용 마감 화면" })[0]).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/host/sessions/session-7/closing",
     );
-    expect(screen.queryByRole("button", { name: /발행|세션 종료|알림 발송|RSVP|출석/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /발행|모임 종료|알림 발송|참석 의사|출석/ })).not.toBeInTheDocument();
   });
 
   it("renders closing risk tracking labels and recently resolved rows", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage
+        <AdminClubOperationsPage canOpenHost
           snapshot={{
             ...snapshot,
             closingRisks: {
@@ -217,7 +217,7 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.getByText("해소됨")).toBeInTheDocument();
     expect(screen.getByText("2026-06-20T09:00:00Z")).toBeInTheDocument();
     expect(screen.getByText("반복 3회")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "호스트 클로징 보드" })[2]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "호스트 전용 마감 화면" })[2]).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/host/sessions/session-5/closing",
     );
@@ -228,18 +228,18 @@ describe("AdminClubOperationsPage", () => {
   it("renders optional closing risks as an empty state", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage snapshot={snapshot} supportGrantCount={0} />
+        <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={0} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "클로징 확인 필요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "마감 확인 필요" })).toBeInTheDocument();
     expect(screen.getByText("확인 필요한 회차 없음")).toBeInTheDocument();
   });
 
   it("hides raw unknown closing risk codes behind safe fallback labels", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage
+        <AdminClubOperationsPage canOpenHost
           snapshot={{
             ...snapshot,
             closingRisks: {
@@ -269,14 +269,14 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.queryByText("UNKNOWN_PRIVATE_BLOCKER_CODE")).not.toBeInTheDocument();
   });
 
-  it("limits closing risk rows and renders overflow count", () => {
+  it("renders every returned closing risk and counts only unreturned items", () => {
     render(
       <MemoryRouter>
-        <AdminClubOperationsPage
+        <AdminClubOperationsPage canOpenHost
           snapshot={{
             ...snapshot,
             closingRisks: {
-              incompleteCount: 6,
+              incompleteCount: 7,
               blockedCount: 1,
               readyCount: 1,
               items: Array.from({ length: 6 }, (_, index) => ({
@@ -296,7 +296,7 @@ describe("AdminClubOperationsPage", () => {
     );
 
     expect(screen.getByText("No.05 · 책 5")).toBeInTheDocument();
-    expect(screen.queryByText("No.06 · 책 6")).not.toBeInTheDocument();
+    expect(screen.getByText("No.06 · 책 6")).toBeInTheDocument();
     expect(screen.getByText("외 1개 회차")).toBeInTheDocument();
   });
 });

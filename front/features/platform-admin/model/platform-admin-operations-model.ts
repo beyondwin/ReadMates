@@ -57,7 +57,7 @@ const SUMMARY_LABELS: Record<AdminOperationSummaryCode, AdminOperationSummaryLab
   },
   SESSION_CLOSING_BLOCKED: {
     title: "회차 마감이 완료되지 않았습니다",
-    description: "호스트 클로징 보드를 확인하세요.",
+    description: "호스트 전용 마감 화면을 확인하세요.",
   },
 };
 
@@ -193,6 +193,21 @@ export function adminOperationSummaryLabel(code: string): AdminOperationSummaryL
   return UNKNOWN_SUMMARY_LABEL;
 }
 
+export function hasSourceIssue(sources: AdminOperationSourceFreshnessView[]) {
+  return !sources.length || sources.some(source => source.status !== "AVAILABLE" && source.status !== "DISABLED");
+}
+
+function summarizeSources(sources: AdminOperationSourceFreshnessView[]) {
+  if (!sources.length) return "운영 신호 없음";
+  if (hasSourceIssue(sources)) {
+    return "일부 신호 확인 불가";
+  }
+  const disabled = sources.filter(source => source.status === "DISABLED");
+  if (disabled.length === sources.length) return "전체 신호 비활성";
+  if (!disabled.length) return "전체 신호 정상";
+  return disabled.map(source => source.sourceLabel).join("·") + " 비활성";
+}
+
 export function buildAdminOperationsView(
   response: AdminOperationCasesResponse,
   requestedCaseId: string | null,
@@ -206,11 +221,11 @@ export function buildAdminOperationsView(
     : null;
   const selectedCase = requested ?? items[0] ?? null;
   const sources = response.sources.map(buildSourceFreshnessView);
-  const allSourcesAvailable = sources.every((source) => source.status === "AVAILABLE");
+  const allSourcesAvailable = sources.length > 0 && sources.every(source => source.status === "AVAILABLE");
 
   return {
     generatedAt: response.generatedAt,
-    generatedAtLabel: formatTime(response.generatedAt),
+    generatedAtLabel: formatOperationTime(response.generatedAt),
     items,
     selectedCase,
     selectedCaseId: selectedCase?.id ?? null,
@@ -218,7 +233,7 @@ export function buildAdminOperationsView(
     sources,
     mobileSummary: buildMobileSummary(response),
     allSourcesAvailable,
-    sourceStatusLabel: allSourcesAvailable ? "전체 신호 정상" : "일부 신호 확인 불가",
+    sourceStatusLabel: summarizeSources(sources),
     nextCursor: response.nextCursor,
   };
 }
@@ -241,10 +256,10 @@ function buildSourceFreshnessView(
   const statusLabel = SOURCE_STATUS_LABELS[source.status] ?? "상태 확인 필요";
   let message = statusLabel;
   if (source.status === "AVAILABLE") {
-    message = `${statusLabel} · ${formatTime(source.generatedAt)} 기준`;
+    message = `${statusLabel} · ${formatOperationTime(source.generatedAt)} 기준`;
   } else if (source.status === "PARTIAL" || source.status === "UNAVAILABLE") {
     message = source.lastSuccessfulAt
-      ? `${statusLabel} · 마지막 정상 ${formatTime(source.lastSuccessfulAt)}`
+      ? `${statusLabel} · 마지막 정상 ${formatOperationTime(source.lastSuccessfulAt)}`
       : `${statusLabel} · 정상 확인 기록 없음`;
   }
 
@@ -291,7 +306,7 @@ function formatAge(value: string, now: Date): string {
   return `${Math.floor(hours / 24)}일 전`;
 }
 
-function formatTime(value: string): string {
+export function formatOperationTime(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "시각 확인 필요" : SEOUL_TIME.format(date);
 }

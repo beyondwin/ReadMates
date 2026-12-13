@@ -1,4 +1,7 @@
-import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import { AdminClubNames } from "./admin-club-names";
+import { useContext } from "react";
+import { formatOperationTime, type AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
+
 
 type Props = {
   items: readonly AdminOperationCaseView[];
@@ -17,15 +20,16 @@ export function AdminOperationsQueue({
   loadingMore = false,
   onLoadMore,
 }: Props) {
+  const names = useContext(AdminClubNames);
   return (
-    <section className="admin-operations-queue" aria-label="운영 케이스 큐">
+    <section className="admin-operations-queue" aria-label="처리할 일 목록">
       <div className="admin-operations-queue__header">
-        <h2 className="h3">운영 케이스</h2>
+        <h2 className="h3">처리할 일</h2>
         <span>{items.length}건</span>
       </div>
 
       {items.length === 0 ? (
-        <p className="admin-operations-queue__empty">현재 조건에 맞는 운영 케이스가 없습니다.</p>
+        <p className="admin-operations-queue__empty">현재 조건에 맞는 처리할 일이 없습니다.</p>
       ) : (
         <div className="admin-operations-queue__list">
           {items.map((item) => (
@@ -41,9 +45,13 @@ export function AdminOperationsQueue({
             >
               <span className="admin-operations-queue__headline">
                 <strong className="admin-operation-wrap">{item.summary.title}</strong>
-                <span className="admin-operations-queue__severity">{item.severityLabel}</span>
+                <span className="admin-operations-queue__severity">{item.severityLabel} · {item.stateLabel}</span>
               </span>
-              <span className="admin-operations-queue__context">
+              <span className="nr-case-target">
+                <strong>{item.clubId ? names.get(item.clubId) ?? "클럽명 확인 필요" : "플랫폼"}</strong>
+                <time dateTime={item.firstObservedAt}>{formatOperationTime(item.firstObservedAt)} 감지</time>
+              </span>
+              <span className="rm-sr-only">
                 <span>현재 상태 · {item.stateLabel}</span>
                 <span>{item.sourceLabel}</span>
                 <span>{item.impactLabel}</span>
@@ -58,7 +66,7 @@ export function AdminOperationsQueue({
               disabled={loadingMore}
               onClick={onLoadMore}
             >
-              {loadingMore ? "다음 케이스를 불러오는 중" : "운영 케이스 더 보기"}
+              {loadingMore ? "다음 항목을 불러오는 중" : "처리할 일 더 보기"}
             </button>
           ) : null}
         </div>

@@ -71,7 +71,7 @@ describe("AdminClubDetailRoute", () => {
     expect(screen.getByRole("heading", { name: "Alpha" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
-    expect(screen.getByRole("heading", { name: "Alpha 운영 스냅샷" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Alpha 운영 현황" })).toBeInTheDocument();
     expect(screen.getByText(/alpha/)).toBeInTheDocument();
   });
 });

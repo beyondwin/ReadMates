@@ -52,6 +52,7 @@ export type AdminAnalyticsOverview = {
   window: AnalyticsWindow;
   kpis: AdminAnalyticsKpiCard[];
   clubBenchmark: AdminAnalyticsBenchmark;
+  attendance?: Array<{bucketStart:string; count:number}>;
   series: AdminAnalyticsKpiSeries[];
 };
 
@@ -71,9 +72,9 @@ export function analyticsSearchFromWindow(window: AnalyticsWindow): URLSearchPar
 
 const KPI_LABELS: Record<KpiKey, string> = {
   ACTIVE_MEMBERS: "활성 멤버",
-  SESSION_COMPLETION: "세션 완료율",
-  RSVP_RATE: "RSVP 응답률",
-  AI_COST_PER_SESSION: "AI 비용/세션",
+  SESSION_COMPLETION: "모임 완료율",
+  RSVP_RATE: "참석 응답률",
+  AI_COST_PER_SESSION: "AI 비용/모임",
   NOTIFICATION_DELIVERY: "알림 도달률",
 };
 
@@ -100,7 +101,7 @@ const KPI_ACTIONS: Record<KpiKey, AnalyticsKpiAction> = {
   ACTIVE_MEMBERS: { label: "클럽 운영 보기", href: "/admin/clubs" },
   SESSION_COMPLETION: { label: "클럽 운영 보기", href: "/admin/clubs" },
   RSVP_RATE: { label: "클럽 운영 보기", href: "/admin/clubs" },
-  AI_COST_PER_SESSION: { label: "AI Ops 보기", href: "/admin/ai-ops" },
+  AI_COST_PER_SESSION: { label: "AI 작업 보기", href: "/admin/ai-ops" },
   NOTIFICATION_DELIVERY: { label: "알림 운영 보기", href: "/admin/notifications" },
 };
 
@@ -161,6 +162,9 @@ export function buildAnalyticsCsv(overview: AdminAnalyticsOverview): string {
     ["section", "window", "kpi", "bucketStart", "value", "availability", "clubSlug", "clubName"],
   ];
 
+  for (const point of overview.attendance ?? []) {
+    rows.push(["series",overview.window,"모임 참여 연인원",point.bucketStart,String(point.count),"AVAILABLE","",""]);
+  }
   for (const series of overview.series) {
     for (const point of series.points) {
       rows.push([

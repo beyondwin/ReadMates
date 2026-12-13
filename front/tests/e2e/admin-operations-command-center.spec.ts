@@ -1,3 +1,4 @@
+import { routeEmptyRecentChanges } from "./admin-operations-e2e-fixtures";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { PlatformAdminRole } from "@/features/platform-admin/api/platform-admin-contracts";
 import type {
@@ -128,6 +129,7 @@ async function installOperationsHarness(
     domains: [],
     domainsRequiringAction: [],
   }));
+  await routeEmptyRecentChanges(page);
   await page.route("**/api/bff/api/admin/clubs", (route) => json(route, 200, { items: [] }));
 
   await page.route("**/api/bff/api/admin/operations/cases**", async (route) => {
@@ -241,8 +243,8 @@ async function installOperationsHarness(
 
 async function openSelectedCase(page: Page, query = "case=case-notification") {
   await page.goto(`/admin/today?${query}`);
-  await expect(page.getByRole("heading", { name: "오늘의 운영 케이스" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "오늘의 운영" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
 }
 
 async function expectNoUnsafeText(page: Page) {
@@ -257,7 +259,7 @@ test("OWNER deep link acknowledges with optimistic version and records history",
 
   await page.getByRole("button", { name: "확인 처리" }).click();
 
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" }).getByText("현재 상태 · 확인됨")).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" }).getByText("현재 상태 · 확인됨")).toBeVisible();
   await expect(page.getByText("운영자가 확인함")).toBeVisible();
   expect(harness.mutationBodies).toEqual([{ action: "acknowledge", body: { expectedVersion: 3 } }]);
   expect(harness.item.version).toBe(4);
@@ -271,7 +273,7 @@ test("OPERATOR snoozes with a preset while preserving selection and filters", as
 
   await page.getByRole("button", { name: "4시간 보류", exact: true }).click();
 
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" }).getByText("현재 상태 · 보류됨")).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" }).getByText("현재 상태 · 보류됨")).toBeVisible();
   await expect(page).toHaveURL(/case=case-notification/);
   await expect(page).toHaveURL(/state=open/);
   await expect(page).toHaveURL(/source=notification/);
@@ -312,7 +314,7 @@ test("typed version conflict announces refresh and loads the latest detail", asy
   await expect(page.getByRole("alert")).toContainText(
     "최신 상태를 다시 불러왔습니다. 내용을 확인한 뒤 다시 시도해 주세요.",
   );
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" }).getByText("현재 상태 · 확인됨")).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" }).getByText("현재 상태 · 확인됨")).toBeVisible();
   expect(harness.detailRequests).toBe(detailBefore + 1);
   expect(harness.item.version).toBe(4);
 });
@@ -345,13 +347,13 @@ test("mobile presents list then detail then restores the list", async ({ page })
   await installOperationsHarness(page);
   await page.goto("/admin/today?case=case-notification&source=notification");
 
-  await expect(page.getByRole("region", { name: "운영 케이스 큐" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
   await page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ }).click();
   await expect(page.getByRole("button", { name: "목록으로" })).toBeFocused();
-  await expect(page.getByRole("region", { name: "운영 케이스 상세" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
 
   await page.getByRole("button", { name: "목록으로" }).click();
-  await expect(page.getByRole("region", { name: "운영 케이스 큐" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
   await expect(page).toHaveURL(/case=case-notification/);
   await expect(page).toHaveURL(/source=notification/);
 });
@@ -395,7 +397,7 @@ test("responsive command-center screenshots are non-empty and public-safe", asyn
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/admin/today?case=case-notification");
-    await expect(page.getByRole("heading", { name: "오늘의 운영 케이스" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "오늘의 운영" })).toBeVisible();
     await expectNoUnsafeText(page);
     const layout = await page.evaluate(() => {
       const commandCenter = document.querySelector<HTMLElement>(".admin-today-ledger");

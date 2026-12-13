@@ -1,3 +1,4 @@
+import { refreshAdminViews } from "./refresh-admin-views";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createAdminSupportGrant,
@@ -33,7 +34,10 @@ export function useCreateAdminSupportGrantMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: AdminSupportGrantRequest) => createAdminSupportGrant(request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformAdminSupportKeys.all }),
+    onSuccess: () => {
+      refreshAdminViews(queryClient);
+      return queryClient.invalidateQueries({ queryKey: platformAdminSupportKeys.all });
+    },
   });
 }
 
@@ -41,6 +45,9 @@ export function useRevokeAdminSupportGrantMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (grantId: string) => revokeAdminSupportGrant(grantId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: platformAdminSupportKeys.all }),
+    onSuccess: () => {
+      refreshAdminViews(queryClient);
+      return queryClient.invalidateQueries({ queryKey: platformAdminSupportKeys.all });
+    },
   });
 }
