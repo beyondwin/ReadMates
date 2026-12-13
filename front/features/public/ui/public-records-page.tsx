@@ -1,13 +1,22 @@
 import { useEffect } from "react";
 import { Link } from "@/features/public/ui/public-link";
-import { readmatesReturnState, restoreReadmatesPublicRecordsScroll } from "@/features/public/ui/public-route-continuity";
+import {
+  readmatesReturnState,
+  restoreReadmatesPublicRecordsScroll,
+} from "@/features/public/ui/public-route-continuity";
 import type { PublicClubView, PublicSessionListItemView } from "@/features/public/model/public-display-model";
 import { getPublicRecordShowcaseDisplay, getPublicRecordsDisplay } from "@/features/public/model/public-display-model";
 import { BookCover } from "@/shared/ui/book-cover";
 import { publicAboutHref, publicRecordsHref, publicSessionHref } from "@/features/public/model/public-paths";
 import { PublicEntryActions } from "@/features/public/ui/public-entry-actions";
 
-function PublicRecordIndexRow({ publicBasePath, session }: { publicBasePath: string; session: PublicSessionListItemView }) {
+function PublicRecordIndexRow({
+  publicBasePath,
+  session,
+}: {
+  publicBasePath: string;
+  session: PublicSessionListItemView;
+}) {
   const display = getPublicRecordShowcaseDisplay(session);
 
   return (
@@ -18,7 +27,11 @@ function PublicRecordIndexRow({ publicBasePath, session }: { publicBasePath: str
     >
       <BookCover title={display.title} author={display.author} imageUrl={session.bookImageUrl} width={72} />
       <span className="public-record-index-row__body">
-        <span className="mono tiny public-record-index-row__meta" aria-label={`No.${session.sessionNumber} · ${display.date}`}>
+        <span
+          className="mono tiny public-record-index-row__meta"
+          role="group"
+          aria-label={`No.${session.sessionNumber} · ${display.date}`}
+        >
           <span>No.{session.sessionNumber}</span>
           <span aria-hidden="true">·</span>
           <span>{display.date}</span>
@@ -61,7 +74,7 @@ export default function PublicRecordsPage({
       <section className="page-header">
         <div className="container container-sm">
           <div className="eyebrow" style={{ marginBottom: 14 }}>
-            기록 모음
+            {data.clubName} · <span>기록 모음</span>
           </div>
           <h1 className="h1 editorial" style={{ margin: 0 }}>
             공개 기록
@@ -69,12 +82,6 @@ export default function PublicRecordsPage({
           <p className="body-lg" style={{ color: "var(--text-2)", marginTop: 16, maxWidth: 620 }}>
             {headerDescription}
           </p>
-          <p className="body" style={{ color: "var(--text-2)", marginTop: 12, maxWidth: 620 }}>
-            공개 기록은 누구나 읽을 수 있고, 모임 참여는 초대받은 멤버에게만 열려 있습니다.
-          </p>
-          <div className="public-membership-panel__actions">
-            <PublicEntryActions publicBasePath={publicBasePath} />
-          </div>
         </div>
       </section>
 
@@ -103,13 +110,22 @@ export default function PublicRecordsPage({
                 아직 발행된 공개 기록이 없습니다
               </div>
               <p className="body" style={{ margin: "12px 0 0" }}>
-                아직 공개된 기록이 없어도 이 자리는 열어둡니다. 모임 이후 발행된 요약과 한줄평이 생기면 이 목록에서 먼저 볼 수 있습니다.
+                아직 공개된 기록이 없어도 이 자리는 열어둡니다. 모임 이후 발행된 요약과 한줄평이 생기면 이 목록에서 먼저
+                볼 수 있습니다.
               </p>
               <Link to={publicAboutHref(publicBasePath)} className="btn btn-ghost btn-sm" style={{ marginTop: 18 }}>
                 클럽 소개 보기
               </Link>
             </div>
           )}
+          <footer className="nr-record-invitation">
+            <p className="body" style={{ color: "var(--text-2)", marginTop: 12, maxWidth: 620 }}>
+              공개 기록은 누구나 읽을 수 있고, 모임 참여는 초대받은 멤버에게만 열려 있습니다.
+            </p>
+            <div className="public-membership-panel__actions">
+              <PublicEntryActions publicBasePath={publicBasePath} />
+            </div>
+          </footer>
         </div>
       </section>
     </main>

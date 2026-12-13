@@ -42,7 +42,7 @@ function renderPublicSessionRoute(sessionId: string, state?: Record<string, stri
         element: <PublicSessionPage />,
         loader: publicSessionLoaderFactory(queryClient),
         errorElement: <PublicRouteError />,
-        hydrateFallbackElement: <div>공개 세션 기록을 불러오는 중</div>,
+        hydrateFallbackElement: <div>공개 모임 기록을 불러오는 중</div>,
       },
     ],
     { initialEntries: [state ? { pathname: `/sessions/${sessionId}`, state } : `/sessions/${sessionId}`] },
@@ -125,7 +125,7 @@ describe("PublicSessionPage", () => {
       readmatesReturnLabel: "공개 기록",
     });
 
-    expect(await screen.findByRole("link", { name: "← 공개 기록" })).toHaveAttribute("href", "/records");
+    expect(await screen.findByRole("link", { name: "공개 기록" })).toHaveAttribute("href", "/records");
     expect(screen.queryByRole("link", { name: "공개 기록 →" })).not.toBeInTheDocument();
   });
 
@@ -196,13 +196,13 @@ describe("PublicSession", () => {
     expect(within(highlightRow as HTMLElement).getByText("이멤버5")).toBeInTheDocument();
     expect((highlightRow as HTMLElement).querySelector(".rm-avatar-chip img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/banana-green-book.webp",
+      "/assets/reader/club.webp#11",
     );
     expect(container.querySelector(".public-note-oneliner-card")).not.toBeNull();
     expect(container).not.toHaveTextContent("H01");
     expect(container).not.toHaveTextContent("R01");
     expect(container).not.toHaveTextContent("발행 요약");
-    expect(container).not.toHaveTextContent("공개된 세션 기록");
+    expect(container).not.toHaveTextContent("공개된 모임 기록");
     expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/reading-sai/app");
     expect(screen.getByRole("link", { name: "멤버로 시작" })).toHaveAttribute(
       "href",
@@ -215,7 +215,7 @@ describe("PublicSession", () => {
     expect(screen.getByText("김호스트")).toBeInTheDocument();
     expect(container.querySelector(".public-note-oneliner-card .rm-avatar-chip img")).toHaveAttribute(
       "src",
-      "/assets/avatars/book-club/cloud-green-book.webp",
+      "/assets/reader/letters.webp#14",
     );
     expect(container).not.toHaveTextContent("readmates");
     expect(container).not.toHaveTextContent("meet.google.com");

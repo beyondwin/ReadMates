@@ -1,0 +1,217 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { cleanupInvitedMembers, loginWithGoogleFixture, runMysql } from "./readmates-e2e-db";
+
+const book = "골목의 작은 서점";
+const summary = "책장을 함께 정리하며 각자의 첫 책을 떠올렸습니다.";
+
+async function login(page: Page, name: string | RegExp) {
+  await page.goto("/login");
+  await page.getByRole("button", { name }).click();
+  await page.waitForURL(/\/(admin|app|clubs)\b/);
+}
+
+async function createClub(page: Page, slug: string) {
+  await login(page, "플랫폼 관리자 · OWNER");
+  await page.getByRole("link", { name: "새 클럽" }).first().click();
+  const wizard = page.getByRole("dialog");
+  for (const [name, value] of [
+    ["클럽 이름", "골목 독서회"], ["클럽 주소", slug], ["한 줄 소개", "함께 읽는 동네"],
+    ["클럽 소개", "매달 한 권을 읽습니다."], ["첫 호스트 이메일", "member1@example.com"], ["첫 호스트 이름", "첫 독자"],
+  ]) await wizard.getByLabel(name).fill(value);
+  await wizard.getByRole("button", { name: "미리 확인" }).click();
+  await wizard.getByLabel(/호스트 권한을 부여/).check();
+  await wizard.getByRole("button", { name: "클럽 생성 및 호스트 지정" }).click();
+  await expect(page.locator("#club-overview")).toContainText("운영 중 · 비공개");
+  await page.getByText("소개와 공개 설정").click();
+  await page.getByRole("button", { name: "공개로 변경", exact: true }).click();
+  await page.getByRole("button", { name: "클럽 공개 확정" }).click();
+  await expect(page.locator("#club-overview")).toContainText("운영 중 · 공개");
+}
+
+async function closeFirstSession(page: Page, base: string, member: Page, email: string) {
+  await login(page, /멤버1/);
+  const host = base + "/app/host";
+  await page.goto(host + "/sessions/new");
+  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await page.getByLabel("모임 제목").fill("산책 뒤에 읽는 책");
+  await page.getByLabel("책 제목").fill(book);
+  await page.getByLabel("저자").fill("가을");
+  await page.getByLabel("모임 날짜").fill(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "모임 정보 저장" }).click();
+  await page.waitForURL(/sessions\/.+\/edit/);
+  const editor = page.url();
+  await page.goto(host);
+  await page.locator("main.rm-host-dashboard-desktop details.rm-host-flow > summary").click();
+  await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname.endsWith("/open") && r.ok()),
+    page.getByRole("button", { name: "현재로 시작 · " + book }).click(),
+  ]);
+  await page.goto(host + "/invitations");
+  await expect(page.getByLabel("수락하면 이번 모임에도 추가")).toBeChecked();
+  await page.getByLabel("이름").fill("봄독자");
+  await page.getByLabel("초대 이메일").fill(email);
+  await page.getByRole("button", { name:"초대 링크 만들기" }).click();
+  const invitation = await page.getByLabel("생성된 초대 링크").inputValue();
+  await member.goto(invitation);
+  await expect(member.getByText("봄독자").first()).toBeVisible();
+  await loginWithGoogleFixture(member, email, {inviteToken: new URL(invitation).pathname.split("/").at(-1)});
+  await member.goto(base + "/app/session/current");
+  await Promise.all([
+    member.waitForResponse(r => r.url().includes("/sessions/current/rsvp") && r.ok()),
+    member.getByRole("button", { name: "참석" }).click(),
+  ]);
+  await page.goto(editor);
+  await page.getByRole("button", { name: "모임 마감", exact: true }).click();
+  await expect(page.getByText("마감됨", {exact:true}).first()).toBeVisible();
+  return new URL(editor).pathname.split("/").at(-2)!;
+}
+
+async function apply(page: Page, mode: "first" | "cancel" | "withdraw" = "first") {
+  await expect(page.getByRole("region", { name: "공통 초안 편집기" }).getByRole("status")).toHaveText("저장됨");
+  await page.getByRole("button", {name:"반영 검토"}).click();
+  const dialog = page.getByRole("dialog", {name: "새 버전으로 반영"});
+  await expect(dialog).toContainText(mode !== "first" ? "사이트에서 이 기록을 내립니다" : "반영 후 개요에서 게시");
+  if (mode === "cancel") {
+    await dialog.getByRole("button", {name:"취소"}).click();
+    await expect(dialog).toBeHidden();
+    return;
+  }
+  await dialog.getByRole("button", { name: "새 버전으로 반영" }).click();
+  const skip = page.getByRole("button", {name:"이번에는 보내지 않기"});
+  await skip.click();
+  await expect(skip).toBeHidden();
+}
+
+function cleanup(slug: string) {
+  runMysql(`
+    set @club = (select id from clubs where slug = '${slug}');
+    set @meeting = (select id from sessions where club_id = @club);
+    delete from host_action_notification_previews where session_id = @meeting;
+    delete from notification_event_outbox where club_id = @club;
+    delete from session_record_drafts where session_id = @meeting;
+    delete from session_record_apply_receipts where session_id = @meeting;
+    delete from session_record_revisions where session_id = @meeting;
+    delete from host_session_change_audit where session_id = @meeting;
+    delete from highlights where session_id = @meeting;
+    delete from one_line_reviews where session_id = @meeting;
+    delete from feedback_reports where session_id = @meeting;
+    delete from session_feedback_documents where session_id = @meeting;
+    delete from public_session_publications where session_id = @meeting;
+    delete from session_participants where session_id = @meeting;
+    delete from admin_closing_risk_ledger where club_id = @club;
+    delete from sessions where club_id = @club;
+    delete from club_audit_events where club_id = @club;
+    delete from invitations where club_id = @club;
+    delete from memberships where club_id = @club;
+    delete from clubs where id = @club;
+  `);
+}
+
+test("새 클럽의 첫 기록을 게시한 뒤 사이트에서만 내리면 게스트 앱 열람은 유지된다", async ({page, browser}, testInfo) => {
+  test.setTimeout(65000);
+  page.setDefaultTimeout(6500);
+  const slug = "walk-" + randomUUID().slice(0, 10);
+  const base = "/clubs/" + slug;
+  const member = await browser.newPage({baseURL: testInfo.project.use.baseURL});
+  const email = slug + "@example.com";
+  const visitor = await browser.newPage({baseURL: testInfo.project.use.baseURL, viewport: {width: 390, height: 844}});
+  try {
+    await createClub(page, slug);
+    const id = await closeFirstSession(page, base, member, email);
+    const detail = base + "/sessions/" + id;
+    const endpoint = "/api/bff/api/public" + detail;
+    const editor = page.url();
+    await page.getByRole("tab", {name:"기록 편집"}).click();
+    await page.getByRole("radio", {name:"게스트 공개"}).check();
+    await page.getByLabel("공개 기록에 게시").check();
+    await page.getByLabel("공개 요약").fill(summary);
+    await expect(page.getByRole("button", {name:"반영 검토"})).toBeDisabled();
+    for (const [kind, text] of [["하이라이트", "먼지가 쌓인 책에 남은 이름"], ["한줄평", "돌아갈 책방을 찾았다."]]) {
+      await page.getByLabel(kind + " 작성자").selectOption({index:1});
+      await page.getByRole("button", {name:kind + " 추가"}).click();
+      await page.getByRole("textbox", {name:new RegExp(kind + " 1 ·")}).fill(text);
+    }
+    await page.getByRole("button", {name:"피드백 양식 넣기"}).click();
+    const body = page.getByLabel("피드백 Markdown 본문");
+    await body.fill((await body.inputValue()).replaceAll(/⟦[^⟧]+⟧/g,"모임 전용 피드백"));
+    await apply(page);
+    expect((await visitor.request.get(endpoint)).status()).toBe(404);
+    await member.goto(base + "/app/feedback/" + id);
+    await expect(member.locator(".rm-feedback-participant-document").first()).toBeVisible();
+    await member.emulateMedia({media:"print"});
+    await expect(member.getByRole("paragraph").filter({hasText:"모임 전용 피드백"}).first()).toBeVisible();
+    await page.goto(editor);
+    await page.setViewportSize({width: 320, height: 700});
+    const preview = page.getByRole("region", {name:"기록 게시 범위"});
+    await preview.getByText("게시 전 미리보기").click();
+    const manuscript = page.getByRole("dialog", {name:"이 원고를 게시할까요?"});
+    await expect(manuscript).toContainText(summary);
+    await expect(manuscript).toContainText("돌아갈 책방을 찾았다.");
+    await expect(manuscript.locator("article")).not.toContainText("모임 전용 피드백");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    for (const width of [320, 390, 1360]) {
+      await page.setViewportSize({width,height:844});
+      expect(await manuscript.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await page.screenshot({path:testInfo.outputPath("publication-" + width + ".png")});
+    }
+    await page.keyboard.press("Escape");
+    await expect(manuscript).toBeHidden();
+    expect((await visitor.request.get(endpoint)).status()).toBe(404);
+    await page.setViewportSize({width:320,height:700});
+    await preview.getByText("게시 전 미리보기").click();
+    const publish = manuscript.getByRole("button", {name:"게스트 앱과 공개 사이트에 게시"});
+    // Another editor saved meeting details while the preview was open.
+    runMysql(`update sessions set updated_at = timestampadd(second, 1, updated_at) where id = '${id}'`);
+    await publish.click();
+    await expect(page.getByText(/기록이 바뀌어 게시하지 않았습니다/)).toBeVisible();
+    expect((await visitor.request.get(endpoint)).status()).toBe(404);
+    await preview.getByText("게시 전 미리보기").click();
+    // A change after the final browser read must still be caught by the publishing transaction.
+    await page.route("**/sessions/" + id + "/publish**", async route => {
+      const revision = runMysql(`select max(version) from session_record_revisions where session_id='${id}'`).trim().split("\n").at(-1);
+      expect(route.request().postDataJSON().liveRevision).toBe(Number(revision));
+      runMysql(`update sessions set updated_at = timestampadd(second, 1, updated_at) where id = '${id}'`);
+      await route.continue();
+    }, { times: 1 });
+    await Promise.all([
+      page.waitForResponse(r => r.url().includes(id + "/publish") && r.status() === 409),
+      publish.click(),
+    ]);
+    expect((await visitor.request.get(endpoint)).status()).toBe(404);
+    await expect(page.getByText(/기록이 바뀌어 게시하지 않았습니다/).first()).toBeVisible();
+    await preview.getByText("게시 전 미리보기").click();
+    await publish.click();
+    await expect.poll(async () => (await visitor.request.get(endpoint)).status()).toBe(200);
+    await visitor.goto(base + "/records");
+    await expect(visitor.getByText(book).first()).toBeVisible();
+    await visitor.locator('a[href="' + detail + '"]').first().click();
+    await expect(visitor).toHaveURL(new RegExp(detail + "$"));
+    await expect(visitor.getByText(summary).first()).toBeVisible();
+    await expect(visitor.locator("body")).not.toContainText("모임 전용 피드백");
+    await expect(preview.getByRole("link",{name:"공개 기록 확인"})).toHaveAttribute("href", detail);
+    await preview.getByRole("button", {name:"게시 범위 변경"}).click();
+    await page.getByLabel("공개 기록에 게시").uncheck();
+    await apply(page, "cancel");
+    expect((await visitor.request.get(endpoint)).status()).toBe(200);
+    await apply(page, "withdraw");
+    await page.getByRole("tab", { name:"개요" }).click();
+    await expect(preview).toContainText("게스트 앱만 허용");
+    await expect(preview.getByRole("link")).toHaveCount(0);
+    expect((await visitor.request.get(endpoint)).status()).toBe(404);
+    await visitor.goBack();
+    await expect(visitor.getByText("아직 발행된 공개 기록이 없습니다")).toBeVisible();
+    await visitor.goForward();
+    await expect(visitor.getByRole("heading", {name:"공개 기록을 찾을 수 없습니다."})).toBeVisible();
+    await expect(visitor.locator("body")).not.toContainText(summary);
+    await visitor.goto(base + "/records");
+    await expect(visitor.locator("body")).not.toContainText(book);
+    await visitor.goto(base + "/app/sessions/" + id);
+    await expect(visitor.locator("#summary")).toContainText(summary);
+    await expect(visitor.locator("body")).not.toContainText("모임 전용 피드백");
+  } finally {
+    await Promise.allSettled([member.close(), visitor.close()]);
+    cleanup(slug);
+    cleanupInvitedMembers([email]);
+  }
+});

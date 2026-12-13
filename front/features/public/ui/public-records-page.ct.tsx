@@ -48,9 +48,10 @@ const publicRecordsView: PublicClubView = {
   ],
 };
 
-test("PublicRecordsPage renders public record index", async ({ mount }) => {
+test("PublicRecordsPage renders public record index", async ({ mount, page }) => {
+  await page.setViewportSize({ width: 480, height: 860 });
   const component = await mount(
-    <div style={{ width: 480 }}>
+    <div className="nr-reader nr-public" style={{ width: 480 }}>
       <PublicRecordsPage
         data={publicRecordsView}
         publicBasePath="/clubs/reading-sai"
@@ -70,12 +71,14 @@ for (const viewport of [
   test(`PublicRecordsPage keeps public record typography readable on ${viewport.name}`, async ({ mount, page }) => {
     await page.setViewportSize({ width: viewport.width, height: 800 });
     const component = await mount(
-      <PublicRecordsPage
-        data={publicRecordsView}
-        publicBasePath="/clubs/reading-sai"
-        routePathname="/clubs/reading-sai/records"
-        routeSearch=""
-      />,
+      <div className="nr-reader nr-public">
+        <PublicRecordsPage
+          data={publicRecordsView}
+          publicBasePath="/clubs/reading-sai"
+          routePathname="/clubs/reading-sai/records"
+          routeSearch=""
+        />
+      </div>,
     );
     const title = component.locator(".public-record-index-row__title").first();
     const summary = component.locator(".public-record-index-row__summary").first();
@@ -88,7 +91,12 @@ for (const viewport of [
     await expect(interfaceHeading).not.toHaveClass(/reading-editorial/);
 
     const publicCopyMetrics = await Promise.all(
-      ([["title", title], ["summary", summary]] as const).map(async ([name, locator]) => ({
+      (
+        [
+          ["title", title],
+          ["summary", summary],
+        ] as const
+      ).map(async ([name, locator]) => ({
         name,
         ...(await locator.evaluate((element) => {
           const node = element as HTMLElement;

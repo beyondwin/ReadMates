@@ -4,7 +4,7 @@ export const PUBLIC_MEMBERSHIP_NOTE =
   "읽는사이는 초대 기반 모임입니다. 기록은 누구나 읽을 수 있고, 참여 권한은 초대 수락 또는 호스트 승인 뒤 열립니다.";
 
 export const STATIC_OPERATION_INTRO = {
-  cadence: "호스트가 공지하는 날 · 20:00 – 22:00",
+  cadence: "온라인 · 격주 수요일 · 20:00–22:00",
   hostName: "김호스트",
   hostSince: "2025.11",
   startedAt: "2025.11",

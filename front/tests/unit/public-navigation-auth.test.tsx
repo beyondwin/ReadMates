@@ -85,8 +85,7 @@ describe("public navigation auth state", () => {
       </Routes>,
     );
 
-    const loginLink = await screen.findByRole("link", { name: "로그인" });
-    expect(loginLink).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("link", { name: "멤버 화면" })).not.toBeInTheDocument();
   });
 

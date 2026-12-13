@@ -35,7 +35,7 @@ export function publicRoutes(queryClient: QueryClient): RouteObject {
                 import("@/src/pages/public-home"),
                 import("@/features/public/route/public-route-data"),
               ]);
-              return { Component: PublicHomePage, loader: publicClubLoaderFactory(queryClient) };
+              return { Component: PublicHomePage, loader: publicClubLoaderFactory(queryClient, "directory") };
             },
           },
           {
@@ -65,7 +65,7 @@ export function publicRoutes(queryClient: QueryClient): RouteObject {
       {
         path: "/sessions/:sessionId",
         errorElement: <PublicRouteError />,
-        hydrateFallbackElement: <ReadmatesRouteLoading label="공개 세션 기록을 불러오는 중" variant="public" />,
+        hydrateFallbackElement: <ReadmatesRouteLoading label="공개 모임 기록을 불러오는 중" variant="public" />,
         lazy: async () => {
           const [{ default: PublicSessionPage }, { publicSessionLoaderFactory }] = await Promise.all([
             import("@/src/pages/public-session"),
@@ -83,7 +83,7 @@ export function publicRoutes(queryClient: QueryClient): RouteObject {
             import("@/src/pages/public-home"),
             import("@/features/public/route/public-route-data"),
           ]);
-          return { Component: PublicHomePage, loader: publicClubLoaderFactory(queryClient) };
+          return { Component: PublicHomePage, loader: publicClubLoaderFactory(queryClient, "directory") };
         },
       },
       {
@@ -113,7 +113,7 @@ export function publicRoutes(queryClient: QueryClient): RouteObject {
       {
         path: "/clubs/:clubSlug/sessions/:sessionId",
         errorElement: <PublicRouteError />,
-        hydrateFallbackElement: <ReadmatesRouteLoading label="공개 세션 기록을 불러오는 중" variant="public" />,
+        hydrateFallbackElement: <ReadmatesRouteLoading label="공개 모임 기록을 불러오는 중" variant="public" />,
         lazy: async () => {
           const [{ default: PublicSessionPage }, { publicSessionLoaderFactory }] = await Promise.all([
             import("@/src/pages/public-session"),

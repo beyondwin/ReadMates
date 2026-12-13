@@ -46,13 +46,14 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
   const publicRecordPreviewSessions = data.recentSessions.slice(0, 3);
   const { clubName, tagline, about, stats } = getPublicClubDisplay(data);
   const memberCount = stats.members;
-  const overviewItems = [
+  const baseline = !publicBasePath || publicBasePath === "/clubs/reading-sai";
+  const overviewItems = baseline ? [
     ["시작", STATIC_OPERATION_INTRO.startedAt],
     ["운영 리듬", STATIC_OPERATION_INTRO.cadence],
     ["현재 멤버", `${memberCount}명 · 초대 기반`],
     ["호스트", `${STATIC_OPERATION_INTRO.hostName} · ${STATIC_OPERATION_INTRO.hostSince}~`],
     ["기록 방식", STATIC_OPERATION_INTRO.recording],
-  ];
+  ] : [["현재 멤버", `${memberCount}명 · 초대 기반`]];
   const rules = [
     ["준비", "모임 전 질문 2~3개를 준비하고 우선순위를 남깁니다."],
     ["대화", "정답을 맞히기보다 서로의 해석이 어디서 갈라지는지 듣습니다."],
@@ -62,19 +63,25 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
 
   return (
     <main className="page-frame public-club">
+      <section className="nr-intro">
+        <div className="nr-thumbnail" aria-hidden="true" />
+        <div>
+          {(!publicBasePath || publicBasePath === "/clubs/reading-sai") &&
+            <p className="eyebrow">온라인 · 격주 수요일 · 20:00–22:00</p>}
+          <h1 className="h1">{clubName}</h1>
+          <p className="body-lg">{tagline}</p>
+          <p className="body">{about}</p>
+          <Link className="nr-write" to={publicRecordsHref(publicBasePath)}>지난 이야기 읽기 <i className="nr-icon nr-next" aria-hidden="true" /></Link>
+          <div className="nr-entry"><PublicEntryActions publicBasePath={publicBasePath} /></div>
+        </div>
+      </section>
       <section className="page-header public-club-header">
         <div className="container public-grid-2 public-club-header__grid">
           <div>
             <div className="eyebrow" style={{ marginBottom: 16 }}>
               작게 읽고 깊게 나누는 모임
             </div>
-            <h1 className="h1 editorial" style={{ margin: 0 }}>
-              {clubName}
-            </h1>
-            <p className="body-lg public-editorial-promise">{tagline}</p>
-            <p className="body" style={{ color: "var(--text-2)", marginTop: 16, maxWidth: 560 }}>
-              {about}
-            </p>
+            <h2 className="h2">클럽 운영 정보</h2>
           </div>
 
           <aside className="rm-document-panel public-club-overview" aria-label="클럽 운영 정보">
@@ -112,7 +119,7 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
         </div>
       </section>
 
-      <section className="public-section public-section--subtle">
+      {baseline && (<section className="public-section public-section--subtle">
         <div className="container public-grid-2">
           <div>
             <div className="eyebrow" style={{ marginBottom: 8 }}>
@@ -124,7 +131,7 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
           </div>
           <div className="rm-document-panel public-host-note">
             <div className="row" style={{ gap: 12 }}>
-              <AvatarChip avatarKey="cloud-green-book" name={STATIC_OPERATION_INTRO.hostName} label="" sizeRole="author" />
+              <AvatarChip name={STATIC_OPERATION_INTRO.hostName} label="" sizeRole="author" />
               <div>
                 <div className="h4 editorial">{STATIC_OPERATION_INTRO.hostName}</div>
                 <div className="tiny">호스트 · {STATIC_OPERATION_INTRO.hostSince}~</div>
@@ -135,7 +142,7 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
             </p>
           </div>
         </div>
-      </section>
+      </section>)}
 
       <section className="public-section public-section--subtle">
         <div className="container container-sm">
@@ -147,11 +154,9 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
               기록은 누구나 읽고, 참여는 초대받은 멤버가 합니다
             </h2>
             <p className="body" style={{ color: "var(--text-2)", marginTop: 12, maxWidth: 520 }}>
-              {PUBLIC_MEMBERSHIP_NOTE}
+              {baseline ? PUBLIC_MEMBERSHIP_NOTE : "참여 권한은 초대 수락 또는 호스트 승인 뒤 열립니다."}
             </p>
-            <div className="public-membership-panel__actions">
-              <PublicEntryActions publicBasePath={publicBasePath} />
-            </div>
+
           </div>
         </div>
       </section>
@@ -161,7 +166,7 @@ export default function PublicClub({ data, publicBasePath = "" }: PublicClubProp
           <div className="row-between public-section-head">
             <div>
               <div className="eyebrow" style={{ marginBottom: 8 }}>
-                기록 아카이브
+                기록 모임 기록
               </div>
               <h2 className="h2 editorial" style={{ margin: 0 }}>
                 공개된 모임 기록

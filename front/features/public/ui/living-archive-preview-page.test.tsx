@@ -97,7 +97,7 @@ describe("LivingArchivePreviewPage", () => {
     const traceItems = within(traceList).getAllByRole("listitem");
     expect(traceItems).toHaveLength(model.readerTraces.length);
     model.readerTraces.forEach((trace, index) => {
-      expect(within(traceItems[index]!).getByRole("img", { name: `${trace.authorName} 아바타` })).toBeVisible();
+      expect(within(traceItems[index]!).getByRole("img", { name: `${trace.authorName} 초상` })).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.authorName)).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.text)).toBeVisible();
     });
