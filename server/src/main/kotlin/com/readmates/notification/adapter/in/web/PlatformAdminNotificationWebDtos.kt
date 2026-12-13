@@ -11,6 +11,7 @@ import com.readmates.notification.application.model.AdminNotificationManualDispa
 import com.readmates.notification.application.model.AdminNotificationOperationsSnapshot
 import com.readmates.notification.application.model.AdminNotificationOutboxEvent
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmResult
+import com.readmates.notification.application.model.AdminNotificationReplayOutcome
 import com.readmates.notification.application.model.AdminNotificationReplayPreview
 import com.readmates.notification.application.model.AdminNotificationStatusSummary
 import com.readmates.notification.domain.NotificationChannel
@@ -225,3 +226,30 @@ private fun AdminNotificationClubRef.toResponse(): AdminNotificationClubRefRespo
 
 private fun AdminNotificationManualDispatchMetadata.toResponse(): AdminNotificationManualDispatchMetadataResponse =
     AdminNotificationManualDispatchMetadataResponse(manualDispatchId.toString(), requestedBy, targetCount)
+
+data class AdminNotificationReplayOutcomeResponse(
+    val confirmedAt: String,
+    val replayedCount: Int,
+    val skippedCount: Int,
+    val pending: Int,
+    val sending: Int,
+    val sent: Int,
+    val failed: Int,
+    val dead: Int,
+    val skipped: Int,
+    val unknown: Int,
+)
+
+fun AdminNotificationReplayOutcome.toResponse(): AdminNotificationReplayOutcomeResponse =
+    AdminNotificationReplayOutcomeResponse(
+        confirmedAt = confirmedAt.toString(),
+        replayedCount = replayedCount,
+        skippedCount = skippedCount,
+        pending = pending,
+        sending = sending,
+        sent = sent,
+        failed = failed,
+        dead = dead,
+        skipped = skipped,
+        unknown = unknown,
+    )

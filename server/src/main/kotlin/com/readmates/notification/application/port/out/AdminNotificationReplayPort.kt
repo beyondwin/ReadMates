@@ -18,6 +18,8 @@ interface AdminNotificationReplayPort {
 
     fun findConfirmation(previewId: UUID): AdminNotificationReplayConfirmation?
 
+    fun deliveryCounts(previewId: UUID): Map<String, Int>
+
     fun replayPreviewTargets(
         previewId: UUID,
         replayedAt: OffsetDateTime,

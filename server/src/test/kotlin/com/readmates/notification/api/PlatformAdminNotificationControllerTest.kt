@@ -85,6 +85,17 @@ class PlatformAdminNotificationControllerTest(
         val replay = previewReplay()
         confirmReplay(replay)
         assertReplayWasAudited(replay.previewId)
+        mockMvc
+            .get("/api/admin/notifications/replay-outcome?previewId=${replay.previewId}") {
+                cookie(sessionCookieForUser(OWNER_USER_ID))
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.pending") { value(1) }
+                jsonPath("$.sent") { value(0) }
+                jsonPath("$.unknown") { value(0) }
+                jsonPath("$.selectionHash") { doesNotExist() }
+                jsonPath("$.reason") { doesNotExist() }
+            }
     }
 
     private fun assertSnapshotVisible() {
@@ -105,7 +116,7 @@ class PlatformAdminNotificationControllerTest(
             }.andExpect {
                 status { isOk() }
                 jsonPath("$.items[0].maskedRecipient") { value("m***@example.com") }
-                jsonPath("$.items[0].safeErrorCode") { value("delivery_failure") }
+                jsonPath("$.items[0].safeErrorCode") { value("mail_permanent") }
             }.andReturn()
             .response
             .contentAsString

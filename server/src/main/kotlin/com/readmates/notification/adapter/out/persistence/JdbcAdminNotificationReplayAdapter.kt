@@ -144,6 +144,23 @@ class JdbcAdminNotificationReplayAdapter(
                 previewId.dbString(),
             ).firstOrNull()
 
+    override fun deliveryCounts(previewId: UUID): Map<String, Int> =
+        jdbcTemplate
+            .query(
+                """
+                select delivery.status, count(*) as total
+                from admin_notification_replay_preview_targets target
+                join notification_deliveries delivery
+                  on delivery.id = target.delivery_id
+                 and delivery.club_id = target.club_id
+                 and delivery.last_replay_preview_id = target.preview_id
+                where target.preview_id = ?
+                group by delivery.status
+                """.trimIndent(),
+                { row, _ -> row.getString("status") to row.getInt("total") },
+                previewId.dbString(),
+            ).toMap()
+
     override fun replayPreviewTargets(
         previewId: UUID,
         replayedAt: OffsetDateTime,
@@ -156,6 +173,7 @@ class JdbcAdminNotificationReplayAdapter(
              and target.delivery_id = delivery.id
              and target.club_id = delivery.club_id
             set delivery.status = 'PENDING',
+                delivery.last_replay_preview_id = target.preview_id,
                 delivery.attempt_count = 0,
                 delivery.next_attempt_at = ?,
                 delivery.locked_at = null,

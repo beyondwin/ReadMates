@@ -350,6 +350,8 @@ private class ReplayPortFake(
         return preview
     }
 
+    override fun deliveryCounts(previewId: UUID): Map<String, Int> = emptyMap()
+
     override fun findConfirmation(previewId: UUID): AdminNotificationReplayConfirmation? {
         calls += "receipt"
         return confirmation
