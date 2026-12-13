@@ -370,17 +370,31 @@
   .nr-reader .m-tabbar .m-tab[aria-current="page"] {
     text-decoration: none;
   }
-  .nr-reader .m-tabbar .m-tab[aria-current="page"] .m-tab-label {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+  .nr-reader .m-tabbar .m-tab[aria-current="page"] .m-tab-label,
+  .nr-reader .topnav .nav-link[aria-current="page"] {
+    position: relative;
+    text-decoration: none;
+  }
+  .nr-reader .m-tab[aria-current="page"] .m-tab-label::after,
+  .nr-reader .topnav .nav-link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -5px;
+    height: 5px;
+    background: currentColor;
+    clip-path: polygon(0 81%, 18% 30%, 42% 6%, 75% 18%, 100% 79%, 69% 60%, 17% 82%, 3% 99%, 24% 53%);
+  }
+  .nr-reader .topnav .nav-link[aria-current="page"]::after {
+    inset: auto 5% 1px;
   }
   .nr-reader .m-hdr:has(.m-hdr-brand) .rm-brand-mark {
-    width: 106px !important;
+    width: clamp(106px, 32vw, 137px) !important;
     background-image: url(/assets/reader/logo.svg) !important;
     transform: rotate(-3deg);
   }
   .nr-reader .m-hdr:has(.m-hdr-brand) .m-hdr-brand {
-    width: 106px;
+    width: clamp(106px, 32vw, 137px);
+    padding: 0;
     justify-content: start;
   }
   .nr-reader .m-hdr:has(.m-hdr-brand) .m-hdr-heading {
