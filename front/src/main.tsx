@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 
 import { RouterProvider } from "react-router/dom";
 import "@/src/styles/globals.css";
+import "@/src/styles/reader.css";
 import { LivingArchivePreviewRouteLifetime } from "@/features/public/route/living-archive-preview-route-lifetime";
 import { AuthProvider } from "./app/auth-context";
 import { createReadmatesRouter } from "./app/router";

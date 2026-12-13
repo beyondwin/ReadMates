@@ -5,7 +5,7 @@ import { FRONTEND_OBSERVABILITY_BROWSER_PATH } from "../../shared/observability/
 test("local Vite proxy forwards route telemetry to Spring", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "읽는사이", level: 1 }),
+    page.getByRole("heading", { name: "같은 책, 다른 질문.", level: 1 }),
   ).toBeVisible();
 
   const telemetryResponse = page.waitForResponse((response) => {
@@ -17,8 +17,8 @@ test("local Vite proxy forwards route telemetry to Spring", async ({ page }) => 
   });
 
   await page
-    .getByRole("navigation", { name: "공개 내비게이션" })
-    .getByRole("link", { name: "공개 기록" })
+    .getByRole("navigation", { name: "클럽 바로가기" })
+    .getByRole("link", { name: "최근 공개 기록 보기" })
     .click();
 
   await expect(page).toHaveURL(/\/records$/);
