@@ -17,8 +17,8 @@ type CliOptions = LighthouseRouteFilters & {
 };
 
 const authLabels: Record<Exclude<LighthouseRouteAuth, "none">, string> = {
-  member: "안멤버1",
-  host: "김호스트 · 호스트",
+  member: "안도윤",
+  host: "김서우 · 호스트",
   admin: "플랫폼 관리자 · OWNER",
 };
 
@@ -91,6 +91,7 @@ async function ensureAuth(page: Page, auth: LighthouseRouteAuth, baseUrl: string
     return;
   }
   await page.goto(new URL("/login", baseUrl).toString());
+  await page.getByText("개발 계정으로 로그인").click();
   await page.getByRole("button", { name: authLabels[auth] }).click();
   await page.waitForLoadState("networkidle");
 }

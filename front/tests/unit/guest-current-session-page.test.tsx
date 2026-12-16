@@ -23,7 +23,7 @@ const guestCurrentSession = {
     questionDeadlineAt: "2026-08-08T23:59:00",
     attendees: [{ displayName: "읽는이", avatarKey: "book", rsvpStatus: "GOING", attendanceStatus: "UNKNOWN" }],
     board: {
-      questions: [{ priority: 1, text: "다가오는 질문", draftThought: "초안 생각", authorName: "읽는이", authorShortName: "읽는", avatarKey: "book" }],
+      questions: [{ priority: 1, text: "다가오는 질문 (85쪽)", draftThought: "초안 생각", authorName: "읽는이", authorShortName: "읽는", avatarKey: "book" }],
       longReviews: [{ title: "서평", content: "공개 서평", authorName: "읽는이", authorShortName: "읽는", avatarKey: "book" }],
     },
   },
@@ -42,6 +42,7 @@ describe("guest current session page", () => {
 
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole("heading", { name: "파도" })).toBeVisible();
+    expect(screen.getByText("읽는이 · 85쪽")).toBeVisible();
     expect(screen.getByText("다가오는 질문")).toBeVisible();
     expect(screen.getByText("공개 서평")).toBeVisible();
     expect(screen.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/clubs/alpha/app/archive");

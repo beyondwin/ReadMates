@@ -120,10 +120,15 @@ test("anonymous visitors enter from public surfaces and browse guest-readable cl
   await expect(failedResponses).toEqual([]);
   await expect(page.locator(".nr-visit").getByRole("heading", { name: "E2E 현재 세션 책" })).toBeVisible();
   await expect(page.locator(".nr-visit").getByRole("link", { name: /모임 질문/ })).toBeVisible();
+  const recent = page.locator(".nr-visit .nr-guest-book");
+  await expect(recent).toHaveCount(2);
+  const destinations = await recent.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  expect(new Set(destinations).size).toBe(2);
+  for (const href of destinations) expect(href).toContain(appBase + "/sessions/");
   const desktopHeader = page.locator(".nr-guest-shell .nr-header");
   await expect(desktopHeader.getByRole("link", { name: "읽는사이" })).toHaveAttribute("href", clubBase + "/about");
   await expect(page.locator(".m-tabbar")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "초대장 보기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "받은 초대장 여는 법" })).toBeVisible();
   await expect(desktopHeader.getByLabel("게스트 계정")).toHaveCount(0);
   await expectNoPersistentGuestConversion(page);
 
@@ -299,7 +304,7 @@ test("authenticated users keep public browse and explicit target join actions", 
 
   await page.goto("/clubs/sample-book-club");
   await expect(page.getByRole("link", { name: "둘러보기", exact: true })).toHaveAttribute("href", emptyClubAppBase);
-  await page.getByRole("link", { name: "멤버로 시작", exact: true }).first().click();
+  await page.getByRole("link", { name: "이 클럽 참여 신청", exact: true }).first().click();
   await expect.poll(() => issuedIntentRequests).toBe(1);
   await expect.poll(() => oauthStartUrl).toContain("joinClub=sample-book-club");
   expect(oauthStartUrl).toContain("joinIntent=browser-issued-intent-000000000000000");
@@ -409,7 +414,7 @@ test("public entry and every guest reading surface remain responsive at mobile a
       }
       if (surface.path === appBase) {
         await expect(page.locator(".m-tabbar")).toHaveCount(0);
-        await expectTapTarget(page.getByRole("button", { name: "초대장 보기" }));
+        await expectTapTarget(page.getByRole("button", { name: "받은 초대장 여는 법" }));
       } else if (surface.path === appBase + "/session/current") {
         await expect(page.locator(".m-tabbar")).toHaveCount(0);
         await expect(page.getByRole("banner").getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", appBase);
@@ -546,6 +551,7 @@ test("write 401 preserves the current-session draft and only offers reauthentica
     await route.continue();
   });
 
+  await page.locator(".nr-prep-tools:visible > summary").click();
   const question = page.locator(".desktop-only").getByRole("textbox", { name: "질문 1 내용" });
   await question.fill("만료 뒤에도 남아야 하는 질문");
   await page.locator(".desktop-only").getByRole("button", { name: "질문 저장" }).click();

@@ -1,3 +1,4 @@
+import { ReaderAccess } from "@/features/auth/ui/reader-access";
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { LogoutButton } from "@/features/auth/route/logout-button";
@@ -87,53 +88,30 @@ function BlockedMemberApp() {
   const publicAboutPath = clubSlug ? `/clubs/${encodeURIComponent(clubSlug)}/about` : "/about";
 
   return (
-    <main className="auth-pending-content">
-      <section className="auth-pending-section">
-        <div className="container">
-          <div className="surface auth-card auth-card--pending">
-            <p className="eyebrow">멤버십 확인 필요</p>
-            <h1 className="h1 editorial auth-card__title">멤버 공간에 들어갈 수 없습니다.</h1>
-            <p className="body auth-card__lede">
-              현재 멤버십 상태에서는 멤버 공간이 열리지 않습니다. 공개 페이지는 계속 볼 수 있습니다.
-            </p>
-            <div className="auth-card__actions auth-card__actions--primary">
-              <Link to={publicHomePath} className="btn btn-primary">
-                공개 홈
-              </Link>
-              <Link to={publicAboutPath} className="btn btn-ghost">
-                클럽 소개
-              </Link>
-              <LogoutButton className="btn btn-ghost" onLoggedOut={markLoggedOut} />
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <ReaderAccess restricted logout={<LogoutButton className="nr-settings-logout" onLoggedOut={markLoggedOut} />}>
+      <h1>멤버 공간에 들어갈 수 없습니다.</h1>
+      <p>클럽 소개와 공개 기록은 계속 읽을 수 있어요. 참여하려면 호스트에게 초대를 요청해 주세요.</p>
+      <Link to={publicHomePath} className="nr-write">
+        공개 홈 <i className="nr-icon nr-next" aria-hidden="true" />
+      </Link>
+      <Link to={publicAboutPath} className="nr-quiet-link">
+        클럽 소개 <i className="nr-icon nr-next" aria-hidden="true" />
+      </Link>
+    </ReaderAccess>
   );
 }
 
 function BlockedPlatformAdmin() {
   return (
-    <main className="auth-pending-content">
-      <section className="auth-pending-section">
-        <div className="container">
-          <div className="surface auth-card auth-card--pending">
-            <p className="eyebrow">권한 필요</p>
-            <h1 className="h1 editorial auth-card__title">플랫폼 관리 권한이 없습니다.</h1>
-            <p className="body auth-card__lede">
-              이 화면은 플랫폼 운영 권한이 있는 계정으로만 열 수 있습니다.
-            </p>
-            <div className="auth-card__actions auth-card__actions--primary">
-              <Link to="/app" className="btn btn-primary">
-                내 클럽으로
-              </Link>
-              <Link to="/" className="btn btn-ghost">
-                공개 홈
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <ReaderAccess restricted>
+      <h1>플랫폼 관리 권한이 없습니다.</h1>
+      <p>플랫폼 운영 계정으로만 열 수 있어요. 독서모임은 내 클럽에서 확인해 주세요.</p>
+      <Link to="/app" className="nr-write">
+        내 클럽으로 <i className="nr-icon nr-next" aria-hidden="true" />
+      </Link>
+      <Link to="/" className="nr-quiet-link">
+        공개 홈 <i className="nr-icon nr-next" aria-hidden="true" />
+      </Link>
+    </ReaderAccess>
   );
 }

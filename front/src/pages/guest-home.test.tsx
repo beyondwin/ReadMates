@@ -31,7 +31,7 @@ describe("guest member-home composition", () => {
           initialData={{
             current: { currentSession: null },
             upcoming: { items: [], nextCursor: null },
-            recentNotes: { items: [], nextCursor: null },
+            recentRecords: [],
             capabilities: { canWrite: false },
           }}
           clubSlug="alpha"
@@ -45,6 +45,48 @@ describe("guest member-home composition", () => {
 
     expect(screen.getByRole("link", { name: "클럽 노트" })).toHaveAttribute("href", "/clubs/alpha/app/notes");
     expect(screen.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/clubs/alpha/app/archive");
+  });
+
+  it("retries only the scoped archive preview and restores both links in meeting order", async () => {
+    const user = userEvent.setup();
+    const record = {
+      bookAuthor: "작가", date: "2026-12-05", title: "모임", bookImageUrl: null,
+      attendance: 4, total: 5, state: "PUBLISHED",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      items: [
+        { ...record, sessionId: "two", sessionNumber: 2, bookTitle: "새 책" },
+        { ...record, sessionId: "one", sessionNumber: 1, bookTitle: "지난 책" },
+      ],
+      nextCursor: null,
+    }), { headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <GuestHomeRoute
+          initialData={{
+            current: { currentSession: null },
+            upcoming: { items: [], nextCursor: null },
+            recentRecords: [],
+            widgetErrors: { recentRecords: { status: 503 } },
+            capabilities: { canWrite: false },
+          }}
+          clubSlug="alpha"
+          appBasePath="/clubs/alpha/app"
+          returnTo="/clubs/alpha/app"
+          LinkComponent={LinkComponent}
+          GuestHomeContent={GuestHomeContent}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText("아직 둘러볼 수 있는 모임 기록이 없어요.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다시 시도" }));
+    const links = await screen.findAllByRole("link", { name: /게스트 열람 허용/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/clubs/alpha/app/sessions/two", "/clubs/alpha/app/sessions/one",
+    ]);
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/bff/api/public/clubs/alpha/browse/archive?limit=2"]);
+    expect(screen.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
   });
 
   it("keeps successful widgets, leaves a failed retry recoverable, then updates only the retried widget", async () => {
@@ -77,20 +119,7 @@ describe("guest member-home composition", () => {
           initialData={{
             current: { currentSession: null },
             upcoming: { items: [], nextCursor: null },
-            recentNotes: {
-              items: [{
-                sessionId: "s1",
-                sessionNumber: 1,
-                bookTitle: "책",
-                date: "2026-08-02",
-                authorName: "이름",
-                authorShortName: "이",
-                avatarKey: "book",
-                kind: "HIGHLIGHT",
-                text: "성공한 노트",
-              }],
-              nextCursor: null,
-            },
+            recentRecords: [{ sessionId: "s1", bookTitle: "책" }],
             widgetErrors: { upcoming: { status: 429, retryAfterSeconds: 17 } },
             capabilities: { canWrite: false },
           }}

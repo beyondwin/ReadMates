@@ -27,6 +27,11 @@
   margin-inline: auto;
   height: 100px;
 }
+.living-archive-preview__identity {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
 .living-archive-preview__wordmark {
   display: block;
   width: min(35vw, 185px);
@@ -173,7 +178,7 @@
 .lap-reader-trace__copy span { display: block; }
 .lap-next-entry { order: 2; width: var(--lap-width); margin-top: 36px; }
 .lap-invitation-boundary h2 { font-size: 22px; border-bottom: 2px solid; padding-bottom: 18px; }
-.lap-invitation-boundary__actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-block: 20px; }
+.lap-invitation-boundary__actions { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; margin-block: 20px; }
 .lap-invitation-boundary__actions .btn {
   display: inline-flex;
   align-items: center;
@@ -186,7 +191,10 @@
   font-size: 15px;
 }
 .lap-invitation-boundary__actions .btn-primary { background: var(--accent); color: var(--lap-bone); padding-inline: 20px; }
-.lap-archive-index { border-bottom: 1px solid; }
+.lap-invitation-boundary__actions .btn { font-weight: 740; }
+.lap-reader-trace__copy { font-weight: 650; line-height: 1.55; }
+.lap-archive-index { border-bottom: 1px solid var(--line); }
+.lap-archive-index span { color: var(--text-2); font-size: 14px; }
 @media (max-width: 880px) {
   .living-archive-preview { --lap-width: 89%; }
   .living-archive-preview__header { height: 70px; }

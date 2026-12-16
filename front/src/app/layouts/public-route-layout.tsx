@@ -37,7 +37,7 @@ export function PublicRouteLayout() {
   const path = location.pathname.slice(basePath.length).replace(/\/$/, "");
   const home = !["/about", "/records"].includes(path) && !path.startsWith("/sessions/");
   const authPage = path === "/login" || path.startsWith("/reset-password/");
-  const { clubSlug, signedIn, status } = usePublicReader(basePath);
+  const { appHref, clubSlug, signedIn, status } = usePublicReader(basePath);
   const back = path.startsWith("/sessions/") ? "/records" : path === "/records" ? "/about" : "";
   const app = basePath + "/app";
   const login = basePath ? `/login?returnTo=${encodeURIComponent(app)}` : "/login";
@@ -56,7 +56,7 @@ export function PublicRouteLayout() {
           </Link>
         )}
         {!authPage && (
-          <Link to={signedIn ? (status ? app : "/app") : login}>
+          <Link to={signedIn ? (basePath && status ? appHref : "/app") : login}>
             {signedIn ? (status === "ACTIVE" ? "멤버 화면" : "내 클럽") : "로그인"}
           </Link>
         )}

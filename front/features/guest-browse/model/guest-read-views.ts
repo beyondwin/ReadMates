@@ -124,13 +124,14 @@ export type GuestArchiveSessionReadView = {
   attendance: number;
   total: number;
   state: string;
+  summaryExcerpt?: string;
 };
 
 export type GuestHomeReadView = {
   current: { currentSession: GuestSessionReadView | null };
   upcoming: GuestPage<GuestUpcomingSessionReadView>;
-  recentNotes: GuestPage<GuestNoteFeedItemReadView>;
-  widgetErrors?: Partial<Record<"current" | "upcoming" | "recentNotes", { status?: number; retryAfterSeconds?: number }>>;
+  recentRecords: Pick<GuestArchiveSessionReadView, "sessionId" | "bookTitle">[];
+  widgetErrors?: Partial<Record<"current" | "upcoming" | "recentRecords", { status?: number; retryAfterSeconds?: number }>>;
   capabilities: GuestCapabilities;
 };
 
@@ -171,13 +172,13 @@ export function guestSessionReadView(response: GuestCurrentSessionInput): { curr
 export function guestHomeReadView(
   current: GuestCurrentSessionInput,
   upcoming: GuestPage<GuestUpcomingSessionReadView>,
-  recentNotes: GuestPage<GuestNoteFeedInput>,
+  recentRecords: GuestHomeReadView["recentRecords"],
   widgetErrors?: GuestHomeReadView["widgetErrors"],
 ): GuestHomeReadView {
   return {
     current: guestSessionReadView(current),
     upcoming: guestUpcomingPageReadView(upcoming),
-    recentNotes: guestNoteFeedPageReadView(recentNotes),
+    recentRecords,
     capabilities: { canWrite: false },
     ...(widgetErrors && Object.keys(widgetErrors).length ? { widgetErrors } : {}),
   };
@@ -248,5 +249,20 @@ export function guestNoteFeedReadPage(feed: GuestPage<GuestNoteFeedInput>): Page
 }
 
 export function guestArchivePageReadView(page: GuestPage<GuestArchiveSessionReadView>): GuestPage<GuestArchiveSessionReadView> {
-  return { items: page.items.map((session) => ({ sessionId: session.sessionId, sessionNumber: session.sessionNumber, title: session.title, bookTitle: session.bookTitle, bookAuthor: session.bookAuthor, bookImageUrl: session.bookImageUrl, date: session.date, attendance: session.attendance, total: session.total, state: session.state })), nextCursor: page.nextCursor };
+  return {
+    items: page.items.map((session) => ({
+      sessionId: session.sessionId,
+      sessionNumber: session.sessionNumber,
+      title: session.title,
+      bookTitle: session.bookTitle,
+      bookAuthor: session.bookAuthor,
+      bookImageUrl: session.bookImageUrl,
+      date: session.date,
+      attendance: session.attendance,
+      total: session.total,
+      state: session.state,
+      summaryExcerpt: session.summaryExcerpt,
+    })),
+    nextCursor: page.nextCursor,
+  };
 }

@@ -1,0 +1,47 @@
+/* Keep the illustration in its own column as the preview heading grows. */
+@media screen and (min-width: 881px) {
+  .nr-guest-shell .rm-guest-route.container {
+    max-width: 750px;
+  }
+  .nr-guest-shell .rm-guest-route :is(.rm-guest-lock, .rm-guest-my-space) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-rows: 1fr 1fr;
+    gap: 0 16px;
+    align-items: center;
+    max-width: none;
+    padding-top: 12px;
+  }
+  .nr-guest-shell .rm-guest-route .rm-guest-lock::before,
+  .nr-guest-shell .rm-guest-route .rm-guest-my-space::after {
+    position: static;
+    grid-area: 1 / 2 / 3 / 3;
+    width: 100%;
+  }
+  .nr-guest-shell .rm-guest-route .eyebrow {
+    align-self: end;
+    margin-bottom: 14px;
+    font-size: 16px;
+  }
+  .nr-guest-shell .rm-guest-route :is(.rm-guest-lock, .rm-guest-my-space) .h1 {
+    align-self: start;
+    margin: 0;
+  }
+  .nr-guest-shell .rm-guest-route :is(.rm-guest-lock, .rm-guest-my-space) p.body {
+    grid-column: 1 / -1;
+    max-width: 32em;
+    line-height: 1.7;
+    font-size: 16px;
+    margin: 16px 0 24px;
+  }
+  .nr-guest-shell .rm-guest-route .nr-write {
+    justify-self: start;
+    width: fit-content;
+    min-height: 52px;
+    padding-inline: 26px;
+    font-size: 17px;
+  }
+  .nr-guest-shell .rm-guest-route .nr-return-records {
+    grid-column: 1 / -1;
+  }
+}

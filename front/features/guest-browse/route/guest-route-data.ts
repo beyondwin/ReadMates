@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import {
   fetchGuestArchive,
+  fetchGuestRecentRecords,
   fetchGuestArchiveDetail,
   fetchGuestCurrentSession,
   fetchGuestNoteFeed,
@@ -35,20 +36,20 @@ function requiredSessionId(args?: Pick<LoaderFunctionArgs, "params">) {
 
 export async function guestHomeLoader(args?: Pick<LoaderFunctionArgs, "params">) {
   const clubSlug = requiredClubSlug(args);
-  const [current, upcoming, recentNotes] = await Promise.allSettled([
+  const [current, upcoming, recentRecords] = await Promise.allSettled([
     fetchGuestCurrentSession(clubSlug),
     fetchGuestUpcomingSessions(clubSlug),
-    fetchGuestNoteFeed(clubSlug, { limit: 5 }),
+    fetchGuestRecentRecords(clubSlug),
   ]);
   const widgetErrors = {
     ...(current.status === "rejected" ? { current: guestWidgetError(current.reason) } : {}),
     ...(upcoming.status === "rejected" ? { upcoming: guestWidgetError(upcoming.reason) } : {}),
-    ...(recentNotes.status === "rejected" ? { recentNotes: guestWidgetError(recentNotes.reason) } : {}),
+    ...(recentRecords.status === "rejected" ? { recentRecords: guestWidgetError(recentRecords.reason) } : {}),
   };
   return guestHomeReadView(
     current.status === "fulfilled" ? current.value : { currentSession: null },
     upcoming.status === "fulfilled" ? upcoming.value : { items: [], nextCursor: null },
-    recentNotes.status === "fulfilled" ? recentNotes.value : { items: [], nextCursor: null },
+    recentRecords.status === "fulfilled" ? recentRecords.value : [],
     widgetErrors,
   );
 }

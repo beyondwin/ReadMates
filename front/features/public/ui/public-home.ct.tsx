@@ -58,6 +58,7 @@ const publicSessionView: PublicSessionDetailView = {
 test("PublicSession keeps long public copy within the body scale", async ({ mount, page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   const component = await mount(<div className="nr-reader nr-public"><PublicSession session={publicSessionView} /></div>);
+  await component.locator(".nr-public-extras > summary").click();
   const longCopyMetrics = await Promise.all(
     (
       [
@@ -108,6 +109,9 @@ for (const width of [320, 390, 1360]) {
     await expect(component.getByRole("dialog")).toBeVisible();
     const login = component.getByRole("dialog").getByRole("link", { name: "기존 멤버 로그인" });
     await expect(login).toBeFocused();
+    await expect(login).toHaveCSS("text-decoration-line", "underline");
+    await expect(login).toHaveCSS("border-top-width", "0px");
+    await expect(login).toHaveCSS("color", "rgb(195, 46, 22)");
     await expect(login).toHaveCSS("outline-color", "rgb(195, 46, 22)");
     await expect(login).toHaveCSS("box-shadow", "none");
     await page.keyboard.press("Tab");

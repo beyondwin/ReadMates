@@ -203,14 +203,35 @@ export function RouteErrorPage({
   onRetry,
 }: RouteErrorPageProps) {
   const location = useLocation();
+  const state = useAuth();
+  if (variant === "member" && status === 404 && /^\/clubs\/[^/]+\/app\/?$/.test(location.pathname)) {
+    const signedIn = state.status === "ready" && state.auth.authenticated;
+    return (
+      <div className="nr-reader">
+        <header className="nr-header">
+          <img src="/assets/reader/logo.svg" alt="ReadMates" />
+          <Link to={signedIn ? "/" : "/login"}>{signedIn ? "클럽 둘러보기" : "로그인"}</Link>
+        </header>
+        <main className="nr-quiet nr-unavailable-club">
+          <h1>클럽을 열 수 없어요.</h1>
+          <p>클럽 주소를 확인해 주세요. 같은 문제가 계속되면 초대한 호스트에게 문의해 주세요.</p>
+          <Link className="nr-write" to={signedIn ? "/app" : "/"}>
+            {signedIn ? "내 클럽" : "공개 홈으로"} <i className="nr-icon nr-next" aria-hidden="true" />
+          </Link>
+        </main>
+      </div>
+    );
+  }
   const canRetryPublicLoad =
     variant === "public" && isRetryablePublicStatus(status) && typeof onRetry === "function";
   const view = classifyStatus(status, variant, canRetryPublicLoad);
   const metadata = metadataForRouteError(variant, status);
   const actionHref = scopedAppLinkTarget(location.pathname, view.actionHref);
-  const primaryAction: ErrorExperienceAction = canRetryPublicLoad
+  const retryMeeting = variant === "member" && /\/app(?:\/session\/current)?\/?$/.test(location.pathname)
+    && status >= 500 && typeof onRetry === "function";
+  const primaryAction: ErrorExperienceAction = canRetryPublicLoad || retryMeeting
     ? {
-        label: retryState === "loading" ? "다시 불러오는 중" : "다시 시도",
+        label: retryState === "loading" ? "다시 불러오는 중" : retryMeeting ? "다시 불러오기" : "다시 시도",
         disabled: retryState === "loading",
         onClick: onRetry,
       }
@@ -218,7 +239,7 @@ export function RouteErrorPage({
   const secondaryAction: ErrorExperienceAction | undefined =
     variant === "public"
       ? { href: publicRecordsTarget(location.pathname), label: "공개 기록으로 이동" }
-      : undefined;
+      : retryMeeting ? { href: "/app", label: "내 클럽으로" } : undefined;
 
   return (
     <>
@@ -226,8 +247,8 @@ export function RouteErrorPage({
       <ErrorExperience
         variant={variant}
         eyebrow={view.eyebrow}
-        heading={view.heading}
-        body={view.body}
+        heading={retryMeeting ? "이번 모임을 불러오지 못했어요." : view.heading}
+        body={retryMeeting ? (globalThis.navigator?.onLine === false ? "인터넷 연결을 확인한 뒤 다시 불러와 주세요." : "잠시 후 다시 불러와 주세요.") : view.body}
         reassurance={view.reassurance}
         primaryAction={primaryAction}
         secondaryAction={secondaryAction}
@@ -276,7 +297,7 @@ export function NotFoundRoute({ variant }: { variant: RouteErrorVariant }) {
         <h1>이 페이지를 찾지 못했어요.</h1>
         <p>주소를 다시 확인해 주세요.</p>
         <Link className="nr-write" to={joined ? `/clubs/${club}/app` : signedIn ? "/app" : "/"}>
-          {signedIn ? "모임으로" : "공개 홈으로"} <i className="nr-icon nr-next" aria-hidden="true" />
+          {joined ? "모임으로" : signedIn ? "내 클럽으로" : "공개 홈으로"} <i className="nr-icon nr-next" aria-hidden="true" />
         </Link>
       </main>
     </>

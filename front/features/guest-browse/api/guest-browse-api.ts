@@ -77,8 +77,14 @@ export function fetchGuestNoteFeed(clubSlug: string, page?: GuestNoteFeedPageReq
   return readmatesPublicFetch<unknown>(browsePath(clubSlug, `/notes/feed${noteFeedSearchParams(page)}`)).then(parseGuestNoteFeed);
 }
 
+export async function fetchGuestRecentRecords(clubSlug: string) {
+  const path = browsePath(clubSlug, "/archive" + pageSearchParams({ limit: 2 }));
+  const page = parseGuestArchive(await readmatesPublicFetch<unknown>(path));
+  return page.items.map(({ sessionId, bookTitle }) => ({ sessionId, bookTitle }));
+}
+
 export function fetchGuestArchive(clubSlug: string, page?: GuestBrowsePage): Promise<GuestArchivePage> {
-  return readmatesPublicFetch<unknown>(browsePath(clubSlug, `/archive${pageSearchParams(page)}`)).then(parseGuestArchive);
+  return readmatesPublicFetch<unknown>(browsePath(clubSlug, `/archive${pageSearchParams(page)}&includeExcerpt=true`)).then(parseGuestArchive);
 }
 
 export function fetchGuestArchiveDetail(clubSlug: string, sessionId: string): Promise<GuestArchiveDetail> {
