@@ -160,6 +160,7 @@ class JdbcCurrentSessionAdapter(
         sessionId: UUID,
         clubId: UUID,
         membershipId: UUID? = null,
+        includeIdentity: Boolean,
     ): List<CurrentSessionQuestion> {
         val membershipFilter = if (membershipId == null) "" else "and questions.membership_id = ?"
         val args = mutableListOf<Any>(sessionId.dbString(), clubId.dbString())
@@ -170,6 +171,8 @@ class JdbcCurrentSessionAdapter(
         return jdbcTemplate.query(
             """
             select
+              questions.id,
+              questions.question_version,
               questions.priority,
               questions.text,
               questions.draft_thought,
@@ -192,6 +195,8 @@ class JdbcCurrentSessionAdapter(
             """.trimIndent(),
             { resultSet, _ ->
                 CurrentSessionQuestion(
+                    questionId = if (includeIdentity) resultSet.getString("id") else null,
+                    questionVersion = if (includeIdentity) resultSet.getLong("question_version") else null,
                     priority = resultSet.getInt("priority"),
                     text = resultSet.getString("text"),
                     draftThought = resultSet.getString("draft_thought"),
@@ -418,22 +423,22 @@ class JdbcCurrentSessionAdapter(
         jdbcTemplate: JdbcTemplate,
     ): CurrentSessionDetail {
         val sessionId = uuid("id")
-        val myRsvpStatus =
+        val participation =
             jdbcTemplate
                 .query(
                     """
-                    select rsvp_status
+                    select rsvp_status, question_submission_version
                     from session_participants
                     where session_id = ?
                       and membership_id = ?
                       and club_id = ?
                       and participation_status = 'ACTIVE'
                     """.trimIndent(),
-                    { resultSet, _ -> resultSet.getString("rsvp_status") },
+                    { resultSet, _ -> resultSet.getString("rsvp_status") to resultSet.getLong("question_submission_version") },
                     sessionId.dbString(),
                     member.membershipId.dbString(),
                     member.clubId.dbString(),
-                ).firstOrNull() ?: "NO_RESPONSE"
+                ).firstOrNull()
 
         return CurrentSessionDetail(
             sessionId = sessionId.toString(),
@@ -450,15 +455,16 @@ class JdbcCurrentSessionAdapter(
             meetingUrl = getString("meeting_url"),
             meetingPasscode = getString("meeting_passcode"),
             questionDeadlineAt = utcOffsetDateTime("question_deadline_at").toString(),
-            myRsvpStatus = myRsvpStatus,
+            myRsvpStatus = participation?.first ?: "NO_RESPONSE",
+            questionSubmissionVersion = participation?.second?.takeIf { member.isActive },
             attendees = emptyList(),
             myCheckin = findMyCheckin(jdbcTemplate, sessionId, member),
-            myQuestions = findQuestions(jdbcTemplate, sessionId, member.clubId, member.membershipId),
+            myQuestions = findQuestions(jdbcTemplate, sessionId, member.clubId, member.membershipId, member.isActive),
             myOneLineReview = findMyOneLineReview(jdbcTemplate, sessionId, member),
             myLongReview = findMyLongReview(jdbcTemplate, sessionId, member),
             board =
                 CurrentSessionBoard(
-                    questions = findQuestions(jdbcTemplate, sessionId, member.clubId),
+                    questions = findQuestions(jdbcTemplate, sessionId, member.clubId, includeIdentity = member.isActive),
                     longReviews = findBoardLongReviews(jdbcTemplate, sessionId, member),
                 ),
         )

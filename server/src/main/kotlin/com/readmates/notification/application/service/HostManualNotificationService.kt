@@ -18,8 +18,10 @@ import com.readmates.notification.application.model.ManualNotificationSessionSum
 import com.readmates.notification.application.model.ManualNotificationTemplateOption
 import com.readmates.notification.application.model.ManualNotificationTemplatePreview
 import com.readmates.notification.application.model.ManualNotificationWarning
+import com.readmates.notification.application.model.NotificationEmailTemplates
 import com.readmates.notification.application.model.allowedManualAudiences
 import com.readmates.notification.application.model.defaultManualAudience
+import com.readmates.notification.application.model.hasValidRecipientEdits
 import com.readmates.notification.application.port.`in`.ManageManualHostNotificationsUseCase
 import com.readmates.notification.application.port.out.ManualNotificationConfirmAttempt
 import com.readmates.notification.application.port.out.ManualNotificationConfirmInsertStatus
@@ -73,7 +75,7 @@ class HostManualNotificationService(
                     enabled = disabledReason == null,
                     disabledReason = disabledReason,
                     defaultAudience = defaultManualAudience(eventType),
-                    allowedAudiences = allowedManualAudiences(eventType),
+                    allowedAudiences = allowedManualAudiences(eventType, session?.state),
                 )
             }
         val members = manualDispatchPort.listMembers(currentHost.clubId, sessionId, search, pageRequest)
@@ -108,7 +110,7 @@ class HostManualNotificationService(
         command: ManualNotificationPreviewCommand,
     ): ManualNotificationPreview {
         val currentHost = requireHost(host)
-        validateSelection(currentHost, command.selection)
+        val session = validateSelection(currentHost, command.selection)
         val targetSnapshot = manualDispatchPort.previewTargets(currentHost.clubId, command.selection)
         requireEligibleTarget(targetSnapshot, command.selection.requestedChannels)
         val recent =
@@ -130,7 +132,12 @@ class HostManualNotificationService(
         return ManualNotificationPreview(
             previewId = previewId,
             expiresAt = expiresAt,
-            template = templatePreview(command.selection.eventType),
+            template =
+                if (command.selection.audience == ManualNotificationAudience.RSVP_PENDING) {
+                    NotificationEmailTemplates.pendingReminderPreview(session.sessionNumber)
+                } else {
+                    templatePreview(command.selection.eventType)
+                },
             audience =
                 ManualNotificationAudiencePreview(
                     baseGroup = command.selection.audience,
@@ -199,20 +206,9 @@ class HostManualNotificationService(
     private fun validateSelection(
         host: CurrentMember,
         selection: ManualNotificationSelection,
-    ) {
-        if (
-            selection.eventType !in manualTemplates ||
-            selection.audience !in allowedManualAudiences(selection.eventType)
-        ) {
-            throw NotificationApplicationException(
-                NotificationApplicationError.MANUAL_NOTIFICATION_TEMPLATE_UNAVAILABLE,
-                "Manual notification template is unavailable",
-            )
-        }
+    ): ManualNotificationSessionContext {
         val session = manualDispatchPort.findSessionContext(host.clubId, selection.sessionId) ?: throw notFound()
-        session.manualDispatchDisabledReason(selection.eventType)?.let {
-            throw NotificationApplicationException(NotificationApplicationError.MANUAL_NOTIFICATION_STATE_INVALID, it)
-        }
+        validateTemplate(session, selection)
         val currentRevision = session.contentRevision(selection.eventType)
         if (currentRevision == null || selection.contentRevision != currentRevision) {
             throw NotificationApplicationException(
@@ -220,33 +216,36 @@ class HostManualNotificationService(
                 "Manual notification content revision is stale",
             )
         }
-        val editedIds = validateSelectionShape(selection)
-        if (!manualDispatchPort.validateMembershipEdits(host.clubId, editedIds)) {
+        if (!selection.hasValidRecipientEdits()) throw selectionInvalid()
+        val editedIds = selection.selectedMembershipIds + selection.includedMembershipIds + selection.excludedMembershipIds
+        if (!manualDispatchPort.validateMembershipEdits(host.clubId, editedIds.toSet())) {
             throw recipientInvalid()
         }
+        return session
     }
 
-    private fun validateSelectionShape(selection: ManualNotificationSelection): Set<UUID> {
-        val selected = selection.selectedMembershipIds
-        val included = selection.includedMembershipIds
-        val excluded = selection.excludedMembershipIds
-        val legacyEdits = included + excluded
-        val legacyEditsAreInvalid =
-            included.size != included.toSet().size ||
-                excluded.size != excluded.toSet().size ||
-                included.toSet().intersect(excluded.toSet()).isNotEmpty()
-        val audienceShapeIsInvalid =
-            if (selection.audience == ManualNotificationAudience.SELECTED_MEMBERS) {
-                selected.isEmpty() ||
-                    selected.size != selected.toSet().size ||
-                    legacyEdits.isNotEmpty()
-            } else {
-                selected.isNotEmpty()
-            }
-        if (legacyEditsAreInvalid || audienceShapeIsInvalid) {
-            throw selectionInvalid()
+    private fun validateTemplate(
+        session: ManualNotificationSessionContext,
+        selection: ManualNotificationSelection,
+    ) {
+        if (selection.audience == ManualNotificationAudience.RSVP_PENDING && session.state != "OPEN") {
+            throw NotificationApplicationException(
+                NotificationApplicationError.MANUAL_NOTIFICATION_STATE_INVALID,
+                "Pending reminders require an open session",
+            )
         }
-        return (selected + legacyEdits).toSet()
+        if (
+            selection.eventType !in manualTemplates ||
+            selection.audience !in allowedManualAudiences(selection.eventType, session.state)
+        ) {
+            throw NotificationApplicationException(
+                NotificationApplicationError.MANUAL_NOTIFICATION_TEMPLATE_UNAVAILABLE,
+                "Manual notification template is unavailable",
+            )
+        }
+        session.manualDispatchDisabledReason(selection.eventType)?.let {
+            throw NotificationApplicationException(NotificationApplicationError.MANUAL_NOTIFICATION_STATE_INVALID, it)
+        }
     }
 
     private fun ManualNotificationSessionContext.toSummary(): ManualNotificationSessionSummary =

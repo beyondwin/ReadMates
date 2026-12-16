@@ -118,6 +118,7 @@ class HostActionNotificationException(
 ) : RuntimeException(error.name)
 
 enum class ManualNotificationAudience {
+    RSVP_PENDING,
     ALL_ACTIVE_MEMBERS,
     SESSION_PARTICIPANTS,
     CONFIRMED_ATTENDEES,
@@ -172,7 +173,17 @@ fun defaultManualAudience(eventType: NotificationEventType): ManualNotificationA
         NotificationEventType.AI_GENERATION_READY -> ManualNotificationAudience.SESSION_PARTICIPANTS
     }
 
-fun allowedManualAudiences(eventType: NotificationEventType): Set<ManualNotificationAudience> =
+fun allowedManualAudiences(
+    eventType: NotificationEventType,
+    sessionState: String? = null,
+): Set<ManualNotificationAudience> =
+    if (eventType == NotificationEventType.SESSION_REMINDER_DUE && sessionState == "OPEN") {
+        defaultManualAudiences(eventType) + ManualNotificationAudience.RSVP_PENDING
+    } else {
+        defaultManualAudiences(eventType)
+    }
+
+private fun defaultManualAudiences(eventType: NotificationEventType): Set<ManualNotificationAudience> =
     when (eventType) {
         NotificationEventType.NEXT_BOOK_PUBLISHED,
         NotificationEventType.SESSION_REMINDER_DUE,
@@ -442,6 +453,23 @@ data class ManualNotificationSelection(
     val includedMembershipIds: List<UUID> = emptyList(),
     val sendMode: ManualNotificationSendMode = ManualNotificationSendMode.NOW,
 )
+
+fun ManualNotificationSelection.hasValidRecipientEdits(): Boolean {
+    val selected = selectedMembershipIds
+    val included = includedMembershipIds
+    val excluded = excludedMembershipIds
+    val hasNoEdits = included.isEmpty() && excluded.isEmpty()
+    return when (audience) {
+        ManualNotificationAudience.RSVP_PENDING -> hasNoEdits && selected.isEmpty()
+        ManualNotificationAudience.SELECTED_MEMBERS ->
+            hasNoEdits && selected.isNotEmpty() && selected.size == selected.toSet().size
+        else ->
+            selected.isEmpty() &&
+                included.size == included.toSet().size &&
+                excluded.size == excluded.toSet().size &&
+                included.toSet().intersect(excluded.toSet()).isEmpty()
+    }
+}
 
 data class ManualNotificationPreviewCommand(
     val selection: ManualNotificationSelection,

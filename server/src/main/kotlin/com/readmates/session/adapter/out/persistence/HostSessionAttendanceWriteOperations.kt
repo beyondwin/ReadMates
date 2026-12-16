@@ -50,6 +50,15 @@ internal class HostSessionAttendanceWriteOperations(
                 },
             )
         if (updated.any { count -> count == 0 }) throw HostSessionParticipantNotFoundException()
+        jdbcTemplate.update(
+            """
+            delete l from feedback_links l
+            join session_participants p on p.club_id=l.club_id and p.session_id=l.session_id and p.membership_id=l.membership_id
+            where l.club_id=? and l.session_id=? and (p.attendance_status<>'ATTENDED' or p.participation_status<>'ACTIVE')
+            """.trimIndent(),
+            command.host.clubId.dbString(),
+            command.sessionId.dbString(),
+        )
         return HostAttendanceResponse(
             sessionId = command.sessionId.toString(),
             count = command.entries.size,

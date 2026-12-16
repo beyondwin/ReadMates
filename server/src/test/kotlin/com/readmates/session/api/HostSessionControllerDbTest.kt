@@ -731,7 +731,7 @@ class HostSessionControllerDbTest(
             )
         assertThat(details)
             .contains(membershipId, """"from":"UNKNOWN"""", """"to":"ABSENT"""")
-            .doesNotContain("host@example.com", "김호스트")
+            .doesNotContain("host@example.com", "김서우")
     }
 
     @Test
@@ -2101,8 +2101,8 @@ class HostSessionControllerDbTest(
             clubId = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"),
             clubSlug = "readmates",
             email = "host@example.com",
-            displayName = "김호스트",
-            accountName = "김호스트",
+            displayName = "김서우",
+            accountName = "김서우",
             role = MembershipRole.HOST,
         )
 

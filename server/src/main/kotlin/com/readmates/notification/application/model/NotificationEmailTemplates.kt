@@ -15,6 +15,32 @@ data class NotificationRenderedCopy(
 )
 
 object NotificationEmailTemplates {
+    fun pendingReminderPreview(sessionNumber: Int): ManualNotificationTemplatePreview =
+        ManualNotificationTemplatePreview(
+            eventType = NotificationEventType.SESSION_REMINDER_DUE,
+            label = "참석 의사 미응답자 공지",
+            subject = "${sessionNumber}회차 모임에 함께하시나요?",
+            bodyPreview = "이번 모임에 참석할 수 있는지 알려 주세요. 답변은 모임 준비에 도움이 돼요.",
+        )
+
+    private fun pendingReminderDetail(
+        sessionNumber: Int,
+        clubSlug: String,
+    ): EventEmailDetail {
+        val preview = pendingReminderPreview(sessionNumber)
+        return EventEmailDetail(
+            label = "rsvp",
+            subject = preview.subject,
+            title = preview.subject,
+            summary = preview.bodyPreview,
+            contextLabel = "확인",
+            context = "참석 여부",
+            ctaLabel = "참석 여부 알리기",
+            deepLinkPath = clubScopedAppPath(clubSlug, "/session/current"),
+            inAppBody = preview.bodyPreview,
+        )
+    }
+
     fun eventCopy(
         eventType: NotificationEventType,
         sessionId: UUID,
@@ -24,17 +50,16 @@ object NotificationEmailTemplates {
         clubSlug: String,
         displayName: String?,
         appBaseUrl: String,
+        audience: ManualNotificationAudience? = null,
     ): NotificationRenderedCopy {
         val memberName = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: "멤버"
         val brandName = clubName.requiredClubName()
         val detail =
-            detailFor(
-                eventType = eventType,
-                sessionId = sessionId,
-                sessionNumber = sessionNumber,
-                bookTitle = bookTitle,
-                clubSlug = clubSlug,
-            )
+            if (eventType == NotificationEventType.SESSION_REMINDER_DUE && audience == ManualNotificationAudience.RSVP_PENDING) {
+                pendingReminderDetail(sessionNumber, clubSlug)
+            } else {
+                detailFor(eventType, sessionId, sessionNumber, bookTitle, clubSlug)
+            }
         val ctaUrl = absoluteUrl(appBaseUrl, detail.deepLinkPath)
         val contextRows =
             listOf(

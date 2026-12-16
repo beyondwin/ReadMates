@@ -150,6 +150,7 @@ class FeedbackDocumentService(
         parsedDocument: ParsedFeedbackDocument,
     ): FeedbackDocumentResult =
         FeedbackDocumentResult(
+            documentVersion = documentId.toString(),
             sessionId = session.sessionId.toString(),
             sessionNumber = session.sessionNumber,
             title = parsedDocument.title,
@@ -160,7 +161,10 @@ class FeedbackDocumentService(
             uploadedAt = uploadedAt.toString(),
             metadata = parsedDocument.metadata.map { FeedbackMetadataItemResult(it.label, it.value) },
             observerNotes = parsedDocument.observerNotes,
-            participants = parsedDocument.participants.map { it.toResult() },
+            participants =
+                parsedDocument.participants.mapIndexed { index, participant ->
+                    participant.toResult(feedbackBlockKey(documentId, index).toString())
+                },
             templateVersion = parsedDocument.templateVersion,
             overview = parsedDocument.overview.map { FeedbackMetadataItemResult(it.label, it.value) },
             highlights = parsedDocument.highlights.map { it.toResult() },

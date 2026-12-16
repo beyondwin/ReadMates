@@ -267,7 +267,7 @@ class JdbcGuestRecordBrowseAdapter(
             select
               sessions.id, sessions.number, sessions.title, sessions.book_title, sessions.book_author,
               sessions.book_image_url, date_format(sessions.session_date, '%Y-%m-%d') as session_date,
-              sessions.state,
+              sessions.state, left(trim(public_session_publications.public_summary), 241) as summary_excerpt,
               (select count(*) from session_participants
                where session_participants.session_id = sessions.id
                  and session_participants.club_id = sessions.club_id
@@ -279,6 +279,8 @@ class JdbcGuestRecordBrowseAdapter(
                  and session_participants.participation_status = 'ACTIVE') as total
             from sessions
             join clubs on clubs.id = sessions.club_id
+            left join public_session_publications on public_session_publications.session_id = sessions.id
+              and public_session_publications.club_id = sessions.club_id
             where clubs.slug = ?
               and clubs.status = 'ACTIVE'
               and clubs.public_visibility = 'PUBLIC'
@@ -514,6 +516,7 @@ class JdbcGuestRecordBrowseAdapter(
             getInt("attendance"),
             getInt("total"),
             getString("state"),
+            getString("summary_excerpt"),
         )
 
     private fun ResultSet.toArchiveDetailHeader() =

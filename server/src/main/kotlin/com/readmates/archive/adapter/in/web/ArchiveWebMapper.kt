@@ -35,6 +35,7 @@ fun ArchiveSessionResult.toWebDto() =
         attendance = attendance,
         total = total,
         published = published,
+        summaryExcerpt = summaryExcerpt,
         state = state,
         feedbackDocument = feedbackDocument.toWebDto(),
     )
@@ -135,6 +136,7 @@ fun MemberArchiveHighlightResult.toWebDto() =
 
 fun MemberArchiveQuestionResult.toWebDto() =
     MemberArchiveQuestionItem(
+        questionId = questionId,
         priority = priority,
         text = text,
         draftThought = draftThought,

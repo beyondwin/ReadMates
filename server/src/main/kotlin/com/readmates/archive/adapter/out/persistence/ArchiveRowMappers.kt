@@ -30,6 +30,7 @@ internal fun ResultSet.toArchiveSessionItem(currentMember: CurrentMember): Archi
         attendance = getInt("attendance"),
         total = getInt("total"),
         published = getBoolean("published"),
+        summaryExcerpt = getString("summary_excerpt"),
         state = getString("state"),
         feedbackDocument =
             MemberArchiveFeedbackDocumentStatusResult(

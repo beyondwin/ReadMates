@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.ObjectMapper
 import java.sql.ResultSet
@@ -154,7 +155,8 @@ class JdbcNotificationEventOutboxAdapter(
             targetDate,
         )
 
-    @Transactional
+    // Concurrent stale-row scans must not hold gap locks where another worker moves its claimed rows.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     @Suppress("SpreadOperator", "ReturnCount")
     override fun claimPublishable(limit: Int): List<NotificationEventOutboxItem> {
         if (limit <= 0) {
@@ -166,10 +168,9 @@ class JdbcNotificationEventOutboxAdapter(
             jdbcTemplate.query(
                 """
                 select id
-                from notification_event_outbox
-                where status in ('PENDING', 'FAILED')
-                  and next_attempt_at <= utc_timestamp(6)
-                order by next_attempt_at, created_at
+                from notification_event_outbox force index (notification_event_outbox_ready_idx)
+                where can_publish = true and next_attempt_at <= utc_timestamp(6)
+                order by next_attempt_at, created_at, id
                 limit ?
                 for update skip locked
                 """.trimIndent(),

@@ -35,6 +35,9 @@ class NotificationErrorHandler {
             NotificationApplicationError.INVALID_TEST_MAIL_EMAIL -> HttpStatus.BAD_REQUEST
             NotificationApplicationError.TEST_MAIL_COOLDOWN -> HttpStatus.TOO_MANY_REQUESTS
             NotificationApplicationError.MANUAL_NOTIFICATION_TEMPLATE_UNAVAILABLE -> HttpStatus.CONFLICT
+            NotificationApplicationError.MANUAL_NOTIFICATION_REMINDER_DUPLICATE,
+            NotificationApplicationError.MANUAL_NOTIFICATION_POLICY_UNAVAILABLE,
+            -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_AUDIENCE_EMPTY -> HttpStatus.UNPROCESSABLE_CONTENT
             NotificationApplicationError.DUPLICATE_NOTIFICATION_DISPATCH -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_PREVIEW_NOT_FOUND -> HttpStatus.NOT_FOUND
@@ -64,6 +67,10 @@ class NotificationErrorHandler {
             NotificationApplicationError.TEST_MAIL_COOLDOWN -> "잠시 후 테스트 메일을 다시 시도해 주세요."
             NotificationApplicationError.MANUAL_NOTIFICATION_TEMPLATE_UNAVAILABLE ->
                 "현재 상태에서는 이 알림을 보낼 수 없습니다."
+            NotificationApplicationError.MANUAL_NOTIFICATION_REMINDER_DUPLICATE ->
+                "오늘은 모임 전날 자동 알림이 예정되어 있거나 이미 요청됐어요. 미응답자 공지는 추가로 보내지 않아요."
+            NotificationApplicationError.MANUAL_NOTIFICATION_POLICY_UNAVAILABLE ->
+                "자동 알림 설정을 확인할 수 없어요. 전날 알림 설정을 저장하고 다시 시도해 주세요."
             NotificationApplicationError.MANUAL_NOTIFICATION_AUDIENCE_EMPTY ->
                 "선택한 채널로 알림을 받을 수 있는 대상이 없습니다."
             NotificationApplicationError.DUPLICATE_NOTIFICATION_DISPATCH ->

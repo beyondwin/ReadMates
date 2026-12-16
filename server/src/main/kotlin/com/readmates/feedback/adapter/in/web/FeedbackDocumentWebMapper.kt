@@ -31,6 +31,7 @@ fun FeedbackDocumentListItemResult.toWebDto(): FeedbackDocumentListItem =
 
 fun FeedbackDocumentResult.toWebDto(): FeedbackDocumentResponse =
     FeedbackDocumentResponse(
+        documentVersion = documentVersion,
         sessionId = sessionId,
         sessionNumber = sessionNumber,
         title = title,
@@ -72,6 +73,7 @@ private fun FeedbackMetadataItemResult.toWebDto(): FeedbackMetadataItem =
 
 private fun FeedbackParticipantResult.toWebDto(): FeedbackParticipant =
     FeedbackParticipant(
+        blockKey = blockKey,
         number = number,
         name = name,
         role = role,

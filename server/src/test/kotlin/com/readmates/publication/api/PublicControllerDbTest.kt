@@ -65,8 +65,8 @@ class PublicControllerDbTest(
                 jsonPath("$.summary") { exists() }
                 jsonPath("$.highlights.length()") { value(3) }
                 jsonPath("$.highlights[0].text") { value("모르는 영역을 피하는 전략과 배움을 확장하는 전략의 장단점을 비교했다.") }
-                jsonPath("$.highlights[*].authorName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
-                jsonPath("$.highlights[*].authorShortName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
+                jsonPath("$.highlights[*].authorName") { value(hasItems("이수현", "최유진", "김서우")) }
+                jsonPath("$.highlights[*].authorShortName") { value(hasItems("이수현", "최유진", "김서우")) }
                 jsonPath("$.highlights[*].avatarKey") { value(hasItem("apple-green-book")) }
                 jsonPath("$.oneLiners.length()") { value(3) }
             }
@@ -134,9 +134,9 @@ class PublicControllerDbTest(
                 jsonPath("$.highlights[*].text") {
                     value(not(hasItem("왜곡된 인센티브와 보상 구조는 투자뿐 아니라 일상 조직에서도 판단을 흔들 수 있었다.")))
                 }
-                jsonPath("$.highlights[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.highlights[*].authorName") { value(not(hasItem("최유진"))) }
                 jsonPath("$.oneLiners.length()") { value(2) }
-                jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("최멤버2"))) }
+                jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("최유진"))) }
                 jsonPath("$.oneLiners[*].text") { value(not(hasItem("전기와 연감 형식이 왜 반복해서 등장하는지 계속 묻게 됐다."))) }
             }
     }
@@ -160,17 +160,17 @@ class PublicControllerDbTest(
             .andExpect {
                 status { isOk() }
                 jsonPath("$.highlights[*].authorName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.highlights[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.highlights[*].authorName") { value(not(hasItem("안도윤"))) }
                 jsonPath("$.highlights[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.highlights[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.highlights[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.highlights[?(@.authorName == '탈퇴한 멤버')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
                 jsonPath("$.highlights[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
                 jsonPath("$.oneLiners[*].authorName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.oneLiners[*].authorName") { value(not(hasItem("안도윤"))) }
                 jsonPath("$.oneLiners[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.oneLiners[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.oneLiners[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.oneLiners[?(@.authorName == '탈퇴한 멤버')].avatarKey") { value(hasItem("cloud-green-book")) }
                 jsonPath("$.oneLiners[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
             }

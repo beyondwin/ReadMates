@@ -37,6 +37,9 @@ internal class ArchiveListQueries {
                   sum(case when session_participants.attendance_status = 'ATTENDED' then 1 else 0 end) as attendance,
                   count(session_participants.id) as total,
                   coalesce(public_session_publications.visibility = 'PUBLIC', false) as published,
+                  case when public_session_publications.visibility in ('MEMBER', 'PUBLIC')
+                    then max(left(trim(public_session_publications.public_summary), 241))
+                  end as summary_excerpt,
                   latest_feedback_document.created_at as feedback_document_uploaded_at
                 from sessions
                 left join session_participants current_participant on current_participant.session_id = sessions.id

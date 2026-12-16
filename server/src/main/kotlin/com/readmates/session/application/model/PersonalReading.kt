@@ -1,5 +1,6 @@
 package com.readmates.session.application.model
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import java.time.LocalDate
 import java.util.UUID
 
@@ -17,6 +18,11 @@ data class PassageInput(
     val revision: Int? = null,
 )
 
+data class ReadingQuestion(
+    val questionId: UUID,
+    val body: String,
+)
+
 data class ReadingBook(
     val sessionId: UUID,
     val number: Int,
@@ -32,6 +38,8 @@ data class ReadingBook(
     val review: String?,
     val questions: List<String>,
     val passages: List<Passage>,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val questionEntries: List<ReadingQuestion>? = null,
 )
 
 class PassageConflict : RuntimeException("Review passage again")

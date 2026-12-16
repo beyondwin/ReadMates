@@ -7,6 +7,7 @@ import com.readmates.auth.domain.IllegalMemberStateTransitionException
 import com.readmates.auth.domain.MemberLifecycleStatus
 import com.readmates.auth.domain.MembershipRole
 import com.readmates.auth.domain.MembershipStatus
+import com.readmates.session.application.port.out.RefreshMeetingRoundPort
 import com.readmates.session.domain.SessionParticipationStatus
 import com.readmates.shared.db.dbString
 import com.readmates.shared.db.utcOffsetDateTime
@@ -23,6 +24,7 @@ import java.util.UUID
 @Repository
 class JdbcMemberLifecycleStoreAdapter(
     private val jdbcTemplate: JdbcTemplate,
+    private val rounds: RefreshMeetingRoundPort,
 ) : MemberLifecycleStorePort {
     override fun lockClubForUpdate(clubId: UUID) {
         jdbcTemplate.queryForObject(
@@ -139,19 +141,25 @@ class JdbcMemberLifecycleStoreAdapter(
         membershipId: UUID,
     ): Boolean {
         validateTransition(clubId, membershipId, MemberLifecycleStatus.SUSPENDED)
-        return jdbcTemplate.update(
-            """
-            update memberships
-            set status = 'SUSPENDED',
-                updated_at = utc_timestamp(6)
-            where id = ?
-              and club_id = ?
-              and role = 'MEMBER'
-              and status = 'ACTIVE'
-            """.trimIndent(),
-            membershipId.dbString(),
-            clubId.dbString(),
-        ) == 1
+        val changed =
+            jdbcTemplate.update(
+                """
+                update memberships
+                set status = 'SUSPENDED',
+                    updated_at = utc_timestamp(6)
+                where id = ?
+                  and club_id = ?
+                  and role = 'MEMBER'
+                  and status = 'ACTIVE'
+                """.trimIndent(),
+                membershipId.dbString(),
+                clubId.dbString(),
+            ) == 1
+        if (changed) {
+            clearFeedbackLinks(clubId, membershipId)
+            rounds.refresh(clubId)
+        }
+        return changed
     }
 
     override fun restoreSuspendedMember(
@@ -159,20 +167,23 @@ class JdbcMemberLifecycleStoreAdapter(
         membershipId: UUID,
     ): Boolean {
         validateTransition(clubId, membershipId, MemberLifecycleStatus.ACTIVE)
-        return jdbcTemplate.update(
-            """
-            update memberships
-            set status = 'ACTIVE',
-                joined_at = coalesce(joined_at, utc_timestamp(6)),
-                updated_at = utc_timestamp(6)
-            where id = ?
-              and club_id = ?
-              and role = 'MEMBER'
-              and status = 'SUSPENDED'
-            """.trimIndent(),
-            membershipId.dbString(),
-            clubId.dbString(),
-        ) == 1
+        val changed =
+            jdbcTemplate.update(
+                """
+                update memberships
+                set status = 'ACTIVE',
+                    joined_at = coalesce(joined_at, utc_timestamp(6)),
+                    updated_at = utc_timestamp(6)
+                where id = ?
+                  and club_id = ?
+                  and role = 'MEMBER'
+                  and status = 'SUSPENDED'
+                """.trimIndent(),
+                membershipId.dbString(),
+                clubId.dbString(),
+            ) == 1
+        if (changed) rounds.refresh(clubId)
+        return changed
     }
 
     override fun markMemberLeftByHost(
@@ -193,7 +204,7 @@ class JdbcMemberLifecycleStoreAdapter(
                 """.trimIndent(),
                 membershipId.dbString(),
                 clubId.dbString(),
-            ).also { if (it == 1) clearPassages(clubId, membershipId) } == 1
+            ).also { if (it == 1) clearPrivateWriting(clubId, membershipId) } == 1
     }
 
     override fun markMembershipLeft(
@@ -212,17 +223,44 @@ class JdbcMemberLifecycleStoreAdapter(
                 """.trimIndent(),
                 membershipId.dbString(),
                 clubId.dbString(),
-            ).also { if (it == 1) clearPassages(clubId, membershipId) } == 1
+            ).also { if (it == 1) clearPrivateWriting(clubId, membershipId) } == 1
 
-    private fun clearPassages(
+    private fun clearFeedbackLinks(
         clubId: UUID,
         membershipId: UUID,
     ) {
+        jdbcTemplate.update(
+            "delete from feedback_links where club_id = ? and membership_id = ?",
+            clubId.dbString(),
+            membershipId.dbString(),
+        )
+    }
+
+    private fun clearPrivateWriting(
+        clubId: UUID,
+        membershipId: UUID,
+    ) {
+        jdbcTemplate.update(
+            """
+            update session_participants p join sessions s on s.id = p.session_id and s.club_id = p.club_id
+            set p.question_draft_version = p.question_draft_version + 1, p.updated_at = p.updated_at
+            where p.club_id = ? and p.membership_id = ? and s.state = 'OPEN'
+            """.trimIndent(),
+            clubId.dbString(),
+            membershipId.dbString(),
+        )
+        clearFeedbackLinks(clubId, membershipId)
+        jdbcTemplate.update(
+            "delete from preparation_drafts where club_id = ? and membership_id = ?",
+            clubId.dbString(),
+            membershipId.dbString(),
+        )
         jdbcTemplate.update(
             "delete from reading_passages where club_id=? and membership_id=?",
             clubId.dbString(),
             membershipId.dbString(),
         )
+        rounds.refresh(clubId)
     }
 
     override fun findCurrentOpenSessionId(clubId: UUID): UUID? =
@@ -266,6 +304,7 @@ class JdbcMemberLifecycleStoreAdapter(
             sessionId.dbString(),
             membershipId.dbString(),
         )
+        rounds.refresh(clubId)
     }
 
     override fun markRemovedFromCurrentSession(
@@ -287,6 +326,7 @@ class JdbcMemberLifecycleStoreAdapter(
             values (?, ?, ?, ?, 'NO_RESPONSE', 'UNKNOWN', 'REMOVED')
             on duplicate key update
               participation_status = 'REMOVED',
+              question_draft_version = question_draft_version + 1,
               updated_at = utc_timestamp(6)
             """.trimIndent(),
             UUID.randomUUID().dbString(),
@@ -294,6 +334,13 @@ class JdbcMemberLifecycleStoreAdapter(
             sessionId.dbString(),
             membershipId.dbString(),
         )
+        jdbcTemplate.update(
+            "delete from preparation_drafts where club_id = ? and session_id = ? and membership_id = ?",
+            clubId.dbString(),
+            sessionId.dbString(),
+            membershipId.dbString(),
+        )
+        rounds.refresh(clubId)
     }
 
     override fun findMembershipInClubForUpdate(
