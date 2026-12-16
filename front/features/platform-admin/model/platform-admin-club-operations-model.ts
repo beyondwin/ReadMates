@@ -1,3 +1,4 @@
+import { formatObservationTime } from "./platform-admin-operations-model";
 import type {
   ClubAiUsageSummary,
   ClubReadinessSummary,
@@ -100,7 +101,7 @@ export function closingRiskBlockerLabel(code: string | null): string {
     case "SESSION_CLOSE_REQUIRED":
       return "모임 종료 필요";
     case "RECORD_PACKAGE_REQUIRED":
-      return "기록 패키지 필요";
+      return "모임 기록 작성 필요";
     case "FEEDBACK_DOCUMENT_REQUIRED":
       return "피드백 문서 필요";
     case "MEMBER_NOTIFICATION_REQUIRED":
@@ -124,20 +125,16 @@ export function closingRiskSafeStateCode(state: string): string {
   }
 }
 
-export function closingRiskAgeLabel(item: AdminClubClosingRiskItem): string | null {
-  if (typeof item.ageDays !== "number" || Number.isNaN(item.ageDays)) return null;
-
-  const days = Math.max(0, Math.floor(item.ageDays));
-  switch (item.overallState) {
-    case "BLOCKED":
-      return `${days}일째 차단`;
-    case "IN_PROGRESS":
-      return `${days}일째 진행 중`;
-    case "READY":
-      return `${days}일째 조치 대기`;
-    default:
-      return `${days}일째 확인 필요`;
+// ageDays counts calendar days from first detection, including resolved gaps before a recurrence.
+export function closingRiskAgeLabel(
+  item: Pick<AdminClubClosingRiskItem, "ageDays" | "ledgerState" | "firstDetectedAt">,
+): string | null {
+  if (item.ledgerState !== "ACTIVE" || !item.firstDetectedAt || !Number.isFinite(Date.parse(item.firstDetectedAt))) {
+    return null;
   }
+  const days = item.ageDays;
+  if (days == null || !Number.isSafeInteger(days) || days < 0) return null;
+  return days === 0 ? "최초 감지 당일" : `최초 감지 후 ${days}일`;
 }
 
 export function closingRiskOccurrenceLabel(item: AdminClubClosingRiskItem): string | null {
@@ -157,15 +154,15 @@ export function closingRiskTrackingLabel(item: AdminClubClosingRiskItem): string
 }
 
 export function closingRiskResolvedAtLabel(item: AdminClubClosingRiskItem): string | null {
-  return item.resolvedAt ?? null;
+  return item.resolvedAt ? `해소 ${formatObservationTime(item.resolvedAt)}` : "해소 시각 확인 필요";
 }
 
 export function closingRiskFirstDetectedLabel(item: AdminClubClosingRiskItem): string | null {
-  return item.firstDetectedAt ? `최초 감지 ${item.firstDetectedAt}` : null;
+  return item.firstDetectedAt ? `최초 감지 ${formatObservationTime(item.firstDetectedAt)}` : null;
 }
 
 export function closingRiskLastSeenLabel(item: AdminClubClosingRiskItem): string | null {
-  return item.lastSeenAt ? `최근 감지 ${item.lastSeenAt}` : null;
+  return item.lastSeenAt ? `최근 감지 ${formatObservationTime(item.lastSeenAt)}` : null;
 }
 
 export function closingRiskOverflowCount(snapshot: AdminClubOperationsSnapshot): number {

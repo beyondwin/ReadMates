@@ -1,3 +1,4 @@
+import { routeSupportSearch } from "./admin-ledger-fixtures";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import { routeEmptyAdminOperations } from "./admin-operations-e2e-fixtures";
@@ -52,17 +53,7 @@ async function routeSupport(page: Page): Promise<void> {
       firstHostOnboardingState: "ASSIGNED",
     }],
   }));
-  await page.route("**/api/bff/api/admin/support/search**", async (route) => json(route, 200, [{
-    subjectId: SUBJECT_ID,
-    displayName: "지원관리자",
-    maskedEmail: "a***@example.com",
-    kind: "PLATFORM_ADMIN",
-    platformAdminRole: "SUPPORT",
-    platformAdminStatus: "ACTIVE",
-    clubMembershipSummary: [],
-    grantEligible: true,
-    grantBlockedReason: null,
-  }]));
+  await routeSupportSearch(page, SUBJECT_ID);
   let revoked = false;
   await page.route("**/api/bff/api/admin/support/grants**", async (route) => {
     if (route.request().method() === "DELETE") {

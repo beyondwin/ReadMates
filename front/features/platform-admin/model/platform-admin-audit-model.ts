@@ -121,7 +121,7 @@ export function labelAdminAuditOutcome(outcome: AdminAuditOutcome): string {
 export function labelAdminAuditSourceSlice(sourceSlice: AdminAuditSourceSlice): string {
   return {
     S3: "클럽 운영",
-    S4: "지원 접근",
+    S4: "지원 권한",
     S5: "알림",
     S6: "AI 운영",
     PLATFORM: "플랫폼",
@@ -131,14 +131,42 @@ export function labelAdminAuditSourceSlice(sourceSlice: AdminAuditSourceSlice): 
 
 export function labelAdminAuditActorRole(role: AdminAuditActorRole): string {
   return {
-    OWNER: "OWNER",
-    OPERATOR: "OPERATOR",
-    SUPPORT: "SUPPORT",
-    HOST: "HOST",
-    MEMBER: "MEMBER",
-    SYSTEM: "SYSTEM",
-    UNKNOWN: "UNKNOWN",
+    OWNER: "소유자", OPERATOR: "운영자", SUPPORT: "지원 담당자", MEMBER: "멤버",
+    HOST: "호스트", SYSTEM: "시스템", UNKNOWN: "처리자 미확인",
   }[role];
+}
+
+// Some action summaries describe a completed operation even on a denied or failed request.
+export function adminAuditTitle(item: Pick<AdminAuditLedgerItem, "actionType" | "outcome" | "summary">) {
+  switch (item.actionType) {
+    case "SUPPORT_ACCESS_GRANT_CREATED": return "지원 권한 발급";
+    case "SUPPORT_ACCESS_GRANT_REVOKED": return "지원 권한 회수";
+    case "ADMIN_NOTIFICATION_REPLAY_CONFIRMED":
+      return item.outcome === "SUCCESS" ? item.summary : "알림 재처리";
+    case "ADMIN_NOTIFICATION_REPLAY_PREVIEW_PREPARED": return "알림 재처리 대상 확인";
+    case "ADMIN_NOTIFICATION_REPLAY_PREVIEW_CONSUMED": return "알림 재처리 확인 내역 사용";
+    case "ADMIN_NOTIFICATION_REPLAY_PREVIEW_LEGACY": return "이전 알림 재처리 확인 내역";
+    default:
+      return item.summary === "platform admin 이벤트가 기록되었습니다." ? "플랫폼 운영 기록" : item.summary;
+  }
+}
+
+const metadataLabels = new Map([
+  ["selectionHashPrefix", "재처리 대상 식별값"], ["scope", "권한 범위"], ["grantId", "발급 번호"],
+  ["matchedCount", "대상 수"], ["replayedCount", "재처리 수"], ["skippedCount", "제외 수"],
+  ["expiresAt", "만료 시각"], ["consumedAt", "사용 시각"], ["expiryBucket", "유효 기간"],
+  ["model", "모델"], ["provider", "제공사"], ["latencyMs", "처리 시간(ms)"],
+  ["costEstimateUsd", "예상 비용(달러)"], ["trigger", "실행 조건"], ["eventType", "알림 종류"],
+  ["errorCode", "오류 코드"], ["status", "상태"], ["reasonPresent", "사유 입력 여부"],
+]);
+
+export function auditMetadataText({ label, value }: AdminAuditLedgerItem["safeMetadata"][number]) {
+  const title = metadataLabels.get(label) ?? label;
+  if (label === "scope" && value === "METADATA_READ") return { title, value: "기본 정보 열람" };
+  if (label === "reasonPresent" && (value === "true" || value === "false")) {
+    return { title, value: value === "true" ? "입력함" : "입력하지 않음" };
+  }
+  return { title, value };
 }
 
 export function shouldShowAdminAuditDetailValue(label: string, value: string): boolean {
@@ -176,7 +204,7 @@ export function buildAdminAuditOperationSummary(item: AdminAuditLedgerItem): Adm
     return {
       state: "LIMITED_DETAIL",
       label: "세부 정보 제한",
-      detail: "안전 정책 또는 source 상태 때문에 세부 정보를 표시하지 않습니다.",
+      detail: "공개 범위가 제한되었거나 원본 기록을 불러올 수 없어 세부 정보를 표시하지 않습니다.",
       nextHref,
       nextLabel,
     };
@@ -211,8 +239,8 @@ export function buildAdminAuditOperationSummary(item: AdminAuditLedgerItem): Adm
     label: "기록 보존",
     detail:
       visibleMetadataCount > 0
-        ? `${labelAdminAuditSourceSlice(item.sourceSlice)} 이벤트가 감사 가능한 안전한 메타데이터와 함께 기록되었습니다.`
-        : `${labelAdminAuditSourceSlice(item.sourceSlice)} 이벤트가 감사 ledger에 기록되었습니다.`,
+        ? `${labelAdminAuditSourceSlice(item.sourceSlice)} 처리 내역과 세부 정보를 기록했습니다.`
+        : `${labelAdminAuditSourceSlice(item.sourceSlice)} 처리 내역을 기록했습니다.`,
     nextHref: null,
     nextLabel: null,
   };

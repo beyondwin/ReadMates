@@ -1,6 +1,9 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  episodeElapsed,
   hasSourceIssue,
+  type OperationHistoryEvent,
   type AdminOperationsView,
 } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminOperationMobileDetail } from "./admin-operation-mobile-detail";
@@ -14,20 +17,12 @@ export type AdminTodayFilters = {
   assignee: string;
 };
 
-type HistoryEvent = {
-  fromState: string | null;
-  toState: string;
-  action: string | null;
-  reasonCode: string;
-  occurredAt: string;
-  caseVersion: number;
-};
-
 type Props = {
   view: AdminOperationsView;
   filters: AdminTodayFilters;
-  history: readonly HistoryEvent[];
+  history: readonly OperationHistoryEvent[];
   priorities?: ReactNode;
+  closingNotice?: ReactNode;
   lifecycleControls: ReactNode;
   detailLoading?: boolean;
   detailUnavailable?: boolean;
@@ -35,6 +30,8 @@ type Props = {
   refreshing?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
+  hasCursor?: boolean;
+  onClearFilters?: () => void;
   onFilterChange: (key: keyof AdminTodayFilters, value: string) => void;
   onSelectCase: (caseId: string) => void;
   onLoadMore?: () => void;
@@ -46,6 +43,7 @@ export function AdminTodayLedger({
   filters,
   history,
   priorities,
+  closingNotice,
   lifecycleControls,
   detailLoading = false,
   detailUnavailable = false,
@@ -54,6 +52,8 @@ export function AdminTodayLedger({
   hasNextPage = false,
   loadingMore = false,
   onFilterChange,
+  hasCursor = false,
+  onClearFilters,
   onSelectCase,
   onLoadMore,
   onRetrySource,
@@ -61,21 +61,19 @@ export function AdminTodayLedger({
   const mobileLayout = useMobileOperationsLayout();
   const degraded = hasSourceIssue(view.sources);
   const activeCount = Object.values(filters).filter(Boolean).length;
-  const [filtersOpen, setFiltersOpen] = useState(activeCount > 0);
+  const [filtersOpen, setFiltersOpen] = useState(activeCount > 0 || hasCursor);
   const quickFilters = mobileLayout || (!view.selectedCase && view.items.length > 0);
 
   return (
     <section className="admin-today-ledger" aria-labelledby="admin-today-title">
+      <AdminPageHeading id="admin-today-title" title="오늘의 운영" generatedAt={view.generatedAt} />
       <header className="admin-today-ledger__header">
-        <div className="nr-today-title">
-          <h1 id="admin-today-title" className="h1 editorial">
-            오늘의 운영
-          </h1>
+        <div className="nr-today-overview">
+          <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
+            {degraded && "확인된 "}{view.mobileSummary.open} · {view.mobileSummary.critical} · {view.mobileSummary.assignedToMe}
+          </p>
           {priorities && <a href="#today-priorities">일정과 변경 ↓</a>}
         </div>
-        <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
-          {view.mobileSummary.open} · {view.mobileSummary.critical} · {view.mobileSummary.assignedToMe}
-        </p>
       </header>
 
       {quickFilters && (
@@ -158,6 +156,12 @@ export function AdminTodayLedger({
           />
           내 담당만
         </label>
+        {hasCursor && <span>이어서 보는 중</span>}
+        {onClearFilters && (activeCount > 0 || hasCursor) && (
+          <button type="button" className="nr-reset-cases" onClick={onClearFilters}>
+            조건 초기화
+          </button>
+        )}
       </div>
       {refreshing ? (
         <span className="admin-today-ledger__refresh" role="status">
@@ -173,7 +177,7 @@ export function AdminTodayLedger({
         >
           <header className="admin-operation-sources__header">
             <h2 id="admin-operation-sources-title" className="h3">
-              신호 상태
+              운영 정보 수집 상태
             </h2>
             <p role={degraded ? "status" : undefined}>{view.sourceStatusLabel}</p>
           </header>
@@ -197,8 +201,11 @@ export function AdminTodayLedger({
             ))}
           </ul>
         </section>
-      ) : null}
+      ) : (
+        <p role="status">운영 정보 수집 상태를 확인할 수 없습니다. 목록이 일부 누락될 수 있습니다.</p>
+      )}
 
+      {closingNotice}
       {mobileLayout ? (
         <AdminOperationMobileDetail
           view={view}
@@ -215,6 +222,7 @@ export function AdminTodayLedger({
       ) : (
         <div className="admin-today-ledger__columns">
           <AdminOperationsQueue
+            incomplete={degraded}
             items={view.items}
             selectedCaseId={view.selectedCaseId}
             onSelectCase={onSelectCase}
@@ -224,6 +232,7 @@ export function AdminTodayLedger({
           />
           {view.selectedCase && <AdminOperationsInspector
             selectedCase={view.selectedCase}
+            elapsed={episodeElapsed(view, history)}
             history={history}
             lifecycleControls={lifecycleControls}
             detailLoading={detailLoading}
@@ -252,6 +261,8 @@ function FilterSelect({
   options: ReadonlyArray<readonly [string, string]>;
   onChange: (value: string) => void;
 }) {
+  const selected = value.split(",");
+  const labels = options.filter(([key]) => selected.includes(key)).map(([, text]) => text);
   return (
     <label className="admin-today-ledger__filter">
       <span>{label}</span>
@@ -261,12 +272,14 @@ function FilterSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
+        {labels.length > 1 && <option value={value} disabled>{labels.length}개 선택</option>}
         {options.map(([optionValue, optionLabel]) => (
           <option value={optionValue} key={optionValue || "all"}>
             {optionLabel}
           </option>
         ))}
       </select>
+      {labels.length > 1 && <span>{labels.join(" · ")}</span>}
     </label>
   );
 }

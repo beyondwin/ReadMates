@@ -28,7 +28,7 @@ export function AdminHealthGrid({
     <div className="admin-health-grid">
       <div className="admin-health-grid__toolbar" aria-label="서비스 상태 조회">
         <div>
-          <p className="eyebrow">조회 시점</p>
+          <h2>서비스별 상태</h2>
           <p className="admin-health-grid__timestamp">
             집계 {formatTimestamp(snapshot.generatedAt)}
             {snapshot.lastSuccessfulAt
@@ -100,5 +100,7 @@ function formatAge(seconds: number): string {
 function formatTimestamp(iso: string): string {
   const timestamp = new Date(iso).getTime();
   if (!Number.isFinite(timestamp)) return "생성 시각 없음";
-  return new Date(timestamp).toLocaleString("ko-KR");
+  return new Date(timestamp).toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
 }

@@ -15,11 +15,11 @@ const emptyView: AdminOperationsView = {
   selectionFellBack: false,
   sources: [],
   mobileSummary: {
-    open: "활성 0건",
+    open: "미해결 0건",
     critical: "긴급 0건",
     assignedToMe: "내 담당 0건",
     snoozed: "보류 0건",
-    label: "활성 0건 · 긴급 0건 · 내 담당 0건 · 보류 0건",
+    label: "미해결 0건 · 긴급 0건 · 내 담당 0건 · 보류 0건",
   },
   allSourcesAvailable: true,
   sourceStatusLabel: "전체 신호 정상",
@@ -46,9 +46,9 @@ describe("AdminTodayLedger", () => {
     );
 
     expect(screen.getByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
-    expect(screen.getByLabelText("처리할 일 요약")).toHaveTextContent("활성 0건 · 긴급 0건 · 내 담당 0건");
+    expect(screen.getByLabelText("처리할 일 요약")).toHaveTextContent("미해결 0건 · 긴급 0건 · 내 담당 0건");
     expect(screen.getByRole("combobox", { name: "상태 필터" })).toBeInTheDocument();
-    expect(screen.getByText("현재 조건에 맞는 처리할 일이 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeInTheDocument();
     expect(container.querySelector(".admin-today-ledger__columns")).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe("AdminTodayLedger", () => {
           ...selectedCase.source,
           sourceLabel: "알림",
           statusLabel: "일부 확인 불가",
-          message: "일부 확인 불가 · 마지막 정상 18:40",
+          message: "일부 확인 불가 · 최근 수집 18:40",
           canRetry: false,
         },
         {
@@ -112,7 +112,7 @@ describe("AdminTodayLedger", () => {
           authoritative: false,
           sourceLabel: "AI 작업",
           statusLabel: "확인 불가",
-          message: "확인 불가 · 마지막 정상 18:20",
+          message: "확인 불가 · 최근 수집 18:20",
           canRetry: true,
         },
         {
@@ -155,7 +155,7 @@ describe("AdminTodayLedger", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("일부 신호 확인 불가");
-    expect(screen.getByText("일부 확인 불가 · 마지막 정상 18:40")).toBeInTheDocument();
+    expect(screen.getByText("일부 확인 불가 · 최근 수집 18:40")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /알림 전달 실패/ })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "알림 다시 확인" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "클럽 준비 다시 확인" })).not.toBeInTheDocument();
@@ -245,7 +245,7 @@ describe("AdminTodayLedger", () => {
 
     await user.click(screen.getByRole("button", { name: "배경 갱신" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("새 신호 확인 중");
+    expect(screen.getByText("새 신호 확인 중")).toBeVisible();
     expect(screen.getByRole("region", { name: "처리할 일 상세" })).toHaveTextContent("영향 3건");
     expect(screen.getByRole("combobox", { name: "심각도 필터" })).toHaveValue("warning");
   });

@@ -18,6 +18,7 @@ test("관리자는 재처리한 메일만 새로고침 후에도 추적한다", 
   `);
   try {
     await page.goto("/login");
+    await page.getByText("개발 계정으로 로그인").click();
     await page.getByRole("button", { name: "플랫폼 관리자 · OWNER" }).click();
     await page.waitForURL(/\/admin\b/);
     await page.goto(`/admin/notifications?clubId=${clubId}`);

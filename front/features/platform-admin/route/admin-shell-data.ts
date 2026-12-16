@@ -4,7 +4,8 @@ import {
   platformAdminClubsQuery,
   platformAdminSummaryQuery,
 } from "@/features/platform-admin/queries/platform-admin-queries";
-import { platformAdminOperationCasesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
+import { parseAdminOperationsSearch } from "../model/platform-admin-operations-model";
+import { platformAdminOperationCasePagesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
 import { requirePlatformAdminLoaderAuth } from "@/shared/auth/platform-admin-loader";
 
 export function adminShellLoaderFactory(queryClient: QueryClient) {
@@ -14,7 +15,9 @@ export function adminShellLoaderFactory(queryClient: QueryClient) {
       queryClient.fetchQuery(platformAdminSummaryQuery()),
       queryClient.prefetchQuery(platformAdminClubsQuery()),
     ]);
-    await queryClient.prefetchQuery(platformAdminOperationCasesQuery());
+    const url = args && new URL(args.request.url);
+    const filter = url?.pathname === "/admin/today" ? parseAdminOperationsSearch(url.searchParams).filter : {};
+    await queryClient.prefetchInfiniteQuery(platformAdminOperationCasePagesQuery(filter));
     return auth;
   };
 }

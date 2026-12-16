@@ -5,6 +5,7 @@ import {
   aiOpsDrilldownForAuditItem,
   buildAdminAuditOperationSummary,
   labelAdminAuditOutcome,
+  adminAuditTitle,
   shouldShowAdminAuditDetailValue,
 } from "./platform-admin-audit-model";
 import type { AdminAuditLedgerItem } from "./platform-admin-audit-model";
@@ -94,7 +95,7 @@ describe("buildAdminAuditOperationSummary", () => {
     expect(buildAdminAuditOperationSummary(auditItem({ metadataState: "UNAVAILABLE" }))).toEqual({
       state: "LIMITED_DETAIL",
       label: "세부 정보 제한",
-      detail: "안전 정책 또는 source 상태 때문에 세부 정보를 표시하지 않습니다.",
+      detail: "공개 범위가 제한되었거나 원본 기록을 불러올 수 없어 세부 정보를 표시하지 않습니다.",
       nextHref: "/admin/ai-ops?clubId=club-1",
       nextLabel: "AI 작업에서 보기",
     });
@@ -123,9 +124,24 @@ describe("buildAdminAuditOperationSummary", () => {
     ).toEqual({
       state: "RECORDED",
       label: "기록 보존",
-      detail: "지원 접근 이벤트가 감사 가능한 안전한 메타데이터와 함께 기록되었습니다.",
+      detail: "지원 권한 처리 내역과 세부 정보를 기록했습니다.",
       nextHref: null,
       nextLabel: null,
     });
   });
+});
+
+it.each(["FAILED", "DENIED", "UNKNOWN", "PREPARED", "SUCCESS"] as const)(
+  "keeps the grant action separate from its %s result",
+  outcome => {
+    expect(adminAuditTitle({
+      actionType: "SUPPORT_ACCESS_GRANT_CREATED", outcome, summary: "support grant가 생성되었습니다.",
+    })).toBe("지원 권한 발급");
+  },
+);
+
+it("never describes a failed replay as confirmed", () => {
+  expect(adminAuditTitle({
+    actionType: "ADMIN_NOTIFICATION_REPLAY_CONFIRMED", outcome: "FAILED", summary: "알림 재처리가 확정되었습니다.",
+  })).toBe("알림 재처리");
 });

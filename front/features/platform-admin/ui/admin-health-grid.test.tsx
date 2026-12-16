@@ -142,6 +142,7 @@ describe("AdminHealthGrid", () => {
   it("renders six health cards plus a separate deploy strip from the seven-card snapshot", () => {
     renderGrid();
 
+    expect(screen.getByRole("heading", { level: 2, name: "서비스별 상태" })).toBeInTheDocument();
     expect(screen.getByText("발송 대기 요청")).toBeInTheDocument();
     expect(screen.getByText("메시지 처리 지연")).toBeInTheDocument();
     expect(screen.getByText("Redis")).toBeInTheDocument();

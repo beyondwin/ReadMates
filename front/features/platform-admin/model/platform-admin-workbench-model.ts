@@ -1,3 +1,4 @@
+import { closingRiskAgeLabel } from "./platform-admin-club-operations-model";
 import type { AdminNotificationOperationsSnapshot } from "@/features/platform-admin/model/platform-admin-notifications-model";
 import type { PlatformAdminTodayClosingRisk } from "@/features/platform-admin/model/platform-admin-domain-types";
 
@@ -509,20 +510,11 @@ function closingRiskStateLabel(state: string): string {
 function closingRiskBlockerLabel(blocker: string | null): string {
   if (blocker === "FEEDBACK_DOCUMENT_INVALID") return "피드백 문서 다시 확인";
   if (blocker === "SESSION_CLOSE_REQUIRED") return "모임 종료 필요";
-  if (blocker === "RECORD_PACKAGE_REQUIRED") return "기록 패키지 필요";
+  if (blocker === "RECORD_PACKAGE_REQUIRED") return "모임 기록 작성 필요";
   if (blocker === "FEEDBACK_DOCUMENT_REQUIRED") return "피드백 문서 필요";
   if (blocker === "MEMBER_NOTIFICATION_REQUIRED") return "멤버 알림 확인";
   if (blocker === "PUBLIC_RECORD_REQUIRED") return "공개 기록 확인";
   return "확인 필요";
-}
-
-function closingRiskAgeLabel(risk: PlatformAdminTodayClosingRisk): string | null {
-  if (typeof risk.ageDays !== "number" || Number.isNaN(risk.ageDays)) return null;
-  const days = Math.max(0, Math.floor(risk.ageDays));
-  if (risk.overallState === "BLOCKED") return `${days}일째 차단`;
-  if (risk.overallState === "IN_PROGRESS") return `${days}일째 진행 중`;
-  if (risk.overallState === "READY") return `${days}일째 조치 대기`;
-  return `${days}일째 확인 필요`;
 }
 
 function closingRiskOccurrenceLabel(risk: PlatformAdminTodayClosingRisk): string | null {

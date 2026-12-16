@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<HealthCard["status"], string> = {
   OK: "정상",
   WARN: "주의",
   CRIT: "위험",
-  UNKNOWN: "확인 불가",
+  UNKNOWN: "미측정",
 };
 
 const STATUS_PILL_CLASS: Record<HealthCard["status"], string> = {
@@ -32,11 +32,12 @@ const STATUS_PILL_CLASS: Record<HealthCard["status"], string> = {
 
 export function AdminHealthCard({ card }: { card: HealthCard }) {
   const thresholds = formatThresholds(card);
+  const failed = card.status === "UNKNOWN" && card.reason === "provider_error";
   return (
-    <article className="admin-health-card" aria-labelledby={`health-${card.id}`}>
+    <article className="admin-health-card" data-state={card.status} aria-labelledby={`health-${card.id}`}>
       <header className="admin-health-card__header">
         <h3 id={`health-${card.id}`}>{healthTitles[card.id] ?? (card.title === "Outbound resilience" ? "외부 서비스 연결" : card.title)}</h3>
-        <span className={STATUS_PILL_CLASS[card.status]}>{STATUS_LABEL[card.status]}</span>
+        <span className={STATUS_PILL_CLASS[card.status]}>{failed ? "조회 실패" : STATUS_LABEL[card.status]}</span>
       </header>
       <div className="admin-health-card__body">
         {card.metric ? (
@@ -50,7 +51,7 @@ export function AdminHealthCard({ card }: { card: HealthCard }) {
         {thresholds ? (
           <p className="admin-health-card__thresholds">{thresholds}</p>
         ) : null}
-        {card.reason ? <p className="admin-health-card__reason">{metricText[card.reason] ?? "상태를 확인할 수 없습니다."}</p> : null}
+        {card.reason && card.reason !== "provider_error" ? <p className="admin-health-card__reason">{metricText[card.reason] ?? "상태를 확인할 수 없습니다."}</p> : null}
       </div>
       <footer className="admin-health-card__footer">
         <time dateTime={card.lastCheckedAt} className="admin-health-card__time">

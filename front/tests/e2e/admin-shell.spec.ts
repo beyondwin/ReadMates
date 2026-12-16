@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 async function loginWithDevShortcut(page: Page, accountName: string | RegExp) {
   await page.goto("/login");
+  await page.getByText("개발 계정으로 로그인").click();
   await Promise.all([
     page.waitForResponse((response) =>
       response.url().includes("/api/bff/api/dev/login") && response.status() === 200,
@@ -178,7 +179,7 @@ test.describe("/admin shell", () => {
 
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/clubs\/reading-sai\/app$/);
-    await expect(page.getByText(/호스트님의 독서모임/)).toBeVisible();
+    await expect(page.getByText(/김서우님의 독서모임/)).toBeVisible();
   });
 
   test("analytics route renders the ready analytics overview", async ({ page }) => {

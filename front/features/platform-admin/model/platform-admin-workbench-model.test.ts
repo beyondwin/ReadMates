@@ -357,6 +357,7 @@ describe("buildPlatformAdminWorkbench — closing risk queue", () => {
         overallState: "BLOCKED",
         primaryBlocker: "FEEDBACK_DOCUMENT_INVALID",
         hostClosingHref: "/clubs/reading-sai/app/host/sessions/session-7/closing",
+        firstDetectedAt: "2026-06-18T00:00:00Z",
         ageDays: 3,
         occurrenceCount: 2,
         ledgerState: "ACTIVE",
@@ -364,10 +365,10 @@ describe("buildPlatformAdminWorkbench — closing risk queue", () => {
     });
 
     const item = result.queueItems.find((candidate) => candidate.id === "closing-risk-session-7");
-    expect(item?.reason).toBe("페인트 · 피드백 문서 다시 확인 · 3일째 차단 · 반복 2회");
-    expect(item?.badges).toContain("3일째 차단");
+    expect(item?.reason).toBe("페인트 · 피드백 문서 다시 확인 · 최초 감지 후 3일 · 반복 2회");
+    expect(item?.badges).toContain("최초 감지 후 3일");
     expect(result.selectedBrief?.closingRisk).toMatchObject({
-      ageLabel: "3일째 차단",
+      ageLabel: "최초 감지 후 3일",
       occurrenceLabel: "반복 2회",
       trackingLabel: "추적 중",
     });

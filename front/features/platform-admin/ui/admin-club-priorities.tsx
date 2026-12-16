@@ -1,9 +1,11 @@
+import { meetingDate } from "@/shared/ui/meeting-date";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ReaderIcon } from "@readmates/design-system";
 import { hostStateLabels } from "../model/first-host";
 import type { PlatformAdminClub } from "../model/platform-admin-domain-types";
 
-export function AdminClubPriorities({ clubs }: { clubs: PlatformAdminClub[] }) {
+export function AdminClubPriorities({ clubs, children, loaded = true }: { clubs: PlatformAdminClub[]; children?: ReactNode; loaded?: boolean }) {
   const tasks = clubs
     .flatMap((club) => {
       const id = encodeURIComponent(club.clubId);
@@ -25,7 +27,7 @@ export function AdminClubPriorities({ clubs }: { clubs: PlatformAdminClub[] }) {
     .sort((a, b) => a.at.localeCompare(b.at));
   return (
     <>
-      {clubs.every((club) => club.nextMeetingAt !== undefined) && (
+      {loaded && clubs.every((club) => club.nextMeetingAt !== undefined) && (
         <section className="nr-admin-priorities" aria-label="다가오는 모임">
           <header>
             <h2>다가오는 모임</h2>
@@ -36,7 +38,7 @@ export function AdminClubPriorities({ clubs }: { clubs: PlatformAdminClub[] }) {
             <Link key={club.clubId} to={"/admin/clubs/" + encodeURIComponent(club.clubId)}>
               <div>
                 <strong>{club.name}</strong>{" "}
-                <time dateTime={club.at}>{club.at.replace("T", " ").slice(0, 16)}</time>
+                <time dateTime={club.at}>{meetingDate(club.at.slice(0, 10))} {club.at.slice(11, 16)}</time>
               </div>
               <span>{club.activeMemberCount !== undefined && "멤버 " + club.activeMemberCount + "명"}</span>
               <ReaderIcon name="next" size={16} />
@@ -44,6 +46,7 @@ export function AdminClubPriorities({ clubs }: { clubs: PlatformAdminClub[] }) {
           ))}
         </section>
       )}
+      {children}
       {tasks.length > 0 && (
         <section className="nr-admin-priorities" aria-label="클럽별 확인 사항">
           <header>

@@ -58,7 +58,25 @@ describe("AdminWorkspaceSwitcher", () => {
       "href",
       "/clubs/reading-sai/app",
     );
-    expect(screen.getAllByText("HOST").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/HOST|ACTIVE/)).toBeNull();
+    expect(screen.getByRole("group", { name: "내 ReadMates 공간" })).toBeVisible();
+  });
+
+  it("returns focus to the trigger on Escape and dismisses on outside interaction", () => {
+    renderSwitcher();
+    const trigger = screen.getByRole("button", { name: "내 공간" });
+    fireEvent.click(trigger);
+    const host = screen.getByRole("link", { name: "읽는사이 호스트 공간" });
+    host.focus();
+    fireEvent.keyDown(host, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    fireEvent.pointerDown(document.body);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    fireEvent.focusIn(document.body);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows an empty state for accounts without workspace destinations", () => {

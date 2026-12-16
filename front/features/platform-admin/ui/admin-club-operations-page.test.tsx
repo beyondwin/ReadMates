@@ -30,6 +30,15 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.getByRole("heading", { name: "읽는사이 운영 현황" })).toBeInTheDocument();
     expect(screen.getByText("지원 권한")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /지원 권한 3/ })).toHaveAttribute("href", "/admin/support?clubId=club-1");
+    expect(screen.getByRole("link", { name: /알림 실패 .*5/ })).toHaveAttribute("href", "/admin/notifications?clubId=club-1");
+    expect(screen.getByRole("link", { name: /열린 모임 1/ })).toHaveAttribute("href", "/clubs/reading-sai/app");
+  });
+
+  it("keeps the host app out of the operations ledger for an administrator without membership", () => {
+    render(<MemoryRouter><AdminClubOperationsPage snapshot={snapshot} supportGrantCount={null} /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: /열린 모임|클럽 열기/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /지원 권한 확인 필요/ })).toBeInTheDocument();
   });
 
   it("links notification health to the selected club and avoids host commands", () => {
@@ -39,6 +48,7 @@ describe("AdminClubOperationsPage", () => {
       </MemoryRouter>,
     );
 
+    screen.getByText("알림 발송과 AI 사용량").click();
     expect(screen.getByRole("link", { name: "발송 이력 보기" })).toHaveAttribute(
       "href",
       "/admin/notifications?clubId=club-1",
@@ -133,8 +143,9 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.getByText("진행 중")).toBeInTheDocument();
     expect(screen.getByText("확인 준비")).toBeInTheDocument();
     expect(screen.getByText("피드백 문서 확인 필요")).toBeInTheDocument();
-    expect(screen.getByText("기록 패키지 필요")).toBeInTheDocument();
+    expect(screen.getByText("모임 기록 작성 필요")).toBeInTheDocument();
     expect(screen.getByText("멤버 알림 확인")).toBeInTheDocument();
+    screen.getByText("회차별 마감 사유 보기").click();
     expect(screen.getAllByRole("link", { name: "호스트 전용 마감 화면" })[0]).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/host/sessions/session-7/closing",
@@ -207,16 +218,17 @@ describe("AdminClubOperationsPage", () => {
     );
 
     expect(screen.getByText("추적 상태 확인 불가")).toBeInTheDocument();
-    expect(screen.getByText("3일째 차단")).toBeInTheDocument();
-    expect(screen.getByText("최초 감지 2026-06-18T00:00:00Z")).toBeInTheDocument();
-    expect(screen.getByText("최근 감지 2026-06-21T00:00:00Z")).toBeInTheDocument();
+    expect(screen.getByText("최초 감지 후 3일")).toBeInTheDocument();
+    expect(screen.getByText("최초 감지 2026. 6. 18. 09:00")).toBeInTheDocument();
+    expect(screen.getByText("최근 감지 2026. 6. 21. 09:00")).toBeInTheDocument();
     expect(screen.getByText("반복 2회")).toBeInTheDocument();
-    expect(screen.getByText("2일째 확인 필요")).toBeInTheDocument();
+    expect(screen.queryByText(/일째|최초 감지 후 2일|최초 감지 후 10일/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "최근 해소됨" })).toBeInTheDocument();
     expect(screen.getByText("No.05 · 스토너")).toBeInTheDocument();
     expect(screen.getByText("해소됨")).toBeInTheDocument();
-    expect(screen.getByText("2026-06-20T09:00:00Z")).toBeInTheDocument();
+    expect(screen.getByText("해소 2026. 6. 20. 18:00")).toBeInTheDocument();
     expect(screen.getByText("반복 3회")).toBeInTheDocument();
+    screen.getByText("회차별 마감 사유 보기").click();
     expect(screen.getAllByRole("link", { name: "호스트 전용 마감 화면" })[2]).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/host/sessions/session-5/closing",
@@ -225,15 +237,15 @@ describe("AdminClubOperationsPage", () => {
     expect(screen.queryByText("UNKNOWN_PRIVATE_BLOCKER_CODE")).not.toBeInTheDocument();
   });
 
-  it("renders optional closing risks as an empty state", () => {
+  it("does not invent zero unresolved sessions for a missing snapshot", () => {
     render(
       <MemoryRouter>
         <AdminClubOperationsPage canOpenHost snapshot={snapshot} supportGrantCount={0} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "마감 확인 필요" })).toBeInTheDocument();
-    expect(screen.getByText("확인 필요한 회차 없음")).toBeInTheDocument();
+    expect(screen.getByText("회차별 마감 현황을 확인할 수 없습니다.")).toBeVisible();
+    expect(screen.queryByText(/미완료 0/)).toBeNull();
   });
 
   it("hides raw unknown closing risk codes behind safe fallback labels", () => {

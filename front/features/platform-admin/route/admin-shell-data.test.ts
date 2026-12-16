@@ -1,3 +1,4 @@
+import { createLoaderArgs } from "../../../tests/unit/helpers/router-test-args";
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -20,6 +21,7 @@ vi.mock("@/features/platform-admin/api/platform-admin-operations-api", async (im
   fetchAdminOperationCases: vi.fn(),
 }));
 
+import { adminTodayLoaderFactory } from "./admin-today-data";
 import { adminShellLoaderFactory } from "./admin-shell-data";
 
 function seededClient() {
@@ -49,4 +51,21 @@ describe("adminShellLoaderFactory", () => {
     });
     expect(fetchAdminOperationCases).toHaveBeenCalledOnce();
   });
+});
+
+it("shares the filtered case request between the shell and today's list", async () => {
+  vi.mocked(fetchAdminOperationCases).mockReset();
+  const client = seededClient();
+  const args = createLoaderArgs({
+    request: new Request("https://example.com/admin/today?state=open"), params: {}, pattern: "/admin/today",
+  });
+  vi.mocked(fetchAdminOperationCases).mockResolvedValue({
+    schema: "admin.operation_cases.v1",
+    generatedAt: "2026-08-04T00:05:00Z",
+    counts: { open: 0, critical: 0, assignedToMe: 0, snoozed: 0 },
+    sources: [], items: [], nextCursor: null,
+  });
+  await Promise.all([adminShellLoaderFactory(client)(args), adminTodayLoaderFactory(client)(args)]);
+  expect(fetchAdminOperationCases).toHaveBeenCalledOnce();
+  expect(fetchAdminOperationCases).toHaveBeenCalledWith({ states: ["OPEN"] });
 });

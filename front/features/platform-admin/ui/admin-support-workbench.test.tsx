@@ -147,6 +147,12 @@ describe("AdminSupportWorkbench", () => {
     renderWorkbench({ selectedResult: result, onReasonChange });
 
     expect(screen.getByRole("heading", { name: "지원 접근 검토" })).toBeInTheDocument();
+    const reason = screen.getByRole("textbox", { name: "사유" });
+    const review = screen.getByRole("heading", { name: "지원 접근 검토" });
+    const issue = screen.getByRole("button", { name: "발급" });
+    expect(reason.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(review.compareDocumentPosition(issue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(issue).toBeDisabled();
     expect(screen.getByText("지원 사유를 입력하세요.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "고객 문의 재현 지원" }));
 
