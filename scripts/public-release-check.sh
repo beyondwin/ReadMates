@@ -195,6 +195,7 @@ is_forbidden_path() {
     server/.kotlin|server/.kotlin/*) return 0 ;;
     .gstack|.gstack/*) return 0 ;;
     .superpowers|.superpowers/*) return 0 ;;
+    .impeccable|.impeccable/*|*/.impeccable|*/.impeccable/*) return 0 ;;
     .idea|.idea/*) return 0 ;;
     .playwright-cli|.playwright-cli/*) return 0 ;;
     .tmp|.tmp/*|*/.tmp|*/.tmp/*) return 0 ;;

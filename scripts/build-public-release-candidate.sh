@@ -414,6 +414,7 @@ copy_dir() {
     --exclude='AGENTS.md' \
     --exclude='/GEMINI.md' \
     --exclude='/.impeccable.md' \
+    --exclude='.impeccable/' \
     --exclude='/CHANGELOG.md' \
     "$@" \
     "$source/" "$target/"
@@ -582,6 +583,7 @@ is_forbidden_candidate_path() {
     agents.md|*/agents.md) return 0 ;;
     gemini.md|*/gemini.md) return 0 ;;
     .impeccable.md|*/.impeccable.md) return 0 ;;
+    .impeccable|.impeccable/*|*/.impeccable|*/.impeccable/*) return 0 ;;
     *.local.md) return 0 ;;
     # Nested changelogs remain outside the public release manifest.
     changelog.md|*/changelog.md) return 0 ;;
