@@ -42,41 +42,49 @@ export function invalidateCurrentSession(client: QueryClient, context?: Readmate
   return client.invalidateQueries({ queryKey: currentSessionKeys.scope(context) });
 }
 
-export function useUpdateCurrentSessionRsvpMutation(context?: ReadmatesApiContext) {
+export function useUpdateCurrentSessionRsvpMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (status: Exclude<RsvpStatus, "NO_RESPONSE">) => {
-      await requireOk(await updateCurrentSessionRsvp(status, context));
+      await requireOk(sessionId
+        ? await updateCurrentSessionRsvp(status, context, sessionId)
+        : await updateCurrentSessionRsvp(status, context));
     },
     onSuccess: () => invalidateCurrentSession(client, context),
   });
 }
 
-export function useSaveCurrentSessionCheckinMutation(context?: ReadmatesApiContext) {
+export function useSaveCurrentSessionCheckinMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (readingProgress: number) => {
-      await requireOk(await saveCurrentSessionCheckin(readingProgress, context));
+      await requireOk(sessionId
+        ? await saveCurrentSessionCheckin(readingProgress, context, sessionId)
+        : await saveCurrentSessionCheckin(readingProgress, context));
     },
     onSuccess: () => invalidateCurrentSession(client, context),
   });
 }
 
-export function useSaveCurrentSessionQuestionsMutation(context?: ReadmatesApiContext) {
+export function useSaveCurrentSessionQuestionsMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (questions: CurrentSessionQuestionPayloadItem[]) => {
-      await requireOk(await saveCurrentSessionQuestions(questions, context));
+      await requireOk(sessionId
+        ? await saveCurrentSessionQuestions(questions, context, { sessionId })
+        : await saveCurrentSessionQuestions(questions, context));
     },
     onSuccess: () => invalidateCurrentSession(client, context),
   });
 }
 
-export function useSaveCurrentSessionLongReviewMutation(context?: ReadmatesApiContext) {
+export function useSaveCurrentSessionLongReviewMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (body: string) => {
-      await requireOk(await saveCurrentSessionLongReview(body, context));
+      await requireOk(sessionId
+        ? await saveCurrentSessionLongReview(body, context, sessionId)
+        : await saveCurrentSessionLongReview(body, context));
     },
     onSuccess: () => invalidateCurrentSession(client, context),
   });

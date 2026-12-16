@@ -25,7 +25,10 @@ export type CurrentSessionResponse = {
     myCheckin: null | {
       readingProgress: number;
     };
+    questionSubmissionVersion?: number;
     myQuestions: Array<{
+      questionId?: string;
+      questionVersion?: number;
       priority: number;
       text: string;
       draftThought: string | null;
@@ -41,6 +44,8 @@ export type CurrentSessionResponse = {
     };
     board: {
       questions: Array<{
+        questionId?: string;
+        questionVersion?: number;
         priority: number;
         text: string;
         draftThought: string | null;
@@ -92,8 +97,11 @@ export const CurrentSessionResponseSchema = import.meta.env.DEV
               readingProgress: z.number(),
             })
             .nullable(),
+          questionSubmissionVersion: z.number().optional(),
           myQuestions: z.array(
             z.object({
+              questionId: z.string().optional(),
+              questionVersion: z.number().optional(),
               priority: z.number(),
               text: z.string(),
               draftThought: z.string().nullable(),
@@ -115,6 +123,8 @@ export const CurrentSessionResponseSchema = import.meta.env.DEV
           board: z.object({
             questions: z.array(
               z.object({
+                questionId: z.string().optional(),
+                questionVersion: z.number().optional(),
                 priority: z.number(),
                 text: z.string(),
                 draftThought: z.string().nullable(),

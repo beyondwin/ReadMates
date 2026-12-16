@@ -24,6 +24,7 @@ for (const viewport of [
       name: "이 책에서 가장 먼저 밑줄을 그은 문장은 무엇이었나요?",
     });
     const interfaceHeading = scope.getByRole("heading", { name: "그날의 질문", exact: true });
+    await scope.getByText("모임 정보와 함께 남긴 글").click();
     const recordHeading = scope.getByRole("heading", { name: "그날의 하이라이트" });
 
     await expect(scope).toBeVisible();

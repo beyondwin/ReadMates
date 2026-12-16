@@ -12,6 +12,7 @@ import type {
 } from "@/features/archive/api/archive-contracts";
 import type { PagedResponse } from "@/shared/model/paging";
 import {
+  GUEST_READ_SURFACE_CAPABILITIES,
   MEMBER_READ_SURFACE_CAPABILITIES,
   VIEWER_READ_SURFACE_CAPABILITIES,
 } from "@/shared/model/read-surface-capabilities";
@@ -224,6 +225,26 @@ function LocationStateEcho() {
 }
 
 describe("ArchivePage", () => {
+  it.each([GUEST_READ_SURFACE_CAPABILITIES, VIEWER_READ_SURFACE_CAPABILITIES, MEMBER_READ_SURFACE_CAPABILITIES])(
+    "shows the first permitted sentence or the meeting date when no excerpt exists",
+    (capabilities) => {
+      const sessions = pageOf([
+        { ...seededSessions[0], summaryExcerpt: "  3.5점의 의미를 물었다. 다음 문장은 상세에서 읽는다." },
+        { ...seededSessions[1], summaryExcerpt: "  " },
+      ]);
+      render(
+        <ArchivePage capabilities={capabilities} sessions={sessions} questions={pageOf([])} reviews={pageOf([])} reports={pageOf([])} />,
+      );
+      const first = screen.getByRole("link", { name: "No.6 가난한 찰리의 연감 열기" });
+      const second = screen.getByRole("link", { name: "No.5 지대넓얕 무한 열기" });
+      expect(within(first).getByText("3.5점의 의미를 물었다.")).toBeVisible();
+      expect(first).not.toHaveTextContent("다음 문장");
+      expect(first).not.toHaveTextContent("4월 15일");
+      expect(within(second).getByText("3월 18일")).toBeVisible();
+      expect(second.querySelector("p")).toBeNull();
+    },
+  );
+
   it("fails closed without inspecting reports when archive capabilities are omitted at runtime", () => {
     const reportsRead = vi.fn(() => {
       throw new Error("missing capabilities must not open feedback reports");
@@ -291,14 +312,14 @@ describe("ArchivePage", () => {
     expect(reportsRead).not.toHaveBeenCalled();
   });
 
-  it("groups records in one responsive index and distinguishes public-site visibility", async () => {
+  it("groups records in one responsive index without repeating publishing controls", async () => {
     const user=userEvent.setup()
     render(<ArchivePage sessions={seededSessionPage} questions={seededQuestionPage} reviews={seededReviewPage} reports={seededReportPage} />)
     expect(screen.getByRole("heading",{name:"모임 기록"})).toBeVisible()
     expect(screen.getByText("2026년")).toBeVisible()
-    expect(screen.getAllByText("공개 사이트 게시")).toHaveLength(seededSessions.length)
-    expect(screen.getByText("피드백 있음")).toBeVisible()
-    expect(screen.getAllByText("피드백 준비중")).toHaveLength(seededSessions.length-1)
+    expect(screen.queryByText("공개 사이트 게시")).toBeNull()
+    expect(screen.queryByText("피드백 있음")).toBeNull()
+    expect(document.querySelectorAll(".nr-index-row time")).toHaveLength(seededSessions.length)
     await user.click(screen.getByRole("button",{name:"검색"}))
     await user.type(screen.getByRole("searchbox"),"팩트")
     expect(screen.queryByText("가난한 찰리의 연감")).not.toBeInTheDocument()
@@ -306,6 +327,27 @@ describe("ArchivePage", () => {
     await user.click(screen.getByRole("button",{name:"내 질문"}))
     expect(screen.getByRole("searchbox")).toHaveValue("")
   })
+
+  it("finds a spaced book title and recovers an empty search without losing focus", async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    render(
+      <ArchivePage sessions={seededSessionPage} questions={seededQuestionPage} reviews={seededReviewPage}
+        reports={seededReportPage} onSearch={onSearch} />,
+    );
+    await user.click(screen.getByRole("button", { name: "검색" }));
+    const input = screen.getByRole("searchbox");
+    await user.type(input, "가난한찰리");
+    expect(screen.getByText("가난한 찰리의 연감")).toBeVisible();
+    await user.type(input, "불일치");
+    await user.click(screen.getByRole("button", { name: "다시 검색" }));
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveValue("");
+    expect(onSearch).toHaveBeenLastCalledWith("");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "검색" })).toHaveFocus());
+  });
 
   it("appends archive sessions when 더 보기 is clicked", async () => {
     const user = userEvent.setup();
@@ -388,7 +430,7 @@ describe("ArchivePage", () => {
     );
   });
 
-  it("shows locked feedback status from archive session metadata without readable reports", () => {
+  it("keeps locked feedback off the reading list", () => {
     const lockedSession: ArchiveSessionItem = {
       ...seededSessions[0],
       feedbackDocument: {
@@ -407,9 +449,9 @@ describe("ArchivePage", () => {
     const mobile = within(container.querySelector(".nr-index") as HTMLElement);
 
     for (const scope of [desktop, mobile]) {
-      expect(scope.getByText("피드백 잠김")).toBeInTheDocument();
+      expect(scope.queryByText("피드백 잠김")).toBeNull();
       expect(scope.queryByText("피드백 없음")).not.toBeInTheDocument();
-      expect(scope.getByLabelText("등록된 피드백 문서가 있지만 이 계정에는 열람 권한이 없습니다.")).toBeInTheDocument();
+      expect(scope.queryByLabelText("등록된 피드백 문서가 있지만 이 계정에는 열람 권한이 없습니다.")).toBeNull();
     }
   });
 
@@ -472,7 +514,7 @@ describe("ArchivePage", () => {
     );
     const desktopElement = container.querySelector(".nr-index") as HTMLElement;
     const desktop = within(desktopElement);
-    const yearHeadings = Array.from(desktopElement.querySelectorAll("h2.nr-index-year")).map((heading) => heading.textContent);
+    const yearHeadings = Array.from(desktopElement.querySelectorAll(".nr-index-year h2")).map((heading) => heading.textContent);
 
     expect(yearHeadings).toEqual(["2026년", "미정"]);
     expect(yearHeadings).not.toContain("");
@@ -716,8 +758,8 @@ describe("ArchivePage", () => {
     expect(mobile.queryByText("준비 중")).not.toBeInTheDocument();
     expect(desktop.queryByText("공개")).not.toBeInTheDocument();
     expect(mobile.queryByText("공개")).not.toBeInTheDocument();
-    expect(desktop.getByText("공개 사이트 미게시")).toBeInTheDocument();
-    expect(mobile.getByText("공개 사이트 미게시")).toBeInTheDocument();
+    expect(desktop.queryByText("공개 사이트 미게시")).toBeNull();
+    expect(mobile.queryByText("공개 사이트 미게시")).toBeNull();
   });
 
   it("switches archive tabs to reviews, questions, and feedback document listings", async () => {
@@ -755,7 +797,7 @@ describe("ArchivePage", () => {
     expect(desktop.queryByText("AI-assisted")).not.toBeInTheDocument();
     expect(desktop.getByRole("heading",{name:"모임 피드백"})).toBeInTheDocument();
     expect(desktop.getByText("팩트풀니스")).toBeInTheDocument();
-    expect(desktop.getByText("1회 · 2025년 11월 26일")).toBeInTheDocument();
+    expect(desktop.getByText("11월 26일").closest("small")).toHaveTextContent("1회 · 11월 26일");
     expect(desktop.queryByText("독서모임 1차 피드백")).not.toBeInTheDocument();
     expect(desktop.getByText("팩트풀니스").closest("article")?.querySelector("img")).toHaveAttribute(
       "src",
@@ -854,7 +896,7 @@ describe("ArchivePage", () => {
 
     expect(desktop.getByRole("button", { name: "피드백 문서" })).toHaveAttribute("aria-pressed", "true");
     expect(desktop.getByText("팩트풀니스")).toBeInTheDocument();
-    expect(desktop.getByText("1회 · 2025년 11월 26일")).toBeInTheDocument();
+    expect(desktop.getByText("11월 26일").closest("small")).toHaveTextContent("1회 · 11월 26일");
   });
 
   it("syncs the visible archive tab when search params change after initial render", async () => {
@@ -873,7 +915,7 @@ describe("ArchivePage", () => {
       expect(getDesktop(container).getByRole("button", { name: "피드백 문서" })).toHaveAttribute("aria-pressed", "true");
     });
     expect(getDesktop(container).getByText("팩트풀니스")).toBeInTheDocument();
-    expect(getDesktop(container).getByText("1회 · 2025년 11월 26일")).toBeInTheDocument();
+    expect(getDesktop(container).getByText("11월 26일").closest("small")).toHaveTextContent("1회 · 11월 26일");
   });
 
   it("clears stale archive scroll snapshots after archive content renders", () => {
@@ -993,7 +1035,8 @@ describe("ArchivePage", () => {
     await user.click(desktop.getByRole("button", { name: "내 서평" }));
     const reviewEmptyText = desktop.getByText("아직 작성된 서평이 없습니다.");
     expect(reviewEmptyText).toBeInTheDocument();
-    expect(reviewEmptyText.closest(".rm-empty-state")).toHaveStyle({ marginTop: "36px" });
+    expect(reviewEmptyText.closest(".rm-empty-state")).toHaveAttribute("role", "status");
+    expect(desktop.getByRole("link", { name: "이번 모임 보기" })).toHaveAttribute("href", "/app/session/current");
     expect(desktop.queryByText("맡겨진 소녀")).not.toBeInTheDocument();
 
     await user.click(desktop.getByRole("button", { name: "내 질문" }));
@@ -1008,3 +1051,25 @@ describe("ArchivePage", () => {
     expect(screen.getByRole("link",{name:"이번 모임 보기"})).toHaveAttribute("href","/app/session/current")
   })
 })
+
+it.each([
+  ["forbidden", "이 클럽의 피드백을 열람할 권한이 없어요."],
+  ["temporary", "피드백 목록을 불러오지 못했어요."],
+] as const)("distinguishes %s feedback from an empty archive and keeps other tabs usable", async (unavailable, message) => {
+  const user = userEvent.setup();
+  const retry = vi.fn();
+  render(<ArchivePage
+    sessions={seededSessionPage}
+    questions={seededQuestionPage}
+    reviews={seededReviewPage}
+    reports={{...pageOf([]), unavailable}}
+    initialView="report"
+    onRetryReports={retry}
+  />);
+  expect(screen.getByRole("status")).toHaveTextContent(message);
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  await user.click(screen.getByRole("button", { name:"다시 확인" }));
+  expect(retry).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole("button", { name:"내 질문" }));
+  expect(screen.getByRole("heading", {name:"내 질문",level:1})).toBeVisible();
+});

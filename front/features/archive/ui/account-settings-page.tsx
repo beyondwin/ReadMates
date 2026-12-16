@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ReaderAction } from "@readmates/design-system";
 import { clubDisplayName } from "../model/archive-model";
 import { readerPortrait } from "@/shared/ui/book-club-avatar";
@@ -11,12 +12,14 @@ import {
 
 export type AccountSettingsPageProps = {
   data: MyPageProfile;
+  logout?: ReactNode;
   onLeaveMembership: () => Promise<void>;
 };
 
 export function AccountSettingsPage({
   data,
   onLeaveMembership,
+  logout,
 }: AccountSettingsPageProps) {
   return (
     <main className="rm-account-settings-page">
@@ -34,7 +37,11 @@ export function AccountSettingsPage({
           <a href="#club-membership-heading"><ReaderAction detail={clubDisplayName(data)}>내 클럽</ReaderAction></a>
           <Link to="/app/notifications/settings"><ReaderAction>알림 설정</ReaderAction></Link>
         </nav>
-        <AccountInformation data={data} />
+        {logout}
+        <details className="nr-account-information">
+          <summary>계정 정보 확인</summary>
+          <AccountInformation data={data} />
+        </details>
         <MembershipIdentity data={data} />
         <div className="rm-account-settings-page__boundary">
           <DangerZone onLeaveMembership={onLeaveMembership} />

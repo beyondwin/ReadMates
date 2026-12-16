@@ -57,3 +57,12 @@ describe("archive mounted session-expiry policy", () => {
     );
   });
 });
+
+it("uses a separate archive cache and skips protected feedback for a viewer", async () => {
+  vi.clearAllMocks();
+  const context = {clubSlug:"one"};
+  const viewer = archiveListQuery(context, undefined, undefined, false);
+  expect(viewer.queryKey).not.toEqual(archiveListQuery(context).queryKey);
+  await runQuery(viewer);
+  expect(fetchMyFeedbackDocuments).not.toHaveBeenCalled();
+});

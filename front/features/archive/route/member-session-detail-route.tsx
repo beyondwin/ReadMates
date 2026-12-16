@@ -1,3 +1,4 @@
+import { requestedQuestion } from "@/shared/routing/question-position";
 import { useLoaderData, useLocation, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { memberArchiveSessionQuery } from "@/features/archive/queries/archive-queries";
@@ -42,8 +43,10 @@ export function MemberSessionDetailRoute({
   const location = useLocation();
   const returnTarget = readReadmatesReturnTarget(location.state, archiveSessionsReturnTarget);
 
+  const request = session && requestedQuestion(location.search, session.sessionId);
+  const requestedId = request && "questionId" in request ? request.questionId : undefined;
   return session ? (
-    <MemberSessionDetailPage session={session} returnTarget={returnTarget} />
+    <MemberSessionDetailPage session={session} returnTarget={returnTarget} requestedId={requestedId} />
   ) : (
     <MemberSessionDetailUnavailablePage returnTarget={returnTarget} />
   );

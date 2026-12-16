@@ -1,6 +1,12 @@
+import { QuestionPosition, useQuestionPosition } from "@/shared/routing/question-position";
+import { useContext, useMemo } from "react";
+import { ReaderClubName } from "@/shared/ui/reader-club";
+import { useQuestionDraftHint } from "@/features/current-session/queries/question-draft-queries";
 import { QuickLineEditor } from "@/features/current-session/route/quick-line-editor";
 import { useUpdateCurrentSessionRsvpMutation } from "@/features/current-session/queries/current-session-queries";
 import type { ClubAppAccess } from "@/features/guest-browse/route/club-app-audience-loader";
+import { useRecentFeedbackSession } from "@/features/member-home/queries/recent-feedback";
+import { useHomeWidgets } from "@/features/member-home/route/use-home-widgets";
 import { SharedLinesPanel } from "@/features/member-home/route/shared-lines-panel";
 import { useLoaderData, useParams, useRouteLoaderData, useSearchParams } from "react-router";
 import { memberHomeReadViewFromRouteData } from "@/features/member-home/model/member-home-read-view";
@@ -12,26 +18,35 @@ import { ReadmatesRouteLoading } from "./readmates-page";
 
 export default function AppHomePage() {
   const authState = useAuth();
+  const clubName = useContext(ReaderClubName);
   const access = useRouteLoaderData("club-app") as ClubAppAccess | undefined;
   const { clubSlug } = useParams();
   const [search] = useSearchParams();
-  const respond = useUpdateCurrentSessionRsvpMutation(clubSlug ? { clubSlug } : undefined);
-  const data = useLoaderData() as MemberHomeRouteData;
+  const source = useLoaderData() as MemberHomeRouteData;
+  const { data, onRetry } = useHomeWidgets(source, clubSlug);
 
-  if (authState.status !== "ready") {
+  const reader = access?.auth ?? (authState.status === "ready" ? authState.auth : null);
+  const current = data.current.currentSession;
+  const position = useQuestionPosition(reader?.userId, reader?.membershipId, current?.sessionId);
+  const respond = useUpdateCurrentSessionRsvpMutation(clubSlug ? { clubSlug } : undefined, current?.sessionId);
+  const view = useMemo(() => reader && memberHomeReadViewFromRouteData({ auth: reader, ...data }), [reader, data]);
+  const session = view?.current.currentSession;
+  const readableFeedbackSession = useRecentFeedbackSession(
+    clubSlug, reader?.membershipId,
+    authState.status === "ready" && view?.capabilities.canReadFeedback && !session && !data.widgetErrors?.current
+      ? view.noteFeedItems[0]?.sessionId : undefined,
+  );
+  const draftHint = useQuestionDraftHint(
+    reader?.userId, clubSlug, reader?.membershipId, session?.sessionId,
+    authState.status === "ready" && Boolean(session?.capabilities.canWrite && session.questionSubmissionVersion !== undefined),
+  );
+
+  if (authState.status !== "ready" || !reader || !view) {
     return <ReadmatesRouteLoading label="계정 상태를 확인하는 중" variant="member" />;
   }
 
-  const view = memberHomeReadViewFromRouteData({
-    auth: access?.auth ?? authState.auth,
-    current: data.current,
-    noteFeedItems: data.noteFeedItems,
-    upcomingSessions: data.upcomingSessions,
-  });
-
-  const session = view.current.currentSession;
-  const { membershipId, userId } = access?.auth ?? authState.auth;
-  const board = view.capabilities.canWrite && userId && membershipId && session ? (
+  const { membershipId, userId } = reader;
+  const board = session?.capabilities.canWrite && userId && membershipId ? (
     <SharedLinesPanel
       sessionId={session.sessionId}
       membershipId={membershipId}
@@ -53,6 +68,23 @@ export default function AppHomePage() {
       Link={AppRouterLink}
     />
   ) : null;
-  return <MemberHome onRespond={respond.mutateAsync} view={view} LinkComponent={AppRouterLink}
-    startOnLines={search.get("panel") === "lines"} linesPanel={board} />;
+  const questionNumber = search.get("session") === session?.sessionId ? Number(search.get("question")) : 1;
+  return (
+    <QuestionPosition.Provider value={position}>
+      <MemberHome
+        key={JSON.stringify([membershipId, session?.sessionId, questionNumber, search.get("panel"), search.get("qid"), search.get("session")])}
+        onRespond={respond.mutateAsync}
+        view={view}
+        draftHint={draftHint}
+        readableFeedbackSession={readableFeedbackSession}
+        widgetErrors={data.widgetErrors}
+        onRetry={onRetry}
+        clubName={clubName}
+        LinkComponent={AppRouterLink}
+        questionNumber={questionNumber}
+        startOnLines={search.get("panel") === "lines"}
+        linesPanel={board}
+      />
+    </QuestionPosition.Provider>
+  );
 }

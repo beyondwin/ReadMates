@@ -1,18 +1,18 @@
 import type { ReadingBook, Passage } from "../api/personal-reading-contracts";
 
+export function recordedBooks(books: ReadingBook[]) {
+  return books
+    .filter((b) => b.attended || b.progress !== null || b.line || b.review || b.passages.length || b.questions.length)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number);
+}
+
 export function readingYears(books: ReadingBook[]) {
-  const completed = books.filter(
-    (b) =>
-      !b.open &&
-      (b.attended || b.progress !== null || b.line || b.review || b.passages.length || b.questions.length),
-  );
+  const completed = recordedBooks(books).filter((book) => !book.open);
   return [...new Set(completed.map((book) => book.date.slice(0, 4)))]
     .sort()
     .reverse()
     .map((year) => {
-      const entries = completed
-        .filter((book) => book.date.startsWith(year + "-"))
-        .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number);
+      const entries = completed.filter((book) => book.date.startsWith(year + "-"));
       return {
         year,
         entries,

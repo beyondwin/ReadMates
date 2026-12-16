@@ -69,7 +69,7 @@ for (const viewport of pickerViewports) {
     await avatarAction.focus();
     await page.keyboard.press("Enter");
 
-    const dialog = page.getByRole("dialog", { name: "초상 선택" });
+    const dialog = page.getByRole("dialog", { name: "내 초상" });
     const body = dialog.locator(".rm-profile-editor__body");
     const grid = dialog.locator(".rm-avatar-picker__grid");
     const footer = dialog.locator(".rm-profile-editor__footer");
@@ -129,7 +129,17 @@ for (const viewport of pickerViewports) {
     await expect(selected).toHaveAttribute("aria-pressed", "true");
     await expect(selected.locator(".rm-avatar-picker__check")).toBeVisible();
     const selectedBox = await selected.boundingBox();
-    expect(selectedBox!.height).toBeLessThanOrEqual(viewport.width < 768 ? 126 : 136);
+    const portrait = await selected.locator(".rm-avatar-chip").boundingBox();
+    const expectedSize = viewport.width === 320 ? 74 : viewport.width === 390 ? 98 : 142;
+    expect(Math.abs(portrait!.width - expectedSize)).toBeLessThan(1);
+    expect(portrait!.height).toBeCloseTo(portrait!.width);
+    expect(selectedBox!.height - portrait!.height).toBeLessThanOrEqual(52);
+    if (viewport.height >= 700) {
+      const lastBox = await choices.last().boundingBox();
+      const footerTop = (await footer.boundingBox())!.y;
+      expect(lastBox!.y).toBeGreaterThanOrEqual(selectedBox!.y + selectedBox!.height);
+      expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(footerTop);
+    }
     await selected.focus();
     await expect(selected).toBeFocused();
     const focusStyle = await selected.evaluate((element) => {

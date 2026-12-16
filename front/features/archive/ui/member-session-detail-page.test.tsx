@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, useLocation } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -58,6 +58,11 @@ function ReturnStateProbe() {
 }
 
 describe("MemberSessionDetailUnavailablePage return context", () => {
+  it("uses natural month and day labels while retaining the full date", () => {
+    render(<MemberSessionDetailPage session={{ ...sessionView, date: "2026-03-08" }} />);
+    expect(screen.getByText("3월 8일")).toHaveAttribute("datetime", "2026-03-08");
+  });
+
   it("keeps unavailable copy generic for reflection return targets", () => {
     render(
       <MemberSessionDetailUnavailablePage
@@ -103,4 +108,46 @@ describe("MemberSessionDetailUnavailablePage return context", () => {
     expect(screen.getByTestId("return-to")).toHaveTextContent("/app/notifications");
     expect(screen.getByTestId("return-label")).toHaveTextContent("지난 모임 회고");
   });
+});
+
+it("keeps page references with the author and the question in its own heading", () => {
+  const question = {
+    authorName: "은별", authorShortName: "은별", avatarKey: null, priority: 1,
+    text: "주인공은 왜 돌아갔을까요? (84쪽)", draftThought: null,
+  };
+  render(<MemberSessionDetailPage session={{ ...sessionView, clubQuestions: [question] }} />);
+  expect(screen.getByText("은별 · 84쪽")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "주인공은 왜 돌아갔을까요?" })).toBeVisible();
+});
+
+const question = { priority: 1, text: "같은 질문", draftThought: null, authorName: "독자", authorShortName: "독자", avatarKey: null };
+const own = { ...question, questionId: "q2" };
+
+it("opens and focuses the exact original among identical questions", async () => {
+  render(<MemberSessionDetailPage session={{ ...sessionView, clubQuestions: [question, own], myQuestions: [own] }}
+    requestedId="q2" />);
+  const headings = screen.getAllByRole("heading", { name: "같은 질문", hidden: true });
+  await waitFor(() => expect(headings[1]).toHaveFocus());
+  expect(headings[1].closest("details")).toHaveAttribute("open");
+});
+
+it.each(["", "removed"])("does not replace a missing personal question %s", (requestedId) => {
+  render(<MemberSessionDetailPage session={{ ...sessionView, clubQuestions: [question, own], myQuestions: [own] }}
+    requestedId={requestedId} />);
+  expect(screen.getByRole("status")).toHaveTextContent("이 질문의 원문을 찾을 수 없어요.");
+  expect(screen.getByText("다른 질문 1개").closest("details")).not.toHaveAttribute("open");
+});
+
+it("does not focus another member's or an ambiguous question even if the URL carries its ID", () => {
+  const { rerender } = render(<MemberSessionDetailPage
+    session={{ ...sessionView, clubQuestions: [question, own], myQuestions: [] }} requestedId="q2" />);
+  expect(screen.getByRole("status")).toHaveTextContent("원문을 찾을 수 없어요.");
+  rerender(<MemberSessionDetailPage
+    session={{ ...sessionView, clubQuestions: [own, own], myQuestions: [own] }} requestedId="q2" />);
+  expect(screen.getByRole("status")).toHaveTextContent("원문을 찾을 수 없어요.");
+  rerender(<MemberSessionDetailPage
+    session={{ ...sessionView, clubQuestions: [question, own], myQuestions: [own],
+      capabilities: { canWrite: false, canReadFeedback: false, canViewPersonalState: false } }} requestedId="q2" />);
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByText("다른 질문 1개").closest("details")).not.toHaveAttribute("open");
 });

@@ -31,6 +31,7 @@ export type GuestArchiveReadSource = {
     attendance: number;
     total: number;
     state: string;
+    summaryExcerpt?: string;
   }>;
   nextCursor: string | null;
 };
@@ -59,6 +60,7 @@ export function guestArchiveReadView(page: GuestArchiveReadSource): ArchivePageR
           attendance: session.attendance,
           total: session.total,
           published: state === "PUBLISHED",
+          summaryExcerpt: session.summaryExcerpt,
           state,
         }];
       }),

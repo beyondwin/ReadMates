@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MeetingChangedError, useSaveCurrentSessionOneLineReviewMutation } from "../queries/current-session-queries";
 import { preparationKey } from "../queries/preparation-drafts";
 import { LineDialog } from "../ui/line-dialog";
@@ -19,9 +19,16 @@ export function QuickLineEditor({ userId, membershipId, clubSlug, sessionId, boo
   const save = useSaveCurrentSessionOneLineReviewMutation({ clubSlug }, sessionId);
   const [text, setText] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (!restoreFocus.current || text !== null || save.isPending) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true });
+  }, [text, save.isPending]);
+
   function close() {
+    restoreFocus.current = true;
     setText(null);
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
   async function submit() {
     if (text === null || save.isPending) return;

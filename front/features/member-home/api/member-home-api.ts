@@ -11,6 +11,12 @@ export function fetchMemberHomeCurrentSession(context?: ReadmatesApiContext) {
   return readmatesFetch<MemberHomeCurrentSessionResponse>("/api/sessions/current", undefined, context);
 }
 
+export async function fetchViewerRecentRecords(context: ReadmatesApiContext) {
+  const path = "/api/archive/sessions" + pagingSearchParams({ limit: 2 });
+  const page = await readmatesFetch<PagedResponse<Pick<MemberHomeNoteFeedItem, "sessionId" | "bookTitle">>>(path, undefined, context);
+  return page.items.map(({ sessionId, bookTitle }) => ({ sessionId, bookTitle }));
+}
+
 export function fetchMemberHomeNoteFeed(context?: ReadmatesApiContext, page?: PageRequest) {
   return readmatesFetch<PagedResponse<MemberHomeNoteFeedItem>>(`/api/notes/feed${pagingSearchParams(page)}`, undefined, context);
 }
@@ -29,4 +35,10 @@ const sharedLines = z.array(z.object({
 export async function fetchSharedLines(sessionId: string, signal: AbortSignal, context?: ReadmatesApiContext) {
   const path = "/api/sessions/current/one-line-reviews?sessionId=" + encodeURIComponent(sessionId);
   return sharedLines.parse(await readmatesFetch<unknown>(path, { signal, cache: "no-store" }, context));
+}
+
+export async function hasRecentFeedback(sessionId: string, signal: AbortSignal, context?: ReadmatesApiContext) {
+  const path = "/api/feedback-documents/me" + pagingSearchParams({ limit: 12 });
+  const page = await readmatesFetch<PagedResponse<{ sessionId: string }>>(path, { signal }, context);
+  return page.items.some(item => item.sessionId === sessionId);
 }

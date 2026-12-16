@@ -92,7 +92,7 @@ describe("RecentReadingList", () => {
   });
 
   it("keeps covers decorative and replaces a failed remote cover locally", () => {
-    const { container } = render(
+    const { container, rerender } = render(
       <RecentReadingRow
         item={recentItem({
           bookImageUrl: "https://example.com/public-safe-cover.jpg",
@@ -105,7 +105,9 @@ describe("RecentReadingList", () => {
     expect(cover).toHaveAttribute("alt", "");
     fireEvent.error(cover!);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("[aria-hidden='true']")).toHaveTextContent("샘");
+    expect(container.querySelector("[aria-hidden='true']")).toHaveTextContent("샘플 도서");
+    rerender(<RecentReadingRow item={recentItem({ bookImageUrl: "https://example.com/replaced.jpg" })} />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://example.com/replaced.jpg");
   });
 
   it("places the book heading in a flow-content container", () => {

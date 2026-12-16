@@ -1,27 +1,17 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { archiveViewFromSearchParam, type ArchiveView } from "@/features/archive/model/archive-model";
+import { toArchiveSessionRecords, archiveViewFromSearchParam, type ArchiveView } from "@/features/archive/model/archive-model";
 import {
   archiveListQuery,
-  memberArchiveSessionQuery,
   nextArchivePage,
   appendArchiveSurface,
   type ArchiveListQueryData,
 } from "@/features/archive/queries/archive-queries";
-import { ShelfExcerpt, ReadingShelf, type ShelfPosition } from "@/features/archive/ui/reading-shelf";
+import { ReadingShelf, type ShelfPosition } from "@/features/archive/ui/reading-shelf";
 import ArchivePage from "@/features/archive/ui/archive-page";
 import { RECOVER_READ_SESSION_EXPIRY } from "@/shared/api/client";
 import type { ReadSurfaceCapabilities } from "@/shared/model/read-surface-capabilities";
-
-function MemberExcerpt({ id }: { id: string }) {
-  const { clubSlug } = useParams();
-  const { data } = useQuery({
-    ...memberArchiveSessionQuery(id, { clubSlug }, RECOVER_READ_SESSION_EXPIRY),
-    retry: false,
-  });
-  return <ShelfExcerpt summary={data?.publicSummary} />;
-}
 
 export function ArchiveListRoute({
   capabilities,
@@ -36,7 +26,8 @@ export function ArchiveListRoute({
   const location = useLocation();
   const { clubSlug } = useParams();
   const context = useMemo(() => ({ clubSlug }), [clubSlug]);
-  const archiveQuery = useQuery(archiveListQuery(context, undefined, RECOVER_READ_SESSION_EXPIRY));
+  const includeReports = capabilities.canReadFeedback;
+  const archiveQuery = useQuery(archiveListQuery(context, undefined, RECOVER_READ_SESSION_EXPIRY, includeReports));
   const pages = archiveQuery.data;
   const [searchParams, setSearchParams] = useSearchParams();
   const shelfKey = ["reading-shelf", clubSlug, viewerId];
@@ -52,7 +43,7 @@ export function ArchiveListRoute({
   );
   const loadNext = useCallback(
     async (surface: "sessions" | "questions" | "reviews" | "reports") => {
-      if (!pages) {
+      if (!pages || (surface === "reports" && !includeReports)) {
         return;
       }
 
@@ -63,11 +54,11 @@ export function ArchiveListRoute({
       }
 
       const nextPage = await nextArchivePage(context, surface, cursor, RECOVER_READ_SESSION_EXPIRY);
-      queryClient.setQueryData<ArchiveListQueryData>(archiveListQuery(context).queryKey, (current) =>
+      queryClient.setQueryData<ArchiveListQueryData>(archiveListQuery(context, undefined, undefined, includeReports).queryKey, (current) =>
         current && appendArchiveSurface(current, surface, cursor, nextPage),
       );
     },
-    [context, pages, queryClient],
+    [context, pages, queryClient, includeReports],
   );
 
   if (!pages) {
@@ -78,15 +69,10 @@ export function ArchiveListRoute({
     const books = Array.from(new Map(pages.sessions.items.map((item) => [item.sessionId, item])).values());
     return (
       <ReadingShelf
-        excerpt={(id) => <MemberExcerpt id={id} />}
-        canReadFeedback={capabilities.canReadFeedback}
-        books={books.map((item) => ({
-          id: item.sessionId,
-          number: item.sessionNumber,
-          book: item.bookTitle,
-          author: item.bookAuthor,
-          date: item.date,
-          bookImageUrl: item.bookImageUrl,
+        canReadFeedback={includeReports && pages.reports.unavailable !== "forbidden"}
+        books={toArchiveSessionRecords(books, pages.reports.items).map((item) => ({
+          ...item,
+          readableFeedback: item.feedbackDocument.readable,
         }))}
         more={Boolean(pages.sessions.nextCursor)}
         position={queryClient.getQueryData<ShelfPosition>(shelfKey)}
@@ -102,6 +88,8 @@ export function ArchiveListRoute({
   return (
     <ArchivePage
       {...pages}
+      onRetryReports={() => void archiveQuery.refetch()}
+      retryingReports={archiveQuery.isFetching}
       onShelf={
         pages.sessions.items.length
           ? (search) => {

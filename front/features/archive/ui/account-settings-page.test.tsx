@@ -39,6 +39,7 @@ describe("AccountSettingsPage", () => {
     expect(screen.queryByRole("link", { name: "내 공간" })).toBeNull();
     expect(screen.queryByText("내 공간", { selector: ".rm-my-shelf-kicker" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "계정 설정" })).toBeVisible();
+    screen.getByText("계정 정보 확인").click();
     expect(screen.getByRole("heading", { level: 2, name: "계정 정보" })).toBeVisible();
     expect(screen.getByRole("heading", { level: 2, name: "클럽 멤버십" })).toBeVisible();
     expect(

@@ -328,7 +328,7 @@ describe("Feedback document routes", () => {
     renderFeedbackRoute("/app/feedback/session-1/print");
     expect(await screen.findByText("전체 문서 미리보기")).toBeVisible();
 
-    expect(await screen.findByRole("heading", { name: "독서모임 1차 피드백" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AI 피드백 독서모임 1차 피드백" })).toBeInTheDocument();
     expect(printMock).not.toHaveBeenCalled();
   });
 
@@ -355,7 +355,7 @@ describe("Feedback document routes", () => {
       },
     });
 
-    expect(await screen.findByRole("heading", { name: "독서모임 1차 피드백" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AI 피드백 독서모임 1차 피드백" })).toBeInTheDocument();
     expect(screen.queryByText("내 공간으로 돌아가기")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "PDF로 저장" })).not.toBeInTheDocument();
   });
@@ -388,7 +388,7 @@ describe("Feedback document routes", () => {
       },
     });
 
-    expect(await screen.findByRole("heading", { name: "독서모임 1차 피드백" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AI 피드백 독서모임 1차 피드백" })).toBeInTheDocument();
     const returnLink = screen.getByRole("link", { name: "모임으로 돌아가기" });
     expect(returnLink).toHaveAttribute("href", "/app/sessions/session-1#feedback");
     expect(returnLink).toHaveTextContent("← 모임");
@@ -439,8 +439,18 @@ describe("Host feedback document preview route", () => {
       "/clubs/reading-sai/app/host/sessions/open-session/feedback-document",
     );
 
-    expect(await screen.findByRole("heading", { name: "열린 모임 피드백 미리보기" })).toBeInTheDocument();
-    expect(screen.getByText("피드백 문서 · 호스트 미리보기")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AI 피드백 검토 열린 모임 피드백 미리보기" })).toBeInTheDocument();
+    const summary = screen.getByText("피드백 원문과 대화 근거");
+    expect(summary.closest("details")).toHaveAttribute("open");
+    expect(screen.getByRole("heading", { name: "테스트 책" })).toBeVisible();
+    expect(screen.getByText("8회")).toBeVisible();
+    expect(screen.getByText(/호스트$/)).toBeVisible();
+    const closing = screen.getByRole("link", { name: "마감 검토로" });
+    expect(closing).toHaveAttribute("href", "/clubs/reading-sai/app/host/sessions/open-session/closing");
+    summary.click();
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    expect(closing).toBeVisible();
+    expect(screen.getByText("2026.07.24")).toBeVisible();
     expect(
       screen.getByText("운영 확인본 · 이 미리보기 경로는 멤버에게 공개되지 않습니다."),
     ).toBeInTheDocument();

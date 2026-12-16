@@ -139,7 +139,7 @@ export function SessionRail({
           placeholder={noteSessionSearchPlaceholder(noteSessions)}
           style={{
             width: "100%",
-            height: "38px",
+            height: "44px",
             padding: "0 12px 0 40px",
             border: "1px solid var(--line)",
             borderRadius: "var(--r-2)",
@@ -261,9 +261,12 @@ export function MobileSessionPicker({
       return;
     }
 
-    const selectedSessionLink = mobileSessionRailRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-
-    selectedSessionLink?.scrollIntoView?.({ block: "nearest", inline: "start" });
+    const rail = mobileSessionRailRef.current;
+    const selected = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (rail && selected) {
+      // The rail follows the feed. Keep the reader at the beginning of the notes.
+      rail.scrollLeft += selected.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    }
   }, [selectedSessionId, recentSessions.length]);
 
   return (

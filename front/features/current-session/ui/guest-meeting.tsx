@@ -1,4 +1,5 @@
 import { ReaderIcon } from "@readmates/design-system";
+import { readQuestionPage } from "@/shared/model/question-page";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
 import { MeetingHeading } from "./meeting-heading";
 import "./meeting-overview.css";
@@ -18,7 +19,7 @@ export function GuestMeeting({
   internalLinkComponent: InternalLinkComponent;
 }) {
   const { questions, longReviews } = session?.board ?? { questions: [], longReviews: [] };
-  const attending = session?.attendees.filter((item) => item.rsvpStatus === "GOING") ?? [];
+  const attending = session?.attendees.filter((item) => item.participationStatus !== "REMOVED" && item.rsvpStatus === "GOING") ?? [];
   return (
     <main className="nr-guest-meeting">
       {session ? (
@@ -52,21 +53,24 @@ export function GuestMeeting({
               모임 질문 <small>{questions.length}개</small>
             </h2>
             {questions.length === 0 && <p>아직 공유된 질문이 없어요.</p>}
-            {questions.map((item, index) => (
-              <article key={index}>
-                <strong>
-                  <AvatarChip name={item.authorName} avatarKey={item.avatarKey} label="" size={44} />
-                  {item.authorName}
-                </strong>
-                <p>{item.text}</p>
-                {item.draftThought && (
-                  <details>
-                    <summary>질문에 담긴 생각</summary>
-                    <p>{item.draftThought}</p>
-                  </details>
-                )}
-              </article>
-            ))}
+            {questions.map((item, index) => {
+              const { page, text } = readQuestionPage(item.text);
+              return (
+                <article key={index}>
+                  <strong>
+                    <AvatarChip name={item.authorName} avatarKey={item.avatarKey} label="" size={44} />
+                    {item.authorName}{page && " · " + page + "쪽"}
+                  </strong>
+                  <p>{text}</p>
+                  {item.draftThought && (
+                    <details>
+                      <summary>질문에 담긴 생각</summary>
+                      <p>{item.draftThought}</p>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
           </section>
           <section aria-label="서평">
             <h2>

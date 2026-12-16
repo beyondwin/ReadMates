@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./archive-search.css";
 
 export type LoadMoreCallback = () => Promise<void>;
 
@@ -11,7 +12,7 @@ export function LoadMoreButton({ visible, onLoadMore }: { visible: boolean; onLo
   }
 
   return (
-    <div style={{ display: "grid", justifyItems: "center", gap: "12px", paddingTop: "24px" }}>
+    <div className="nr-archive-more">
       {failed ? (
         <p role="status" className="small" style={{ color: "var(--text-2)", margin: 0 }}>
           기록을 더 불러오지 못했습니다. 다시 시도해 주세요.
@@ -40,9 +41,18 @@ export function LoadMoreButton({ visible, onLoadMore }: { visible: boolean; onLo
   );
 }
 
+export function ArchiveSearchEmpty({ onReset }: { onReset: () => void }) {
+  return (
+    <div className="nr-search-empty">
+      <p role="status">검색 결과가 없어요.</p>
+      <button type="button" onClick={onReset}>다시 검색</button>
+    </div>
+  );
+}
+
 export function EmptyState({ message }: { message: string }) {
   return (
-    <div role="status" className="rm-empty-state" style={{ margin: "36px 0 0", padding: "28px" }}>
+    <div role="status" className="rm-empty-state">
       <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
         {message}
       </p>

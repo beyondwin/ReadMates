@@ -137,8 +137,10 @@ describe("MemberSessionDetailPage", () => {
     expect(guest).not.toBeNull();
 
     const memberRender = render(<MemberSessionDetailPage session={member} />);
-    const sections = (root: HTMLElement) => Array.from(root.querySelectorAll(".nr-record-text > section[id]"), el => el.id);
-    expect(sections(memberRender.container)).toEqual(["summary", "questions", "highlights", "long-reviews"]);
+    const sections = (root: HTMLElement) => Array.from(root.querySelectorAll(".nr-record-text section[id]"), el => el.id);
+    expect(sections(memberRender.container)).toEqual(["summary", "questions", "my-line", "highlights", "long-reviews"]);
+    expect(memberRender.container.querySelector("#my-line")).toHaveTextContent("나의 한줄평");
+    screen.getByText("모임 정보와 함께 남긴 글").click();
     expect(screen.getByText("공개 서평", { selector: "p" })).toBeVisible();
     memberRender.unmount();
     const guestRender = render(
@@ -146,6 +148,7 @@ describe("MemberSessionDetailPage", () => {
         feedbackLockedAction={<button type="button">피드백 보기</button>} />,
     );
     expect(sections(guestRender.container)).toEqual(["summary", "questions", "highlights", "long-reviews"]);
+    screen.getByText("모임 정보와 함께 남긴 글").click();
     expect(screen.getByText("전체 이름")).toBeVisible();
     for (const text of ["한 줄 감상", "공개 서평"]) {
       const row = screen.getByText(text, { selector: "p" }).closest("article");
@@ -281,6 +284,9 @@ describe("MemberSessionDetailPage", () => {
     expect(screen.getByRole("heading", { level: 1, name:"팩트풀니스" })).toBeVisible();
     expect(screen.getByText(/한스 로슬링/)).toBeVisible();
     expect(screen.getByText("11월 26일", { selector: "time" })).toHaveAttribute("datetime", "2025-11-26");
+    expect(screen.getByText("참석 5/6")).not.toBeVisible();
+    expect(screen.getByRole("link", { name: "피드백 보기" })).toBeVisible();
+    screen.getByText("모임 정보와 함께 남긴 글").click();
     expect(screen.getByText("참석 5/6")).toBeVisible();
     expect(screen.getByRole("link", { name: "모임 기록으로 돌아가기" })).toHaveAttribute("href", "/app/archive?view=sessions");
     expect(screen.getByRole("link", { name: "피드백 보기" })).toHaveAttribute("href", "/app/feedback/00000000-0000-0000-0000-000000000301");
@@ -587,6 +593,7 @@ describe("MemberSessionDetailPage", () => {
 
     expect(screen.queryByText("읽기 진행률")).not.toBeInTheDocument();
     expect(screen.getAllByText("낙관이 아니라 정확함의 문제였다.").length).toBeGreaterThan(0);
+    screen.getByText("모임 정보와 함께 남긴 글").click();
     const row = screen.getByText("낙관이 아니라 정확함의 문제였다.").closest("article")!;
     expect(within(row).getByText("김호스트")).toBeVisible();
     expect(row.querySelector(".rm-avatar-chip img")).toHaveAttribute("src", "/assets/reader/letters.webp#14");

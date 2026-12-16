@@ -14,6 +14,7 @@ const guestArchivePage = {
       attendance: 4,
       total: 5,
       state: "CLOSED",
+      summaryExcerpt: "게스트 요약.",
     },
   ],
   nextCursor: "next-page",
@@ -26,6 +27,7 @@ describe("guestArchiveReadView", () => {
     expect(view.sessions.items[0]).toMatchObject({
       sessionId: "s1",
       published: false,
+      summaryExcerpt: "게스트 요약.",
       state: "CLOSED",
     });
     expect(view.sessions.nextCursor).toBe("next-page");

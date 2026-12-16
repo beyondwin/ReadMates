@@ -1,11 +1,13 @@
+import { QuestionPosition, findQuestion, positionOf, questionHref } from "@/shared/routing/question-position";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
 import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
-import { useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CurrentSessionReadView, CurrentSessionQuestion } from "@/shared/model/current-session-read-view";
 import type { RsvpStatus } from "@/shared/model/current-session-contracts";
-import { meetingDate } from "@/shared/ui/meeting-date";
+import { meetingDate, meetingHour } from "@/shared/ui/meeting-date";
 import { PlainMemberHomeLink, type MemberHomeLinkComponent } from "./member-home-link";
 import { readQuestionPage } from "@/shared/model/question-page";
+import { homePreparationAction, type HomeDraftHint } from "../model/member-home-view-model";
 import "./question-table.css";
 
 type ResponseStatus = Exclude<RsvpStatus, "NO_RESPONSE">;
@@ -14,6 +16,8 @@ type Session = Pick<
   "bookTitle" | "date" | "startTime" | "myOneLineReview" | "myQuestions" | "myRsvpStatus"
 > & {
   locationLabel?: string | null;
+  sessionId?: string;
+  myCheckin?: CurrentSessionReadView["myCheckin"];
   attendees?: CurrentSessionReadView["attendees"];
   board: { questions: CurrentSessionQuestion[] };
 };
@@ -72,37 +76,59 @@ function ResponsePicker({
   );
 }
 
-function Questions({ questions, attendees, Link }: {
+function Questions({ questions, sessionId, attendees, index, setIndex, Link }: {
+  sessionId?: string;
+  index: number;
+  setIndex: (next: number) => void;
   questions: CurrentSessionQuestion[];
   attendees: Session["attendees"];
   Link: MemberHomeLinkComponent;
 }) {
-  const [index, setIndex] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const position = useContext(QuestionPosition);
+  const table = useRef<HTMLDivElement>(null);
+  const restoreY = position?.scrollY;
+  useEffect(() => {
+    if (restoreY === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      table.current?.querySelector<HTMLAnchorElement>(".nr-question a")?.focus({ preventScroll: true });
+      window.scrollTo({ top: restoreY, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restoreY]);
   const start = useRef<{ x: number; y: number } | null>(null);
   const current = index % questions.length;
   const question = questions[current];
   const readers = new Map<string, number[]>();
-  questions.forEach((item, i) => {
-    const key = JSON.stringify([item.authorName, item.avatarKey]);
+  // The board exposes no member id. Never group indistinguishable attendees.
+  const identity = (item: CurrentSessionQuestion) => JSON.stringify([item.authorName, item.avatarKey]);
+  const ambiguous = new Set<string>();
+  const priorities = new Set<string>();
+  for (const item of questions) {
+    const key = identity(item);
+    const priority = key + ":" + item.priority;
+    if (priorities.has(priority) || (attendees?.filter((a) =>
+      a.displayName === item.authorName && a.avatarKey === item.avatarKey).length ?? 0) > 1) {
+      ambiguous.add(key);
+    }
+    priorities.add(priority);
+  }
+  const keys = questions.map((item, i) => ambiguous.has(identity(item)) ? String(i) : identity(item));
+  keys.forEach((key, i) => {
     const indices = readers.get(key) ?? [];
     indices.push(i);
     readers.set(key, indices);
   });
+  const authorQuestions = readers.get(keys[current]) ?? [current];
   function select(next: number) {
-    setExpanded(false);
     setIndex((next + questions.length) % questions.length);
   }
-  const roster = attendees?.filter((person) => person.participationStatus === "ACTIVE" && person.rsvpStatus === "GOING"
-    && !questions.some((item) => item.authorName === person.displayName && item.avatarKey === person.avatarKey)) ?? [];
   const { text, page } = readQuestionPage(question.text);
-  const comma = text.indexOf(",");
-  const split = comma > 0 && comma < text.length * .7 ? comma + 1 : text.indexOf(" ", Math.floor(text.length * .32));
-  const mark = text.length < 48 && split > 0 && split < text.length * .7;
-  const long = text.length > 75;
+  const split = text.indexOf(" ", Math.floor(text.length * .32));
+  const mark = text.length < 32 && split > 0 && split < text.length * .7;
   return (
     <div
-      className="nr-talk"
+      ref={table}
+      className="nr-talk" data-single={questions.length === 1}
       role="group"
       aria-label="모임 질문"
       onKeyDown={(event) => {
@@ -125,41 +151,44 @@ function Questions({ questions, attendees, Link }: {
       }}
     >
       <div className="nr-question">
-        <button
+        {questions.length > 1 && <button
           type="button"
           aria-label="이전 질문"
-          disabled={questions.length === 1}
           onClick={() => select(current - 1)}
         >
           <i className="nr-icon nr-prev" />
-        </button>
+        </button>}
         <div aria-live="polite">
-          <h1 className={long ? "nr-long" : ""}>
-            {mark ? <><span>{text.slice(0, split)}</span><br />{text.slice(split)}</>
-              : long && !expanded ? text.slice(0, 75) + "…" : text}
+          <h1 className={text.length > 65 ? "nr-long" : text.length > 30 ? "nr-mid" : undefined}>
+            {mark ? <><span>{text.slice(0, split)}
+              <svg aria-hidden="true" viewBox="0 0 196 16" preserveAspectRatio="none">
+                <path fill="currentColor" d="M1 9Q36 0 130 5Q168 6 195 12Q113 6 15 12L38 8Z" />
+              </svg>
+            </span><br />{text.slice(split)}</> : text}
           </h1>
-          {long && (
-            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {expanded ? "접기" : "펼쳐 읽기"}
-            </button>
-          )}
           <p>
-            <Link to="/app/session/current?panel=board" aria-label="모두의 질문">
-              {question.authorName}의 질문{page && " · " + page + "쪽"}{questions.length > 1 && <> · {current + 1} / {questions.length}</>}
-              <ReaderIcon name="more" size={16} />
+            <Link {...position?.link(positionOf(questions, current))} to={questionHref("/app/session/current?panel=board", sessionId, question.questionId)} aria-label="모두의 질문">
+              {questions.length === 1 && <AvatarChip avatarKey={question.avatarKey} name={question.authorName} label="" sizeRole="member" />}
+              <span className="nr-byline">
+                <span>
+                  {question.authorName}의 질문{ambiguous.has(identity(question)) && ` ${current + 1}`}
+                  {page && " · " + page + "쪽"}
+                  {authorQuestions.length > 1 && <> &nbsp;{authorQuestions.indexOf(current) + 1}/{authorQuestions.length}</>}
+                </span>
+                <ReaderIcon name="more" size={16} />
+              </span>
             </Link>
           </p>
         </div>
-        <button
+        {questions.length > 1 && <button
           type="button"
           aria-label="다음 질문"
-          disabled={questions.length === 1}
           onClick={() => select(current + 1)}
         >
           <i className="nr-icon nr-next" />
-        </button>
+        </button>}
       </div>
-      <div className="nr-faces">
+      {questions.length > 1 && <div className="nr-faces">
         {Array.from(readers, ([key, indices]) => {
           const position = indices.indexOf(current);
           return (
@@ -169,28 +198,20 @@ function Questions({ questions, attendees, Link }: {
               aria-pressed={position >= 0}
               onClick={() => select(indices[(position + 1) % indices.length])}
             >
+              {position >= 0 && (
+                <svg className="nr-question-rays" aria-hidden="true" viewBox="0 0 28 34" fill="currentColor">
+                  <path d="M7 32L0 24L9 28ZM15 23L6 4L11 6ZM23 19L22 0L26 2Z" />
+                </svg>
+              )}
               <AvatarChip avatarKey={questions[indices[0]].avatarKey} name={questions[indices[0]].authorName} label="" />
               {questions[indices[0]].authorName}
+              {ambiguous.has(identity(questions[indices[0]])) && <span> · 질문 {indices[0] + 1}</span>}
             </button>
           );
         })}
-        {roster.map((person) => (
-          <span className="nr-attending-reader" key={person.renderKey}>
-            <AvatarChip avatarKey={person.avatarKey} name={person.displayName} label="" />
-            {person.displayName}<span className="rm-sr-only"> · 참석 예정</span>
-          </span>
-        ))}
-      </div>
+      </div>}
     </div>
   );
-}
-
-function meetingHour(time: string) {
-  const hour = Number(time.slice(0, 2));
-  const minute = Number(time.slice(3, 5));
-  if (!Number.isInteger(hour) || !Number.isInteger(minute)) return time;
-  const period = hour < 12 ? "오전" : hour < 18 ? "오후" : "저녁";
-  return period + " " + (hour % 12 || 12) + "시" + (minute ? " " + minute + "분" : "");
 }
 
 export function QuestionTable({
@@ -198,19 +219,39 @@ export function QuestionTable({
   Link = PlainMemberHomeLink,
   linesPanel,
   startOnLines,
+  questionNumber = 1,
   participating = true,
+  draftHint,
   onRespond,
 }: {
   session: Session;
   linesPanel?: ReactNode;
   startOnLines?: boolean;
+  questionNumber?: number;
   participating?: boolean;
+  draftHint?: HomeDraftHint;
   Link?: MemberHomeLinkComponent;
   onRespond: (status: ResponseStatus) => Promise<void>;
 }) {
+  const position = useContext(QuestionPosition);
+  const questions = session.board.questions;
+  const [selection, setSelection] = useState<{
+    questions: CurrentSessionQuestion[];
+    index: number;
+    position: ReturnType<typeof positionOf>;
+  }>();
+  const saved = selection?.position ?? position?.saved;
+  const initial = Number.isInteger(questionNumber) && questions[questionNumber - 1] ? questionNumber - 1 : 0;
+  const index = selection?.questions === questions ? selection.index : saved ? findQuestion(questions, saved) : initial;
+  function setIndex(next: number) {
+    const choice = positionOf(questions, next);
+    setSelection({ questions, index: next, position: choice });
+    position?.remember(choice);
+  }
   const [selectedLines, setLines] = useState(Boolean(startOnLines));
   const lines = selectedLines && Boolean(linesPanel);
   const target = "/app/session/current";
+  const action = homePreparationAction(session, draftHint);
   return (
     <section className="nr-table" aria-label="이번 모임 질문과 한줄평">
       <div className="nr-table-nav">
@@ -224,8 +265,20 @@ export function QuestionTable({
           </button>
         </div>
       </div>
-      {lines ? linesPanel : session.board.questions.length ? (
-        <Questions questions={session.board.questions} attendees={session.attendees} Link={Link} />
+      {lines ? linesPanel : index < 0 ? (
+        <div className="nr-table-empty">
+          <h1>선택한 질문을 찾을 수 없어요.</h1>
+          <Link to={target + "?panel=board"}>모임 질문에서 다시 고르기</Link>
+        </div>
+      ) : session.board.questions.length ? (
+        <Questions
+          sessionId={session.sessionId}
+          questions={session.board.questions}
+          attendees={session.attendees}
+          index={index}
+          setIndex={setIndex}
+          Link={Link}
+        />
       ) : (
         <div className="nr-table-empty">
           <ReaderPortrait index={0} />
@@ -233,7 +286,7 @@ export function QuestionTable({
           <p>{participating ? "이 책의 첫 질문을 남겨 주세요." : "아직 함께 남긴 질문이 없어요."}</p>
         </div>
       )}
-      {!lines && <div className="nr-table-end">
+      {!lines && <div className="nr-table-end" data-respond={participating && action.emphasizeRsvp}>
         <strong>
           {meetingDate(session.date)} {meetingHour(session.startTime)}
           {session.locationLabel && <small className="nr-table-place">{session.locationLabel}</small>}
@@ -252,9 +305,11 @@ export function QuestionTable({
                 : "내 질문 " + session.myQuestions.length + " / 2개"}
               <ReaderIcon name="more" size={16} />
             </Link>
-            <Link className="nr-write" to={target + "?panel=write"}>
-              <i className="nr-icon" aria-hidden="true" />
-              질문 쓰기
+            <Link className="nr-write" to={action.href}>
+              {action.href.includes("panel=write")
+                ? <i className="nr-icon" aria-hidden="true" />
+                : <ReaderIcon name={action.href.includes("panel=progress") ? "bookmark" : "book"} size={18} />}
+              {action.label}
             </Link>
           </>
         )}

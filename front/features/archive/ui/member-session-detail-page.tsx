@@ -1,5 +1,5 @@
 import { ReaderIcon } from "@readmates/design-system";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { attendanceText, feedbackDocumentCopy } from "@/features/archive/model/archive-model";
 import type { SessionDetailQuestion, SessionDetailReadView } from "@/features/archive/model/session-detail-read-view";
 import { Link } from "@/features/archive/ui/archive-link";
@@ -10,6 +10,7 @@ import {
   readmatesReturnState,
   type ReadmatesReturnTarget,
 } from "@/features/archive/ui/archive-route-continuity";
+import { readQuestionPage } from "@/shared/model/question-page";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
 import { BookCover } from "@/shared/ui/book-cover";
 import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
@@ -43,21 +44,41 @@ type RecordProps = {
   session: SessionDetailReadView;
   returnTarget?: ReadmatesReturnTarget;
   feedbackLockedAction?: ReactNode;
+  requestedId?: string;
 };
 
 export default function MemberSessionDetailPage({
-  session, returnTarget = archiveSessionsReturnTarget, feedbackLockedAction,
+  session, returnTarget = archiveSessionsReturnTarget, feedbackLockedAction, requestedId,
 }: RecordProps) {
+  const target = useRef<HTMLHeadingElement>(null);
+  const requested = requestedId !== undefined && session.capabilities.canWrite;
+  const matches = requested && requestedId && session.myQuestions.some((q) => q.questionId === requestedId)
+    ? session.clubQuestions.filter((q) => q.questionId === requestedId)
+    : [];
+  const selected = matches.length === 1 ? matches[0] : undefined;
+  useEffect(() => {
+    if (!requested) return;
+    const frame = requestAnimationFrame(() => {
+      const heading = target.current;
+      const more = heading?.closest("details");
+      if (more) more.open = true;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView?.({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [requested, requestedId, selected?.questionId, session.sessionId]);
+
   // Old mobile bookmarks and links from personal records must reach the same text.
   useEffect(() => {
+    if (requested) return;
     let frame: number;
     function reveal() {
       const id = window.location.hash.slice(1).replace(/^mobile-/, "");
-      if (!["summary", "highlights", "questions", "long-reviews"].includes(id)) return;
+      if (!["summary", "highlights", "questions", "long-reviews", "my-line"].includes(id)) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const section = document.getElementById(id);
-        const more = section?.querySelector("details");
+        const more = section?.closest("details") ?? section?.querySelector("details");
         if (more) more.open = true;
         section?.scrollIntoView?.({ block: "start" });
       });
@@ -68,7 +89,7 @@ export default function MemberSessionDetailPage({
       cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", reveal);
     };
-  }, [session.sessionId]);
+  }, [requested, session.sessionId]);
 
   const mine = session.capabilities.canViewPersonalState;
   const state = { OPEN: "진행 중", DRAFT: "예정", PUBLISHED: "기록 발행", CLOSED: "모임 마감" }[session.state];
@@ -83,7 +104,7 @@ export default function MemberSessionDetailPage({
       <header className="nr-detail-cover">
         <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl}
           width="100%" decorative />
-        <p className="eyebrow">{session.sessionNumber}번째 모임 &nbsp; / &nbsp; <time dateTime={session.date}>{formatDateOnlyLabel(session.date).replace(/^\d{4}\.(\d{2})\.(\d{2})$/, "$1월 $2일")}</time></p>
+        <p className="eyebrow">{session.sessionNumber}번째 모임 &nbsp; / &nbsp; <time dateTime={session.date}>{formatDateOnlyLabel(session.date).replace(/^\d{4}\.0?(\d{1,2})\.0?(\d{1,2})$/, "$1월 $2일")}</time></p>
         <h1>{session.bookTitle}</h1>
         <p>{session.bookAuthor}</p>
       </header>
@@ -95,22 +116,27 @@ export default function MemberSessionDetailPage({
           {!summary && <p>아직 모임 요약이 없어요.</p>}
         </section>
         <section id="questions">
-          <h2>그날의 질문</h2>
-          {first ? <Question item={first} /> : <p>함께 남긴 질문이 없어요.</p>}
+          <h2 ref={requested && !selected ? target : undefined} tabIndex={requested && !selected ? -1 : undefined}>그날의 질문</h2>
+          {requested && !selected && <p role="status">이 질문의 원문을 찾을 수 없어요.</p>}
+          {first ? <Question item={first} target={selected === first ? target : undefined} /> : <p>함께 남긴 질문이 없어요.</p>}
           {more.length > 0 && (
             <details className="nr-other-questions">
               <summary>다른 질문 {more.length}개</summary>
-              {more.map((item, index) => <Question key={index} item={item} />)}
+              {more.map((item, index) => <Question key={index} item={item} target={selected === item ? target : undefined} />)}
             </details>
           )}
         </section>
         {mine && session.myOneLineReview?.text && (
-          <section className="nr-record-mine">
+          <section className="nr-record-mine" id="my-line">
             <h2>나의 한줄평</h2>
             <p>{session.myOneLineReview.text}</p>
           </section>
         )}
         <FeedbackRow session={session} returnTarget={returnTarget} feedbackLockedAction={feedbackLockedAction} />
+        <details className="nr-record-more">
+          <summary>모임 정보와 함께 남긴 글
+            <small>하이라이트 {session.publicHighlights.length} · 한줄평 {session.clubOneLiners.length} · 서평 {session.publicLongReviews.length}</small>
+          </summary>
         <section id="highlights">
           {session.publicHighlights.length > 0 && (
             <>
@@ -148,6 +174,7 @@ export default function MemberSessionDetailPage({
             <Link to={`/app/host/sessions/${encodeURIComponent(session.sessionId)}/edit`}>모임 편집</Link>
           )}
         </footer>
+        </details>
         <Link className="nr-record-return" to={archiveSessionsReturnTarget.href}>
           다른 모임 기록 보기 <ReaderIcon name="next" size={20} />
         </Link>
@@ -156,7 +183,8 @@ export default function MemberSessionDetailPage({
   );
 }
 
-function Voice({ author, children }: {
+function Voice({ author, page, children }: {
+  page?: string;
   author: { authorName: string | null; avatarKey: string | null };
   children: ReactNode;
 }) {
@@ -164,17 +192,18 @@ function Voice({ author, children }: {
     <article className="nr-record-voice">
       {author.authorName && <AvatarChip avatarKey={author.avatarKey} name={author.authorName} label="" size={60} />}
       <div>
-        {author.authorName && <small>{author.authorName}</small>}
+        {author.authorName && <small>{author.authorName}{page && " · " + page + "쪽"}</small>}
         {children}
       </div>
     </article>
   );
 }
 
-function Question({ item }: { item: SessionDetailQuestion }) {
+function Question({ item, target }: { item: SessionDetailQuestion; target?: React.RefObject<HTMLHeadingElement | null> }) {
+  const { text, page } = readQuestionPage(item.text);
   return (
-    <Voice author={item}>
-      <h3>{item.text}</h3>
+    <Voice author={item} page={page}>
+      <h3 ref={target} tabIndex={target ? -1 : undefined}>{text}</h3>
       {item.draftThought && <p>{item.draftThought}</p>}
     </Voice>
   );

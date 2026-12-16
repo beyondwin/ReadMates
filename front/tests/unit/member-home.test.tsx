@@ -169,7 +169,7 @@ describe("MemberHome", () => {
       guestMemberHomeReadView({
         current: { currentSession: null },
         upcoming: { items: [], nextCursor: null },
-        recentNotes: { items: [], nextCursor: null },
+        recentRecords: [],
       }),
     ],
   ])("keeps the regular home section structure for a %s read view", (_audience, view) => {
@@ -177,6 +177,7 @@ describe("MemberHome", () => {
 
     if (_audience === "guest") {
       expect(screen.getByText("게스트")).toBeVisible();
+      expect(screen.queryByRole("link", { name: "승인 상태" })).toBeNull();
       expect(screen.getByRole("link", {name: "모임 기록 보기"})).toHaveAttribute("href", "/app/archive");
       expect(screen.queryByText("참석 의사")).not.toBeInTheDocument();
       return;
@@ -184,6 +185,55 @@ describe("MemberHome", () => {
     for (const sectionName of ["홈 요약", "이번 모임", "최근 기록", "예정 모임"]) {
       expect(screen.getAllByRole("region", { name: sectionName }).length).toBeGreaterThan(0);
     }
+  });
+
+  it("uses the viewer's readable meetings even if no one wrote a note", async () => {
+    const records = [{ sessionId: "latest", bookTitle: "다시 읽는 책" }, { sessionId: "prior", bookTitle: "이전 책" }];
+    const viewer = { ...auth, membershipStatus: "VIEWER", approvalState: "VIEWER" } as const;
+    const fetchMock = vi.fn((url: string) => {
+      if (url === "/api/bff/api/auth/me") return Promise.resolve(jsonResponse(viewer));
+      if (url === "/api/bff/api/sessions/current") return Promise.resolve(jsonResponse(current));
+      if (url === "/api/bff/api/archive/sessions?limit=2") return Promise.resolve(jsonResponse(pageOf(records)));
+      if (url === "/api/bff/api/sessions/upcoming") return Promise.resolve(jsonResponse([]));
+      return Promise.reject(new Error("Unexpected URL " + url));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const data = await memberHomeLoader();
+    render(<MemberHomeReadSurface view={memberHomeReadViewFromRouteData({ auth: viewer, ...data })} />);
+    expect(screen.getByRole("link", { name: /다시 읽는 책/ })).toHaveAttribute("href", "/app/sessions/latest");
+    expect(screen.getByRole("link", { name: /이전 책/ })).toHaveAttribute("href", "/app/sessions/prior");
+    expect(screen.queryByText("게스트 열람 허용")).not.toBeInTheDocument();
+  });
+
+  it("keeps the home usable on a partial failure and retries only the failed section", async () => {
+    let recovering = false;
+    const fetchMock = vi.fn((url: string) => {
+      if (url === "/api/bff/api/auth/me") return Promise.resolve(jsonResponse(auth));
+      if (url === "/api/bff/api/sessions/current") return Promise.resolve(jsonResponse(current));
+      if (url === "/api/bff/api/notes/feed?limit=60") return Promise.resolve(jsonResponse(pageOf(noteFeedItems)));
+      if (url === "/api/bff/api/sessions/upcoming") {
+        return Promise.resolve(recovering ? jsonResponse(upcomingSessions)
+          : new Response(null, { status: 429, headers: { "Retry-After": "12" } }));
+      }
+      return Promise.reject(new Error("Unexpected URL " + url));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const data = await memberHomeLoader();
+    expect(data.current).toEqual(current);
+    expect(data.noteFeedItems).toEqual(noteFeedItems);
+    expect(data.widgetErrors).toEqual({ upcoming: { status: 429, retryAfterSeconds: 12 } });
+    recovering = true;
+    fetchMock.mockClear();
+    const { loadHomeWidget } = await import("@/features/member-home/route/member-home-data");
+    expect(await loadHomeWidget("upcoming")).toEqual({ upcomingSessions });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not degrade an authorization error into an empty meeting", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
+      url === "/api/bff/api/auth/me" ? jsonResponse(auth) : new Response(null, { status: 403 }),
+    )));
+    await expect(memberHomeLoader()).rejects.toMatchObject({ status: 403 });
   });
 
   it("loads upcoming sessions for member home", async () => {
@@ -400,9 +450,43 @@ describe("MemberHome", () => {
     const recent=within(container.querySelector(".nr-between") as HTMLElement)
     expect(recent.getByRole("region",{name:"지난 모임 회고"})).toBeVisible()
     expect(recent.getByText("지난 모임 기록입니다.")).toBeVisible()
-    expect(recent.getByRole("link",{name:/모임 기록 보기/})).toHaveAttribute("href","/app/sessions/session-6")
-    expect(recent.getByRole("link",{name:/피드백 문서 보기/})).toHaveAttribute("href","/app/feedback/session-6")
+    expect(recent.getByRole("link",{name:"모임 기록 보기"})).toHaveAttribute("href","/app/sessions/session-6")
+    expect(recent.queryByRole("link", { name: /피드백 문서 보기/ })).toBeNull();
     expect(screen.queryByText("PRIVATE_MEMBER_EMAIL")).not.toBeInTheDocument();
+  });
+
+  it.each(["MEMBER", "HOST"] as const)("keeps the %s intermission links in reading order and scoped to the latest record", (role) => {
+    const view = memberHomeReadViewFromRouteData({
+      auth: { ...auth, role },
+      current: { currentSession: null },
+      noteFeedItems,
+      upcomingSessions: [],
+    });
+    const { rerender } = render(<MemberHomeReadSurface view={view} readableFeedbackSession="session-7" />);
+    const links = screen.getAllByRole("link");
+    const host = role === "HOST";
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      ...(host ? ["새 모임 만들기"] : []),
+      "모임 기록 보기",
+      "피드백 문서 보기",
+      "클럽 노트",
+      "모든 모임 기록",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      ...(host ? ["/app/host/sessions/new"] : []),
+      "/app/sessions/session-7",
+      "/app/feedback/session-7",
+      "/app/notes",
+      "/app/archive",
+    ]);
+    for (const link of links) {
+      expect(link.querySelectorAll("svg")).toHaveLength(1);
+      expect(link.querySelector('[data-reader-icon="next"]')).not.toBeNull();
+    }
+    expect(screen.getByText("테스트 책", { exact: true })).toBeVisible();
+    expect(screen.getByRole("heading", { name: noteFeedItems[0].text })).toBeVisible();
+    rerender(<MemberHomeReadSurface view={view} readableFeedbackSession="session-6" />);
+    expect(screen.queryByRole("link", { name: "피드백 문서 보기" })).toBeNull();
   });
 
   it("uses role-safe reading loop copy for the desktop next action", () => {
@@ -499,6 +583,7 @@ describe("MemberHome", () => {
     );
     const home = within(container.querySelector("main") as HTMLElement);
     expect(home.getByText("둘러보기 멤버")).toBeInTheDocument();
+    expect(home.getByRole("link", { name: "승인 상태" })).toHaveAttribute("href", "/app/pending");
     expect(home.getByRole("note")).toHaveTextContent("읽기 전용");
     expect(home.getByRole("link", { name: /모임 질문/ })).toHaveAttribute("href", "/app/session/current");
     expect(home.queryByRole("link", { name: /질문 쓰기/ })).not.toBeInTheDocument();
@@ -514,14 +599,12 @@ describe("MemberHome", () => {
     const { container } = render(
       <MemberHome auth={suspendedAuth} current={current} noteFeedItems={[]} upcomingSessions={[]} />,
     );
-    const desktop = getDesktopView(container);
-    const nextActionCopy = desktop.getByText("모임을 읽고 함께 읽기를 확인할 수 있어요.");
-    const nextActionCard = nextActionCopy.closest(".rm-home-answer-strip__item");
-
-    expect(nextActionCard).toHaveTextContent("다음 할 일");
-    expect(nextActionCard).not.toHaveTextContent("참석 여부를 알려 주세요.");
-    expect(nextActionCard).not.toHaveTextContent("읽기 진행률을 남겨 주세요.");
-    expect(nextActionCard).not.toHaveTextContent("질문");
+    const home = within(container.querySelector("main")!);
+    expect(home.getByText("멤버십 정지")).toBeVisible();
+    expect(home.getByRole("note")).toHaveTextContent("멤버십이 일시 정지되어 새 기록을 남길 수 없습니다.");
+    expect(home.getByRole("link", { name: "이번 모임 질문" })).toHaveAttribute("href", "/app/session/current");
+    expect(home.queryByText(/둘러보기 멤버|승인 상태|질문 쓰기|참석 응답|게스트|피드백/)).toBeNull();
+    expect(home.queryByRole("link", { name: "새 모임 만들기" })).toBeNull();
   });
 
   it("shows the next gathering prep card", () => {
@@ -769,7 +852,7 @@ describe("MemberHome", () => {
       <MemberHome auth={auth} current={{ currentSession: null }} noteFeedItems={[]} upcomingSessions={[]} />,
     );
     expect(screen.getByRole("heading",{name:"다음 모임을 기다리고 있어요."})).toBeVisible()
-    expect(screen.getByRole("link",{name:/모든 모임 기록/})).toHaveAttribute("href","/app/archive")
+    expect(screen.getByRole("link",{name:"모든 모임 기록"})).toHaveAttribute("href","/app/archive")
     expect(screen.queryByText("새 모임 만들기")).toBeNull()
     expect(container.querySelector(".rm-prep-card")).toBeNull()
   });

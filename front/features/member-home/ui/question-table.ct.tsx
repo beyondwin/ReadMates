@@ -37,6 +37,11 @@ for (const width of [320, 390, 1360]) {
         }),
       );
     const baseline = await measure();
+    if (width === 390) {
+      const write = await page.getByRole("link", { name: "질문 쓰기", exact: true }).boundingBox();
+      expect(write?.width).toBeCloseTo(115, 0);
+      expect(write?.height).toBeGreaterThanOrEqual(44);
+    }
     for (const name of ["참석", "아직 미정", "불참", "참석"]) {
       await trigger.press("Enter");
       await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
@@ -75,5 +80,40 @@ test("question authors retain their club portraits when the selected question ch
       await expect(crop.locator("img")).toHaveAttribute("src", new RegExp(cell + "$"));
     }
     await page.screenshot({ path: info.outputPath("readers-" + width + ".png") });
+  }
+});
+
+test("a single question keeps the same tab position as the shared lines", async ({ mount, page }) => {
+  const question = {
+    authorName: "모래", authorShortName: "모", avatarKey: "star-notebook", priority: 1,
+    text: "어떤 장면이 기억에 남았나요?", draftThought: null,
+  };
+  await mount(
+    <div className="nr-reader">
+      <QuestionTable
+        session={{
+          bookTitle: "이번 모임의 책", date: "2026-01-01", startTime: "20:00",
+          myRsvpStatus: "GOING", myOneLineReview: null, myQuestions: [],
+          board: { questions: [question] },
+        }}
+        linesPanel={<section className="nr-lines"><h1>모두의 한줄평</h1></section>}
+        onRespond={async () => undefined}
+      />
+    </div>,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const lines = page.getByRole("button", { name: "한줄평", exact: true });
+  const top = () => lines.evaluate(button => button.getBoundingClientRect().top);
+  for (const width of [320, 390, 768, 1024, 1360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByRole("button", { name: "다음 질문" })).toHaveCount(0);
+    const before = await top();
+    await lines.press("Enter");
+    await expect(lines).toBeFocused();
+    await expect(page.getByRole("heading", { name: "모두의 한줄평" })).toBeVisible();
+    expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "모임 질문" }).press("Enter");
+    await expect(page.getByRole("heading")).toHaveText(question.text);
+    expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1);
   }
 });

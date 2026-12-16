@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useContext, useId } from "react";
+import { ReaderClubName } from "@/shared/ui/reader-club";
 import {
   notificationEventLabels,
   notificationEventOrder,
@@ -9,6 +10,8 @@ import { MemberNotificationTabs } from "./member-notification-tabs";
 
 export type MemberNotificationSettingsPageProps = {
   state: NotificationPreferencesLoadState;
+  changeCount?: number;
+  saved?: boolean;
   basePath: string;
   saving: boolean;
   saveError: string | null;
@@ -23,6 +26,8 @@ export type MemberNotificationSettingsPageProps = {
 
 export function MemberNotificationSettingsPage({
   state,
+  changeCount = 0,
+  saved = false,
   basePath,
   saving,
   saveError,
@@ -31,19 +36,22 @@ export function MemberNotificationSettingsPage({
   onSave,
   onRetryLoad,
 }: MemberNotificationSettingsPageProps) {
+  const clubName = useContext(ReaderClubName);
   return (
     <main className="rm-member-notifications-page">
       <section className="container rm-member-notifications-page__body">
         <header className="rm-member-notifications-header">
           <div>
-            <h1 className="rm-member-notifications-header__title">알림</h1>
-            <p className="rm-member-notifications-header__summary">
-              받고 싶은 이메일 알림을 직접 선택합니다.
-            </p>
+            {clubName && <p className="eyebrow">{clubName}</p>}
+            <h1 className="rm-member-notifications-header__title">알림 설정</h1>
+            {!clubName && (
+              <p className="rm-member-notifications-header__summary">
+                받고 싶은 이메일 알림을 직접 선택합니다.
+              </p>
+            )}
           </div>
         </header>
 
-        <MemberNotificationTabs active="settings" basePath={basePath} />
 
         {state.status === "error" ? (
           <section
@@ -74,13 +82,14 @@ export function MemberNotificationSettingsPage({
             aria-labelledby="member-notification-settings-heading"
           >
             <div className="rm-member-notification-settings__intro">
-              <h2 id="member-notification-settings-heading">수신 설정</h2>
-              <p>변경한 내용은 저장 버튼을 눌러야 적용됩니다.</p>
+              <h2 id="member-notification-settings-heading">이메일로 받을 소식</h2>
             </div>
             <div className="rm-member-notification-settings__surface">
               <NotificationSwitchRow
                 label="이메일 알림"
-                description="ReadMates에서 보내는 이메일 알림 전체"
+                description={state.preferences.emailEnabled
+                  ? "끄면 모든 이메일 알림을 중단해요."
+                  : "다시 켜면 선택해 둔 소식을 받을 수 있어요."}
                 checked={state.preferences.emailEnabled}
                 disabled={saving}
                 onChange={onEmailEnabledChange}
@@ -89,12 +98,8 @@ export function MemberNotificationSettingsPage({
                 <NotificationSwitchRow
                   key={eventType}
                   label={notificationEventLabels[eventType].label}
-                  description={
-                    state.preferences.emailEnabled
-                      ? notificationEventLabels[eventType].sub
-                      : "전체 알림 꺼짐"
-                  }
-                  checked={state.preferences.events[eventType]}
+                  description={notificationEventLabels[eventType].sub}
+                  checked={state.preferences.emailEnabled && state.preferences.events[eventType]}
                   disabled={saving || !state.preferences.emailEnabled}
                   onChange={(enabled) => onEventEnabledChange(eventType, enabled)}
                 />
@@ -108,10 +113,13 @@ export function MemberNotificationSettingsPage({
                 </p>
               ) : null}
               <div className="rm-member-notification-settings__save">
+                <span role="status">
+                  {saved ? "알림 설정을 저장했어요." : changeCount > 0 ? `저장 전 변경 ${changeCount}개` : null}
+                </span>
                 <button
                   className="btn btn-primary"
                   type="button"
-                  disabled={saving}
+                  disabled={saving || changeCount === 0}
                   onClick={onSave}
                 >
                   {saving ? "저장 중" : "알림 설정 저장"}
@@ -120,6 +128,7 @@ export function MemberNotificationSettingsPage({
             </div>
           </section>
         )}
+        <MemberNotificationTabs active="settings" basePath={basePath} />
       </section>
     </main>
   );
@@ -163,7 +172,7 @@ function NotificationSwitchRow({
           data-checked={checked ? "true" : "false"}
           aria-hidden="true"
         >
-          <span className="rm-member-notification-settings__thumb" />
+          {checked ? "켬" : "끔"}
         </span>
       </label>
     </div>

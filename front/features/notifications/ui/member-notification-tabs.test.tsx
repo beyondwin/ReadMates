@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MemberNotificationTabs } from "./member-notification-tabs";
 
 describe("MemberNotificationTabs", () => {
-  it("keeps both tabs in the scoped notification route", () => {
+  it("links from the inbox to settings in the same club", () => {
     render(
       <MemoryRouter initialEntries={["/clubs/reading-sai/app/notifications"]}>
         <MemberNotificationTabs
@@ -14,31 +14,20 @@ describe("MemberNotificationTabs", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", {
-      name: "받은 알림",
-    })).toHaveAttribute(
-      "href",
-      "/clubs/reading-sai/app/notifications",
-    );
-    expect(screen.getByRole("link", {
-      name: "수신 설정",
-    })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "최근 소식" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/notifications/settings",
     );
-    expect(screen.getByRole("link", {
-      name: "받은 알림",
-    })).toHaveAttribute("aria-current", "page");
   });
 
-  it("marks only the settings URL as current on the settings page", () => {
+  it("returns from settings to the inbox", () => {
     render(
       <MemoryRouter initialEntries={["/app/notifications/settings"]}>
         <MemberNotificationTabs active="settings" basePath="/app" />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", { name: "수신 설정" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "받은 알림" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "받은 알림" })).toHaveAttribute("href", "/app/notifications");
   });
 });

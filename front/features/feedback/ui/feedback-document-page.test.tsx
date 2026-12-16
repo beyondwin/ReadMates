@@ -1,3 +1,4 @@
+import { ReaderClubName } from "@/shared/ui/reader-club";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FeedbackDocumentView } from "@/features/feedback/model/feedback-document-model";
@@ -167,4 +168,142 @@ it("shows the selected speaker's evidence on demand and resets when opening anot
   rerender(<FeedbackDocumentPage document={{ ...v1Document, sessionId: "different" }} />);
   expect(screen.getByRole("button", { name: "모임 전체" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByRole("button", { name: "대화 근거 접기" })).not.toBeInTheDocument();
+});
+
+it("keeps the opening quote with its source and the reading summary before it", () => {
+  render(<FeedbackDocumentPage document={v1Document} />);
+  fireEvent.click(screen.getByRole("button", { name: v1Participant.name }));
+  const toggle = screen.getByRole("button", { name: "대화 근거 보기" });
+  const evidence = document.getElementById(toggle.getAttribute("aria-controls")!);
+  expect(evidence).toHaveTextContent(v1Participant.revealingQuote.quote);
+  expect(screen.getByText(v1Participant.style[0]).compareDocumentPosition(toggle))
+    .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("opens the print edition with the meeting observation before personal feedback", () => {
+  render(<FeedbackDocumentPage document={v1Document} printMode />);
+  const headline = screen.getByText(v1Participant.role);
+  expect(screen.getByText(v1Document.observerNotes[0]).compareDocumentPosition(headline))
+    .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.getByText(v1Participant.revealingQuote.quote)).toBeVisible();
+});
+
+it("continues from the last paragraph to the same meeting or feedback list", () => {
+  render(<FeedbackDocumentPage document={{ ...v1Document, sessionId: "a/b" }} />);
+  const footer = within(screen.getByRole("navigation", { name: "피드백을 읽고 나서" }));
+  expect(footer.getByRole("link", { name: "테스트 책 기록으로" })).toHaveAttribute("href", "/app/sessions/a%2Fb");
+  expect(footer.getByRole("link", { name: "피드백 목록" })).toHaveAttribute("href", "/app/archive?view=report");
+  expect(footer.getByRole("link", { name: "전체 문서 미리보기" })).toHaveAttribute("href", "/app/feedback/a%2Fb/print");
+});
+
+it("opens a scoped print preview before the speaker controls without a direct download", () => {
+  render(<FeedbackDocumentPage document={{ ...v2Document, sessionId: "a/b" }} />);
+  const preview = screen.getByRole("link", { name: "인쇄용 미리보기" });
+  expect(preview.closest(".rm-feedback-document-heading")).not.toBeNull();
+  expect(preview).toHaveAttribute("href", "/app/feedback/a%2Fb/print");
+  expect(preview.compareDocumentPosition(screen.getByRole("group", { name: "피드백 읽기 범위" })))
+    .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.queryByRole("button", { name: /인쇄|PDF/ })).toBeNull();
+});
+
+it("keeps preview controls out of unavailable documents", () => {
+  render(<FeedbackDocumentUnavailablePage reason="forbidden" printMode />);
+  expect(screen.queryByText(/브라우저 메뉴/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "인쇄용 미리보기" })).toBeNull();
+});
+
+it("keeps member navigation out of the host-only preview", () => {
+  render(<FeedbackDocumentPage document={v1Document} presentation="hostPreview" />);
+  expect(screen.getByRole("heading", { level: 2, name: "테스트 책" })).toBeVisible();
+  expect(screen.getByText("2회")).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "피드백을 읽고 나서" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "인쇄용 미리보기" })).toBeNull();
+});
+
+it("offers a way back to the reader before the long document starts", () => {
+  render(<FeedbackDocumentPage document={v2Document} printMode />);
+  expect(screen.getByText(/브라우저 메뉴/)).toHaveTextContent("모든 참여자");
+  expect(screen.queryByRole("button", { name: /인쇄|PDF/ })).toBeNull();
+  const back = screen.getByRole("link", { name: "개인별로 읽기" });
+  expect(back).toHaveAttribute("href", "/app/feedback/session-2");
+  expect(back.compareDocumentPosition(screen.getByText(v1Participant.name, {selector: "h2"})))
+    .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("distinguishes speakers who share a display name", () => {
+  render(<FeedbackDocumentPage document={{ ...v1Document, participants: [
+    v1Participant, { ...v1Participant, number: 7 },
+  ] }} />);
+  const group = within(screen.getByRole("group", { name: "피드백 읽기 범위" }));
+  fireEvent.click(group.getByRole("button", { name: v1Participant.name + " 참여자 7" }));
+  expect(document.getElementById("feedback-participant-7")).toHaveAttribute("data-excluded", "false");
+  expect(document.getElementById("feedback-participant-1")).toHaveAttribute("data-excluded", "true");
+});
+
+it("shows the club context without guessing which speaker is the signed-in reader", () => {
+  render(<ReaderClubName.Provider value="토요일 독서회">
+    <FeedbackDocumentPage document={v2Document} />
+  </ReaderClubName.Provider>);
+  expect(screen.getByText("토요일 독서회 정식 멤버 전용")).toBeVisible();
+  expect(screen.queryByText(/· 나$/)).toBeNull();
+});
+
+it("links the full edition to each speaker and back, disambiguating duplicate names", () => {
+  const participants = [v1Participant, { ...v1Participant, number: 7 }];
+  render(<FeedbackDocumentPage document={{ ...v1Document, participants }} printMode />);
+  const disclosure = screen.getByText("인쇄 안내와 목차").closest("details");
+  expect(disclosure).not.toHaveAttribute("open");
+  fireEvent.click(screen.getByText("인쇄 안내와 목차"));
+  expect(disclosure).toHaveAttribute("open");
+  const index = screen.getByRole("navigation", { name: "참여자별 바로 가기" });
+  for (const person of participants) {
+    const link = within(index).getByRole("link", { name: person.name + " 참여자 " + person.number });
+    const target = document.getElementById("feedback-participant-" + person.number)!;
+    expect(link).toHaveAttribute("href", "#" + target.id);
+    expect(target).toHaveAttribute("tabindex", "-1");
+    expect(within(target).getByRole("link", { name: "참여자 목록으로" })).toHaveAttribute("href", "#" + index.id);
+  }
+});
+
+it("keeps a custom document subtitle instead of replacing it with meeting metadata", () => {
+  render(<FeedbackDocumentPage document={{ ...v1Document, subtitle: "봄에 함께 읽은 세 번째 책" }} />);
+  expect(screen.getByText("봄에 함께 읽은 세 번째 책")).toBeVisible();
+});
+
+it("keeps interpretation outside quotations and restores focus after collapsing", () => {
+  render(<FeedbackDocumentPage document={v2Document} />);
+  const show = screen.getByRole("button", { name: "대화 근거 보기" });
+  fireEvent.click(show);
+  const evidence = document.getElementById(show.getAttribute("aria-controls")!)!;
+  const quote = evidence.querySelector("blockquote");
+  expect(quote).toHaveTextContent(v1Participant.revealingQuote.quote);
+  expect(quote).not.toHaveTextContent(v1Participant.revealingQuote.note);
+  expect(within(evidence).getAllByText("해석")).toHaveLength(2);
+  fireEvent.click(show);
+  expect(show).toHaveFocus();
+});
+
+it("does not offer a disclosure for a speaker without evidence", () => {
+  render(<FeedbackDocumentPage document={{...v2Document, participants:[
+    { ...v1Participant, contributions: [], revealingQuote: {quote:"", note:"", context:""} },
+    v2Document.participants[1],
+  ]}} />);
+  expect(screen.queryByRole("button", {name:"대화 근거 보기"})).toBeNull();
+});
+
+it("keeps host review read-only with one closing return when that is also the source", () => {
+  render(
+    <FeedbackDocumentPage
+      document={v2Document}
+      presentation="hostPreview"
+      returnTarget={{ href: "/clubs/club/app/host/sessions/session-2/closing", label: "마감과 공개" }}
+      renderLinks={() => <button>개인 발언 연결</button>}
+    />,
+  );
+  const actions = within(screen.getByRole("navigation", { name: "검토를 마치고" }));
+  expect(actions.getAllByRole("link")).toHaveLength(1);
+  expect(actions.getByRole("link", { name: "마감 검토로" })).toHaveAttribute("href", "/app/host/sessions/session-2/closing");
+  expect(screen.queryByRole("button", { name: "개인 발언 연결" })).toBeNull();
+  expect(screen.queryByText(/인쇄에는 전체 문서/)).toBeNull();
+  expect(screen.getByRole("group", { name: "피드백 읽기 범위" })).toBeVisible();
 });
