@@ -115,6 +115,8 @@ function load() {
   render()
   main.focus({ preventScroll: true })
   scrollTo(0, 0)
+  if (!night && page === 'public' && number === 2) invitationGuide()
+  if (!night && page === 'current' && number === 2) startLine()
   if (!night && page === 'home' && number === 2) quickSwitch()
   if (!night && page === 'home' && number === 3) act('prep')
   if (page === 'support' && number === 2) act('ops:grant')
