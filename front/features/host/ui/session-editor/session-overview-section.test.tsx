@@ -14,6 +14,7 @@ describe("SessionOverviewSection", () => {
     expect(overviewTab).toHaveAttribute("aria-controls", "host-editor-panel-overview");
     expect(ledger).toHaveAttribute("id", "host-editor-panel-overview");
     expect(ledger).toHaveAttribute("aria-labelledby", "host-editor-tab-overview");
+    within(ledger).getByText("적용본과 초안 확인").click();
     expect(within(ledger).getByRole("heading", { name: "현재 적용본" })).toBeInTheDocument();
     expect(within(ledger).getByRole("heading", { name: "작업 중인 초안" })).toBeInTheDocument();
     expect(within(ledger).getByRole("heading", { name: "다음 할 일" })).toBeInTheDocument();
@@ -86,6 +87,8 @@ describe("SessionOverviewSection", () => {
     const user = userEvent.setup();
     const onCloseSession = vi.fn().mockResolvedValue(undefined);
     renderOverview({ sessionState: "OPEN", onCloseSession });
+    expect(screen.getByText("열린 모임")).toBeVisible();
+    expect(screen.queryByText("진행 중")).not.toBeInTheDocument();
 
     expect(screen.getByText("모임이 끝났다면 모임을 마감한 뒤 기록을 정리하세요.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "모임 마감" }));

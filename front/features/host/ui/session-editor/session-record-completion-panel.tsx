@@ -26,6 +26,7 @@ type SessionRecordCompletionPanelProps = {
   error: string | null;
   expectedDraftRevision: number | null;
   onAigenCommitted: (result: AiGenerateCommitResult) => void | Promise<void>;
+  onWriteManually: () => void;
   onFileSelected: (event: ChangeEvent<HTMLInputElement>) => void;
   onCommit: () => void;
 };
@@ -41,6 +42,7 @@ export function SessionRecordCompletionPanel({
   error,
   expectedDraftRevision,
   onAigenCommitted,
+  onWriteManually,
   onFileSelected,
   onCommit,
 }: SessionRecordCompletionPanelProps): JSX.Element {
@@ -61,6 +63,7 @@ export function SessionRecordCompletionPanel({
           clubSlug={clubSlug}
           expectedDraftRevision={expectedDraftRevision}
           onCommitted={onAigenCommitted}
+          onWriteManually={onWriteManually}
         />
       </Suspense>
       </div>

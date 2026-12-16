@@ -243,7 +243,7 @@ describe("HostDashboard", () => {
     expect(mobileText).not.toContain("지금 할 일");
     expect(within(mobile).getByText("확인할 운영 항목")).toBeInTheDocument();
     expect(within(mobile).getByText("예정 모임", { exact: true })).toBeInTheDocument();
-    expect(within(mobile).getByRole("heading", { name: "운영 흐름", level: 3 })).toBeInTheDocument();
+    expect(within(mobile).getByText(/전체 운영 일정/)).toBeInTheDocument();
     expect(within(mobile).queryByText("다음 모임과 운영 흐름")).not.toBeInTheDocument();
   });
 
@@ -294,10 +294,24 @@ describe("HostDashboard", () => {
     );
     expect(openLink).not.toHaveTextContent("모임 정보 열기");
 
+    const navigation = within(mobile).getByRole("navigation", { name: "이번 모임 운영" });
+    expect(within(navigation).getByRole("heading", { name: /모임 전/ })).toContainElement(
+      within(navigation).getByRole("link", { name: "초대장 관리" }),
+    );
+    expect(within(navigation).getByRole("heading", { name: "진행과 마감" })).toBeInTheDocument();
+    expect(within(navigation).getByRole("link", { name: /기록과 AI 피드백/ }))
+      .toHaveAttribute("href", "/app/host/sessions/session-9/edit?section=records&source=ai");
+
+    for (const view of [mobile, container.querySelector(".rm-host-dashboard-desktop") as HTMLElement]) {
+      const steps = within(view).getByRole("navigation", { name: "이번 모임 운영" });
+      const priorities = within(view).getByRole("region", { name: "지금 할 일" });
+      expect(steps.compareDocumentPosition(priorities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+
     const state = mobile.querySelector(".rm-host-mobile-priority__state") as HTMLElement;
     expect(state.children).toHaveLength(2);
     expect(within(state).getByText("운영 준비")).toBeInTheDocument();
-    expect(within(state).getByText(/모임 정보.*운영 대기 항목/)).toBeInTheDocument();
+    expect(within(state).getByText(/모임 정보.*공개 범위/)).toBeInTheDocument();
   });
 
   it("keeps the mobile current-session empty state actionable", () => {

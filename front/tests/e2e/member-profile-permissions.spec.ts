@@ -108,8 +108,8 @@ function resetSeededProfiles() {
 update users
 set short_name = case lower(email)
     when ${sqlString(hostEmail)} then '호스트'
-    when ${sqlString(selfEditMemberEmail)} then '멤버5'
-    when ${sqlString(hostTargetMemberEmail)} then '멤버4'
+    when ${sqlString(selfEditMemberEmail)} then '수현'
+    when ${sqlString(hostTargetMemberEmail)} then '윤서'
     else short_name
   end,
   updated_at = utc_timestamp(6)
@@ -275,7 +275,7 @@ on duplicate key update
       "AVATAR_KEY_INVALID",
     );
     await assertRejectedWithoutMutation(
-      () => replaceProfileDirect(page, "송멤버4", "moon-green-book", "reading-sai"),
+      () => replaceProfileDirect(page, "송윤서", "moon-green-book", "reading-sai"),
       409,
       "DISPLAY_NAME_DUPLICATE",
     );
@@ -309,8 +309,9 @@ test("active member account settings expose read-only profile identity", async (
   await page.goto("/app/me/settings");
 
   await expect(page.getByRole("heading", { name: "계정 설정", level: 1 })).toBeVisible();
+  await page.getByText("계정 정보 확인", { exact: true }).click();
   await expect(page.getByText(selfEditMemberEmail)).toBeVisible();
-  await expect(page.getByText("이멤버5", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("이수현", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("@멤버5")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "프로필 편집" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "이름" })).toHaveCount(0);
@@ -365,6 +366,34 @@ test("active members edit their profile from member space and refresh the accoun
   await expect(page.getByRole("button", { name: `${updatedDisplayName} 계정 메뉴` })).toBeVisible();
 });
 
+test("a portrait chosen from My Space persists through reload and account settings", async ({ page }) => {
+  const email = uniqueViewerEmail("direct-portrait");
+  fixtureEmails.push(email);
+  await loginWithGoogleFixture(page, email, { displayName: "이하늘" });
+  setMembershipStatus(email, "ACTIVE");
+  const { displayName } = membershipProfile(email, "reading-sai");
+  const me = "/clubs/reading-sai/app/me";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(me);
+  await page.getByRole("link", { name: "내 초상", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "내 초상" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const cat = page.getByRole("button", { name: /고양이/ });
+  await cat.press("Enter");
+  await expect(page.getByText("초상을 바꿨어요.")).toBeVisible();
+  await expect(cat).toHaveAttribute("aria-pressed", "true");
+  expect(membershipProfile(email, "reading-sai")).toEqual({ displayName, avatarKey: "star-notebook" });
+  await page.reload();
+  await expect(cat).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "내 공간으로" }).click();
+  await expect(page.locator(".rm-member-profile__avatar img")).toHaveAttribute("src", "/assets/reader/club.webp#7");
+  await page.goto(me + "/settings");
+  await page.getByRole("link", { name: /내 초상/ }).click();
+  await expect(cat).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "계정 설정" })).toBeVisible();
+});
+
 test("active members save an allowlisted avatar from My Space and refresh account identity", async ({ page }) => {
   const email = uniqueViewerEmail("active-avatar-ui");
   fixtureEmails.push(email);
@@ -378,9 +407,9 @@ test("active members save an allowlisted avatar from My Space and refresh accoun
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "프로필 편집" });
   await dialog.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" }).click();
-  const picker = page.getByRole("dialog", { name: "초상 선택" });
+  const picker = page.getByRole("dialog", { name: "내 초상" });
   await picker.getByRole("button", { name: "헤드폰, 헤드폰을 쓴 독자 선택" }).click();
-  await picker.getByRole("button", { name: "선택 완료" }).click();
+  await picker.getByRole("button", { name: "선택 후 프로필로" }).click();
   const saved = page.waitForResponse(
     (response) => response.request().method() === "PUT" && response.url().includes("/api/bff/api/me/profile"),
   );
@@ -527,7 +556,7 @@ test("an empty reading shelf omits recent-session navigation", async ({ page }) 
   )).toBeVisible();
   const utilities = page.getByRole("region", { name: "내 공간 관리" });
   await expect(utilities.getByRole("link", {
-    name: "알림 받은 알림과 수신 설정",
+    name: "받은 알림 수신 설정",
     exact: true,
   })).toHaveAttribute("href", "/app/notifications");
   await expect(utilities.getByRole("link", {
@@ -550,7 +579,7 @@ test("host edits a same-club member display name and sees the row update", async
   await page.goto("/app/me/settings");
 
   await expect(page.getByRole("heading", { name: "계정 설정", level: 1 })).toBeVisible();
-  await expect(page.getByText("김호스트", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("김서우", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "프로필 편집" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "이름" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "클럽 탈퇴…" })).toBeVisible();
@@ -561,7 +590,7 @@ test("host edits a same-club member display name and sees the row update", async
   await page.getByRole("tab", { name: "활성 멤버" }).click();
 
   const memberRow = page.getByRole("article").filter({ hasText: hostTargetMemberEmail });
-  await expect(memberRow).toContainText("송멤버4");
+  await expect(memberRow).toContainText("송윤서");
   await expect(memberRow).not.toContainText("@멤버4");
 
   await expect(memberRow.getByRole("button", { name: "이름 변경" })).toBeHidden();
@@ -615,7 +644,7 @@ test("viewer can read member routes but cannot use current-session write actions
   await expect(page.getByText("둘러보기 멤버").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "프로필 편집" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "클럽 탈퇴…" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "클럽 탈퇴…" }).scrollIntoViewIfNeeded();
   await page.screenshot({
@@ -624,13 +653,18 @@ test("viewer can read member routes but cannot use current-session write actions
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto("/app/notifications/settings");
-  await expect(page.getByRole("heading", { name: "알림", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "알림 설정", level: 1 })).toBeVisible();
   await expect(page.getByText("알림 수신은 현재 멤버십에서 제공되지 않습니다.")).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
 
   await page.goto("/app/session/current");
   await expect(page.getByRole("heading", { level: 1, name: "E2E 현재 세션 책" })).toBeVisible();
   const currentSession = page.locator(".rm-current-session-desktop");
+  await expect(currentSession.getByRole("link", { name: "승인 상태" })).toBeVisible();
+  await expect(currentSession.getByRole("link", { name: /모임 질문/ })).toBeVisible();
+  await expect(currentSession.getByRole("button", { name: "참석", exact: true })).toHaveCount(0);
+  await currentSession.getByText("내 기록과 참석자").click();
+  await expect(currentSession.getByText(/변경 가능|모임 준비됨/)).toHaveCount(0);
   await expect(currentSession.getByText("정식 멤버가 되면 참여 기능과 작성 기능이 열립니다.")).toBeVisible();
   for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장", "서평 저장"]) {
     await expect(currentSession.getByRole("button", { name: label })).toBeDisabled();

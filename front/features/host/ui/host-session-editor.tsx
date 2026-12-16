@@ -1,9 +1,14 @@
+import { ReaderIcon } from "@readmates/design-system";
+import { ReaderClubName } from "@/shared/ui/reader-club";
+import "./host-meeting.css";
+import type { LoadTimes } from "../model/previous-times";
 import { RecordManuscript } from "./session-editor/record-publication";
 import {
   type ChangeEvent,
   type CSSProperties,
   type FormEvent,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useReducer,
@@ -310,6 +315,8 @@ function scopedHostRedirectHref(href: string) {
 
 export default function HostSessionEditor({
   session,
+  initialBook,
+  loadTimes,
   notificationDispatches = [],
   returnTarget = defaultHostDashboardReturnTarget,
   actions,
@@ -322,6 +329,8 @@ export default function HostSessionEditor({
   navigation,
 }: {
   session?: HostSessionDetailResponse | null;
+  initialBook?: { title: string; author: string };
+  loadTimes?: LoadTimes;
   notificationDispatches?: ManualNotificationDispatchListItem[];
   returnTarget?: ReadmatesReturnTarget;
   actions: HostSessionEditorActions;
@@ -346,7 +355,10 @@ export default function HostSessionEditor({
   const [formState, dispatch] = useReducer(
     hostSessionEditorReducer,
     session,
-    initialHostSessionEditorState,
+    (source) => ({
+      ...initialHostSessionEditorState(source),
+      ...(!source && initialBook && { bookTitle: initialBook.title, bookAuthor: initialBook.author }),
+    }),
   );
 
   const {
@@ -357,6 +369,7 @@ export default function HostSessionEditor({
     bookImageUrl,
     date,
     time,
+    endTime,
     locationLabel,
     meetingUrl,
     meetingPasscode,
@@ -369,6 +382,7 @@ export default function HostSessionEditor({
   // ---------------------------------------------------------------------------
   // Transient UI state (separate useState — not form data)
   // ---------------------------------------------------------------------------
+  const [checkCreated, setCheckCreated] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lifecycleSaveState, setLifecycleSaveState] = useState<"idle" | "saving" | "error">("idle");
   const [toast, setToast] = useState<string | null>(null);
@@ -419,6 +433,24 @@ export default function HostSessionEditor({
     });
   }, [activeSource, changeLocation]);
 
+  const basicField = useRef<"meeting-url" | "book-title" | null>(null);
+  const editField = (field: NonNullable<typeof basicField.current>) => {
+    basicField.current = field;
+    changeSection("basic");
+  };
+
+  useEffect(() => {
+    if (activeSection !== "basic" || !basicField.current) return;
+    const field = document.getElementById(basicField.current);
+    basicField.current = null;
+    const details = field?.closest("details");
+    if (details) details.open = true;
+    field?.focus({ preventScroll: true });
+    // The route shell resets scroll after a tab change. Reveal the field on the next frame.
+    const frame = requestAnimationFrame(() => field?.scrollIntoView?.({ block: "center", behavior: "instant" }));
+    return () => cancelAnimationFrame(frame);
+  }, [activeSection]);
+
   const changeSource = useCallback((source: HostSessionDraftSource) => {
     changeLocation({ section: "records", source });
   }, [changeLocation]);
@@ -453,6 +485,7 @@ export default function HostSessionEditor({
   // ---------------------------------------------------------------------------
   // Derived values
   // ---------------------------------------------------------------------------
+  const [openedAt] = useState(() => Date.now());
   const deadline = questionDeadlineLabelForForm(session, date);
   const sessionImportVisibility = recordWorkflow?.snapshot.visibility ?? "HOST_ONLY";
   const sessionImportExpectedDraftRevision = recordWorkflow?.expectedDraftRevision ?? null;
@@ -471,6 +504,7 @@ export default function HostSessionEditor({
     readmatesReturnState,
   );
   const isNewSession = session === null || session === undefined;
+  const clubName = useContext(ReaderClubName);
   const editorTitle = isNewSession ? "새 모임 만들기" : "모임 편집";
   const basicSaveLabel = saveState === "saving"
     ? "기본 정보를 저장하는 중"
@@ -512,7 +546,7 @@ export default function HostSessionEditor({
   const headerScope = sessionState === "PUBLISHED" && recordWorkflow?.editor.liveSnapshot.visibility !== "HOST_ONLY"
     ? (recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC" ? "게스트 앱과 사이트" : "게스트 앱만")
     : exposureLabel;
-  const showDraft = overview.draft.exists || (!closed && sessionState !== "PUBLISHED");
+  const showDraft = overview.draft.exists || overview.draft.tone !== "neutral";
 
   // ---------------------------------------------------------------------------
   // Stable dispatch helpers
@@ -528,6 +562,7 @@ export default function HostSessionEditor({
   const onBookLinkChange = useCallback((value: string) => setField("bookLink", value), [setField]);
   const onBookImageUrlChange = useCallback((value: string) => setField("bookImageUrl", value), [setField]);
   const onDateChange = useCallback((value: string) => setField("date", value), [setField]);
+  const onEndTimeChange = useCallback((value: string) => setField("endTime", value), [setField]);
   const onTimeChange = useCallback((value: string) => setField("time", value), [setField]);
   const onLocationLabelChange = useCallback((value: string) => setField("locationLabel", value), [setField]);
   const onMeetingUrlChange = useCallback((value: string) => setField("meetingUrl", value), [setField]);
@@ -613,7 +648,7 @@ export default function HostSessionEditor({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (saveState === "saving") {
+      if (saveState === "saving" || checkCreated) {
         return;
       }
 
@@ -629,6 +664,7 @@ export default function HostSessionEditor({
         meetingPasscode,
         date,
         startTime: time,
+        endTime,
       }, session ?? undefined);
       try {
         const response = await actions.saveSession(session?.sessionId ?? null, payload);
@@ -645,10 +681,15 @@ export default function HostSessionEditor({
         }
 
         setSaveState("error");
+        if (isNewSession && response.status >= 500) {
+          setCheckCreated(true);
+          return;
+        }
         flash("저장에 실패했습니다. 입력값을 확인한 뒤 다시 시도하세요");
       } catch {
         setSaveState("error");
-        flash("저장에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도하세요");
+        if (isNewSession) setCheckCreated(true);
+        else flash("저장에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도하세요");
       }
     },
     [
@@ -663,6 +704,8 @@ export default function HostSessionEditor({
       meetingPasscode,
       date,
       time,
+      endTime,
+      checkCreated,
       session,
       isNewSession,
       actions,
@@ -956,8 +999,50 @@ export default function HostSessionEditor({
     onSessionRecordsChanged,
   ]);
 
+  const metadata = (<>
+    <div
+      className="desktop-only rm-host-session-editor__desktop-metadata"
+      role="group"
+      aria-label="데스크톱 모임 상태"
+    >
+      {displaySession ? (
+        <SessionIdentity
+          sessionNumber={displaySession.sessionNumber}
+          state={displaySession.state}
+          date={displaySession.date}
+          published={displaySession.state === "PUBLISHED"}
+        />
+      ) : (
+        <div className="rm-session-identity">
+          <span className="rm-session-identity__chip">새 예정 모임</span>
+        </div>
+      )}
+      <div className="row rm-host-session-editor__record-status">
+        <span className="badge">{headerScope}</span>
+        {showDraft && <span className="badge">{overview.draft.statusLabel}</span>}
+      </div>
+    </div>
+
+    <div
+      className="mobile-only rm-host-session-editor__mobile-metadata"
+      role="group"
+      aria-label="모바일 모임 상태"
+    >
+      {displaySession?.sessionNumber ? (
+        <span className="rm-session-identity__chip">
+          {`No.${String(displaySession.sessionNumber).padStart(2, "0")}`}
+        </span>
+      ) : null}
+      <span className="rm-session-identity__chip">
+        {compactSessionLifecycleLabel(displaySession?.state ?? null)}
+      </span>
+      <span className="rm-session-identity__chip">{headerScope}</span>
+      {showDraft && <span className="rm-session-identity__chip">{overview.draft.statusLabel}</span>}
+    </div>
+  </>);
+
   return (
-    <main className="rm-host-session-editor" data-creating={isNewSession && activeSection==="basic"}>
+    <main className="rm-host-session-editor" data-overview={activeSection === "overview"} data-creating={isNewSession && activeSection==="basic"}>
       <section className="page-header-compact">
         <div className="container">
           <div>
@@ -966,49 +1051,11 @@ export default function HostSessionEditor({
                 {returnTarget.label}
               </LinkComponent>
             ) : null}
-            <div className="eyebrow">{isNewSession ? "호스트 · 다음 모임" : closed || sessionState==="PUBLISHED" ? "호스트 · 지난 모임" : "호스트 · 이번 모임"}</div>
+            <div className="eyebrow">{isNewSession && clubName ? clubName + " · 호스트" : sessionState === "OPEN" ? "호스트 · 이번 모임" : "호스트"}</div>
             <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
               {editorTitle}
             </h1>
-            <div
-              className="desktop-only rm-host-session-editor__desktop-metadata"
-              role="group"
-              aria-label="데스크톱 모임 상태"
-            >
-              {displaySession ? (
-                <SessionIdentity
-                  sessionNumber={displaySession.sessionNumber}
-                  state={displaySession.state}
-                  date={displaySession.date}
-                  published={displaySession.state === "PUBLISHED"}
-                />
-              ) : (
-                <div className="rm-session-identity">
-                  <span className="rm-session-identity__chip">새 예정 모임</span>
-                </div>
-              )}
-              <div className="row rm-host-session-editor__record-status">
-                <span className="badge">{headerScope}</span>
-                {showDraft && <span className="badge">{overview.draft.statusLabel}</span>}
-              </div>
-            </div>
-
-            <div
-              className="mobile-only rm-host-session-editor__mobile-metadata"
-              role="group"
-              aria-label="모바일 모임 상태"
-            >
-              {displaySession?.sessionNumber ? (
-                <span className="rm-session-identity__chip">
-                  {`No.${String(displaySession.sessionNumber).padStart(2, "0")}`}
-                </span>
-              ) : null}
-              <span className="rm-session-identity__chip">
-                {compactSessionLifecycleLabel(displaySession?.state ?? null)}
-              </span>
-              <span className="rm-session-identity__chip">{headerScope}</span>
-              {showDraft && <span className="rm-session-identity__chip">{overview.draft.statusLabel}</span>}
-            </div>
+            {activeSection !== "overview" && metadata}
           </div>
         </div>
       </section>
@@ -1018,19 +1065,34 @@ export default function HostSessionEditor({
           {displaySession && activeSection==="overview" && (
             <section className="nr-edit-index">
               <h2>{displaySession.bookTitle}</h2>
-              <p>{locationLabel || "장소 미정"} · {date} · {time.slice(0,5)}</p>
-              {closed || sessionState==="PUBLISHED" ? (
-                <button type="button" onClick={()=>changeSection("records")}>기록과 공개 범위 <span>{headerScope} →</span></button>
-              ) : (
-                <button type="button" onClick={()=>changeSection("basic")}>모임 일정 <span>수정 →</span></button>
+              <p>{displaySession.locationLabel || "장소 미정"} · {displaySession.date} · {displaySession.startTime.slice(0, 5)}–{displaySession.endTime.slice(0, 5)}</p>
+              {!closed && sessionState !== "PUBLISHED" && (
+                <button type="button" onClick={() => editField("meeting-url")}>
+                  멤버용 화상 모임 링크
+                  <span>{displaySession.meetingUrl ? "연결됨" : "추가"} <ReaderIcon name="pen" size={18} /></span>
+                </button>
               )}
-              <button type="button" onClick={()=>changeSection("basic")}>
-                {closed || sessionState==="PUBLISHED" ? "도서와 일정" : "장소와 접속 정보"} <span>{meetingUrl ? "링크 등록됨" : "수정"} →</span>
-              </button>
-              <LinkComponent to={"/app/host/sessions/"+encodeURIComponent(displaySession.sessionId)+"/closing"}>
-                마감과 공개 <span>확인하기 →</span>
-              </LinkComponent>
-              <LinkComponent to="/app/host">운영으로 돌아가기 <span>→</span></LinkComponent>
+              <LinkComponent to="/app/host">운영으로 돌아가기 <ReaderIcon name="next" size={18} /></LinkComponent>
+              <div className="nr-edit-tools">
+                {(closed || sessionState === "PUBLISHED") && <h3>지난 모임 기록</h3>}
+                {metadata}
+                {session && (closed || sessionState === "PUBLISHED") && (
+                  <button type="button" className="nr-exposure-summary" onClick={() => changeSection("records")}>
+                    <strong>기록과 공개 범위 <ReaderIcon name="next" size={17} /></strong>
+                    <span>게스트 열람 · {session.accessScope === "GUEST_READABLE" ? "허용" : "제한"}</span>
+                    <span>공개 사이트 · {sessionState === "PUBLISHED" && session.siteVisibility === "PUBLIC_RECORD" ? "게시 중" : "미게시"}</span>
+                    <small>기록을 적용하면 위 범위에서 읽는 내용이 바뀌어요.</small>
+                  </button>
+                )}
+                <div className="nr-edit-shortcuts">
+                  <button type="button" onClick={() => editField("book-title")}>
+                    도서와 일정 <span>수정 <ReaderIcon name="pen" size={17} /></span>
+                  </button>
+                  <LinkComponent to={"/app/host/sessions/"+encodeURIComponent(displaySession.sessionId)+"/closing"}>
+                    마감과 공개 <span><ReaderIcon name="next" size={17} /></span>
+                  </LinkComponent>
+                </div>
+              </div>
             </section>
           )}
           <SessionEditorSectionNav
@@ -1039,6 +1101,9 @@ export default function HostSessionEditor({
             onSectionChange={changeSection}
           />
 
+          {isNewSession && activeSection === "basic" && (
+            <p className="nr-draft-schedule">{locationLabel || "장소 미정"} · {time || "시작 미정"}–{endTime || "종료 미정"}</p>
+          )}
           <div className="stack" style={{ "--stack": "24px" } as CSSProperties}>
             {visitedSections.has("overview") ? (
               <div hidden={activeSection !== "overview"}>
@@ -1056,7 +1121,8 @@ export default function HostSessionEditor({
                   lifecyclePending={lifecycleSaveState === "saving"}
                 />
                 {displaySession ? (
-                  <div style={{ marginTop: 20 }}>
+                  <details className="nr-record-versions">
+                    <summary>모임 알림 발송 내역과 설정</summary>
                     <HostSessionNotificationActions
                       sessionId={displaySession.sessionId}
                       state={displaySession.state}
@@ -1065,7 +1131,7 @@ export default function HostSessionEditor({
                       dispatches={notificationDispatches}
                       LinkComponent={LinkComponent}
                     />
-                  </div>
+                  </details>
                 ) : null}
               </div>
             ) : null}
@@ -1079,6 +1145,7 @@ export default function HostSessionEditor({
                 style={{ "--stack": "24px" } as CSSProperties}
               >
                   <BasicSessionPanel
+                    creating={isNewSession}
                     activeSection={activeSection}
                     title={title}
                     bookTitle={bookTitle}
@@ -1087,6 +1154,10 @@ export default function HostSessionEditor({
                     bookImageUrl={bookImageUrl}
                     date={date}
                     time={time}
+                    endTime={endTime}
+                    loadTimes={isNewSession ? loadTimes : undefined}
+                    onEndTimeChange={onEndTimeChange}
+                    warnPastDeadline={isNewSession && Boolean(date) && Date.parse(date + "T00:00:00+09:00") <= openedAt}
                     deadline={deadline}
                     locationLabel={locationLabel}
                     meetingUrl={meetingUrl}
@@ -1103,23 +1174,28 @@ export default function HostSessionEditor({
                     onMeetingPasscodeChange={onMeetingPasscodeChange}
                   />
                   <div hidden={activeSection !== "basic"} className="stack" style={{ "--stack": "16px" } as CSSProperties}>
-                    <div className="row" style={{ justifyContent: "flex-end" }}>
+                    <div className="row nr-save-meeting" style={{ justifyContent: isNewSession ? "flex-start" : "flex-end" }}>
                       <button
                         className="btn btn-primary"
                         type="submit"
-                        disabled={saveState === "saving"}
+                        disabled={saveState === "saving" || checkCreated}
                         aria-describedby="host-session-basic-save-state"
                       >
                         {basicSaveLabel}
                       </button>
+                      {isNewSession && !showReturnLink && (
+                        <LinkComponent to="/app/host/sessions">← 회차 관리</LinkComponent>
+                      )}
                     </div>
                     <div
                       className="small"
                       id="host-session-basic-save-state"
                       role={saveState === "idle" ? undefined : saveState === "error" ? "alert" : "status"}
-                      style={{ color: saveState === "error" ? "var(--danger)" : "var(--text-3)", textAlign: "right" }}
+                      style={{ color: saveState === "error" ? "var(--danger)" : "var(--text-3)", textAlign: isNewSession ? "left" : "right" }}
                     >
-                      {saveState === "saving"
+                      {checkCreated ? (
+                        <>저장 결과를 확인할 수 없어요. 중복으로 만들지 않도록 <LinkComponent to="/app/host/sessions">회차 목록 확인</LinkComponent>부터 해 주세요.</>
+                      ) : saveState === "saving"
                         ? "기본 정보를 저장하고 있습니다."
                         : saveState === "saved"
                           ? isNewSession
@@ -1127,7 +1203,9 @@ export default function HostSessionEditor({
                             : "저장되었습니다."
                           : saveState === "error"
                             ? "저장에 실패했습니다. 입력값을 확인한 뒤 다시 시도하세요."
-                            : "책, 일정, 장소와 접속 정보만 저장합니다."}
+                            : isNewSession
+                              ? "예정 모임으로 저장돼요. 모임 운영에서 모임을 열 수 있어요."
+                              : "책, 일정, 장소와 접속 정보만 저장합니다."}
                     </div>
                     {session ? (
                       <section className="surface" aria-labelledby="host-session-danger-title" style={{ padding: "22px" }}>

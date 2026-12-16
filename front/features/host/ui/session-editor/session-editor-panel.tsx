@@ -8,6 +8,7 @@ type PanelProps = {
   tone?: "warn";
   panelId: string;
   labelledBy?: string;
+  standalone?: boolean;
   section: HostSessionEditorSection;
   activeSection: HostSessionEditorSection;
 };
@@ -26,8 +27,8 @@ export function Panel(props: PanelProps): JSX.Element {
   return (
     <section
       id={panelId}
-      role="tabpanel"
-      aria-labelledby={props.labelledBy ?? `host-editor-tab-${props.section}`}
+      role={props.standalone ? undefined : "tabpanel"}
+      aria-labelledby={props.standalone ? `${panelId}-title` : props.labelledBy ?? `host-editor-tab-${props.section}`}
       hidden={!isActive}
       className={`surface rm-host-session-editor__section ${isActive ? "is-active is-mobile-active" : "is-inactive"}`}
       data-editor-section={props.section}
@@ -36,12 +37,12 @@ export function Panel(props: PanelProps): JSX.Element {
         borderColor: warn ? "color-mix(in oklch, var(--warn), var(--line) 70%)" : "var(--line)",
       }}
     >
-      <div className="row-between" style={{ marginBottom: "18px" }}>
+      <div className={props.standalone ? "rm-sr-only" : "row-between"} style={{ marginBottom: "18px" }}>
         <div>
           <div className="eyebrow" style={{ color: warn ? "var(--warn)" : "var(--text-3)" }}>
             {eyebrow}
           </div>
-          <h2 className="h3 editorial" style={{ margin: "6px 0 0" }}>
+          <h2 id={`${panelId}-title`} className="h3 editorial" style={{ margin: "6px 0 0" }}>
             {title}
           </h2>
         </div>

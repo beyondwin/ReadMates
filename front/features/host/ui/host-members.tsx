@@ -340,22 +340,12 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
         <h2>참여 신청</h2>
         <LinkComponent to="/app/host/invitations">초대장 관리 →</LinkComponent>
       </div>
-      <details className="nr-host-extra">
-        <summary>
-          멤버 현황 · 정식 {activeMembers.length}명 · 둘러보기 {viewerMembers.length}명
-        </summary>
-        <MemberSummary
-          viewerCount={viewerMembers.length}
-          activeCount={activeMembers.length}
-          currentSessionParticipantCount={currentSessionParticipants.length}
-          activeOutsideCurrentSessionCount={activeMembersOutsideCurrentSession.length}
-          suspendedCount={suspendedMembers.length}
-        />
-      </details>
       {viewerMembers.length > 0 && activeTab !== "viewer" &&
         <button className="nr-approval-row" type="button" onClick={() => setActiveTab("viewer")}>
           참여 신청 확인 <span>둘러보기 {viewerMembers.length}명 →</span>
         </button>}
+      {viewerMembers.length === 0 && <p className="nr-no-applicants">승인을 기다리는 신청이 없어요.</p>}
+      <h2 className="nr-members-heading">멤버</h2>
       <MemberStatusFilter activeTab={activeTab} onTabChange={setActiveTab} />
 
       {message ? (
@@ -422,6 +412,18 @@ export default function HostMembers({ initialMembers, actions, LinkComponent = D
           onSubmit={(displayName) => submitProfile(profileDialog.member, displayName)}
         />
       ) : null}
+      <details className="nr-host-extra">
+        <summary>
+          멤버 현황 · 정식 {activeMembers.length}명 · 둘러보기 {viewerMembers.length}명
+        </summary>
+        <MemberSummary
+          viewerCount={viewerMembers.length}
+          activeCount={activeMembers.length}
+          currentSessionParticipantCount={currentSessionParticipants.length}
+          activeOutsideCurrentSessionCount={activeMembersOutsideCurrentSession.length}
+          suspendedCount={suspendedMembers.length}
+        />
+      </details>
     </div>
   );
 }

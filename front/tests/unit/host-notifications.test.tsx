@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { createMemoryRouter } from "react-router";
@@ -543,6 +543,7 @@ describe("HostNotificationsRoute", () => {
     expect(await screen.findByRole("heading", { name: "모임 공지" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "새 알림 발송" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "최근 수동 발송" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     expect(screen.getByRole("radio", { name: "앱 + 이메일" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "모임 전날 자동 리마인더" })).not.toBeChecked();
     expect(screen.queryByText(/OPEN|HOST_ONLY/)).not.toBeInTheDocument();
@@ -799,6 +800,7 @@ describe("HostNotificationsRoute", () => {
     renderNotificationsRoute(client);
     await screen.findByRole("heading", { name: "새 알림 발송" });
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     const previewButton = screen.getByRole("button", { name: "미리보기 열기" });
     expect(previewButton).not.toBeDisabled();
 
@@ -930,6 +932,7 @@ describe("HostNotificationsPage", () => {
       <ManualNotificationWorkbench {...workbenchProps} options={sessionOneOptions} />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("radio", { name: "피드백 문서 등록" }));
     expect(screen.getByRole("radio", { name: "피드백 문서 등록" })).toBeChecked();
 
@@ -985,6 +988,7 @@ describe("HostNotificationsPage", () => {
       <ManualNotificationWorkbench {...workbenchProps} options={sessionOneOptions} />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("radio", { name: "피드백 문서 등록" }));
     await user.selectOptions(screen.getByLabelText("모임 선택"), "session-draft");
     view.rerender(
@@ -1000,6 +1004,7 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onPreviewManual });
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     expect(screen.getAllByRole("radio", { name: /전체 활성 멤버/ })).toHaveLength(1);
     expect(screen.queryByRole("radio", { name: /추천 대상/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "모임 참가자" }));
@@ -1066,6 +1071,7 @@ describe("HostNotificationsPage", () => {
     });
 
     expect(screen.getByRole("heading", { name: "최근 수동 발송" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     expect(screen.getByRole("radio", { name: "앱 + 이메일" })).toBeChecked();
     expect(screen.getAllByText("수동").length).toBeGreaterThan(0);
   });
@@ -1073,6 +1079,7 @@ describe("HostNotificationsPage", () => {
   it("renders a session selector instead of a raw session id field", () => {
     renderPage();
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     expect(screen.getByLabelText("모임 선택")).toHaveValue("session-1");
     expect(screen.queryByLabelText("모임 ID")).not.toBeInTheDocument();
     expect(screen.getByRole("option", {
@@ -1168,6 +1175,7 @@ describe("HostNotificationsPage", () => {
       onLoadMoreManualMembers,
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("radio", { name: "직접 선택" }));
     await user.type(screen.getByRole("searchbox", { name: "멤버 검색" }), "김");
     await user.click(screen.getByRole("button", { name: "검색" }));
@@ -1221,6 +1229,7 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onPreviewManual, onConfirmManual, manualOptions: manualOptionsFixture });
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("radio", { name: "모임 전날 리마인더" }));
     await user.click(screen.getByRole("button", { name: "미리보기 열기" }));
 
@@ -1513,6 +1522,7 @@ describe("HostNotificationsPage", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("button", { name: "미리보기 열기" }));
     expect(await screen.findByRole("heading", { name: "발송 전 확인" })).toBeInTheDocument();
 
@@ -1577,6 +1587,7 @@ describe("HostNotificationsPage", () => {
 
     renderPage({ onPreviewManual, onConfirmManual });
 
+    fireEvent.click(screen.getByRole("button", { name: "새 알림 발송" }));
     await user.click(screen.getByRole("button", { name: "미리보기 열기" }));
     await screen.findByRole("heading", { name: "발송 전 확인" });
 

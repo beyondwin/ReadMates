@@ -23,6 +23,7 @@ export type HostSessionEditorFormState = {
   bookImageUrl: string;
   date: string;
   time: string;
+  endTime: string;
   locationLabel: string;
   meetingUrl: string;
   meetingPasscode: string;
@@ -55,6 +56,7 @@ export type BasicSessionField =
   | "bookImageUrl"
   | "date"
   | "time"
+  | "endTime"
   | "locationLabel"
   | "meetingUrl"
   | "meetingPasscode"
@@ -119,6 +121,7 @@ export function hostSessionEditorReducer(
         bookImageUrl: values.bookImageUrl,
         date: values.date,
         time: values.startTime,
+        endTime: action.session.endTime?.slice(0, 5) ?? "22:00",
         locationLabel: values.locationLabel,
         meetingUrl: values.meetingUrl,
         meetingPasscode: values.meetingPasscode,
@@ -180,6 +183,7 @@ export function initialHostSessionEditorState(
     bookImageUrl: values.bookImageUrl,
     date: values.date,
     time: values.startTime,
+    endTime: session?.endTime?.slice(0, 5) ?? "22:00",
     locationLabel: values.locationLabel,
     meetingUrl: values.meetingUrl,
     meetingPasscode: values.meetingPasscode,

@@ -81,55 +81,58 @@ export function SessionOverviewSection({
           </button>
         )}
       </OverviewRow>
-      <OverviewRow title="현재 적용본" divided>
-        <div className="row-between" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div style={{minWidth:0,overflowWrap:"anywhere"}}>
-            <div className="h3 editorial" style={{ margin: 0 }}>
-              {overview.applied.exists ? overview.applied.versionLabel : "아직 적용된 기록이 없습니다"}
+      <details className="nr-record-versions">
+        <summary>적용본과 초안 확인</summary>
+        <OverviewRow title="현재 적용본" divided>
+          <div className="row-between" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div style={{minWidth:0,overflowWrap:"anywhere"}}>
+              <div className="h3 editorial" style={{ margin: 0 }}>
+                {overview.applied.exists ? overview.applied.versionLabel : "아직 적용된 기록이 없습니다"}
+              </div>
+              <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
+                {overview.applied.summary}
+              </p>
             </div>
-            <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
-              {overview.applied.summary}
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <span className="tiny" style={{ color: "var(--text-3)" }}>
+                기록 공개 범위
+              </span>
+              <span className="badge">{overview.applied.visibilityLabel}</span>
+            </div>
+          </div>
+          {overview.applied.appliedAt ? (
+            <p className="tiny mono" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
+              최근 반영{" "}
+              <time dateTime={overview.applied.appliedAt}>{formatDateTimeLabel(overview.applied.appliedAt)}</time>
             </p>
-          </div>
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <span className="tiny" style={{ color: "var(--text-3)" }}>
-              기록 공개 범위
-            </span>
-            <span className="badge">{overview.applied.visibilityLabel}</span>
-          </div>
-        </div>
-        {overview.applied.appliedAt ? (
-          <p className="tiny mono" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
-            최근 반영{" "}
-            <time dateTime={overview.applied.appliedAt}>{formatDateTimeLabel(overview.applied.appliedAt)}</time>
-          </p>
-        ) : null}
-      </OverviewRow>
+          ) : null}
+        </OverviewRow>
 
-      <OverviewRow title="작업 중인 초안" divided>
-        <div className="row-between" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div style={{minWidth:0,overflowWrap:"anywhere"}}>
-            <div className="h3 editorial" style={{ margin: 0 }}>
-              {overview.draft.exists ? overview.draft.statusLabel : "준비된 초안이 없습니다"}
+        <OverviewRow title="작업 중인 초안" divided>
+          <div className="row-between" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div style={{minWidth:0,overflowWrap:"anywhere"}}>
+              <div className="h3 editorial" style={{ margin: 0 }}>
+                {overview.draft.exists ? overview.draft.statusLabel : "준비된 초안이 없습니다"}
+              </div>
+              {overview.draft.sourceLabel ? (
+                <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
+                  작성 방식 · {overview.draft.sourceLabel}
+                </p>
+              ) : (
+                <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
+                  기록 편집에서 첫 초안을 시작할 수 있습니다.
+                </p>
+              )}
             </div>
-            {overview.draft.sourceLabel ? (
-              <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
-                작성 방식 · {overview.draft.sourceLabel}
-              </p>
-            ) : (
-              <p className="small" style={{ margin: "8px 0 0", color: "var(--text-2)" }}>
-                기록 편집에서 첫 초안을 시작할 수 있습니다.
-              </p>
-            )}
-          </div>
 
-        </div>
-        {overview.draft.updatedAt ? (
-          <p className="tiny mono" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
-            최근 저장 <time dateTime={overview.draft.updatedAt}>{formatDateTimeLabel(overview.draft.updatedAt)}</time>
-          </p>
-        ) : null}
-      </OverviewRow>
+          </div>
+          {overview.draft.updatedAt ? (
+            <p className="tiny mono" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
+              최근 저장 <time dateTime={overview.draft.updatedAt}>{formatDateTimeLabel(overview.draft.updatedAt)}</time>
+            </p>
+          ) : null}
+        </OverviewRow>
+      </details>
     </section>
   );
 }
@@ -166,7 +169,7 @@ function lifecyclePresentation(state: HostSessionState | undefined) {
   }
   if (state === "OPEN") {
     return {
-      label: "진행 중",
+      label: "열린 모임",
       description: "모임이 끝났다면 모임을 마감한 뒤 기록을 정리하세요.",
     };
   }

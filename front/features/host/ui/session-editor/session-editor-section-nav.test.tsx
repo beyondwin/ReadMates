@@ -129,3 +129,9 @@ function StatefulNav() {
     />
   );
 }
+
+it("titles the single create panel as a draft", () => {
+  render(<SessionEditorSectionNav creating activeSection="basic" onSectionChange={() => {}} />);
+  expect(screen.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
+  expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+});

@@ -3,6 +3,7 @@ import type { SessionClosingBoardView } from "@/features/host/model/session-clos
 import { SessionClosingBoard } from "./session-closing-board";
 
 const blockedView: SessionClosingBoardView = {
+  sessionState: "CLOSED",
   title: "No.07 · 마감 점검 책",
   subtitle: "2026-06-18 · 게스트 열람",
   statusLabel: "차단",
@@ -81,6 +82,7 @@ const blockedView: SessionClosingBoardView = {
 };
 
 const publishedView: SessionClosingBoardView = {
+  sessionState: "PUBLISHED",
   title: "No.08 · 공개 완료 책",
   subtitle: "2026-06-25 · 게스트 열람",
   statusLabel: "발행 완료",
@@ -185,6 +187,7 @@ test("SessionClosingBoard renders blocked host closing state", async ({ mount, p
     const fontSize = await copy.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(fontSize).toBeGreaterThanOrEqual(16);
   }
+  await expect(component.getByText("모임을 마쳤어요.", { exact: false })).toBeVisible();
   await expect(component).toHaveScreenshot("host-closing-board-blocked.png");
 });
 
@@ -215,5 +218,6 @@ test("SessionClosingBoard renders published host closing state", async ({ mount,
     const fontSize = await copy.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     expect(fontSize).toBeGreaterThanOrEqual(16);
   }
+  await expect(component.locator(".nr-exposure-note")).toHaveCount(0);
   await expect(component).toHaveScreenshot("host-closing-board-published.png");
 });

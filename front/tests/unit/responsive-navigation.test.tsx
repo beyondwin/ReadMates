@@ -16,6 +16,20 @@ function renderAt(pathname: string, element: ReactElement) {
 }
 
 describe("TopNav responsive variants", () => {
+  it.each([
+    ["member", "/app/sessions/session-7/round", "이번 모임"],
+    ["host", "/app/host/sessions/session-7/round", "모임 운영"],
+    ["member", "/app/book-polls", "모임 기록"],
+  ] as const)("keeps one parent tab highlighted for %s %s", (variant, path, label) => {
+    const { container } = renderAt("/clubs/reading-sai" + path, <>
+      <TopNav variant={variant} currentSessionId="session-7" />
+      <MobileTabBar variant={variant} currentSessionId="session-7" />
+    </>);
+    const selected = container.querySelectorAll('[aria-current="page"]');
+    expect(selected).toHaveLength(2);
+    selected.forEach((item) => expect(item).toHaveTextContent(label));
+  });
+
   it("renders an account control after the desktop workspace action", () => {
     const accountControl = <button type="button">계정 메뉴</button>;
     const { container } = renderAt(
@@ -139,10 +153,10 @@ describe("TopNav responsive variants", () => {
     expect(within(nav).getByRole("link", { name: "모임 운영" })).toHaveAttribute("href", "/app/host");
     expect(within(nav).getByRole("link", { name: "회차" })).toHaveAttribute(
       "href",
-      "/app/host/sessions/session-6/edit",
+      "/app/host/sessions",
     );
     expect(within(nav).getByRole("link", { name: "멤버" })).toHaveAttribute("href", "/app/host/members");
-    expect(within(nav).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(nav).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
     expect(within(nav).getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
     const memberReturn = screen.getByRole("link", { name: "멤버 화면으로" });
     expect(memberReturn).toHaveAttribute("href", "/app");
@@ -458,10 +472,10 @@ describe("MobileHeader route titles and actions", () => {
     expect(within(tabs).getByRole("link", { name: "모임 운영" })).toHaveAttribute("href", "/clubs/reading-sai/app/host");
     expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
       "href",
-      "/clubs/reading-sai/app/host/sessions/session-6/edit",
+      "/clubs/reading-sai/app/host/sessions",
     );
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/clubs/reading-sai/app/host/sessions");
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/clubs/reading-sai/app/host/sessions/session-6/closing");
+    expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
   });
 
   it("renders the host notifications route as an alert page on mobile", () => {
@@ -635,10 +649,10 @@ describe("MobileTabBar app tabs", () => {
     expect(within(tabs).getByRole("link", { name: "모임 운영" })).toHaveAttribute("href", "/app/host");
     expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
       "href",
-      "/app/host/sessions/session-6/edit",
+      "/app/host/sessions",
     );
     expect(within(tabs).getByRole("link", { name: "멤버" })).toHaveAttribute("href", "/app/host/members");
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
     expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
     expect(within(tabs).queryByRole("link", { name: "이번 모임" })).not.toBeInTheDocument();
     expect(within(tabs).queryByRole("link", { name: "내 공간" })).not.toBeInTheDocument();
@@ -677,12 +691,12 @@ describe("MobileTabBar app tabs", () => {
     expect(within(tabs).getByRole("link", { name: "모임 운영" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("marks host records active on the host ledger route", () => {
+  it("keeps session management active on the host ledger route", () => {
     renderAt("/app/host/sessions", <MobileTabBar variant="host" currentSessionId="session-6" />);
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
+    expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
     expect(within(tabs).getByRole("link", { name: "모임 운영" })).not.toHaveAttribute("aria-current");
   });
 
@@ -701,7 +715,7 @@ describe("MobileTabBar app tabs", () => {
     renderAt("/app/archive", <MobileTabBar variant="host" currentSessionId="session-6" />);
 
     const tabs = screen.getByRole("navigation", { name: "앱 탭" });
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
     expect(within(tabs).getByRole("link", { name: "마감·기록" })).not.toHaveAttribute("aria-current");
   });
 

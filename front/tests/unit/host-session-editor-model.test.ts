@@ -62,7 +62,7 @@ const formValues: HostSessionFormValues = {
 };
 
 describe("host session editor model", () => {
-  it("builds new session defaults from today's date with empty title and book link", () => {
+  it("builds new session defaults one week ahead with empty title and book link", () => {
     expect(defaultHostSessionFormValues(new Date(2026, 3, 21))).toEqual({
       title: "",
       bookTitle: "",
@@ -72,7 +72,7 @@ describe("host session editor model", () => {
       locationLabel: "온라인",
       meetingUrl: "",
       meetingPasscode: "",
-      date: "2026-04-21",
+      date: "2026-04-28",
       startTime: "20:00",
     });
     expect(initialRecordVisibility(null)).toBe("HOST_ONLY");

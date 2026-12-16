@@ -38,6 +38,26 @@ const filters = {
 } as const;
 
 describe("HostSessionLedger", () => {
+  it("keeps applied conditions visible when collapsed and clears them together", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(
+      <HostSessionLedger
+        items={[]}
+        filters={{ search: "모비 딕", state: "CLOSED", recordStatus: "INCOMPLETE", needsAttention: false }}
+        nextCursor={null}
+        loadingMore={false}
+        onFiltersChange={onFiltersChange}
+        onLoadMore={vi.fn()}
+      />,
+    );
+    const summary = screen.getByText("회차 검색과 필터").closest("summary")!;
+    await user.click(summary);
+    expect(summary).toHaveTextContent("모비 딕 · 종료 · 기록 미완료 · 확인 완료");
+    await user.click(screen.getByRole("button", { name: "조건 초기화" }));
+    expect(onFiltersChange).toHaveBeenCalledWith(filters);
+  });
+
   it("submits normalized search and exposes filter state changes", async () => {
     const user = userEvent.setup();
     const onFiltersChange = vi.fn();
@@ -74,19 +94,24 @@ describe("HostSessionLedger", () => {
       />,
     );
 
+    expect(screen.getByRole("heading", { name: "2026년" })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "표로 보기" }));
     const table = screen.getByRole("table", { name: "마감과 모임 기록" });
     expect(within(table).getByRole("row", { name: /모비 딕/ })).toBeInTheDocument();
     expect(within(table).getAllByRole("columnheader")).toHaveLength(4);
     const details = within(table).getByText("일정·공개 범위").closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(details).toHaveTextContent("마지막 수정 2026.07.23 10:00");
+    fireEvent.click(screen.getByRole("button", { name: "연도별로 보기" }));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     const mobileCard = container.querySelector("article[data-session-id='session-28']");
     expect(mobileCard).toHaveTextContent("모비 딕");
     expect(mobileCard).toHaveTextContent("확인 필요");
     expect(mobileCard).toHaveTextContent("마지막 수정 2026.07.23 10:00");
     expect(mobileCard).toHaveStyle({ minWidth: "0", overflowWrap: "anywhere" });
-    expect(screen.getAllByRole("link", { name: "28회차 초안 열기" })).toHaveLength(2);
-    expect(screen.getAllByText("마지막 수정 2026.07.23 10:00")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "28회차 초안 열기" })).toBeInTheDocument();
+    expect(screen.getByText("마지막 수정 2026.07.23 10:00")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "새 모임 만들기" })).toHaveAttribute(
       "href",
       "/app/host/sessions/new",
@@ -116,8 +141,8 @@ describe("HostSessionLedger", () => {
       />,
     );
 
-    expect(screen.getAllByRole("link", { name: "28회차 이어서 수정" })).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: "29회차 보기·수정" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "28회차 이어서 수정" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "29회차 보기·수정" })).toBeInTheDocument();
   });
 
   it("loads the next cursor page without replacing the current rows", async () => {
@@ -134,7 +159,7 @@ describe("HostSessionLedger", () => {
       />,
     );
 
-    expect(screen.getAllByText("모비 딕")).toHaveLength(2);
+    expect(screen.getByText("모비 딕")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "더 보기" }));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });

@@ -286,7 +286,7 @@ export function SessionRecordDraftPanelBody({
         <h3 className="h4" style={{ margin: 0 }}>피드백 문서</h3>
         <p className="small">피드백은 공개 사이트에 올라가지 않습니다. 참여자가 여럿이면 ‘### 01.’부터 끝까지 복사해 번호와 내용을 바꾸세요.</p>
         {meeting && !snapshot.feedbackDocument.markdown.trim() && (
-          <button className="btn btn-quiet btn-sm" type="button" onClick={() => {
+          <button className="btn btn-quiet btn-sm nr-feedback-template" type="button" onClick={() => {
             const template = feedbackTemplate(meeting);
             onSnapshotChange({ ...snapshot, feedbackDocument: {
               fileName: snapshot.feedbackDocument.fileName || "feedback.md",

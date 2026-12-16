@@ -203,6 +203,10 @@ async function routeHostSessionEditor(page: Page): Promise<void> {
 }
 
 async function routeMemberHome(page: Page): Promise<void> {
+  await page.route("**/api/bff/api/feedback-documents/me**", async (route) => {
+    await json(route, 200, { items: [{ sessionId: SESSION_ID }], nextCursor: null });
+  });
+
   await page.route("**/api/bff/api/auth/me**", async (route) => {
     await json(route, 200, {
       authenticated: true,
@@ -423,7 +427,9 @@ test("host captures public-safe session record preview evidence on desktop and m
     page.getByText("운영 확인본 · 이 미리보기 경로는 멤버에게 공개되지 않습니다."),
   ).toBeVisible();
   await expect(page.getByText("정식 멤버용 피드백")).toHaveCount(0);
-  await expect(page.getByText("공개 안전한 호스트 미리보기입니다.")).toBeVisible();
+  const source = page.getByText("공개 안전한 호스트 미리보기입니다.");
+  await expect(page.locator(".nr-host-review-document")).toHaveAttribute("open", "");
+  await expect(source).toBeVisible();
   expect(previewMutations).toEqual([]);
   page.off("request", trackPreviewMutation);
 
@@ -439,7 +445,7 @@ test("host captures public-safe session record preview evidence on desktop and m
   await expect(page.getByText("공개 가능한 모임 요약입니다.")).toHaveCount(0);
   await expect(page.getByText("한줄평입니다.", { exact: true })).toHaveCount(0);
   await expect(recentRecord.getByText("피드백 있음")).toHaveCount(0);
-  await expect(recentRecord.getByRole("link", { name: /모임 기록 보기/ })).toHaveAttribute(
+  await expect(recentRecord.getByRole("link", { name: "모임 기록 보기", exact: true })).toHaveAttribute(
     "href",
     `/clubs/${CLUB_SLUG}/app/sessions/${SESSION_ID}`,
   );

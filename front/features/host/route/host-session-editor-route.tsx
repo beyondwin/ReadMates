@@ -1,3 +1,4 @@
+import { previousTimes, selectedBook, type LoadTimes } from "../model/previous-times";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useBlocker,
@@ -48,6 +49,8 @@ import { useSessionRecordDraftController } from "@/features/host/hooks/use-sessi
 import {
   hostSessionDeletionPreviewQuery,
   hostSessionDetailQuery,
+  hostSessionListQuery,
+  DEFAULT_HOST_SESSION_LIST_LIMIT,
   hostSessionKeys,
   invalidateHostSessionManualDispatches,
   invalidateHostSessionRecordSurfaces,
@@ -340,8 +343,16 @@ export function NewHostSessionRoute({
     [clubSlug, context, onSessionRecordsChanged, queryClient],
   );
   const actions = useHostSessionEditorActions(context, handleSessionRecordsChanged);
+  const state = useLocation().state;
+  const loadTimes = useCallback<LoadTimes>(async (cursor) => {
+    const options = hostSessionListQuery({ limit: DEFAULT_HOST_SESSION_LIST_LIMIT, cursor }, context);
+    return previousTimes(await queryClient.fetchQuery({ ...options, staleTime: 0 }));
+  }, [context, queryClient]);
   return (
     <HostSessionEditor
+      key={clubSlug}
+      initialBook={selectedBook(state, clubSlug)}
+      loadTimes={loadTimes}
       returnTarget={returnTarget}
       actions={actions}
       clubSlug={clubSlug}

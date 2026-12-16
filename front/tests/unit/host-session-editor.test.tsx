@@ -380,12 +380,55 @@ describe("HostSessionEditor", () => {
     expect(bookAndSessionPanel).not.toBeNull();
     expect(within(bookAndSessionPanel as HTMLElement).getByText("도서 정보")).toBeVisible();
     expect(screen.queryByText("모임 편집")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /회차 관리/ })).toHaveAttribute("href", "/app/host/sessions");
+    expect(screen.getByText("예정 모임으로 저장돼요. 모임 운영에서 모임을 열 수 있어요.")).toBeVisible();
     const mobileMetadata = screen.getByRole("group", { name: "모바일 모임 상태" });
     expect(Array.from(mobileMetadata.children, (item) => item.textContent)).toEqual([
       "새 예정 모임",
       "호스트 전용",
-      "초안 준비됨",
     ]);
+  });
+
+  it("imports only confirmed times and keeps the chosen book, date, deadline and place", async () => {
+    const loadTimes = vi.fn(async () => ({ items: [{ sessionId: "prior", sessionNumber: 4,
+      bookTitle: "지난 책", date: "2026-05-01", startTime: "19:30", endTime: "21:15" }], nextCursor: null }));
+    const user = userEvent.setup();
+    render(<HostSessionEditorForTest session={null} initialLocation={{ section: "basic", source: "manual" }}
+      initialBook={{ title: "선정된 책", author: "선정된 작가" }} loadTimes={loadTimes} />);
+    expect(loadTimes).not.toHaveBeenCalled();
+    const deadline = screen.getByLabelText("질문 제출 마감") as HTMLInputElement;
+    const before = deadline.value;
+    fireEvent.change(screen.getByLabelText("시작 시간"), { target: { value: "18:15" } });
+    await user.click(screen.getByRole("button", { name: "지난 모임 시간 가져오기" }));
+    await user.click(await screen.findByRole("button", { name: /지난 책/ }));
+    expect(screen.getByLabelText("시작 시간")).toHaveValue("18:15");
+    await user.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.getByLabelText("시작 시간")).toHaveValue("18:15");
+    await user.click(screen.getByRole("button", { name: /지난 책/ }));
+    await user.click(screen.getByRole("button", { name: "시간만 적용" }));
+    expect(screen.getByLabelText("시작 시간")).toHaveValue("19:30");
+    expect(screen.getByLabelText("종료 시간")).toHaveValue("21:15");
+    expect(deadline).toHaveValue(before);
+    expect(screen.getByLabelText("책 제목")).toHaveValue("선정된 책");
+    expect(screen.getByLabelText("저자")).toHaveValue("선정된 작가");
+    expect(screen.getByLabelText("모임 제목")).toHaveValue("");
+    expect(screen.getByLabelText("장소")).toHaveValue("온라인");
+  });
+
+  it.each(["rejected", "unavailable"])("guides hosts to the ledger instead of submitting a second draft after a %s save", async (failure) => {
+    const saveSession = vi.fn(async () => {
+      if (failure === "rejected") throw new Error("offline");
+      return new Response(null, { status: 503 });
+    });
+    render(<HostSessionEditorForTest session={null} initialLocation={{ section: "basic", source: "manual" }}
+      actions={{ ...hostSessionEditorTestActions, saveSession }} />);
+    fireEvent.change(screen.getByLabelText("종료 시간"), { target: { value: "21:45" } });
+    const save = screen.getByRole("button", { name: "모임 정보 저장" });
+    fireEvent.click(save);
+    expect(await screen.findByRole("link", { name: "회차 목록 확인" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest("form")!);
+    expect(saveSession).toHaveBeenCalledTimes(1);
   });
 
   it("shows helpful hints for the new-session title and book fields", () => {
@@ -438,9 +481,11 @@ describe("HostSessionEditor", () => {
     expect(within(mobileMetadata).queryByText("D-18")).not.toBeInTheDocument();
     expect(screen.queryByText("문서 있음")).not.toBeInTheDocument();
     expect(screen.queryByText("No.07 · D-18")).not.toBeInTheDocument();
+    expect(screen.getByText("다음 할 일")).toBeVisible();
+    expect(screen.getByText("현재 적용본")).not.toBeVisible();
+    screen.getByText("적용본과 초안 확인").click();
     expect(screen.getByText("현재 적용본")).toBeVisible();
     expect(screen.getByText("작업 중인 초안")).toBeVisible();
-    expect(screen.getByText("다음 할 일")).toBeVisible();
   });
 
   it("fails fast when a persisted session is rendered without its record workflow", () => {
@@ -460,12 +505,33 @@ describe("HostSessionEditor", () => {
     render(<HostSessionEditorForTest session={session} />);
 
     expect(screen.getByRole("tab", { name: "개요" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("다음 할 일")).toBeVisible();
+    expect(screen.getByText("현재 적용본")).not.toBeVisible();
+    screen.getByText("적용본과 초안 확인").click();
     expect(screen.getByText("현재 적용본")).toBeVisible();
     expect(screen.getByText("작업 중인 초안")).toBeVisible();
-    expect(screen.getByText("다음 할 일")).toBeVisible();
     expect(screen.queryByRole("button", { name: "변경 사항 저장" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("모임 제목")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("기록 요약")).not.toBeInTheDocument();
+  });
+
+  it("opens the exact meeting field without reporting edits as registered", async () => {
+    const user = userEvent.setup();
+    const workflow = recordWorkflow("HOST_ONLY");
+    workflow.editor.draft = null;
+    workflow.saveState = "idle";
+    render(<HostSessionEditorForTest session={{ ...openSession, meetingUrl: null, meetingPasscode: null }} recordWorkflow={workflow} />);
+    expect(screen.queryByText("초안 준비됨")).toBeNull();
+    const meetingLink = () => screen.getByRole("button", { name: /멤버용 화상 모임 링크.*추가/ });
+    await user.click(meetingLink());
+    expect(screen.getByLabelText("미팅 URL")).toBeVisible();
+    expect(screen.getByLabelText("미팅 URL")).toHaveFocus();
+    await user.type(screen.getByLabelText("미팅 URL"), "https://example.com/book");
+    await user.click(screen.getByRole("tab", { name: "개요" }));
+    expect(meetingLink()).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /도서와 일정/ }));
+    expect(screen.getByLabelText("책 제목")).toHaveFocus();
+    expect(screen.getByLabelText("미팅 URL")).toHaveValue("https://example.com/book");
   });
 
   it("switches the desktop and mobile editor through five section contexts", async () => {
@@ -657,6 +723,8 @@ describe("HostSessionEditor", () => {
     const user = userEvent.setup();
     render(<HostSessionEditorForTest session={openSession} />);
 
+    expect(screen.getByText("알림 발송")).not.toBeVisible();
+    await user.click(screen.getByText("모임 알림 발송 내역과 설정"));
     expect(screen.getByText("알림 발송")).toBeVisible();
     expect(screen.queryByText("운영 순서")).not.toBeInTheDocument();
     expect(screen.queryByText("저장 안내")).not.toBeInTheDocument();
@@ -698,19 +766,20 @@ describe("HostSessionEditor", () => {
     vi.useRealTimers();
 
     const user = userEvent.setup();
-    expect(screen.getByLabelText("모임 날짜")).toHaveValue("2026-04-21");
+    expect(screen.getByLabelText("모임 날짜")).toHaveValue("2026-04-28");
     expect(screen.getByLabelText("시작 시간")).toHaveValue("20:00");
-    expect(screen.getByLabelText("질문 제출 마감")).toHaveValue("04-20 23:59까지");
+    expect(screen.getByLabelText("질문 제출 마감")).toHaveValue("04-27 23:59까지");
 
     await user.clear(screen.getByLabelText("시작 시간"));
     await user.type(screen.getByLabelText("시작 시간"), "18:45");
 
-    expect(screen.getByLabelText("질문 제출 마감")).toHaveValue("04-20 23:59까지");
+    expect(screen.getByLabelText("질문 제출 마감")).toHaveValue("04-27 23:59까지");
 
     await user.clear(screen.getByLabelText("모임 날짜"));
     await user.type(screen.getByLabelText("모임 날짜"), "2026-01-01");
 
     expect(screen.getByLabelText("질문 제출 마감")).toHaveValue("12-31 23:59까지");
+    expect(screen.getByRole("alert")).toHaveTextContent("질문 마감이 이미 지났어요.");
   });
 
   it("renders attendance from the host session detail API payload", () => {
@@ -1213,6 +1282,7 @@ describe("HostSessionEditor", () => {
           meetingPasscode: "",
           date: "2026-05-20",
           startTime: "19:30",
+          endTime: "22:00",
           questionDeadlineAt: "2026-05-19T23:59:00+09:00",
         }),
       })),
@@ -1266,6 +1336,7 @@ describe("HostSessionEditor", () => {
           meetingPasscode: "custom",
           date: "2026-05-20",
           startTime: "20:00",
+          endTime: "22:00",
           questionDeadlineAt: "2026-05-19T23:59:00+09:00",
         }),
       })),
@@ -1340,6 +1411,7 @@ describe("HostSessionEditor", () => {
           meetingPasscode: "fact",
           date: "2025-11-26",
           startTime: "19:15",
+          endTime: "22:00",
         }),
       })),
     );
@@ -1402,6 +1474,7 @@ describe("HostSessionEditor", () => {
           meetingPasscode: "",
           date: "2025-11-26",
           startTime: "20:00",
+          endTime: "22:00",
         }),
       })),
     );

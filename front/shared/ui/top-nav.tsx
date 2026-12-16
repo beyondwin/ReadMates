@@ -1,3 +1,5 @@
+import { hostSessionNavigation, type CurrentSessionNavigationStatus } from "@/shared/routing/host-session-navigation";
+import { readerSection } from "@/shared/routing/reader-section";
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -38,9 +40,10 @@ type NavLink = {
   current: (pathname: string) => boolean;
 };
 
-export type CurrentSessionNavigationStatus = "ready" | "loading" | "error" | "retrying";
+export type { CurrentSessionNavigationStatus };
 
 type TopNavProps = {
+  browseOnly?: boolean;
   variant?: TopNavVariant;
   memberName?: string | null;
   memberAvatarKey?: string | null;
@@ -106,12 +109,10 @@ function hostLinks({
   currentSessionStatus: CurrentSessionNavigationStatus;
   onRetryCurrentSession?: () => void;
 }): NavLink[] {
-  const sessionHref =
-    currentSessionStatus !== "ready"
-      ? null
-      : currentSessionId
-          ? `/app/host/sessions/${currentSessionId}/edit`
-          : "/app/host/sessions/new";
+  const { sessionHref, recordsHref, isSession, isRecords } = hostSessionNavigation(
+    currentSessionStatus,
+    currentSessionId,
+  );
   const retry =
     onRetryCurrentSession && (currentSessionStatus === "error" || currentSessionStatus === "retrying")
       ? {
@@ -139,8 +140,7 @@ function hostLinks({
             ? "모임 다시 확인 중"
             : "모임 불러오는 중",
       retry,
-      current: (pathname) =>
-        pathname === "/app/host/sessions/new" || /^\/app\/host\/sessions\/[^/]+\/edit$/.test(pathname),
+      current: isSession,
     },
     {
       key: "host-members",
@@ -150,11 +150,9 @@ function hostLinks({
     },
     {
       key: "host-records",
-      href: "/app/host/sessions",
+      href: recordsHref,
       label: READMATES_PRIMARY_NAV_LABELS.host.records,
-      current: (pathname) =>
-        pathname === "/app/host/sessions" ||
-        /^\/app\/host\/sessions\/[^/]+\/(?:closing|feedback-document)$/.test(pathname),
+      current: isRecords,
     },
   ];
 }
@@ -366,7 +364,7 @@ function GuestTopNav({
 }
 
 function AppTopNav({
-  variant,
+  variant, browseOnly,
   memberName,
   memberAvatarKey,
   showHostEntry,
@@ -377,6 +375,7 @@ function AppTopNav({
   LinkComponent,
   accountControl,
 }: {
+  browseOnly?: boolean;
   variant: Exclude<TopNavVariant, "guest">;
   memberName?: string | null;
   memberAvatarKey?: string | null;
@@ -389,7 +388,7 @@ function AppTopNav({
   accountControl?: ReactNode;
 }) {
   const pathname = useLocation().pathname;
-  const appPath = appPathname(pathname);
+  const appPath = readerSection(appPathname(pathname));
   const resolvedCurrentSessionStatus =
     currentSessionStatus ?? (currentSessionId === undefined ? "loading" : "ready");
   const links = (
@@ -399,7 +398,7 @@ function AppTopNav({
           currentSessionStatus: resolvedCurrentSessionStatus,
           onRetryCurrentSession,
         })
-      : memberLinks
+      : browseOnly ? memberLinks.filter(link => link.key !== "me") : memberLinks
   ).map((link) => scopedAppLink(link, appBasePath));
   const workspaceAction = variant === "host" ? memberReturnLink : showHostEntry ? hostEntryLink : null;
   const scopedWorkspaceAction = workspaceAction ? scopedAppLink(workspaceAction, appBasePath) : null;
@@ -420,7 +419,7 @@ function AppTopNav({
 }
 
 export function TopNav({
-  variant = "guest",
+  variant = "guest", browseOnly,
   memberName,
   memberAvatarKey,
   showHostEntry,
@@ -439,6 +438,7 @@ export function TopNav({
 
   return (
     <AppTopNav
+      browseOnly={browseOnly}
       variant={variant}
       memberName={memberName}
       memberAvatarKey={memberAvatarKey}

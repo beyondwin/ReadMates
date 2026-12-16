@@ -180,6 +180,29 @@ describe("AiGenerateTab", () => {
     expect(mockedModels).toHaveBeenCalledWith("s1");
   });
 
+  it("skips disabled uploads and job requests, then lets the host write or recheck", async () => {
+    const onWriteManually = vi.fn();
+    mockedModels.mockRejectedValueOnce(new AiGenerationApiError(503, {
+      code: "AI_DISABLED", detail: "disabled",
+    }));
+    const { Wrapper } = createWrapper();
+    render(
+      <Wrapper>
+        <AiGenerateTab sessionId="s1" clubSlug="club-a" onCommitted={vi.fn()} onWriteManually={onWriteManually} />
+      </Wrapper>,
+    );
+    expect(await screen.findByText("AI 생성이 꺼져 있어요")).toBeVisible();
+    expect(screen.queryByLabelText(/대본 파일/)).not.toBeInTheDocument();
+    expect(mockedGetRecent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "직접 작성하기" }));
+    expect(onWriteManually).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "AI 상태 다시 확인" }));
+    expect(await screen.findByLabelText(/대본 파일/)).toBeVisible();
+    expect(mockedModels).toHaveBeenCalledTimes(2);
+    expect(mockedGetRecent).toHaveBeenCalledOnce();
+    expect(mockedStart).not.toHaveBeenCalled();
+  });
+
   it("keeps the upload form mounted and shows safe invalid speaker correction", async () => {
     mockedStart.mockRejectedValue(
       new AiGenerationApiError(422, {
@@ -244,9 +267,9 @@ describe("AiGenerateTab", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByText("SUCCEEDED")).toBeInTheDocument();
+    expect(await screen.findByText("검토할 기록이 있어요")).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Polling 재개" }));
+      fireEvent.click(screen.getByRole("button", { name: "생성한 기록 검토" }));
     });
 
     await waitFor(() => {

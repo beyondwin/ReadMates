@@ -482,7 +482,9 @@ function withReadingLoop(
     ...action,
     loopState,
     loopLabel: READING_LOOP_LABELS[loopState],
-    loopBridge: readingLoopDescription(loopState),
+    loopBridge: loopState === "HOST_SETUP_REQUIRED"
+      ? "모임 정보와 멤버, 공개 범위를 확인해 주세요."
+      : readingLoopDescription(loopState),
   };
 }
 
