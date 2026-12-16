@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import PendingApprovalPage from "@/src/pages/pending-approval";
 import { AuthContext } from "@/src/app/auth-state";
 import { PendingApprovalRoute } from "@/features/auth/route/pending-approval-route";
@@ -38,9 +38,9 @@ describe("PendingApprovalPage", () => {
     renderPendingPage(viewerAuth);
 
     expect(screen.queryByRole("link", { name: "로그인" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "승인을 기다리고 있어요." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "승인 전에도 둘러볼 수 있어요." })).toBeInTheDocument();
     expect(screen.getByText("viewer@example.com")).toBeInTheDocument();
-    expect(screen.getByText(/호스트가 확인하는 동안 모임을 둘러볼 수 있어요/)).toBeInTheDocument();
+    expect(screen.getByText(/호스트가 승인하면 직접 글을 남길 수 있어요/)).toBeInTheDocument();
     expect(screen.getByText("초대 링크를 받았다면 해당 링크에서 같은 Google 계정으로 수락해 주세요.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "승인 전 둘러보기" })).toHaveAttribute("href", "/app");
     expect(screen.queryByRole("link", { name: "이번 모임 보기" })).toBeNull();
@@ -57,6 +57,19 @@ describe("PendingApprovalPage", () => {
       "/clubs/reading-sai/app",
     );
     expect(screen.queryByRole("link", { name: "이번 모임 보기" })).toBeNull();
+  });
+
+  it("keeps public exits in the club whose approval was checked", () => {
+    renderPendingPage({ ...viewerAuth, membershipStatus: "LEFT", approvalState: "INACTIVE" }, "/clubs/another/app/pending");
+    expect(screen.getByRole("link", { name: "공개 기록 보기" })).toHaveAttribute("href", "/clubs/another/records");
+    expect(screen.getByRole("link", { name: "공개 홈으로" })).toHaveAttribute("href", "/clubs/another");
+    expect(screen.getByText(/새 초대/)).toBeVisible();
+  });
+
+  it("stops asking for approval after a successful check", () => {
+    renderPendingPage({ ...viewerAuth, membershipStatus: "ACTIVE", approvalState: "ACTIVE" }, "/clubs/another/app/pending");
+    expect(screen.queryByRole("link", { name: "승인 상태 다시 확인" })).toBeNull();
+    expect(screen.getByRole("link", { name: "이번 모임 보기" })).toHaveAttribute("href", "/clubs/another/app/session/current");
   });
 
   it("explains blocked approval states without member-app dead controls", () => {
@@ -78,6 +91,22 @@ describe("PendingApprovalPage", () => {
 });
 
 describe("PendingApprovalRoute", () => {
+  it("preserves the selected club when the approval check requires a new login", () => {
+    function LoginLocation() {
+      const { search } = useLocation();
+      return <p>{new URLSearchParams(search).get("returnTo")}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/clubs/another/app/pending"]}>
+        <Routes>
+          <Route path="/clubs/:clubSlug/app/pending" element={<PendingApprovalRoute state={{ status: "session_expired" }} />} />
+          <Route path="/login" element={<LoginLocation />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("/clubs/another/app/pending")).toBeVisible();
+  });
+
   it("redirects expired sessions to login instead of rendering loading", () => {
     render(
       <MemoryRouter initialEntries={["/app/pending"]}>

@@ -311,7 +311,11 @@ describe("SPA AppRouteLayout", () => {
     expect(screen.queryByRole("link", { name: "멤버로 시작" })).not.toBeInTheDocument();
   });
 
-  it("switches clubs while keeping the same app-relative route", async () => {
+  it.each([
+    ["ACTIVE", "archive"],
+    ["VIEWER", "archive"],
+    ["SUSPENDED", "pending"],
+  ] as const)("switches to the appropriate route for a %s membership", async (status, target) => {
     const user = userEvent.setup();
     const scopedAuth: AuthMeResponse = {
       ...activeMemberAuth,
@@ -341,7 +345,7 @@ describe("SPA AppRouteLayout", () => {
           clubName: "샘플 북클럽",
           membershipId: "membership-sample",
           role: "HOST",
-          status: "ACTIVE",
+          status,
           primaryHost: null,
         },
       ],
@@ -365,6 +369,7 @@ describe("SPA AppRouteLayout", () => {
               path="/clubs/:clubSlug/app"
               element={<AppRouteLayout scopedAuth={scopedAuth} />}
             >
+              <Route path="pending" element={<CurrentLocationText />} />
               <Route
                 path="archive"
                 element={
@@ -382,7 +387,7 @@ describe("SPA AppRouteLayout", () => {
     expect(await screen.findByText(/archive child/)).toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText("클럽 전환"), "sample-book-club");
 
-    expect(await screen.findByText("/clubs/sample-book-club/app/archive")).toBeInTheDocument();
+    expect(await screen.findByText("/clubs/sample-book-club/app/" + target)).toBeInTheDocument();
   });
 
   it("keeps host users on member mobile chrome after opening archive from the member workspace", async () => {
@@ -493,9 +498,9 @@ describe("SPA AppRouteLayout", () => {
     });
     expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
       "href",
-      "/app/host/sessions/session-6/edit",
+      "/app/host/sessions",
     );
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
   });
 
   it("keeps active hosts on host mobile chrome for feedback document routes", async () => {
@@ -556,7 +561,7 @@ describe("SPA AppRouteLayout", () => {
         "마감·기록",
       ]);
     });
-    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions");
+    expect(within(tabs).getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", "/app/host/sessions/session-6/closing");
   });
 
   it("keeps host edit disabled while the current session tab target is loading", async () => {
@@ -613,7 +618,7 @@ describe("SPA AppRouteLayout", () => {
     await waitFor(() => {
       expect(within(tabs).getByRole("link", { name: "회차" })).toHaveAttribute(
         "href",
-        "/app/host/sessions/session-6/edit",
+        "/app/host/sessions",
       );
     });
   });

@@ -1,3 +1,4 @@
+import { routeAiJobs } from "./admin-ledger-fixtures";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import type { PlatformAdminRole } from "@/features/platform-admin/api/platform-admin-contracts";
@@ -51,83 +52,7 @@ async function routePlatformAdminShell(page: Page, role: PlatformAdminRole): Pro
     await json(route, 200, { items: [] });
   });
 
-  await page.route("**/api/bff/api/admin/ai-generation/capabilities", (route) => route.fulfill({ json: { enabled: true } }));
-  await page.route("**/api/bff/api/admin/ai-generation/summary**", async (route) => {
-    const requestedWindow = new URL(route.request().url()).searchParams.get("window");
-    const costTrend =
-      requestedWindow === "7d"
-        ? {
-            window: "7d",
-            currentCostUsd: "0.0000",
-            priorCostUsd: "0.0000",
-            currentJobCount: 0,
-            priorJobCount: 0,
-            deltaDirection: "NONE",
-            availability: "NOT_ENOUGH_DATA",
-          }
-        : {
-            window: "30d",
-            currentCostUsd: "2.0000",
-            priorCostUsd: "1.0000",
-            currentJobCount: 5,
-            priorJobCount: 4,
-            deltaDirection: "UP",
-            availability: "AVAILABLE",
-          };
-    await json(route, 200, {
-      activeJobCount: 1,
-      failedLast24h: 0,
-      monthToDateCostEstimateUsd: "0.1200",
-      failureCodes: [],
-      providerCosts: [{ provider: "OPENAI", model: "gpt-model", costEstimateUsd: "0.1200" }],
-      staleCandidateCount: 1,
-      costTrend,
-    });
-  });
-
-  await page.route("**/api/bff/api/admin/ai-generation/jobs", async (route) => {
-    await json(route, 200, {
-      items: [
-        {
-          jobId: "job-1",
-          club: { clubId: "club-1", slug: "reading-sai", name: "읽는사이" },
-          session: { sessionId: "session-1", number: 7, bookTitle: "Book" },
-          status: "RUNNING",
-          stage: "GENERATING_SUMMARY",
-          provider: "OPENAI",
-          model: "gpt-model",
-          errorCode: null,
-          safeErrorMessage: null,
-          costEstimateUsd: "0.1200",
-          createdAt: "2026-05-18T00:00:00Z",
-          lastUpdatedAt: "2026-05-18T00:01:00Z",
-          expiresAt: "2026-05-18T06:00:00Z",
-          staleCandidate: true,
-          availableActions: ["FORCE_CANCEL"],
-        },
-        {
-          jobId: "job-2",
-          club: { clubId: "club-1", slug: "reading-sai", name: "읽는사이" },
-          session: { sessionId: "session-2", number: 8, bookTitle: "Stuck Volume" },
-          status: "COMMIT_RETRY",
-          stage: "READY",
-          provider: "OPENAI",
-          model: "gpt-model",
-          errorCode: null,
-          safeErrorMessage: null,
-          costEstimateUsd: "0.1500",
-          createdAt: "2026-05-18T00:00:00Z",
-          lastUpdatedAt: "2026-05-18T00:02:00Z",
-          expiresAt: "2026-05-18T06:00:00Z",
-          staleCandidate: true,
-          revision: 2,
-          cleanupPending: true,
-          availableActions: ["RETRY_COMMIT"],
-        },
-      ],
-      nextCursor: null,
-    });
-  });
+  await routeAiJobs(page);
 }
 
 test("platform support can read AI 작업 but cannot force cancel", async ({ page }) => {
@@ -136,7 +61,7 @@ test("platform support can read AI 작업 but cannot force cancel", async ({ pag
   await page.goto("/admin/ai-ops");
 
   await expect(page.getByRole("heading", { name: "생성과 비용" })).toBeVisible();
-  await expect(page.getByText("Book")).toBeVisible();
+  await expect(page.getByText("모순")).toBeVisible();
   await expect(page.getByRole("button", { name: "강제 취소" })).toHaveCount(0);
 });
 
@@ -154,7 +79,7 @@ test("platform owner sees retry-commit affordance on a committing job", async ({
 
   await page.goto("/admin/ai-ops");
 
-  await expect(page.getByText("Stuck Volume")).toBeVisible();
+  await expect(page.getByText("물고기는 존재하지 않는다")).toBeVisible();
   await expect(page.getByText("버전 2 · 정리 대기")).toBeVisible();
   await expect(page.getByRole("button", { name: "저장 재시도" })).toBeVisible();
 });
@@ -164,7 +89,7 @@ test("platform support cannot retry-commit", async ({ page }) => {
 
   await page.goto("/admin/ai-ops");
 
-  await expect(page.getByText("Stuck Volume")).toBeVisible();
+  await expect(page.getByText("물고기는 존재하지 않는다")).toBeVisible();
   await expect(page.getByRole("button", { name: "저장 재시도" })).toHaveCount(0);
 });
 

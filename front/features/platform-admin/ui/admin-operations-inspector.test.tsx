@@ -79,6 +79,15 @@ describe("AdminOperationsInspector", () => {
     expect(screen.queryByText("PRIVATE_HISTORY_CODE")).not.toBeInTheDocument();
   });
 
+  it("does not report missing permission when a resolved case has no action", () => {
+    render(<MemoryRouter>
+      <AdminOperationsInspector selectedCase={{ ...selectedCase, state: "RESOLVED", allowedActions: [] }}
+        history={[]} lifecycleControls={null} />
+    </MemoryRouter>);
+    expect(screen.queryByText(/현재 역할은 상태 변경/)).toBeNull();
+    expect(screen.getByText("해결로 분류된 업무입니다.")).toBeVisible();
+  });
+
   it("shows the permission boundary without lifecycle controls for support", () => {
     render(
       <MemoryRouter>
@@ -109,7 +118,38 @@ describe("AdminOperationsInspector", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("확인 불가 · 정상 확인 기록 없음")).toBeInTheDocument();
+    expect(screen.getByText("확인 불가 · 수집 시각 확인 불가")).toBeInTheDocument();
     expect(screen.queryByText(/2026.*기준/)).not.toBeInTheDocument();
   });
 });
+
+it.each([
+  ["OPERATOR_RESOLVED", "운영자가 해결로 표시"],
+  ["SIGNAL_CLEARED", "문제 신호 사라짐"],
+])("records %s without inferring a recovery from the resolved state", (reasonCode, label) => {
+  const resolvedAt = "2026-08-04T09:59:00Z";
+  render(<MemoryRouter><AdminOperationsInspector
+    selectedCase={{...selectedCase, state:"RESOLVED", stateLabel:"해결됨", resolvedAt}}
+    history={[{ fromState:"OPEN", toState:"RESOLVED", action:null, reasonCode, occurredAt:resolvedAt, caseVersion:3 }]}
+    lifecycleControls={null}
+  /></MemoryRouter>);
+  expect(screen.getByText(label)).toBeVisible();
+  expect(screen.getByText("최근 확인")).toBeVisible();
+  expect(screen.getByText("처음 발견")).toBeVisible();
+});
+
+it.each(["detailLoading", "detailUnavailable", "permissionDenied"])(
+  "omits cached elapsed time during %s",
+  (state) => {
+    render(<MemoryRouter>
+      <AdminOperationsInspector
+        selectedCase={selectedCase}
+        history={[]}
+        elapsed="2시간"
+        lifecycleControls={null}
+        {...{ [state]: true }}
+      />
+    </MemoryRouter>);
+    expect(screen.queryByText("이번 발생 후 경과")).toBeNull();
+  },
+);

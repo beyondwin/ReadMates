@@ -313,6 +313,9 @@ internal class NotificationDeliveryPlanningOperations(
         message: NotificationEventMessage,
     ): List<DeliveryRecipient> {
         val manual = requireNotNull(message.payload.manualDispatch)
+        if (manual.audience == ManualNotificationAudience.RSVP_PENDING) {
+            return pendingReminderRecipients(jdbcTemplate, message)
+        }
         if (
             manual.targetMembershipIds.isNotEmpty() ||
             manual.inAppMembershipIds.isNotEmpty() ||
@@ -321,6 +324,30 @@ internal class NotificationDeliveryPlanningOperations(
             return frozenManualRecipients(jdbcTemplate, message)
         }
         return legacyManualRecipients(jdbcTemplate, message)
+    }
+
+    private fun pendingReminderRecipients(
+        jdbcTemplate: JdbcTemplate,
+        message: NotificationEventMessage,
+    ): List<DeliveryRecipient> {
+        val manual = requireNotNull(message.payload.manualDispatch)
+        val ids = manual.targetMembershipIds.distinct()
+        if (ids.isEmpty() || message.eventType != NotificationEventType.SESSION_REMINDER_DUE) return emptyList()
+        val args = listOf(rowMappers.sessionId(message).dbString(), message.clubId.dbString()) + ids.map { it.dbString() }
+        return jdbcTemplate.query(
+            """
+            select m.id as recipient_membership_id, coalesce(m.short_name, u.name) as display_name,
+              (nullif(trim(u.email), '') is not null and coalesce(pref.email_enabled, true)
+                and coalesce(pref.session_reminder_due_enabled, true)) as email_allowed
+            from (select memberships.id, memberships.club_id, memberships.user_id, memberships.short_name
+                  $PENDING_REMINDER_TARGETS) m
+            join users u on m.user_id = u.id
+            left join notification_preferences pref on pref.club_id = m.club_id and pref.membership_id = m.id
+            where m.id in (${ids.joinToString(",") { "?" }})
+            """.trimIndent(),
+            { row, _ -> with(rowMappers) { row.toDeliveryRecipient() } },
+            *args.toTypedArray(),
+        )
     }
 
     private fun legacyManualRecipients(
@@ -453,6 +480,7 @@ internal class NotificationDeliveryPlanningOperations(
                 where memberships.club_id = ?
                   and memberships.status = 'ACTIVE'
             """
+                ManualNotificationAudience.RSVP_PENDING -> return emptySet()
                 ManualNotificationAudience.SELECTED_MEMBERS ->
                     return activeMembershipIds(jdbcTemplate, message.clubId, manual.selectedMembershipIds.orEmpty())
             }.trimIndent()

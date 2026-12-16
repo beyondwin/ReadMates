@@ -15,8 +15,9 @@ data class OneLineReviewRequest(
 
 data class LongReviewRequest(
     val body: String = "",
+    val sessionId: UUID? = null,
 ) {
-    fun toCommand(member: CurrentMember): SaveLongReviewCommand = SaveLongReviewCommand(member, body)
+    fun toCommand(member: CurrentMember): SaveLongReviewCommand = SaveLongReviewCommand(member, body, sessionId)
 }
 
 data class OneLineReviewResponse(

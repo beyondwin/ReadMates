@@ -16,7 +16,7 @@ function resetLifecycleState() {
 
 async function createOpenSessionThroughUi(page: Page) {
   await page.goto("/app/host/sessions/new");
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("7회차 모임 · 생명주기 테스트");
   await page.getByLabel("책 제목").fill(lifecycleBookTitle);
   await page.getByLabel("저자").fill("테스트 저자");

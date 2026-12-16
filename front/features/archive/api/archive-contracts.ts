@@ -44,6 +44,7 @@ export type ArchiveSessionItem = {
   attendance: number;
   total: number;
   published: boolean;
+  summaryExcerpt?: string | null;
   state: SessionState;
   feedbackDocument?: MemberArchiveFeedbackDocumentStatus;
 };
@@ -59,6 +60,7 @@ export type MemberArchiveHighlightItem = {
 };
 
 export type MemberArchiveQuestionItem = {
+  questionId?: string;
   priority: number;
   text: string;
   draftThought: string | null;

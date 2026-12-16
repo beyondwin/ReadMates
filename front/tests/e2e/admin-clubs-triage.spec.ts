@@ -139,7 +139,7 @@ test("saving the introduction and publishing a club are separate confirmed chang
   await page.goto("/admin/clubs/crit-club");
   await page.getByText("소개와 공개 설정").click();
   await page.getByLabel("한 줄 소개").fill("목요일 독서");
-  await page.getByLabel("클럽 소개").fill("격주로 만납니다.");
+  await page.getByRole("textbox", { name: "클럽 소개", exact: true }).fill("격주로 만납니다.");
   await page.getByRole("button", {name: "소개 저장"}).click();
   await expect(page.getByText("클럽 소개를 저장했습니다.")).toBeVisible();
   await page.getByRole("button", {name: "공개로 변경"}).click();

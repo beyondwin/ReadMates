@@ -15,6 +15,7 @@ data class FeedbackDocumentListItemResult(
 )
 
 data class FeedbackDocumentResult(
+    val documentVersion: String,
     val sessionId: String,
     val sessionNumber: Int,
     val title: String,
@@ -40,6 +41,7 @@ data class FeedbackMetadataItemResult(
 )
 
 data class FeedbackParticipantResult(
+    val blockKey: String,
     val number: Int,
     val name: String,
     val role: String,
@@ -146,6 +148,7 @@ data class FeedbackDocumentSessionResult(
 )
 
 data class StoredFeedbackDocumentResult(
+    val documentId: UUID,
     val sessionId: UUID,
     val sessionNumber: Int,
     val bookTitle: String,

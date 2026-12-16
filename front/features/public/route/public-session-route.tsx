@@ -4,7 +4,8 @@ import {
   PUBLIC_MISSING_SESSION_METADATA,
   buildPublicSessionPageMetadata,
 } from "@/features/public/model/public-page-metadata";
-import { publicSessionQuery } from "@/features/public/queries/public-queries";
+import { publicSessionHref } from "../model/public-paths";
+import { publicClubQuery, publicSessionQuery } from "@/features/public/queries/public-queries";
 import type { PublicSessionRouteData } from "@/features/public/route/public-route-data";
 import {
   publicRecordsReturnTarget,
@@ -21,6 +22,10 @@ export function PublicSessionRoute() {
     enabled: Boolean(data.sessionId),
   });
   const session = sessionQuery.data ?? null;
+  const directory = useQuery({ ...publicClubQuery(data.clubSlug), enabled: Boolean(session) });
+  const records = directory.data?.recentSessions ?? [];
+  const index = records.findIndex(record => record.sessionId === session?.sessionId);
+  const next = index >= 0 && records.length > 1 ? records[(index + 1) % records.length] : null;
   const location = useLocation();
   const fallbackReturnTarget = {
     ...publicRecordsReturnTarget,
@@ -31,7 +36,7 @@ export function PublicSessionRoute() {
   return session ? (
     <>
       <PublicPageMetadataHead metadata={buildPublicSessionPageMetadata(session)} />
-      <PublicSession session={session} returnTarget={returnTarget} publicBasePath={data.publicBasePath} />
+      <PublicSession key={session.sessionId} nextHref={next ? publicSessionHref(next, data.publicBasePath) : undefined} session={session} returnTarget={returnTarget} publicBasePath={data.publicBasePath} />
     </>
   ) : (
     <>

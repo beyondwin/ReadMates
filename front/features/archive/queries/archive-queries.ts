@@ -1,3 +1,4 @@
+import { isReadmatesApiError } from "@/shared/api/errors";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import {
@@ -31,7 +32,7 @@ export type ArchiveListQueryData = {
   sessions: ArchiveSessionPage;
   questions: MyArchiveQuestionPage;
   reviews: MyArchiveReviewPage;
-  reports: FeedbackDocumentListPage;
+  reports: FeedbackDocumentListPage & { unavailable?: "forbidden" | "temporary" };
 };
 
 function scopeKey(context?: ReadmatesApiContext): string | null {
@@ -93,16 +94,36 @@ export function enrichSessionDetailHighlightAuthors(
   };
 }
 
+async function loadReports(
+  context: ReadmatesApiContext | undefined,
+  page: PageRequest,
+  policy?: ReadmatesRequestPolicy,
+): Promise<ArchiveListQueryData["reports"]> {
+  try {
+    return await fetchMyFeedbackDocuments(context, page, policy);
+  } catch (error) {
+    if (isReadmatesApiError(error) && error.status === 403) {
+      return { items: [], nextCursor: null, unavailable: "forbidden" };
+    }
+    // Pagination already has an inline retry. Keep the earlier titles on a transient failure only.
+    if (!page.cursor && (error instanceof TypeError || (isReadmatesApiError(error) && error.status >= 500))) {
+      return { items: [], nextCursor: null, unavailable: "temporary" };
+    }
+    throw error;
+  }
+}
+
 export async function fetchArchiveListQueryData(
   context?: ReadmatesApiContext,
   page: PageRequest = { limit: ARCHIVE_FIRST_PAGE_LIMIT },
   policy?: ReadmatesRequestPolicy,
+  includeReports = true,
 ): Promise<ArchiveListQueryData> {
   const [sessions, questions, reviews, reports] = await Promise.all([
     fetchArchiveSessions(context, page, policy),
     fetchMyArchiveQuestions(context, page, policy),
     fetchMyArchiveReviews(context, page, policy),
-    fetchMyFeedbackDocuments(context, page, policy),
+    includeReports ? loadReports(context, page, policy) : emptyPage<never>(),
   ]);
 
   return { sessions, questions, reviews, reports };
@@ -119,7 +140,7 @@ export async function nextArchivePage(
     sessions: fetchArchiveSessions,
     questions: fetchMyArchiveQuestions,
     reviews: fetchMyArchiveReviews,
-    reports: fetchMyFeedbackDocuments,
+    reports: loadReports,
   }[surface];
   const result = await fetchPage(context, { cursor, limit: ARCHIVE_NEXT_PAGE_LIMIT }, policy);
   return { ...emptyArchiveListQueryData(), [surface]: result };
@@ -132,6 +153,7 @@ export function appendArchiveSurface(
   next: ArchiveListQueryData,
 ): ArchiveListQueryData {
   if (current[surface].nextCursor !== cursor) return current;
+  if (surface === "reports" && next.reports.unavailable) return { ...current, reports: next.reports };
   const combined = combineArchiveListPages([current, next])[surface];
   const rows = new Map(combined.items.map((item) => [
     "priority" in item ? item.sessionId + "/" + item.priority : item.sessionId,
@@ -173,15 +195,17 @@ export function archiveListQuery(
   context?: ReadmatesApiContext,
   page?: PageRequest,
   policy?: ReadmatesRequestPolicy,
+  includeReports = true,
 ) {
   const normalized = normalizePageRequest(page);
 
   return queryOptions<ArchiveListQueryData>({
-    queryKey: archiveKeys.list(context, page),
+    queryKey: [...archiveKeys.list(context, page), includeReports],
     queryFn: () => fetchArchiveListQueryData(
       context,
       pageFromNormalizedPageRequest(normalized) ?? { limit: ARCHIVE_FIRST_PAGE_LIMIT },
       policy,
+      includeReports,
     ),
   });
 }

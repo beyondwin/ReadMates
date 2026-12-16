@@ -95,6 +95,7 @@ export function NotesFeedRoute() {
 
   return (
     <NotesFeedPage
+      canVote={data.canVote}
       overview={!searchParams.has("sessionId") && !searchParams.has("filter") && searchParams.get("view") !== "feed"}
       items={pages.items}
       noteSessions={pages.noteSessions}

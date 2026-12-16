@@ -8,16 +8,19 @@ export const QUESTION_FORM_VALIDATION_MESSAGES = {
 
 export type CurrentSessionQuestionRecord = {
   priority: number;
+  questionId?: string;
   text: string;
 };
 
 export type CurrentSessionQuestionInput = {
   clientId: string;
+  questionId?: string;
   text: string;
 };
 
 export type CurrentSessionQuestionPayloadItem = {
   priority: number;
+  questionId?: string;
   text: string;
 };
 
@@ -28,17 +31,18 @@ export function normalizeInitialQuestionInputs(
     [...questions]
       .filter((question) => question.priority >= 1 && question.priority <= MAX_QUESTION_INPUT_COUNT)
       .sort((first, second) => first.priority - second.priority)
-      .map((question) => [question.priority, question.text] as const),
+      .map((question) => [question.priority, question] as const),
   );
   const highestSavedPriority = [...savedByPriority.keys()].at(-1) ?? 0;
   const inputCount = Math.max(MIN_QUESTION_INPUT_COUNT, highestSavedPriority);
   const inputs = Array.from({ length: inputCount }, (_, index) => {
     const priority = index + 1;
-    const savedText = savedByPriority.get(priority);
+    const saved = savedByPriority.get(priority);
 
     return {
-      clientId: savedText === undefined ? `empty-${priority}` : `saved-${priority}`,
-      text: savedText ?? "",
+      clientId: saved === undefined ? `empty-${priority}` : `saved-${priority}`,
+      ...(saved?.questionId && { questionId: saved.questionId }),
+      text: saved?.text ?? "",
     };
   });
 
@@ -73,7 +77,10 @@ export function buildQuestionPayload(
   inputs: readonly CurrentSessionQuestionInput[],
 ): CurrentSessionQuestionPayloadItem[] {
   return inputs
-    .map((input, index) => ({ priority: index + 1, text: input.text.trim() }))
+    .map((input, index) => ({
+      ...(input.questionId && { questionId: input.questionId }),
+      priority: index + 1, text: input.text.trim(),
+    }))
     .filter((input) => input.text);
 }
 

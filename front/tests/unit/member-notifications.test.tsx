@@ -173,11 +173,11 @@ describe("MemberNotificationsPage", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "알림" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "받은 알림" })).toBeInTheDocument();
     expect(screen.getByText("다음 책이 공개되었습니다")).toBeInTheDocument();
     expect(screen.getByText("새 알림 1개")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "받은 알림" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "수신 설정" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "최근 소식" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute(
       "href",
       "/app/notifications/settings",
     );
@@ -393,9 +393,9 @@ describe("MemberNotificationsPage", () => {
       />,
     );
 
-    expect(screen.getByText("새 알림이 없습니다")).toBeVisible();
+    expect(screen.queryByText("새 알림이 없습니다")).toBeNull();
     expect(screen.getByText("아직 받은 알림이 없습니다.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "모두 읽음" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "모두 읽음" })).toBeNull();
   });
 
   it("disables duplicate read-all mutations while one is pending", async () => {

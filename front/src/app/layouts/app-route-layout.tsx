@@ -1,3 +1,8 @@
+import { readerSection } from "@/shared/routing/reader-section";
+import { clubEntryPath } from "@/shared/routing/scoped-app-link-target";
+import { ReaderClubCadence } from "@/shared/ui/reader-club";
+import { READING_SAI_CADENCE } from "@/features/public/model/public-copy";
+import { BASELINE_PUBLIC_CLUB_SLUG } from "@/features/public/model/public-url-policy";
 import { ReaderIcon } from "@readmates/design-system";
 import { purgeAigenDrafts } from "@/features/host/aigen/storage/aigen-draft-storage";
 import { HostClubName, HostMembershipId } from "@/features/host/ui/host-club-name";
@@ -14,6 +19,7 @@ import { guestNavigationCapability } from "@/features/guest-browse/model/club-ap
 import {
   fetchGuestArchive,
   fetchGuestArchiveDetail,
+  fetchGuestRecentRecords,
   fetchGuestBrowseShell,
   fetchGuestCurrentSession,
   fetchGuestNoteFeed,
@@ -117,7 +123,7 @@ async function verifyGuestReadableRoute(clubSlug: string, target: GuestContinuat
     await Promise.all([
       fetchGuestCurrentSession(clubSlug),
       fetchGuestUpcomingSessions(clubSlug, page),
-      fetchGuestNoteFeed(clubSlug, page),
+      fetchGuestRecentRecords(clubSlug),
     ]);
     return;
   }
@@ -215,6 +221,10 @@ function ClubSwitcher({
             return;
           }
           const nextClub = clubs.find((club) => club.clubSlug === nextSlug);
+          if (nextClub?.status === "SUSPENDED") {
+            navigate(clubEntryPath(nextSlug, nextClub.status));
+            return;
+          }
           navigate(
             clubSwitcherTargetPath({
               clubSlug: nextSlug,
@@ -265,6 +275,7 @@ export function AppRouteLayout({
   const returnTo = guestTarget.href;
   const basePath = appBasePath(pathname);
   const clubSlug = appClubSlug(pathname);
+  const cadence = clubSlug === BASELINE_PUBLIC_CLUB_SLUG ? READING_SAI_CADENCE : undefined;
   const auth = clubSlug ? (scopedAuth ?? null) : state.status === "ready" ? state.auth : null;
   const clubName = guestClubName ?? auth?.joinedClubs?.find((club) => club.clubSlug === clubSlug)?.clubName;
   const isGuestAudience = audience === "GUEST";
@@ -290,8 +301,9 @@ export function AppRouteLayout({
   }, [auth, clubSlug, isGuestAudience, queryClient]);
   const AppLinkComponent = isGuestAudience ? GuestNavigationLink : Link;
   const isHostWorkspace = appPath.startsWith("/app/host");
+  const section = readerSection(appPath);
   const isHostRecordRoute =
-    appPath.startsWith("/app/archive") || appPath.startsWith("/app/sessions/") || appPath.startsWith("/app/feedback/");
+    section.startsWith("/app/archive") || section.startsWith("/app/sessions/") || section.startsWith("/app/feedback/");
   const isActiveHost = !isGuestAudience && auth ? canUseHostApp(auth) : false;
   const desktopVariant = isHostWorkspace ? "host" : "member";
   const explicitWorkspace = readReadmatesWorkspaceState(location.state);
@@ -440,10 +452,12 @@ export function AppRouteLayout({
     () => window.matchMedia?.(mobileNavigation)?.matches ?? false,
     () => false,
   );
+  const singleClub = usableJoinedClubs(auth?.joinedClubs ?? []).length === 1;
+  const inlineTools = wide || (!mobile && singleClub && !isHostWorkspace && !isGuestAudience);
   const accountControl = auth?.authenticated ? (
     <AccountMenuController
       auth={auth}
-      mobileLabel={usableJoinedClubs(auth.joinedClubs ?? []).length === 1 ? clubName : undefined}
+      mobileLabel={audience === "VIEWER" ? "승인 전" : isGuestAudience ? "내 계정" : singleClub ? clubName : undefined}
       appBasePath={basePath}
       LinkComponent={Link}
       onLoggedOut={() => {
@@ -465,7 +479,7 @@ export function AppRouteLayout({
           </Link>
           {accountControl ?? <Link to={loginPathForReturnTo(returnTo)}>로그인</Link>}
         </header>
-        <HostClubName.Provider value={clubName}><RouteOutlet /></HostClubName.Provider>
+        <ReaderClubCadence.Provider value={cadence}><HostClubName.Provider value={clubName}><RouteOutlet /></HostClubName.Provider></ReaderClubCadence.Provider>
       </div>
     );
   }
@@ -477,7 +491,7 @@ export function AppRouteLayout({
   ) : null;
   const clubTools = (
     <div className="nr-club-tools">
-      {auth?.authenticated && !isHostWorkspace && !isGuestAudience && (
+      {auth?.authenticated && !isHostWorkspace && !isGuestAudience && !showHostEntry && (
         <Link className="nr-inbox nr-calendar" to={basePath + "/session/current"} aria-label="이번 모임 일정">
           <ReaderIcon name="calendar" size={22} />
         </Link>
@@ -499,6 +513,7 @@ export function AppRouteLayout({
     <div className={`app-shell nr-reader ${isHostWorkspace ? "nr-host" : "nr-member"}`} data-audience={audience}>
       <div className="desktop-only">
         <TopNav
+          browseOnly={audience === "VIEWER"}
           variant={desktopVariant}
           memberName={memberName}
           memberAvatarKey={memberAvatarKey}
@@ -509,13 +524,13 @@ export function AppRouteLayout({
           onRetryCurrentSession={desktopVariant === "host" ? retryCurrentSession : undefined}
           LinkComponent={AppLinkComponent}
           accountControl={
-            wide && accountControl ? (
+            inlineTools && accountControl ? (
               <>
                 {clubTools}
                 {accountControl}
               </>
             ) : (
-              accountControl ?? (wide && guestEntry)
+              accountControl ?? (!mobile && guestEntry)
             )
           }
         />
@@ -550,16 +565,16 @@ export function AppRouteLayout({
             onContinueAsGuest={continueAsGuest}
           />
         ) : null}
-        {!wide && !mobile && guestEntry}
-        {!wide && !mobile && clubTools}
-        <HostClubName.Provider value={clubName}>
+        {!inlineTools && !mobile && clubTools}
+        <ReaderClubCadence.Provider value={cadence}><HostClubName.Provider value={clubName}>
           <HostMembershipId.Provider value={auth?.membershipId ?? null}>
             <RouteOutlet />
           </HostMembershipId.Provider>
-        </HostClubName.Provider>
+        </HostClubName.Provider></ReaderClubCadence.Provider>
       </div>
       <div className="mobile-only">
         <MobileTabBar
+          browseOnly={audience === "VIEWER"}
           variant={mobileVariant}
           currentSessionId={currentSessionId}
           currentSessionStatus={currentSessionStatus}

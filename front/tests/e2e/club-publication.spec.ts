@@ -7,6 +7,7 @@ const summary = "책장을 함께 정리하며 각자의 첫 책을 떠올렸습
 
 async function login(page: Page, name: string | RegExp) {
   await page.goto("/login");
+  await page.getByText("개발 계정으로 로그인").click();
   await page.getByRole("button", { name }).click();
   await page.waitForURL(/\/(admin|app|clubs)\b/);
 }
@@ -30,10 +31,10 @@ async function createClub(page: Page, slug: string) {
 }
 
 async function closeFirstSession(page: Page, base: string, member: Page, email: string) {
-  await login(page, /멤버1/);
+  await login(page, /안도윤/);
   const host = base + "/app/host";
   await page.goto(host + "/sessions/new");
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("산책 뒤에 읽는 책");
   await page.getByLabel("책 제목").fill(book);
   await page.getByLabel("저자").fill("가을");
@@ -48,6 +49,10 @@ async function closeFirstSession(page: Page, base: string, member: Page, email: 
     page.getByRole("button", { name: "현재로 시작 · " + book }).click(),
   ]);
   await page.goto(host + "/invitations");
+  const inviteForm = page.locator(".nr-invite-create");
+  if (!(await inviteForm.evaluate(element => element.hasAttribute("open")))) {
+    await inviteForm.getByText("새 초대장 만들기", { exact: true }).click();
+  }
   await expect(page.getByLabel("수락하면 이번 모임에도 추가")).toBeChecked();
   await page.getByLabel("이름").fill("봄독자");
   await page.getByLabel("초대 이메일").fill(email);
@@ -57,9 +62,10 @@ async function closeFirstSession(page: Page, base: string, member: Page, email: 
   await expect(member.getByText("봄독자").first()).toBeVisible();
   await loginWithGoogleFixture(member, email, {inviteToken: new URL(invitation).pathname.split("/").at(-1)});
   await member.goto(base + "/app/session/current");
+  await member.getByRole("button", {name: "참석 의사", exact: true}).click();
   await Promise.all([
     member.waitForResponse(r => r.url().includes("/sessions/current/rsvp") && r.ok()),
-    member.getByRole("button", { name: "참석" }).click(),
+    member.getByRole("button", { name: "참석", exact: true }).click(),
   ]);
   await page.goto(editor);
   await page.getByRole("button", { name: "모임 마감", exact: true }).click();

@@ -4,7 +4,7 @@ import {
   type CurrentSessionReadPageData,
   type GuestCurrentSessionReadSource,
 } from "@/shared/model/current-session-read-view";
-import type { MemberHomeView } from "@/features/member-home/model/member-home-view-model";
+import type { HomeRecord, MemberHomeView } from "@/features/member-home/model/member-home-view-model";
 import type { NoteFeedItem } from "@/shared/model/notes-feed-model";
 import type { PagedResponse } from "@/shared/model/paging";
 import {
@@ -16,6 +16,8 @@ import {
 export type MemberHomeReadView = {
   displayName: string | null;
   viewer?: boolean;
+  suspended?: boolean;
+  recentRecords?: HomeRecord[];
   isHost: boolean;
   current: CurrentSessionReadPageData;
   noteFeedItems: NoteFeedItem[];
@@ -34,7 +36,7 @@ export type MemberHomeReadView = {
   capabilities: ReadSurfaceCapabilities;
 };
 
-export type MemberHomeWidgetKey = "current" | "upcoming" | "recentNotes";
+export type MemberHomeWidgetKey = "current" | "upcoming" | "recentNotes" | "recentRecords";
 export type MemberHomeWidgetErrors = Partial<
   Record<MemberHomeWidgetKey, { status?: number; retryAfterSeconds?: number }>
 >;
@@ -53,7 +55,7 @@ export type GuestMemberHomeReadSource = {
     startTime: string;
     endTime: string;
   }>;
-  recentNotes: PagedResponse<NoteFeedItem>;
+  recentRecords: HomeRecord[];
   widgetErrors?: MemberHomeWidgetErrors;
 };
 
@@ -63,9 +65,11 @@ export function memberHomeReadViewFromRouteData(routeData: MemberHomeView): Memb
   return {
     displayName: routeData.auth.displayName,
     viewer: routeData.auth.membershipStatus === "VIEWER",
+    suspended: routeData.auth.membershipStatus === "SUSPENDED",
     isHost: routeData.auth.role === "HOST",
     current: memberCurrentSessionReadPage(routeData.current, capabilities, routeData.auth.membershipId),
     noteFeedItems: routeData.noteFeedItems,
+    recentRecords: routeData.recentRecords,
     upcomingSessions: routeData.upcomingSessions.map((session) => ({
       sessionId: session.sessionId,
       sessionNumber: session.sessionNumber,
@@ -87,17 +91,8 @@ export function guestMemberHomeReadView(guestData: GuestMemberHomeReadSource): M
     displayName: null,
     isHost: false,
     current: guestCurrentSessionReadPage(guestData.current),
-    noteFeedItems: guestData.recentNotes.items.map((item) => ({
-      sessionId: item.sessionId,
-      sessionNumber: item.sessionNumber,
-      bookTitle: item.bookTitle,
-      date: item.date,
-      authorName: item.authorName,
-      authorShortName: item.authorShortName,
-      avatarKey: item.avatarKey,
-      kind: item.kind,
-      text: item.text,
-    })),
+    noteFeedItems: [],
+    recentRecords: guestData.recentRecords,
     upcomingSessions: guestData.upcoming.items.map((session) => ({
       sessionId: session.sessionId,
       sessionNumber: session.sessionNumber,

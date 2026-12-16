@@ -128,6 +128,7 @@ class JdbcFeedbackDocumentStoreAdapter(
             .query(
                 """
                 select
+                  session_feedback_documents.id as document_id,
                   session_feedback_documents.session_id,
                   sessions.number as session_number,
                   sessions.book_title,
@@ -163,6 +164,7 @@ class JdbcFeedbackDocumentStoreAdapter(
 
     private fun ResultSet.toStoredFeedbackDocument(): StoredFeedbackDocumentResult =
         StoredFeedbackDocumentResult(
+            documentId = uuid("document_id"),
             sessionId = uuid("session_id"),
             sessionNumber = getInt("session_number"),
             bookTitle = getString("book_title"),

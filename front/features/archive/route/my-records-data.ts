@@ -8,6 +8,7 @@ import { clubSlugFromLoaderArgs } from "@/shared/auth/member-app-loader";
 import { canWriteMemberActivity } from "@/shared/auth/member-app-access";
 
 export type MyRecordsData = MyJourneyPage & {
+  reader?: { userId: string; membershipId: string };
   questions?: ArchiveQuestionItem[] | null;
   reviews?: ArchiveReviewItem[] | null;
 };
@@ -18,7 +19,8 @@ export async function myRecordsLoader(args?: LoaderFunctionArgs): Promise<MyReco
 
   const context = { clubSlug: clubSlugFromLoaderArgs(args) };
   const journey = fetchMyJourney(context, { limit: 12 });
-  if (!canWriteMemberActivity(access.auth)) return journey;
+  const { userId, membershipId } = access.auth;
+  if (!canWriteMemberActivity(access.auth) || !userId || !membershipId) return journey;
 
   const [history, questions, reviews] = await Promise.all([
     journey,
@@ -31,5 +33,5 @@ export async function myRecordsLoader(args?: LoaderFunctionArgs): Promise<MyReco
       () => null,
     ),
   ]);
-  return { ...history, questions, reviews };
+  return { ...history, reader: { userId, membershipId }, questions, reviews };
 }

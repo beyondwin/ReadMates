@@ -4,6 +4,7 @@ import { runMysql } from "./readmates-e2e-db";
 
 async function login(page: Page, name: string | RegExp) {
   await page.goto("/login");
+  await page.getByText("개발 계정으로 로그인").click();
   await Promise.all([
     page.waitForResponse(response => response.url().includes("/api/bff/api/dev/login") && response.ok()),
     page.getByRole("button", {name}).click(),
@@ -51,11 +52,13 @@ test("만료된 첫 초대에서 소유자가 대상을 확인하고 지정한 �
     await dialog.getByRole("button", {name:"지정 확정"}).click();
     await expect(page.locator("#club-setup")).toContainText("지정 완료");
     await expect(page.locator("#club-overview")).toContainText("운영 중 · 비공개");
-    await page.getByRole("link", {name:"감사 기록", exact:true}).last().click();
+    await expect(page.getByRole("status").filter({hasText:"첫 호스트를 지정했습니다."})).toBeVisible();
+    await page.getByRole("main").getByRole("link", {name:"감사 기록", exact:true}).click();
+    await expect(page).toHaveURL("/admin/audit?clubId=" + id);
     await expect(page.getByText(/기존 계정을 첫 호스트로 지정했습니다/).first()).toBeVisible();
-    await login(page, /멤버1/);
+    await login(page, /안도윤/);
     await page.goto("/clubs/" + slug + "/app/host/sessions/new");
-    await page.getByRole("tab", {name:"기본 정보"}).click();
+    await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
     await page.getByLabel("모임 제목").fill("첫 산책");
     await page.getByLabel("책 제목").fill("함께 걷는 길");
     await page.getByLabel("저자").fill("가을");

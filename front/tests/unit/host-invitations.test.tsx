@@ -206,11 +206,16 @@ describe("HostInvitations", () => {
     });
 
     render(<HostInvitationsForTest initialInvitations={[]} />);
+    expect(screen.queryByText(/초대 현황/)).toBeNull();
+    expect(screen.queryByText("초대 목록")).toBeNull();
     await user.type(screen.getByLabelText("이름"), "새멤버");
+    expect(screen.getByText("초대장 미리보기").closest("details")).not.toHaveAttribute("open");
     await user.type(screen.getByLabelText("초대 이메일"), "new@example.com");
     await user.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
 
     await waitFor(() => expect(screen.getByDisplayValue("http://localhost:3000/invite/raw-token")).toBeInTheDocument());
+    expect(screen.getByLabelText("생성된 초대 링크")).toBeVisible();
+    expect(screen.getByLabelText("생성된 초대 링크")).toHaveFocus();
     expect(screen.getByRole("link", { name: "메일로 공유" })).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:new%40example.com"),
@@ -609,6 +614,8 @@ describe("HostInvitations", () => {
 
     await waitFor(() => expect(screen.getByText("accepted@example.com · 만료 2026.05.25")).toBeInTheDocument());
     expect(screen.getByText("accepted@example.com · 만료 2026.05.20")).toBeInTheDocument();
+    expect(screen.getByLabelText("생성된 초대 링크")).toBeVisible();
+    expect(screen.getByRole("button", { name: "초대 링크 복사" })).toBeVisible();
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       "/api/bff/api/host/invitations",

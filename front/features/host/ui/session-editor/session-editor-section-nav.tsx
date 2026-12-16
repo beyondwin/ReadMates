@@ -52,14 +52,16 @@ export function SessionEditorSectionNav({
   activeSection: HostSessionEditorSection;
   onSectionChange: (section: HostSessionEditorSection) => void;
 }): JSX.Element {
+  if (creating) return <h2 className="nr-draft-title">다음 회차 초안</h2>;
+
   return (
     <div
       className="rm-host-session-editor__section-nav"
       role="tablist"
       aria-label="호스트 편집 섹션"
-      onKeyDown={creating ? undefined : (event) => handleSectionKeyDown(event, activeSection, onSectionChange)}
+      onKeyDown={(event) => handleSectionKeyDown(event, activeSection, onSectionChange)}
     >
-      {sectionItems.filter(item=> !creating || item.key==="basic").map((item) => {
+      {sectionItems.map((item) => {
         const selected = item.key === activeSection;
 
         return (
@@ -76,10 +78,10 @@ export function SessionEditorSectionNav({
             onClick={() => onSectionChange(item.key)}
           >
             <span className="desktop-only" data-desktop-label aria-hidden="true">
-              {creating ? "다음 회차 초안" : item.desktopLabel}
+              {item.desktopLabel}
             </span>
             <span className="mobile-only" data-mobile-label aria-hidden="true">
-              {creating ? "다음 회차 초안" : item.mobileLabel}
+              {item.mobileLabel}
             </span>
           </button>
         );

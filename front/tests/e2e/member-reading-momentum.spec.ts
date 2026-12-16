@@ -8,7 +8,7 @@ const memberAuth: AuthMeResponse = {
   clubId: "club-one",
   email: "member@example.com",
   displayName: "멤버",
-  accountName: "이멤버5",
+  accountName: "이수현",
   role: "MEMBER",
   membershipStatus: "ACTIVE",
   approvalState: "ACTIVE",
@@ -38,6 +38,8 @@ async function routeMemberShell(page: Page): Promise<void> {
 }
 
 async function routeCurrentSession(page: Page): Promise<void> {
+  await page.route("**/api/bff/api/sessions/session-7/round**", route =>
+    json(route, 200, { sessionId: "session-7", phase: "READY", version: 0, current: null }));
   await page.route("**/api/bff/api/sessions/current**", async (route) => {
     await json(route, 200, {
       currentSession: {
@@ -85,8 +87,8 @@ async function routeMemberHomeFeeds(page: Page): Promise<void> {
           sessionNumber: 6,
           bookTitle: "지난 책",
           date: "2026-04-15",
-          authorName: "이멤버5",
-          authorShortName: "멤버5",
+          authorName: "이수현",
+          authorShortName: "수현",
           kind: "ONE_LINE_REVIEW",
           text: "지난 모임 기록입니다.",
         },
@@ -112,7 +114,10 @@ test("member current-session captures reading prep visual evidence", async ({ pa
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/session/current");
   const desktopSession = page.locator("main.rm-current-session-desktop");
-  await expect(desktopSession.getByText("모임 준비")).toBeVisible();
+  await expect(desktopSession.getByRole("heading", { name: /읽는 중/ })).toBeVisible();
+  await expect(desktopSession.getByRole("textbox", { name: "질문 1 내용" })).toHaveCount(0);
+  await desktopSession.locator(".nr-prep-tools > summary").click();
+  await expect(desktopSession.getByText("모임 준비", { exact: true })).toBeVisible();
   await expect(
     desktopSession.getByText("참석 여부를 알려 주세요."),
   ).toBeVisible();
@@ -126,8 +131,11 @@ test("member current-session captures reading prep visual evidence", async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/session/current");
   const mobileSession = page.getByTestId("current-session-mobile");
-  await expect(mobileSession.getByText("모임 준비")).toBeVisible();
-  await expect(mobileSession.getByRole("button", { name: /참석/ })).toBeVisible();
+  await expect(mobileSession.getByRole("heading", { name: /읽는 중/ })).toBeVisible();
+  await expect(mobileSession.getByRole("textbox", { name: "질문 1 내용" })).toHaveCount(0);
+  await mobileSession.locator(".nr-prep-tools > summary").click();
+  await expect(mobileSession.getByText("모임 준비", { exact: true })).toBeVisible();
+  await expect(mobileSession.getByRole("button", { name: "참석", exact: true })).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({
     path: testInfo.outputPath("member-current-session-reading-prep-mobile.png"),

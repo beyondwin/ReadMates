@@ -54,10 +54,19 @@ const committingJob: PlatformAdminAiOpsJobView = {
 };
 
 describe("PlatformAdminAiOps", () => {
+  it("links a filtered AI job list to the same club's audit history", () => {
+    render(<PlatformAdminAiOps role="SUPPORT" summary={summary} jobs={[runningJob]}
+      activeFilter={{errorCode: null, clubId: "club-1"}} />);
+    expect(screen.getByRole("link", {name: "감사 기록"})).toHaveAttribute(
+      "href", "/admin/audit?actionCategory=AI_OPS&clubId=club-1",
+    );
+    expect(screen.queryByRole("button", {name: "강제 취소"})).not.toBeInTheDocument();
+  });
+
   it("shows safe aggregate and job metadata without raw content fields", () => {
     render(<PlatformAdminAiOps role="SUPPORT" summary={summary} jobs={[runningJob]} />);
 
-    const section = screen.getByRole("region", { name: "생성과 비용" });
+    const section = screen.getByRole("region", { name: "피드백 초안" });
     expect(within(section).getByText("진행 중")).toBeInTheDocument();
     expect(within(section).getByText("2")).toBeInTheDocument();
     expect(within(section).getByText("$0.2000")).toBeInTheDocument();
@@ -71,7 +80,7 @@ describe("PlatformAdminAiOps", () => {
   it("shows recovery revision and cleanup state without exposing generation content", () => {
     render(<PlatformAdminAiOps role="OWNER" summary={summary} jobs={[committingJob]} />);
 
-    const section = screen.getByRole("region", { name: "생성과 비용" });
+    const section = screen.getByRole("region", { name: "피드백 초안" });
     expect(within(section).getByText(/버전 2/)).toBeInTheDocument();
     expect(within(section).getByText(/정리 대기/)).toBeInTheDocument();
     expect(section.textContent).not.toContain("transcript");

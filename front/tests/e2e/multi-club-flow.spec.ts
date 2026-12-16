@@ -2,10 +2,12 @@ import { expect, test } from "@playwright/test";
 import {
   cleanupSecondClubFixture,
   cleanupSecondClubInvitedMembers,
+  createOpenSessionFixture,
   createSecondClubInviteFixture,
   ensureSecondClubFixture,
   loginWithGoogleFixture,
   resetSeedGoogleLogins,
+  runMysql,
 } from "./readmates-e2e-db";
 
 const secondClubInviteEmail = "sample.club.invited@example.com";
@@ -44,7 +46,7 @@ test("user with multiple joined clubs chooses an entry club from the shared sess
   await loginWithGoogleFixture(page, "host@example.com");
 
   await page.goto("/app");
-  await expect(page.getByRole("heading", { name: "클럽을 선택하세요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "내 클럽" })).toBeVisible();
 
   await page.getByRole("link", { name: /샘플 북클럽/ }).click();
   await expect(page).toHaveURL(/\/clubs\/sample-book-club\/app$/);
@@ -56,6 +58,25 @@ test("user with multiple joined clubs chooses an entry club from the shared sess
 
   expect(authState.currentMembership.clubSlug).toBe("sample-book-club");
   expect(authState.currentMembership.role).toBe("MEMBER");
+});
+
+test("club selection shows the current book only in its club without fetching each club", async ({ page }) => {
+  const sessionId = createOpenSessionFixture({ number: 9001, bookTitle: "작은 것들의 신" });
+  try {
+    await loginWithGoogleFixture(page, "host@example.com");
+    const individualSessions: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/sessions/current")) individualSessions.push(request.url());
+    });
+    await page.goto("/app");
+    const readingSai = page.getByRole("link", { name: /읽는사이/ });
+    await expect(readingSai).toContainText("작은 것들의 신");
+    await expect(readingSai).toContainText("05.20 수 · 저녁 8시");
+    await expect(page.getByRole("link", { name: /샘플 북클럽/ })).toContainText("다음 모임 준비 중");
+    expect(individualSessions).toEqual([]);
+  } finally {
+    runMysql(`delete from sessions where id = '${sessionId}' and number = 9001`);
+  }
 });
 
 test("club switcher changes club context while preserving independent roles", async ({ page }) => {
@@ -88,7 +109,13 @@ test("club switcher changes club context while preserving independent roles", as
 test("club-scoped invite acceptance activates only the target club", async ({ page }) => {
   const inviteToken = createSecondClubInviteFixture(secondClubInviteEmail);
 
+  const preview = "**/api/clubs/sample-book-club/invitations/*";
+  await page.route(preview, (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto(`/clubs/sample-book-club/invite/${inviteToken}`);
+  await expect(page.getByRole("alert")).toHaveText("잠시 후 다시 시도해 주세요.");
+  await expect(page.getByRole("link", { name: "Google로 초대 수락" })).toHaveCount(0);
+  await page.unroute(preview);
+  await page.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(page.getByText("샘플 초대 멤버").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
     "href",

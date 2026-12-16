@@ -65,7 +65,7 @@ describe("member-space unaffected presentation", () => {
     expect(profileSection.compareDocumentPosition(achievement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("keeps reading records ahead of utility links", () => {
+  it("follows recent writing with utility links and then the reading history", () => {
     const { container } = render(
       <MyReadingShelf
         profile={profile}
@@ -82,7 +82,9 @@ describe("member-space unaffected presentation", () => {
     const utilities = screen.getByRole("region", { name: "내 공간 관리" });
     const records = screen.getByRole("heading", { name: "최근 독서 기록" });
     expect(overview.compareDocumentPosition(utilities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(records.compareDocumentPosition(utilities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const writing = screen.getByRole("heading", { name: /내가 남긴 글/ });
+    expect(writing.compareDocumentPosition(utilities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(utilities.compareDocumentPosition(records) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: /알림/ })).toHaveAttribute("href", "/notifications");
     expect(screen.getByRole("link", { name: /계정 설정/ })).toHaveAttribute("href", "/settings");
     expect(screen.getByRole("link", { name: "최근 함께 읽은 책 회차 기록" })).toHaveAttribute(

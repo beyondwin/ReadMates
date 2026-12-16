@@ -1,7 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { ReaderClubName } from "@/shared/ui/reader-club";
 import { SessionTimingIdentity } from "@/shared/ui/session-identity";
-import { meetingDate } from "@/shared/ui/meeting-date";
+import { meetingDate, meetingHour } from "@/shared/ui/meeting-date";
 import type { CurrentSession } from "./current-session-types";
 import "./meeting-heading.css";
 
@@ -20,7 +20,11 @@ export function MeetingHeading({ session, guest = false, children }: { session: 
         <small>{club && <>{club} &nbsp; · &nbsp; </>}{session.sessionNumber}번째 모임{guest && " · 게스트"}</small>
         <strong>
           <time dateTime={session.date}>{meetingDate(session.date)}</time>
-          {" · "}{session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}
+          {guest ? (
+            <> · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}</>
+          ) : (
+            <> {meetingHour(session.startTime)}<span className="rm-sr-only">부터 {meetingHour(session.endTime)}까지</span></>
+          )}
         </strong>
         {children}
         {!guest && (

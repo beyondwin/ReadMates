@@ -23,6 +23,21 @@ import {
 import { RestoreNotificationDialog } from "./notifications/restore-notification-dialog";
 import { ManualNotificationDispatchLedger } from "./notifications/manual-notification-dispatch-ledger";
 
+function manualErrorText(error: unknown, fallback: string) {
+  const code = error && typeof error === "object" && "code" in error ? error.code : null;
+  switch (code) {
+    case "MANUAL_NOTIFICATION_REMINDER_DUPLICATE":
+      return "오늘 전날 알림이 예정됐거나 이미 요청됐어요. 미응답자 공지는 추가로 보내지 않아요.";
+    case "MANUAL_NOTIFICATION_POLICY_UNAVAILABLE":
+      return "자동 알림 설정을 확인할 수 없어요. 전날 알림 설정을 저장한 후 다시 시도해 주세요.";
+    case "MANUAL_NOTIFICATION_AUDIENCE_EMPTY":
+      return "지금 이 채널로 공지를 받을 멤버가 없어요.";
+    case "MANUAL_NOTIFICATION_RECIPIENTS_CHANGED":
+      return "수신 대상이 바뀌었어요. 발송 문안을 다시 확인해 주세요.";
+    default: return fallback;
+  }
+}
+
 type HostNotificationsPageProps = {
   summary: HostNotificationSummary;
   events: HostNotificationEventItem[];
@@ -32,6 +47,7 @@ type HostNotificationsPageProps = {
   manualOptions: ManualNotificationOptionsResponse;
   manualDispatches?: ManualNotificationDispatchListItem[];
   initialManualSelection: {
+    pendingSessionId?: string;
     sessionId: string | null;
     eventType: HostNotificationEventType | null;
   };
@@ -225,8 +241,8 @@ export function HostNotificationsPage({
     try {
       const preview = await onPreviewManual(request);
       setManualPreview(preview);
-    } catch {
-      setManualError("미리보기를 만들지 못했습니다. 모임과 대상 조건을 확인해 주세요.");
+    } catch (error) {
+      setManualError(manualErrorText(error, "미리보기를 만들지 못했습니다. 모임과 대상 조건을 확인해 주세요."));
     }
   };
 
@@ -240,8 +256,11 @@ export function HostNotificationsPage({
       await onConfirmManual(request);
       setManualPreview(null);
       setMessage({ kind: "status", text: "수동 알림 발송을 요청했습니다." });
-    } catch {
-      setManualError("발송을 요청하지 못했습니다. 미리보기 만료 또는 중복 발송 여부를 확인해 주세요.");
+    } catch (error) {
+      if (request.audience === "RSVP_PENDING") setManualPreview(null);
+      setManualError(manualErrorText(error, request.audience === "RSVP_PENDING"
+        ? "요청 결과를 확인하지 못했어요. 다시 보내기 전에 발송 이력을 확인해 주세요."
+        : "발송을 요청하지 못했습니다. 미리보기 만료 또는 중복 발송 여부를 확인해 주세요."));
     }
   };
 
@@ -284,6 +303,7 @@ export function HostNotificationsPage({
           options={visibleManualOptions}
           hostSessions={hostSessions}
           initialSessionId={initialManualSelection.sessionId}
+          pendingSessionId={initialManualSelection.pendingSessionId}
           initialEventType={initialManualSelection.eventType}
           preview={manualPreview}
           busy={manualBusy || isRefreshing}

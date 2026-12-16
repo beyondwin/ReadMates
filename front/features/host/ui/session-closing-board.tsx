@@ -1,3 +1,5 @@
+import { ReaderIcon } from "@readmates/design-system";
+import "./host-meeting.css";
 import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react";
 import type { SessionClosingBoardView, SessionClosingTone } from "@/features/host/model/session-closing-model";
 
@@ -22,6 +24,15 @@ function PlainSessionClosingLink({ to, children, ...props }: SessionClosingLinkP
 }
 
 export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingLink }: SessionClosingBoardProps) {
+  const feedback = view.checklist.find((item) => item.id === "FEEDBACK_DOCUMENT_READY");
+  const manuscript = view.checklist.find((item) => item.id === "PUBLIC_SHOWCASE_READY");
+  function reviewRow(item: typeof feedback, label: string, destination?: string) {
+    if (!item) return null;
+    const copy = <><strong>{label}</strong><span>{item.stateLabel}{item.href && <ReaderIcon name="next" size={18} />}</span></>;
+    return item.href
+      ? <LinkComponent className="nr-review-step" to={destination ?? item.href}>{copy}</LinkComponent>
+      : <div className="nr-review-step">{copy}</div>;
+  }
   return (
     <main className="rm-host-closing-board">
       <section className="page-header-compact">
@@ -30,18 +41,25 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
             <div>
               <div className="eyebrow">호스트</div>
               <h1 className="h1 editorial">마감과 공개</h1>
-              <h2 className="nr-closing-book">{view.title}</h2>
-              <p className="body muted">{view.subtitle}</p>
+              <h2 className="nr-closing-book">
+                {view.sessionNumber ? view.sessionNumber + "번째 모임" : view.title}
+              </h2>
             </div>
-            <span className={badgeClass(view.statusTone)}>{view.statusLabel}</span>
           </div>
         </div>
       </section>
 
       <section className="container rm-host-closing-board__body">
+        {reviewRow(feedback, "AI 피드백 검토", view.feedbackReviewHref)}
         <section className="rm-reading-desk rm-host-closing-board__primary" aria-label="이번 회차 다음 조치">
           <div className="rm-host-closing-board__primary-copy">
-            <div className="eyebrow">이번 회차 다음 조치</div>
+            <div className="nr-next-step">이번 회차 다음 조치</div>
+            {view.sessionState !== "PUBLISHED" && (
+              <p className="nr-exposure-note">
+                {view.sessionState === "CLOSED" ? "모임을 마쳤어요." : "마감해도 기록이 자동으로 공개되지 않아요."}{" "}
+                게스트 열람과 사이트 게시 설정을 각각 확인해 주세요.
+              </p>
+            )}
             {!view.primaryAction.href && <p className="h3 editorial">{view.primaryAction.label}</p>}
             <p className="body muted">{view.primaryAction.reason}</p>
           </div>
@@ -52,9 +70,16 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
           ) : null}
         </section>
 
+        {reviewRow(manuscript, "공개 원고 검토")}
         <section className="surface rm-host-closing-board__section" aria-label="마감 단계">
           <div className="eyebrow">마감 단계</div>
-          <p className="nr-exposure-note">마감해도 자동으로 공개되지 않아요. 게스트 열람과 사이트 게시를 따로 확인해 주세요.</p>
+          <div className="nr-closing-status">
+            <div>
+              {view.sessionNumber && <h3>{view.title}</h3>}
+              <span>{view.subtitle}</span>
+            </div>
+            <span className={badgeClass(view.statusTone)}>{view.statusLabel}</span>
+          </div>
           <div className="rm-host-closing-board__checklist">
             {view.checklist.map((item) => (
               <article key={item.id} className="surface-quiet rm-host-closing-board__checklist-item">
@@ -79,7 +104,7 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
         </section>
 
         <section className="surface rm-host-closing-board__section" aria-label="열람 범위별 상태">
-          <div className="eyebrow">호스트 문서 / 멤버 회고 / 공개 기록</div>
+          <h2 className="nr-audience-title">누가 읽을 수 있나요?</h2>
           <div className="rm-host-closing-board__surfaces">
             {view.surfaces.map((surface) => (
               <article key={surface.id} className="surface-quiet rm-host-closing-board__surface">
@@ -98,8 +123,8 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
           </div>
         </section>
 
-        <section className="surface rm-host-closing-board__section" aria-label="마감 내역">
-          <div className="eyebrow">마감 내역</div>
+        <details className="nr-host-extra">
+          <summary>마감 내역</summary>
           <dl className="rm-host-closing-board__evidence">
             {view.evidence.map((item) => (
               <div key={item.label}>
@@ -108,7 +133,7 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
               </div>
             ))}
           </dl>
-        </section>
+        </details>
       </section>
     </main>
   );

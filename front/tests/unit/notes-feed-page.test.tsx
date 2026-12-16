@@ -611,10 +611,12 @@ describe("NotesFeedPage", () => {
         }),
       );
 
-      await waitFor(() => expect(startViewTransition).toHaveBeenCalledTimes(1));
-      expect(screen.getByLabelText("current route")).toHaveTextContent(
-        "/app/notes?sessionId=session-9",
-      );
+      await waitFor(() => {
+        expect(startViewTransition).toHaveBeenCalledTimes(1);
+        expect(screen.getByLabelText("current route")).toHaveTextContent(
+          "/app/notes?sessionId=session-9",
+        );
+      });
     } finally {
       Reflect.deleteProperty(document, "startViewTransition");
     }
@@ -717,50 +719,22 @@ describe("NotesFeedPage", () => {
     expect(within(picker as HTMLElement).queryByRole("link", { name: "No.02 월든 모임 보기" })).not.toBeInTheDocument();
   });
 
-  it("left-aligns the selected session in the mobile recent picker", async () => {
-    const originalScrollIntoView = Element.prototype.scrollIntoView;
+  it("aligns the selected meeting in the mobile rail without scrolling the page down to it", () => {
+    const original = Element.prototype.scrollIntoView;
     const scrollIntoView = vi.fn();
-
     Element.prototype.scrollIntoView = scrollIntoView;
-
+    const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(this.matches('[aria-current="page"]') ? 274 : 14, 1700, 110, 44);
+    });
     try {
-      const { container, rerender } = renderNotesFeedPage();
-
-      await waitFor(() =>
-        expect(scrollIntoView).toHaveBeenCalledWith({
-          block: "nearest",
-          inline: "start",
-        }),
-      );
-
-      scrollIntoView.mockClear();
-
-      rerender(
-        notesFeedPageElement({
-          renderItems: [otherSessionItem],
-          selectedSessionId: "session-1",
-          renderSelectedSession: noteSessions[8],
-        }),
-      );
-
-      const picker = container.querySelector('[aria-label="최근 모임"]');
-
-      expect(picker).not.toBeNull();
-
-      const selectedLink = within(picker as HTMLElement).getByRole("link", { name: "No.01 팩트풀니스 모임 보기" });
-
-      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-      expect(scrollIntoView.mock.contexts[0]).toBe(selectedLink);
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        block: "nearest",
-        inline: "start",
-      });
+      const { container } = renderNotesFeedPage();
+      const rail = container.querySelector('[aria-label="최근 모임"]');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(rail?.scrollLeft).toBe(260);
     } finally {
-      if (originalScrollIntoView) {
-        Element.prototype.scrollIntoView = originalScrollIntoView;
-      } else {
-        delete (Element.prototype as Partial<Element>).scrollIntoView;
-      }
+      bounds.mockRestore();
+      if (original) Element.prototype.scrollIntoView = original;
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
     }
   });
 

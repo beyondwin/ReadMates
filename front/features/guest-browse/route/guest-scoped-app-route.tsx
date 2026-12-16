@@ -5,8 +5,8 @@ import { useLoaderData, useLocation, useParams, useRevalidator, useSearchParams 
 import { guestNavigationCapability } from "@/features/guest-browse/model/club-app-audience";
 import { guestLoaderSourceKey } from "@/features/guest-browse/model/guest-loader-source-key";
 import type { GuestArchiveDetail } from "@/features/guest-browse/api/guest-browse-contracts";
-import { guestArchivePageReadView, guestHomeReadView, guestNoteFeedReadPage, guestNoteSessionsReadPage, guestSessionReadView, guestUpcomingPageReadView, type GuestArchiveSessionReadView, type GuestHomeReadView, type GuestNotesReadView, type GuestPage } from "@/features/guest-browse/model/guest-read-views";
-import { guestArchiveQuery, guestCurrentSessionQuery, guestNoteFeedQuery, guestNoteSessionsQuery, guestUpcomingSessionsQuery } from "@/features/guest-browse/queries/guest-browse-queries";
+import { guestArchivePageReadView, guestNoteFeedReadPage, guestNoteSessionsReadPage, guestSessionReadView, guestUpcomingPageReadView, type GuestArchiveSessionReadView, type GuestHomeReadView, type GuestNotesReadView, type GuestPage } from "@/features/guest-browse/model/guest-read-views";
+import { guestArchiveQuery, guestRecentRecordsQuery, guestCurrentSessionQuery, guestNoteFeedQuery, guestNoteSessionsQuery, guestUpcomingSessionsQuery } from "@/features/guest-browse/queries/guest-browse-queries";
 import type { GuestScopedRouteData, GuestScopedRouteFailureData } from "@/features/guest-browse/route/club-app-audience-loader";
 import { GuestLockedPage, type GuestLockKind } from "@/features/guest-browse/ui/guest-locked-page";
 import { GuestMySpace } from "@/features/guest-browse/ui/guest-my-space";
@@ -24,7 +24,7 @@ export type GuestHomeContentProps = {
   data: GuestHomeReadView;
   appBasePath: string;
   LinkComponent: ComponentType<GuestLinkProps>;
-  onRetry: Partial<Record<"current" | "upcoming" | "recentNotes", () => Promise<void>>>;
+  onRetry: Partial<Record<"current" | "upcoming" | "recentRecords", () => Promise<void>>>;
 };
 export type GuestArchiveContentProps = {
   data: GuestPage<GuestArchiveSessionReadView>;
@@ -169,7 +169,7 @@ function guestBrowseContent(
 export function GuestHomeRoute({ initialData, clubSlug, appBasePath, LinkComponent, GuestHomeContent }: { initialData: GuestHomeReadView; clubSlug: string; appBasePath: string; returnTo: string; LinkComponent: ComponentType<GuestLinkProps>; GuestHomeContent: ComponentType<GuestHomeContentProps> }) {
   const queryClient = useQueryClient();
   const [data, setData] = useState(initialData);
-  const clearError = (key: "current" | "upcoming" | "recentNotes") => setData((current) => {
+  const clearError = (key: "current" | "upcoming" | "recentRecords") => setData((current) => {
     const widgetErrors = { ...(current.widgetErrors ?? {}) };
     delete widgetErrors[key];
     return { ...current, widgetErrors };
@@ -177,7 +177,11 @@ export function GuestHomeRoute({ initialData, clubSlug, appBasePath, LinkCompone
   return <GuestHomeContent data={data} appBasePath={appBasePath} LinkComponent={LinkComponent} onRetry={{
     current: async () => { const result = await queryClient.fetchQuery(guestCurrentSessionQuery(clubSlug)); setData((current) => ({ ...current, current: guestSessionReadView(result) })); clearError("current"); },
     upcoming: async () => { const result = await queryClient.fetchQuery(guestUpcomingSessionsQuery(clubSlug)); setData((current) => ({ ...current, upcoming: guestUpcomingPageReadView(result) })); clearError("upcoming"); },
-    recentNotes: async () => { const result = await queryClient.fetchQuery(guestNoteFeedQuery(clubSlug, { limit: 5 })); setData((current) => ({ ...current, recentNotes: guestHomeReadView({ currentSession: current.current.currentSession }, { items: [], nextCursor: null }, result).recentNotes })); clearError("recentNotes"); },
+    recentRecords: async () => {
+      const recentRecords = await queryClient.fetchQuery(guestRecentRecordsQuery(clubSlug));
+      setData((current) => ({ ...current, recentRecords }));
+      clearError("recentRecords");
+    },
   }} />;
 }
 

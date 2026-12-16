@@ -90,6 +90,7 @@ describe("PublicSessionPage", () => {
     renderPublicSessionRoute("00000000-0000-0000-0000-000000000301");
 
     expect(await screen.findByRole("img", { name: "팩트풀니스 표지" })).toBeInTheDocument();
+    expect(screen.queryByText(/회차 하이라이트/)).toBeNull();
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "/api/bff/api/public/clubs/reading-sai/sessions/00000000-0000-0000-0000-000000000301",
       expect.any(Object),
@@ -181,15 +182,11 @@ describe("PublicSession", () => {
       "src",
       "https://image.aladin.co.kr/product/34538/43/cover500/8934933879_1.jpg",
     );
-    expect(screen.getByText("함께 읽기")).toBeInTheDocument();
-    expect(screen.getByText("요약")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "회차 기록" })).toBeInTheDocument();
-    expect(screen.getByText("회차 하이라이트")).toBeInTheDocument();
-    expect(screen.getByText("함께 남긴 한줄평")).toBeInTheDocument();
-    expect(screen.getByText("회차 하이라이트 · 1")).toBeInTheDocument();
-    expect(screen.getByText("함께 남긴 한줄평 · 1")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "모임에서 남은 문장" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "짧게 남긴 감상" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "공개 한줄평" })).toBeVisible();
+    expect(screen.getByText("회차 하이라이트 · 1")).toBeVisible();
+    expect(screen.getByText("세계를 오해하게 만드는 본능을 점검했습니다.")).not.toBeVisible();
+    screen.getByText("회차 하이라이트 · 1").click();
+    expect(screen.getByText("세계를 오해하게 만드는 본능을 점검했습니다.")).toBeVisible();
     expect(container.querySelector(".public-note-highlight-row")).not.toBeNull();
     const highlightRow = screen.getByText("세계를 오해하게 만드는 본능을 점검했습니다.").closest(".public-note-highlight-row");
     expect(highlightRow).not.toBeNull();

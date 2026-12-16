@@ -55,7 +55,7 @@ private val serverSlices =
         ServerSlice(
             name = "session",
             type = ServerSliceType.WRITE,
-            inboundAdapterPackages = listOf("com.readmates.session.adapter.in.web.."),
+            inboundAdapterPackages = listOf("com.readmates.session.adapter.in.web..", "com.readmates.session.adapter.in.scheduling.."),
             applicationPackages = listOf("com.readmates.session.application.."),
         ),
         ServerSlice(
@@ -91,7 +91,7 @@ private val serverSlices =
         ServerSlice(
             name = "feedback",
             type = ServerSliceType.WORKFLOW,
-            inboundAdapterPackages = listOf("com.readmates.feedback.adapter.in.web.."),
+            inboundAdapterPackages = listOf("com.readmates.feedback.adapter.in.web..", "com.readmates.feedback.adapter.in.scheduling.."),
             applicationPackages = listOf("com.readmates.feedback.application.."),
         ),
         ServerSlice(

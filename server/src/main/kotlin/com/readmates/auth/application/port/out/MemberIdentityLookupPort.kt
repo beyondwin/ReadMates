@@ -1,5 +1,6 @@
 package com.readmates.auth.application.port.out
 
+import com.readmates.auth.application.model.ClubSessionSummary
 import com.readmates.auth.application.model.JoinedClubSummary
 import com.readmates.auth.domain.MembershipStatus
 import com.readmates.shared.security.CurrentMember
@@ -35,4 +36,8 @@ interface MemberIdentityLookupPort {
     ): MembershipStatus? = null
 
     fun listJoinedClubs(userId: UUID): List<JoinedClubSummary>
+}
+
+fun interface LoadClubSessionsPort {
+    fun loadOpenSessionsByMembership(userId: UUID): Map<UUID, ClubSessionSummary>
 }

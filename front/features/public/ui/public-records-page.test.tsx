@@ -30,7 +30,7 @@ describe("PublicRecordsPage showcase", () => {
       />,
     );
 
-    expect(screen.getByRole("link", {name: /E2E 책/})).toHaveAttribute("href", "/sessions/session%206%2Fslash");
+    expect(screen.getByRole("link", { name: "7회 / 06월 18일 E2E 책 저자" })).toHaveAttribute("href", "/sessions/session%206%2Fslash");
     expect(screen.queryByText("기록 준비됨")).toBeNull();
     expect(screen.queryByText("요약 중심 기록")).toBeNull();
     expect(screen.queryByText(/하이라이트|한줄평|공개 요약/)).toBeNull();

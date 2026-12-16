@@ -202,38 +202,74 @@ internal class NotificationDeliveryClaimOperations(
 
         val placeholders = ids.joinToString(",") { "?" }
         val orderedArgs = (ids.map { it.dbString() as Any } + ids.map { it.dbString() as Any }).toTypedArray()
-        return jdbcTemplate.query(
-            """
-            select
-              notification_deliveries.id,
-              notification_deliveries.event_id,
-              notification_deliveries.club_id,
-              notification_deliveries.recipient_membership_id,
-              notification_deliveries.channel,
-              notification_deliveries.status,
-              notification_deliveries.attempt_count,
-              notification_deliveries.locked_at,
-              notification_deliveries.created_at,
-              notification_event_outbox.event_type,
-              notification_event_outbox.aggregate_id,
-              notification_event_outbox.payload_json,
-              clubs.slug as club_slug,
-              clubs.name as club_name,
-              users.email as recipient_email,
-              coalesce(memberships.short_name, users.name) as display_name
-            from notification_deliveries
-            join notification_event_outbox on notification_event_outbox.id = notification_deliveries.event_id
-              and notification_event_outbox.club_id = notification_deliveries.club_id
-            join clubs on clubs.id = notification_event_outbox.club_id
-            join memberships on memberships.id = notification_deliveries.recipient_membership_id
-              and memberships.club_id = notification_deliveries.club_id
-            join users on users.id = memberships.user_id
-            where notification_deliveries.id in ($placeholders)
-            order by field(notification_deliveries.id, $placeholders)
-            """.trimIndent(),
-            { resultSet, _ -> with(rowMappers) { resultSet.toClaimedNotificationDeliveryItem() } },
-            *orderedArgs,
-        )
+        val skipped = mutableListOf<UUID>()
+        val claimed =
+            jdbcTemplate.query(
+                """
+                select
+                  notification_deliveries.id,
+                  notification_deliveries.event_id,
+                  notification_deliveries.club_id,
+                  notification_deliveries.recipient_membership_id,
+                  notification_deliveries.channel,
+                  notification_deliveries.status,
+                  notification_deliveries.attempt_count,
+                  notification_deliveries.locked_at,
+                  notification_deliveries.created_at,
+                  notification_event_outbox.event_type,
+                  notification_event_outbox.aggregate_id,
+                  notification_event_outbox.payload_json,
+                  clubs.slug as club_slug,
+                  clubs.name as club_name,
+                  users.email as recipient_email,
+                  coalesce(memberships.short_name, users.name) as display_name,
+                  case when notification_event_outbox.event_type = 'SESSION_REMINDER_DUE'
+                           and notification_event_outbox.payload_json ->> '$.manualDispatch.audience' = 'RSVP_PENDING'
+                    then memberships.status = 'ACTIVE' and clubs.status = 'ACTIVE'
+                      and nullif(trim(users.email), '') is not null
+                      and exists (
+                        select 1 from session_participants p
+                        join sessions s on s.club_id = p.club_id and s.id = p.session_id
+                        left join notification_preferences pref on pref.membership_id = p.membership_id and pref.club_id = p.club_id
+                        where p.club_id = memberships.club_id and p.membership_id = memberships.id
+                          and p.session_id = notification_event_outbox.aggregate_id
+                          and s.state = 'OPEN' and p.participation_status = 'ACTIVE' and p.rsvp_status = 'NO_RESPONSE'
+                          and coalesce(pref.email_enabled, true) and coalesce(pref.session_reminder_due_enabled, true)
+                      )
+                    else true
+                  end as still_eligible
+                from notification_deliveries
+                join notification_event_outbox on notification_event_outbox.id = notification_deliveries.event_id
+                  and notification_event_outbox.club_id = notification_deliveries.club_id
+                join clubs on clubs.id = notification_event_outbox.club_id
+                join memberships on memberships.id = notification_deliveries.recipient_membership_id
+                  and memberships.club_id = notification_deliveries.club_id
+                join users on users.id = memberships.user_id
+                where notification_deliveries.id in ($placeholders)
+                order by field(notification_deliveries.id, $placeholders)
+                """.trimIndent(),
+                { resultSet, _ ->
+                    if (resultSet.getBoolean("still_eligible")) {
+                        with(rowMappers) { resultSet.toClaimedNotificationDeliveryItem() }
+                    } else {
+                        skipped.add(UUID.fromString(resultSet.getString("id")))
+                        null
+                    }
+                },
+                *orderedArgs,
+            )
+        if (skipped.isNotEmpty()) {
+            jdbcTemplate.update(
+                """
+                update notification_deliveries
+                set status = 'SKIPPED', skip_reason = 'RSVP_REMINDER_INELIGIBLE', locked_at = null,
+                    updated_at = utc_timestamp(6)
+                where status = 'SENDING' and id in (${skipped.joinToString(",") { "?" }})
+                """.trimIndent(),
+                *skipped.map { it.dbString() }.toTypedArray(),
+            )
+        }
+        return claimed.filterNotNull()
     }
 
     private fun resetStaleSendingRows(

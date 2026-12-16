@@ -45,6 +45,14 @@ describe("AdminHealthCard", () => {
     expect(screen.getByText(/모니터링 서비스에 연결/)).toBeInTheDocument();
   });
 
+  it("distinguishes a failed reading from missing samples", () => {
+    render(<MemoryRouter>
+      <AdminHealthCard card={card({ status: "UNKNOWN", metric: null, reason: "provider_error" })} />
+    </MemoryRouter>);
+    expect(screen.getByText("조회 실패")).toBeVisible();
+    expect(screen.queryByText("미측정")).toBeNull();
+  });
+
   it("does not render drill link when drill is null", () => {
     render(
       <MemoryRouter>

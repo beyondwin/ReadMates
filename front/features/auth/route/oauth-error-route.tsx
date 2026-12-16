@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { oauthErrorViewModel } from "@/shared/auth/oauth-error";
 import { recordFrontendRuntimeError } from "@/shared/observability/frontend-observability";
 import { PageMetadataHead } from "@/shared/ui/page-metadata-head";
+import { clubBrowseTarget } from "../model/login-recovery";
 import { OAuthErrorPage } from "../ui/oauth-error-page";
 
 export default function OAuthErrorRoute() {
@@ -12,7 +13,13 @@ export default function OAuthErrorRoute() {
   const view = useMemo(
     () => {
       const view = oauthErrorViewModel(kindValue, returnToValue);
-      if (kindValue || returnToValue) return view;
+      if (kindValue || returnToValue) {
+        return {
+          ...view,
+          primaryAction: { ...view.primaryAction, href: clubBrowseTarget(view.primaryAction.href) },
+          secondaryAction: view.primaryAction.href === "/" ? { href: "/login", label: "다시 로그인" } : view.secondaryAction,
+        };
+      }
       return {
         ...view,
         heading: "로그인을 마치지 못했어요.",

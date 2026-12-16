@@ -1,3 +1,4 @@
+import { readSurfaceCapabilitiesForAuth } from "@/shared/model/read-surface-capabilities";
 import type { QueryClient } from "@tanstack/react-query";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -23,6 +24,7 @@ export function archiveListLoaderFactory(queryClient: QueryClient) {
       return emptyArchiveListQueryData();
     }
 
-    return queryClient.ensureQueryData(archiveListQuery(context));
+    const { canReadFeedback } = readSurfaceCapabilitiesForAuth(access.auth);
+    return queryClient.ensureQueryData(archiveListQuery(context, undefined, undefined, canReadFeedback));
   };
 }

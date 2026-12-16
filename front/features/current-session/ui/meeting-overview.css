@@ -6,8 +6,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px 6%;
 }
-.nr-meeting-index > div:not(.nr-seats) > :is(a, button, h2),
-.nr-meeting-index .nr-seats {
+.nr-meeting-index > div:not(.nr-seats) > :is(a, button, h2) {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -16,6 +15,7 @@
   width: 100%;
   border-bottom: 1px solid var(--line);
 }
+.nr-datebox .nr-member-seats button,
 .nr-meeting-index :is(button, a) {
   padding: 0;
   background: none;
@@ -26,7 +26,7 @@
   cursor: pointer;
 }
 .nr-meeting-index :is(button, a):hover,
-.nr-meeting-index .nr-seats button,
+.nr-datebox .nr-member-seats button,
 .nr-meeting-index h2 button {
   color: var(--accent);
 }
@@ -37,17 +37,13 @@
   border-bottom: 2px solid;
 }
 .nr-meeting-index :is(button, a) > span,
-.nr-meeting-index :is(.nr-seats, h2) button {
+.nr-datebox .nr-member-seats button,
+.nr-meeting-index h2 button {
   display: inline-flex;
   gap: 6px;
   align-items: center;
   min-height: 44px;
   font-size: 15px;
-}
-.nr-meeting-index .nr-seats {
-  grid-column: 1 / -1;
-  min-height: 64px;
-  border-bottom: 2px solid;
 }
 .nr-seats > b,
 .nr-seats > button {
@@ -78,29 +74,14 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .nr-meeting-index .nr-seats {
-    min-height: 58px;
-    gap: 6px;
-  }
   .nr-seats > div {
     gap: 0;
     padding-block: 6px;
   }
 }
 
-.nr-reader .rm-current-session-mobile__hero:has(+ .nr-meeting-index) {
-  border-bottom: 1px solid var(--line);
-}
 .nr-reader .rm-current-session-mobile__hero .rm-current-session-mobile__meta-line {
   font: 650 14px/1.5 var(--f-sans);
-}
-.nr-reader .nr-between > a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  border-bottom: 1px solid var(--line);
-  font-weight: 700;
 }
 
 @media (max-width: 420px) {
@@ -109,11 +90,6 @@
   }
 }
 @media (max-width: 370px) {
-  .nr-meeting-index .nr-seats {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0;
-  }
   .nr-seats > div {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -142,10 +118,25 @@
   border-radius: 30px;
   font-size: 15px;
 }
-.nr-meeting-index > div:not(.nr-seats) a.nr-review-action {
-  justify-content: flex-end;
-  color: var(--accent);
+.nr-meeting-index .nr-viewer-guide {
+  margin: 0;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.65;
+  word-break: keep-all;
 }
+.nr-prep-tools > summary {
+  width: var(--nr-width);
+  max-width: 1130px;
+  padding: 16px 0;
+  margin: 0 auto;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+.nr-prep-tools:not([open]) { margin-bottom: 48px; }
+.nr-prep-tools :is(button,input) { scroll-margin-block: 110px; }
+.nr-meeting-index .nr-review-action span { font-size: 14px; color: var(--text-2); }
 .nr-meeting-index > div:not(.nr-seats) > h2 {
   padding-block: 10px;
   border-bottom: 2px solid;
@@ -155,3 +146,38 @@
   padding-bottom: 14px;
   margin-bottom: 12px;
 }
+
+.nr-meeting-index .nr-meeting-host {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  border-block: 1px solid var(--line);
+}
+
+.nr-meeting-index .nr-meeting-entry { grid-column: 1 / -1; }
+.nr-meeting-index .nr-meeting-entry a { flex-wrap: wrap; overflow-wrap: anywhere; }
+.nr-meeting-index .nr-meeting-entry span { color: var(--accent); margin-left: auto; }
+.nr-datebox .nr-member-seats button { white-space: nowrap; }
+.nr-datebox .nr-member-seats .rm-avatar-chip + .rm-avatar-chip { margin-left: -5px; }
+.nr-datebox .nr-member-seats > b { font-size: 14px; }
+.nr-occasion:has(.nr-datebox .nr-member-seats) { border-bottom: 2px solid; }
+.nr-reader .rm-current-session-mobile__hero:has(+ .nr-meeting-index) { border-bottom: none; }
+.nr-datebox:has(.nr-my-rsvp) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+.nr-datebox:has(.nr-my-rsvp) > :is(small,strong,p) { grid-column: 1/3; }
+.nr-datebox .nr-member-seats { display: contents; }
+.nr-datebox .nr-my-rsvp { grid-column: 3; grid-row: 2; }
+.nr-datebox .nr-member-seats > b { grid-column: 1; }
+.nr-datebox .nr-member-seats > div {
+  grid-column: 2/-1;
+  grid-row: auto;
+  padding-block: 10px;
+}
+.nr-meeting-index a > .nr-passage-add { color: var(--accent); }
+.nr-meeting-index .nr-deadline { flex-wrap: wrap; gap: 4px 14px; }

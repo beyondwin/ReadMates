@@ -70,7 +70,7 @@ describe("getHostDashboardNextOperationAction", () => {
       title: "새 멤버의 이번 모임 참여 여부 결정",
       loopState: "HOST_SETUP_REQUIRED",
       loopLabel: "운영 준비",
-      loopBridge: "호스트가 모임 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다.",
+      loopBridge: "모임 정보와 멤버, 공개 범위를 확인해 주세요.",
     });
   });
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { submitDevLogin } from "@/features/auth/api/auth-api";
 import {
   canonicalLoginUrl,
+  clubBrowseTarget,
   isKakaoInAppBrowser,
   loginRecoveryFromSearch,
 } from "@/features/auth/model/login-recovery";
@@ -12,13 +13,13 @@ import { PageMetadataHead } from "@/shared/ui/page-metadata-head";
 const DEFAULT_CLUB_ENTRY_RETURN_TO = "/clubs/reading-sai/app";
 
 const devAccounts: DevAccount[] = [
-  { label: "김호스트 · 호스트", email: "host@example.com" },
+  { label: "김서우 · 호스트", email: "host@example.com" },
   { label: "플랫폼 관리자 · OWNER", email: "admin-owner@example.com", defaultRedirectPath: "/admin" },
-  { label: "안멤버1", email: "member1@example.com" },
-  { label: "최멤버2", email: "member2@example.com" },
-  { label: "김멤버3", email: "member3@example.com" },
-  { label: "송멤버4", email: "member4@example.com" },
-  { label: "이멤버5", email: "member5@example.com" },
+  { label: "안도윤", email: "member1@example.com" },
+  { label: "최유진", email: "member2@example.com" },
+  { label: "김하늘", email: "member3@example.com" },
+  { label: "송윤서", email: "member4@example.com" },
+  { label: "이수현", email: "member5@example.com" },
 ];
 
 function isDevLoginEnabled() {
@@ -87,9 +88,9 @@ export function LoginRouteContent() {
     <LoginCard
       requestedReturnTo={requestedReturnTo}
       devAccounts={devAccounts}
-      browseHref={joinClub ? returnTo ?? undefined : undefined}
+      browseHref={joinClub && returnTo ? clubBrowseTarget(returnTo) : undefined}
       googleLoginHref={oauthHrefForReturnTo(returnTo, { chooseAccount: recovery.chooseAccount, joinClub: joinClub ?? undefined })}
-      googleLoginLabel={isKakaoBrowser ? "Google 로그인 시도" : recovery.chooseAccount ? recovery.googleActionLabel : joinClub ? "멤버로 시작" : recovery.googleActionLabel}
+      googleLoginLabel={isKakaoBrowser ? "Google 로그인 시도" : recovery.errorMessage || recovery.chooseAccount ? recovery.googleActionLabel : "Google로 로그인"}
       initialError={recovery.errorMessage}
       showDevLogin={showDevLogin}
       showGoogleLogin={isGoogleLoginEnabled(showDevLogin)}

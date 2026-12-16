@@ -17,9 +17,9 @@ describe("FeedbackDocumentPage", () => {
   it("renders the parsed feedback document content", () => {
     render(<FeedbackDocumentPage document={feedbackDocument} />);
 
-    expect(screen.getByRole("heading", { name: "독서모임 1차 피드백" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI 피드백 독서모임 1차 피드백" })).toBeInTheDocument();
     expect(screen.getByText("피드백 문서")).toBeInTheDocument();
-    expect(screen.getByText("팩트풀니스 · 2025.11.26")).toBeInTheDocument();
+    expect(screen.getByText("11월 26일 · 팩트풀니스")).toBeInTheDocument();
     expect(screen.getByText("수치와 경험이 부딪힐 때 각자가 어떤 기준을 붙드는지가 선명하게 드러났다.")).toBeInTheDocument();
     expect(screen.getByText("좋은 질문은 정답을 찾기보다 자기 판단의 출처를 확인하게 만들었다.")).toBeInTheDocument();
 

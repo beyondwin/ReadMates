@@ -62,6 +62,7 @@ export function TranscriptUploadForm({
     setTranscript(file);
   };
 
+  const noModels = !loadingModels && !modelError && models.length === 0;
   const canSubmit =
     Boolean(transcript) &&
     Boolean(model) &&
@@ -120,7 +121,7 @@ export function TranscriptUploadForm({
           className="input"
           value={model}
           onChange={(event) => setModelOverride(event.target.value)}
-          disabled={submitting || loadingModels || modelError}
+          disabled={submitting || loadingModels || modelError || noModels}
           style={{ width: "100%" }}
         >
           {!model ? <option value="">모델 선택</option> : null}
@@ -130,10 +131,10 @@ export function TranscriptUploadForm({
             </option>
           ))}
         </select>
-        {modelError ? (
-          <div className="row" role="alert" style={{ gap: 8, marginTop: 8 }}>
+        {modelError || noModels ? (
+          <div className="row" role="alert" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
             <span className="small" style={{ color: "var(--danger)" }}>
-              사용 가능한 모델을 불러오지 못했습니다.
+              {noModels ? "지금 사용할 수 있는 모델이 없어요. 직접 작성하거나 나중에 다시 확인해 주세요." : "사용 가능한 모델을 불러오지 못했습니다."}
             </span>
             <button type="button" className="btn btn-quiet btn-sm" onClick={onRetryModels}>
               모델 다시 불러오기

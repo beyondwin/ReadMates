@@ -6,6 +6,7 @@ import { clubSlugFromLoaderArgs, loadMemberAppAuth } from "@/shared/auth/member-
 
 export type FeedbackDocumentRouteData = {
   sessionId: string | null;
+  reader?: { userId: string; membershipId: string; host: boolean };
   unavailableReason?: Extract<FeedbackLoadResult, { status: "unavailable" }>["reason"];
 };
 
@@ -29,6 +30,9 @@ export function feedbackDocumentLoaderFactory(queryClient: QueryClient) {
 
     await queryClient.fetchQuery({ ...feedbackDocumentQuery(sessionId, contextFromArgs(args)), staleTime: 0 });
 
-    return { sessionId };
+    const { userId, membershipId, role, membershipStatus } = access.auth;
+    return userId && membershipId && membershipStatus === "ACTIVE"
+      ? { sessionId, reader: { userId, membershipId, host: role === "HOST" } }
+      : { sessionId };
   };
 }

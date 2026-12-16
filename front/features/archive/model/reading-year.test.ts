@@ -41,8 +41,8 @@ describe("독서 기록", () => {
     expect(insertPassage(["하나", "둘"], passage, 2)).toBeNull();
   });
   it("파일에는 글과 쪽수를 넣고 내부 키와 버전은 제외한다", () => {
-    const file = readingFile([sample]);
-    expect(file).not.toMatch(/private-id|revision/);
+    const file = readingFile([{ ...sample, questionEntries: [{ questionId: "stable-id", body: "왜?" }] }]);
+    expect(file).not.toMatch(/private-id|revision|questionEntries|stable-id/);
     expect(JSON.parse(file)[0].passages).toEqual([{ text: "내 문장", page: 29 }]);
   });
 });

@@ -4,6 +4,7 @@ import {
   hostSessionLedgerActionLabel,
   hostSessionLedgerBadges,
   hostSessionLedgerModifiedAtLabel,
+  normalizeHostSessionLedgerFilters,
   type HostSessionAttentionData,
   type HostSessionLedgerFilters,
   type HostSessionLedgerItem,
@@ -72,6 +73,16 @@ function LedgerBadges({ item }: { item: HostSessionLedgerItem }) {
       ))}
     </span>
   );
+}
+
+function appliedConditions(filters: HostSessionLedgerFilters) {
+  const records = { NOT_STARTED: "기록 시작 전", INCOMPLETE: "기록 미완료", COMPLETE: "기록 완료" };
+  return [
+    filters.search,
+    filters.state && stateLabel(filters.state),
+    filters.recordStatus && records[filters.recordStatus],
+    filters.needsAttention === null ? null : filters.needsAttention ? "확인 필요" : "확인 완료",
+  ].filter(Boolean).join(" · ");
 }
 
 function LedgerFilters({ filters, onFiltersChange }: Pick<HostSessionLedgerProps, "filters" | "onFiltersChange">) {
@@ -232,15 +243,17 @@ function DesktopLedger({
   );
 }
 
-function MobileLedger({
+function YearLedger({
   items,
   LinkComponent,
+  mobileOnly,
 }: {
   items: HostSessionLedgerItem[];
   LinkComponent: HostSessionLedgerLinkComponent;
+  mobileOnly: boolean;
 }) {
   return (
-    <div className="mobile-only nr-ledger-years">
+    <div className={mobileOnly ? "mobile-only nr-ledger-years" : "nr-ledger-years"}>
       {items.map((item, index) => {
         const year = item.date.slice(0, 4);
         const date = item.date.replace(/^\d{4}-0?(\d{1,2})-0?(\d{1,2})$/, "$1월 $2일");
@@ -253,7 +266,10 @@ function MobileLedger({
                 className="nr-ledger-link"
                 aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
               >
-                <strong>{item.bookTitle}</strong>
+                <strong>
+                  {(item.state === "OPEN" || item.state === "DRAFT") && <small>{stateLabel(item.state)}</small>}
+                  {item.bookTitle}
+                </strong>
                 <time dateTime={item.date}>{date}</time>
                 <ReaderIcon name="next" size={18} />
               </LinkComponent>
@@ -290,21 +306,42 @@ export function HostSessionLedger({
   onRetry,
   newSessionHref = "/app/host/sessions/new",
 }: HostSessionLedgerProps) {
+  const applied = appliedConditions(filters);
+  const [table, setTable] = useState(false);
   return (
     <div className="stack" style={{ "--stack": "16px", minWidth: 0 } as React.CSSProperties}>
       <div className="nr-next-session">
-        <h2>다음 회차</h2>
+        <div className="nr-ledger-heading">
+          <h2>다음 회차</h2>
+          <button type="button" className="desktop-only" onClick={() => setTable(!table)}>
+            {table ? "연도별로 보기" : "표로 보기"}
+          </button>
+        </div>
         <LinkComponent to={newSessionHref} aria-label="새 모임 만들기">
           다음 모임 만들기 <ReaderIcon name="next" size={18} />
         </LinkComponent>
+        <LinkComponent to="/app/book-polls">
+          다음 책 고르기 <ReaderIcon name="next" size={18} />
+        </LinkComponent>
+        <div className="nr-ledger-filters">
+          <details className="nr-host-extra" open={Boolean(applied)}>
+            <summary>
+              <span>회차 검색과 필터</span>
+              {applied && <strong>{applied}</strong>}
+            </summary>
+            <LedgerFilters key={filters.search} filters={filters} onFiltersChange={onFiltersChange} />
+          </details>
+          {applied && (
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => onFiltersChange(normalizeHostSessionLedgerFilters(new URLSearchParams()))}
+            >
+              조건 초기화
+            </button>
+          )}
+        </div>
       </div>
-      <details
-        className="nr-host-extra"
-        open={Boolean(filters.search || filters.state || filters.recordStatus || filters.needsAttention !== null)}
-      >
-        <summary>회차 검색과 필터</summary>
-        <LedgerFilters key={filters.search} filters={filters} onFiltersChange={onFiltersChange} />
-      </details>
       {errorMessage ? (
         <div className="surface-quiet" role="alert" style={{ padding: 18 }}>
           <p className="small" style={{ margin: 0 }}>
@@ -322,12 +359,12 @@ export function HostSessionLedger({
         </div>
       ) : items.length === 0 ? (
         <div className="surface-quiet small" style={{ padding: 18 }}>
-          조건에 맞는 모임 기록이 없습니다.
+          {applied ? "조건에 맞는 모임 기록이 없습니다." : "아직 만든 모임이 없습니다."}
         </div>
       ) : (
         <>
-          <DesktopLedger items={items} LinkComponent={LinkComponent} />
-          <MobileLedger items={items} LinkComponent={LinkComponent} />
+          {table && <DesktopLedger items={items} LinkComponent={LinkComponent} />}
+          <YearLedger items={items} LinkComponent={LinkComponent} mobileOnly={table} />
         </>
       )}
       {nextCursor ? (

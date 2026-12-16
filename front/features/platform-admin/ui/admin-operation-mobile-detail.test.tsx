@@ -147,7 +147,7 @@ describe("AdminOperationMobileDetail", () => {
     await user.click(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ }));
 
     expect(screen.getByText("현재 상태 · 해결됨")).toBeInTheDocument();
-    expect(screen.getByText("해결 후 재개방 2회")).toBeInTheDocument();
+    expect(screen.getByText("다시 발생 2회")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "목록으로" })).toHaveClass(
       "admin-operation-control--touch",
     );
@@ -166,7 +166,33 @@ describe("AdminOperationMobileDetail", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("현재 조건에 맞는 처리할 일이 없습니다.")).toBeInTheDocument();
+    expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+});
+
+it("keeps the original opening after snooze expiry and shows it only in mobile detail", async () => {
+  const item = operationCase({ version: 2 });
+  const source = { ...item.source, message: "정상", sourceLabel: "알림", statusLabel: "정상", canRetry: false };
+  const view = { ...operationsView(item), sources: [source], allSourcesAvailable: true };
+  render(<MemoryRouter>
+    <AdminOperationMobileDetail
+      view={view}
+      onSelectCase={vi.fn()}
+      lifecycleControls={null}
+      history={[
+        { fromState: "SNOOZED", toState: "OPEN", reasonCode: "SIGNAL_REOPENED", action: null,
+          occurredAt: "2026-08-04T09:59:00Z", caseVersion: 2 },
+        { fromState: "OPEN", toState: "SNOOZED", reasonCode: "OPERATOR_SNOOZED", action: "SNOOZE",
+          occurredAt: "2026-08-04T08:15:00Z", caseVersion: 1 },
+        { fromState: null, toState: "OPEN", reasonCode: "SIGNAL_OPENED", action: null,
+          occurredAt: "2026-08-04T08:00:00Z", caseVersion: 0 },
+      ]}
+    />
+  </MemoryRouter>);
+  expect(screen.queryByText("이번 발생 후 경과")).toBeNull();
+  await userEvent.setup().click(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ }));
+  expect(screen.getByText("2시간 · 미룬 시간 포함")).toBeVisible();
+  expect(screen.getByText("보류 기간이 끝나 다시 열림")).toBeVisible();
+  expect(screen.queryByText("문제 신호 다시 발생")).toBeNull();
 });

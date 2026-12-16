@@ -190,6 +190,28 @@ class FrontendZodSchemaContractTest
         }
 
         @Test
+        fun `guest archive list matches both excerpt shapes across cursor pages`() {
+            val path = "/api/public/clubs/reading-sai/browse/archive?limit=1&includeExcerpt=true"
+            // Seeded session 7 has no summary. Session 6 on the next page has a summary.
+            val first =
+                mockMvc
+                    .get(path)
+                    .andExpect { status { isOk() } }
+                    .andReturn()
+                    .response.contentAsString
+            assertJsonShapeMatches(first, "guest-archive-list-without-excerpt.json")
+
+            val nextCursor = objectMapper.readTree(first).get("nextCursor").asText()
+            val second =
+                mockMvc
+                    .get(path) { param("cursor", nextCursor) }
+                    .andExpect { status { isOk() } }
+                    .andReturn()
+                    .response.contentAsString
+            assertJsonShapeMatches(second, "guest-archive-list.json")
+        }
+
+        @Test
         @Sql(
             statements = [
                 CLEANUP_CONTRACT_GUEST_ARCHIVE_SQL,

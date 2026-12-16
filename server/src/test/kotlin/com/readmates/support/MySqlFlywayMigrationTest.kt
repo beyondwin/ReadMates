@@ -81,7 +81,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(9)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(17)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -93,7 +93,8 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("51")
+            assertThat(latestVersion).isEqualTo("59")
+            assertPreparationSchema(upgradeJdbc)
             assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
             assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()
             assertAtomicAdminReplaySchema(upgradeJdbc)
@@ -372,7 +373,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(7)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(15)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -384,7 +385,8 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("51")
+            assertThat(latestVersion).isEqualTo("59")
+            assertPreparationSchema(upgradeJdbc)
             assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
             assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()
             assertAtomicAdminReplaySchema(upgradeJdbc)
@@ -1010,6 +1012,22 @@ class MySqlFlywayMigrationTest(
         val auditId: String = UUID.randomUUID().toString(),
         val confirmationId: String = UUID.randomUUID().toString(),
     )
+
+    private fun assertPreparationSchema(db: JdbcTemplate) {
+        assertThat(db.queryForObject("select count(*) from preparation_drafts", Int::class.java)).isZero()
+        val versions =
+            listOf(
+                Triple("questions", "question_version", "1"),
+                Triple("session_participants", "question_submission_version", "0"),
+                Triple("session_participants", "question_draft_version", "0"),
+            )
+        versions.forEach { (table, column, initial) ->
+            val metadata = columnMetadata(db, table, column)
+            assertThat(metadata["IS_NULLABLE"]).isEqualTo("NO")
+            assertThat(metadata["COLUMN_DEFAULT"].toString()).isEqualTo(initial)
+            assertThat(db.queryForObject("select count(*) from $table where $column <> ?", Int::class.java, initial)).isZero()
+        }
+    }
 
     private fun assertAtomicAdminReplaySchema(jdbcTemplate: JdbcTemplate) {
         assertAtomicAdminReplayColumns(jdbcTemplate)

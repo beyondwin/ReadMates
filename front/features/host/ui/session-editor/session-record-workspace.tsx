@@ -209,6 +209,7 @@ export function SessionRecordWorkspace({
   actions,
 }: SessionRecordWorkspaceProps): JSX.Element {
   const canUseAi = Boolean(creation.sessionId) && Boolean(creation.clubSlug);
+  const hasDraftDocument = Boolean(draft.source && draft.snapshot.feedbackDocument.markdown.trim());
   const rovingSource = source === "ai" && !canUseAi ? "manual" : source;
   const [visitedSources, setVisitedSources] = useState<Set<HostSessionDraftSource>>(
     () => new Set([source]),
@@ -258,24 +259,16 @@ export function SessionRecordWorkspace({
       style={{ "--stack": "20px", padding: 24, minWidth: 0 } as CSSProperties}
     >
       <header>
-        <div className="eyebrow">모임 기록</div>
+        {meeting && <div className="eyebrow">{meeting.bookTitle}</div>}
         <h2 className="h3 editorial" style={{ margin: "6px 0 0" }}>기록 편집</h2>
       </header>
 
       <div
         className="rm-session-record-workspace__context"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-          border: "1px solid var(--line-soft)",
-          borderRadius: "var(--radius-md)",
-          overflow: "hidden",
-        }}
       >
         <section
           role="region"
           aria-labelledby="session-record-workspace-applied"
-          style={{ padding: 16, minWidth: 0, overflowWrap: "anywhere" }}
         >
           <h3 id="session-record-workspace-applied" className="eyebrow" style={{ margin: 0 }}>
             현재 적용본
@@ -310,12 +303,6 @@ export function SessionRecordWorkspace({
         <section
           role="region"
           aria-labelledby="session-record-workspace-draft"
-          style={{
-            padding: 16,
-            minWidth: 0,
-            overflowWrap: "anywhere",
-            borderLeft: "1px solid var(--line-soft)",
-          }}
         >
           <h3 id="session-record-workspace-draft" className="eyebrow" style={{ margin: 0 }}>
             작업 중인 초안
@@ -325,11 +312,11 @@ export function SessionRecordWorkspace({
               {draft.source ? draftStatusLabel(draft.saveState) : "준비된 초안 없음"}
             </span>
             <span className="badge">
-              {draft.snapshot.feedbackDocument.fileName ? "초안 문서" : "초안 문서 없음"}
+              {hasDraftDocument ? "초안 문서" : "초안 문서 없음"}
             </span>
           </div>
           <p className="small" style={{ margin: "10px 0 0" }}>
-            {draft.source ? `작성 방식 · ${draftSourceLabels[draft.source]}` : "아래에서 작성 방식을 선택하세요."}
+            {draft.source ? `작성 방식 · ${draftSourceLabels[draft.source]}` : "내용을 입력하면 초안으로 저장돼요."}
           </p>
           {draft.updatedAt ? (
             <p className="tiny mono" style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
@@ -337,7 +324,7 @@ export function SessionRecordWorkspace({
               <time dateTime={draft.updatedAt}>{formatDateTimeLabel(draft.updatedAt)}</time>
             </p>
           ) : null}
-          {draft.snapshot.feedbackDocument.fileName ? (
+          {hasDraftDocument && draft.snapshot.feedbackDocument.fileName ? (
             <p className="tiny" style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
               {draft.snapshot.feedbackDocument.fileName}
             </p>
@@ -347,11 +334,6 @@ export function SessionRecordWorkspace({
         <section
           role="region"
           aria-labelledby="session-record-workspace-next"
-          style={{
-            padding: 16,
-            minWidth: 0,
-            borderLeft: "1px solid var(--line-soft)",
-          }}
         >
           <h3 id="session-record-workspace-next" className="eyebrow" style={{ margin: 0 }}>
             다음 할 일
@@ -367,7 +349,6 @@ export function SessionRecordWorkspace({
 
       <section aria-labelledby="session-record-creation-title" className="stack" style={{ "--stack": "12px" } as CSSProperties}>
         <div>
-          <div className="eyebrow">초안 만들기</div>
           <h3 id="session-record-creation-title" className="h4 editorial" style={{ margin: "4px 0 0" }}>
             시작 방법을 선택하세요
           </h3>
@@ -445,6 +426,7 @@ export function SessionRecordWorkspace({
                   error={creation.importError}
                   expectedDraftRevision={creation.expectedDraftRevision}
                   onAigenCommitted={handleAigenCommitted}
+                  onWriteManually={returnToCommonEditor}
                   onFileSelected={actions.onImportFileSelected}
                   onCommit={actions.onImportCommit}
                 />

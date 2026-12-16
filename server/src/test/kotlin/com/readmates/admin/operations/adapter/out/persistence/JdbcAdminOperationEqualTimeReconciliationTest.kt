@@ -23,6 +23,9 @@ import org.springframework.test.context.jdbc.Sql
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 private const val EQUAL_TIME_ACTOR_ID = "00000000-0000-0000-0000-00000000a201"
 private const val EQUAL_TIME_CLEANUP_SQL = """
@@ -41,6 +44,33 @@ class JdbcAdminOperationEqualTimeReconciliationTest(
     @param:Autowired private val adapter: JdbcAdminOperationCaseAdapter,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
 ) : ReadmatesMySqlIntegrationTestSupport() {
+    @Test
+    fun `concurrent list refreshes reuse open cases regardless of signal order`() {
+        val now = instant(hour = 5)
+        val first = signal(sourceKey = "delivery-backlog:first", observedAt = now)
+        val second = signal(sourceKey = "delivery-backlog:second", observedAt = now)
+        adapter.recordSourceFreshness(
+            AdminOperationSourceFreshness(first.sourceType, AdminOperationSourceStatus.AVAILABLE, now, now, true),
+        )
+        val opened = adapter.reconcile(batch(first, second), now)
+        val start = CyclicBarrier(2)
+        Executors.newFixedThreadPool(2).use { pool ->
+            val results =
+                listOf(batch(first, second), batch(second, first)).map { signals ->
+                    pool.submit<List<UUID>> {
+                        List(5) {
+                            start.await(5, TimeUnit.SECONDS)
+                            adapter.reconcile(signals, now).map { it.id }
+                        }.last()
+                    }
+                }
+            results.forEach { result ->
+                assertThat(result.get(20, TimeUnit.SECONDS)).containsExactlyInAnyOrderElementsOf(opened.map { it.id })
+            }
+        }
+        opened.forEach { assertThat(adapter.history(it.id, 10)).hasSize(1) }
+    }
+
     @Test
     fun `equal-time authoritative omission does not resolve an active observation`() {
         val observedAt = instant(hour = 5)

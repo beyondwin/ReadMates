@@ -79,6 +79,7 @@ const data: MyPageRouteData = {
 function renderRoute(
   initialEntry = "/clubs/reading-sai/app/me",
   onProfileUpdated = vi.fn().mockResolvedValue(undefined),
+  canEditProfile = true,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -88,7 +89,7 @@ function renderRoute(
     ...render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <MyPageRoute canEditProfile clubSlug="reading-sai" onProfileUpdated={onProfileUpdated} />
+        <MyPageRoute canEditProfile={canEditProfile} clubSlug="reading-sai" onProfileUpdated={onProfileUpdated} />
       </MemoryRouter>
     </QueryClientProvider>,
     ),
@@ -116,6 +117,45 @@ describe("MyPageRoute", () => {
     vi.useRealTimers();
   });
 
+  it("opens the club portrait page, preserves a legacy selection and saves a new portrait once", async () => {
+    route.loaderData = { ...data, profile: { ...data.profile, avatarKey: "mushroom-green-book" } };
+    const user = userEvent.setup();
+    const { onProfileUpdated } = renderRoute();
+    const link = screen.getByRole("link", { name: "내 초상" });
+    expect(link).toHaveAttribute("href", "/clubs/reading-sai/app/me?edit=avatar");
+    await user.click(link);
+    expect(screen.getByRole("heading", { level: 1, name: "내 초상" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /책 읽는 독자/, pressed: true }));
+    expect(mutations.profile).not.toHaveBeenCalled();
+    const cat = screen.getByRole("button", { name: /고양이/ });
+    await user.click(cat);
+    expect(cat).toHaveAttribute("aria-pressed", "true");
+    expect(mutations.profile).toHaveBeenCalledExactlyOnceWith({ displayName: data.profile.displayName, avatarKey: "star-notebook" });
+    expect(onProfileUpdated).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("link", { name: "내 공간으로" }));
+    expect(screen.getByRole("heading", { name: data.profile.displayName })).toBeVisible();
+  });
+
+  it("leaves the saved portrait selected after an error and lets the reader retry", async () => {
+    const user = userEvent.setup();
+    mutations.profile.mockRejectedValueOnce(new Error("offline"));
+    renderRoute("/clubs/reading-sai/app/me?edit=avatar");
+    const cat = screen.getByRole("button", { name: /고양이/ });
+    await user.click(cat);
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.getByRole("button", { name: /책 읽는 독자/, pressed: true })).toBeVisible();
+    await user.click(cat);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(cat).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the direct portrait URL read-only without edit permission", () => {
+    renderRoute("/clubs/reading-sai/app/me?edit=avatar", undefined, false);
+    expect(screen.queryByRole("group", { name: "독자 초상 목록" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "내 초상" })).toBeNull();
+  });
+
   it("renders the profile before cumulative achievements without participation-only controls", () => {
     renderRoute();
 
@@ -126,10 +166,11 @@ describe("MyPageRoute", () => {
       "/assets/reader/letters.webp#14",
     );
     expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link", { name: /내게 온 피드백/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /최근 모임 피드백/ })).toHaveAttribute(
       "href",
       "/clubs/reading-sai/app/feedback/session%20%2F%209",
     );
+    screen.getByText("누적 독서 활동").click();
     expect(screen.getByText("읽고, 묻고, 기록해 온 시간")).toBeVisible();
     expect(screen.queryByRole("link", { name: "기록 보기" })).toBeNull();
     expect(screen.queryByRole("link", { name: "계정 관리" })).toBeNull();
@@ -156,7 +197,7 @@ describe("MyPageRoute", () => {
   ])("assembles utility links from the %s My Space route", (_, initialEntry, appBasePath) => {
     renderRoute(initialEntry);
 
-    expect(screen.getByRole("link", { name: /알림.*받은 알림과 수신 설정/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /알림.*수신 설정/ })).toHaveAttribute(
       "href",
       `${appBasePath}/notifications`,
     );
@@ -176,12 +217,12 @@ describe("MyPageRoute", () => {
     await user.clear(displayName);
     await user.type(displayName, "변경한 멤버");
     await user.click(screen.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" }));
-    const dialog = screen.getByRole("dialog", { name: "초상 선택" });
+    const dialog = screen.getByRole("dialog", { name: "내 초상" });
     await user.click(within(dialog).getByRole("button", {
       name: "헤드폰, 헤드폰을 쓴 독자 선택",
     }));
     expect(mutations.profile).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "프로필로 돌아가기" }));
+    await user.click(within(dialog).getByRole("button", { name: "선택 후 프로필로" }));
     await user.click(screen.getByRole("button", { name: "변경사항 저장" }));
 
     expect(mutations.profile).toHaveBeenLastCalledWith({

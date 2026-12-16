@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLoaderData } from "react-router";
 import { leaveMembership } from "@/features/archive/api/archive-api";
 import type { MyPageResponse } from "@/features/archive/api/archive-contracts";
@@ -11,12 +12,13 @@ async function submitLeaveMembership() {
   }
 }
 
-export function AccountSettingsRoute() {
+export function AccountSettingsRoute({ logout }: { logout?: ReactNode }) {
   const data = useLoaderData() as MyPageResponse;
 
   return (
     <AccountSettingsPage
       data={data}
+      logout={logout}
       onLeaveMembership={submitLeaveMembership}
     />
   );

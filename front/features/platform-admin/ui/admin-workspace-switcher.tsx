@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ReaderIcon } from "@readmates/design-system";
 import { Link } from "react-router";
 import type { AdminWorkspaceDestination } from "@/features/platform-admin/model/admin-workspace-switcher-model";
 
@@ -12,6 +13,23 @@ export function AdminWorkspaceSwitcher({ accountLabel, destinations, onOtherAcco
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
 
   async function handleOtherAccountLogin() {
     setBusy(true);
@@ -29,18 +47,31 @@ export function AdminWorkspaceSwitcher({ accountLabel, destinations, onOtherAcco
   }
 
   return (
-    <div className="admin-workspace-switcher">
+    <div
+      ref={root}
+      className="admin-workspace-switcher"
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape") return;
+        event.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }}
+    >
       <button
+        ref={trigger}
         type="button"
         className="btn btn-ghost btn-sm admin-workspace-switcher__trigger"
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
         내 공간
+        <span aria-hidden="true" className="nr-workspace-symbol">
+          <ReaderIcon name={open ? "close" : "menu"} size={18} />
+        </span>
       </button>
       {open ? (
-        <div className="admin-workspace-switcher__menu" role="menu" aria-label="내 ReadMates 공간">
+        <div id={panelId} className="admin-workspace-switcher__menu" role="group" aria-label="내 ReadMates 공간">
           <div className="admin-workspace-switcher__head">
             <p className="eyebrow">내 ReadMates 공간</p>
             <p className="tiny muted">{accountLabel}</p>
@@ -58,9 +89,7 @@ export function AdminWorkspaceSwitcher({ accountLabel, destinations, onOtherAcco
                 >
                   <span className="admin-workspace-switcher__club">{destination.clubName}</span>
                   <span className="admin-workspace-switcher__meta">
-                    <span className="badge">{destination.role}</span>
-                    <span className="badge">{destination.status}</span>
-                    <span>{destination.label}</span>
+                    {destination.label} <span aria-hidden="true">→</span>
                   </span>
                 </Link>
               ))

@@ -36,7 +36,7 @@ export function AdminCommandStatus(props: AdminCommandStatusProps) {
     >
       <span className="admin-command-status__source">{props.sourceStatusLabel}</span>
       <Separator />
-      <span>{props.openCount}건 활성</span>
+      <span>{isDegraded ? "확인된" : "전체"} 미해결 {props.openCount}건</span>
       <Separator />
       <span>{props.generatedAtLabel} 기준</span>
     </div>

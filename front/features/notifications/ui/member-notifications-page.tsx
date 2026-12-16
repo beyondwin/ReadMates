@@ -1,5 +1,6 @@
 import { ReaderIcon } from "@readmates/design-system";
-import type { MouseEvent } from "react";
+import { useContext, type MouseEvent } from "react";
+import { ReaderClubName } from "@/shared/ui/reader-club";
 import { useInRouterContext, useLocation } from "react-router";
 import { getMemberNotificationLinkView } from "@/features/notifications/model/notification-link-model";
 import type { ReadmatesReturnState } from "@/shared/routing/readmates-route-state";
@@ -115,6 +116,7 @@ function MemberNotificationsPageContent({
   onLoadMore,
   routePathname,
 }: MemberNotificationsPageProps & { routePathname: string }) {
+  const clubName = useContext(ReaderClubName);
   const unreadLabel =
     unreadCount > 0 ? `새 알림 ${unreadCount}개` : "새 알림이 없습니다";
   const readAllDisabled =
@@ -125,12 +127,13 @@ function MemberNotificationsPageContent({
       <section className="container rm-member-notifications-page__body">
         <header className="rm-member-notifications-header">
           <div>
-            <h1 className="rm-member-notifications-header__title">알림</h1>
-            <p className="rm-member-notifications-header__summary">
-              {unreadLabel}
-            </p>
+            {clubName && <p className="eyebrow">{clubName}</p>}
+            <h1 className="rm-member-notifications-header__title">받은 알림</h1>
+            {(items.length > 0 || unreadCount > 0) && (
+              <p className="rm-member-notifications-header__summary">{unreadLabel}</p>
+            )}
           </div>
-          <button
+          {(unreadCount > 0 || markAllReadPending) && <button
             type="button"
             className="rm-member-notifications-header__read-all"
             onClick={onMarkAllRead}
@@ -138,7 +141,7 @@ function MemberNotificationsPageContent({
             aria-busy={markAllReadPending || undefined}
           >
             {markAllReadPending ? "읽음 처리 중…" : "모두 읽음"}
-          </button>
+          </button>}
         </header>
 
         <MemberNotificationTabs

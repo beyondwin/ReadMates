@@ -15,6 +15,7 @@ import com.readmates.session.application.InvalidQuestionSetException
 import com.readmates.session.application.InvalidSessionExposureException
 import com.readmates.session.application.InvalidSessionScheduleException
 import com.readmates.session.application.OpenSessionAlreadyExistsException
+import com.readmates.session.application.PreparationConflictException
 import com.readmates.shared.adapter.`in`.web.ApiErrorResponse
 import com.readmates.shared.adapter.`in`.web.apiErrorResponse
 import org.springframework.http.HttpStatus
@@ -24,6 +25,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
 class SessionApplicationErrorHandler {
+    @ExceptionHandler(PreparationConflictException::class)
+    fun handlePreparationConflict(): ResponseEntity<ApiErrorResponse> =
+        apiErrorResponse(
+            status = HttpStatus.CONFLICT,
+            code = "PREPARATION_CONFLICT",
+            message = "작성 중에 글이 바뀌었어요. 최신 내용을 확인해 주세요.",
+        )
+
     @ExceptionHandler(HostSessionDeletionHistoryExistsException::class)
     fun handleDeletionHistoryExists(): ResponseEntity<ApiErrorResponse> =
         apiErrorResponse(

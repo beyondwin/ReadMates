@@ -129,7 +129,7 @@ export function MemberList({
 }: {
   members: HostMemberListItem[];
   emptyText: string;
-  sectionDescription: string;
+  sectionDescription?: string;
   renderMeta: (member: HostMemberListItem) => string;
   renderProfileAction: (member: HostMemberListItem) => ReactNode;
   renderActions: (member: HostMemberListItem) => ReactNode;
@@ -138,9 +138,11 @@ export function MemberList({
   if (members.length === 0) {
     return (
       <div className="surface" style={{ padding: 28 }}>
-        <p className="small" style={{ color: "var(--text-2)", margin: "0 0 10px" }}>
-          {sectionDescription}
-        </p>
+        {sectionDescription && (
+          <p className="small" style={{ color: "var(--text-2)", margin: "0 0 10px" }}>
+            {sectionDescription}
+          </p>
+        )}
         <p className="body" style={{ margin: 0 }}>
           {emptyText}
         </p>
@@ -150,37 +152,37 @@ export function MemberList({
 
   return (
     <div className="stack" style={{ "--stack": "12px" } as CSSProperties}>
-      <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-        {sectionDescription}
-      </p>
+      {sectionDescription && (
+        <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
+          {sectionDescription}
+        </p>
+      )}
       {members.map((member) => (
         <article key={member.membershipId} className="surface nr-member-row">
           <div className="row-between nr-member-body">
-            <div className="nr-member-identity">
-              <div className="nr-member-summary">
-                <AvatarChip
-                  avatarKey={member.status === "LEFT" ? null : member.avatarKey}
-                  name={member.displayName}
-                  label=""
-                  sizeRole="member"
-                />
-                <h2 className="h4 editorial" style={{ margin: 0 }}>
-                  {member.displayName}
-                </h2>
-                {member.role === "HOST" ? <span className="badge badge-accent badge-dot">호스트</span> : null}
-              </div>
-              {member.currentSessionParticipationStatus === "REMOVED" && member.status === "ACTIVE" && <small>이번 모임 제외</small>}
-            </div>
             <details className="nr-member-tools" open={member.status === "VIEWER"}>
               <summary aria-label={member.displayName + " 관리"}>
-                관리 <ReaderIcon name="next" size={16} />
+                <h2 className="nr-member-identity" aria-label={member.displayName}>
+                  <AvatarChip
+                    avatarKey={member.status === "LEFT" ? null : member.avatarKey}
+                    name={member.displayName}
+                    label=""
+                    sizeRole="member"
+                  />
+                  <span className="nr-member-summary">
+                    <strong>{member.displayName}</strong>
+                    {member.role === "HOST" && <small>호스트</small>}
+                    {member.currentSessionParticipationStatus === "REMOVED" && member.status === "ACTIVE" && <small>이번 모임 제외</small>}
+                  </span>
+                  <ReaderIcon name="more" size={18} />
+                </h2>
               </summary>
               <div className="nr-member-contact">
                 <span className={statusBadgeClass(member.status)}>{statusBadgeLabels[member.status]}</span>
                 {!(member.currentSessionParticipationStatus === "REMOVED" && member.status === "ACTIVE") && <span className={renderCurrentSessionBadge(member).className}>{renderCurrentSessionBadge(member).label}</span>}
-              <p className="small" style={{ margin: "4px 0 0", color: "var(--text-2)" }}>
-                {renderMeta(member)}
-              </p>
+                <p className="small" style={{ margin: "4px 0 0", color: "var(--text-2)" }}>
+                  {renderMeta(member)}
+                </p>
               </div>
               <div className="row nr-member-actions">
                 {renderProfileAction(member)}

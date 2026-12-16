@@ -1,5 +1,6 @@
 package com.readmates.auth.adapter.`in`.web
 
+import com.readmates.auth.application.model.ClubSessionSummary
 import com.readmates.auth.application.model.JoinedClubSummary
 import com.readmates.auth.domain.MembershipRole
 import com.readmates.auth.domain.MembershipStatus
@@ -139,6 +140,7 @@ data class AuthJoinedClub(
     val role: MembershipRole,
     val status: MembershipStatus,
     val primaryHost: String?,
+    val currentSession: ClubSessionSummary? = null,
 ) {
     companion object {
         fun from(summary: JoinedClubSummary): AuthJoinedClub =

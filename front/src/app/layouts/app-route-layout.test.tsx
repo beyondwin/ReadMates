@@ -108,11 +108,17 @@ function renderHostLayout({
   );
 }
 
-function expectSessionLinks(href: string) {
-  const links = screen.getAllByRole("link", { name: "회차" });
-  expect(links).toHaveLength(2);
-  for (const link of links) {
-    expect(link).toHaveAttribute("href", href);
+function expectSessionLinks(sessionId: string | null) {
+  const ledger = "/app/host/sessions";
+  for (const [name, href] of [
+    ["회차", sessionId ? ledger : ledger + "/new"],
+    ["마감·기록", sessionId ? ledger + "/" + sessionId + "/closing" : ledger],
+  ]) {
+    const links = screen.getAllByRole("link", { name });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", href);
+    }
   }
 }
 
@@ -216,8 +222,6 @@ describe("AppRouteLayout host session navigation", () => {
       operation: "open" as const,
       initialSessionId: null,
       nextSessionId: "session-7",
-      initialHref: "/app/host/sessions/new",
-      nextHref: "/app/host/sessions/session-7/edit",
       mutationPath: "/api/bff/api/host/sessions/session-7/open",
       mutationMethod: "POST",
     },
@@ -225,8 +229,6 @@ describe("AppRouteLayout host session navigation", () => {
       operation: "close" as const,
       initialSessionId: "session-7",
       nextSessionId: null,
-      initialHref: "/app/host/sessions/session-7/edit",
-      nextHref: "/app/host/sessions/new",
       mutationPath: "/api/bff/api/host/sessions/session-7/close",
       mutationMethod: "POST",
     },
@@ -234,8 +236,6 @@ describe("AppRouteLayout host session navigation", () => {
       operation: "delete" as const,
       initialSessionId: "session-7",
       nextSessionId: null,
-      initialHref: "/app/host/sessions/session-7/edit",
-      nextHref: "/app/host/sessions/new",
       mutationPath: "/api/bff/api/host/sessions/session-7",
       mutationMethod: "DELETE",
     },
@@ -245,8 +245,6 @@ describe("AppRouteLayout host session navigation", () => {
       operation,
       initialSessionId,
       nextSessionId,
-      initialHref,
-      nextHref,
       mutationPath,
       mutationMethod,
     }) => {
@@ -280,9 +278,9 @@ describe("AppRouteLayout host session navigation", () => {
         child: <SessionMutationHarness operation={operation} />,
       });
 
-      await waitFor(() => expectSessionLinks(initialHref));
+      await waitFor(() => expectSessionLinks(initialSessionId));
       await user.click(screen.getByRole("button", { name: operation }));
-      await waitFor(() => expectSessionLinks(nextHref));
+      await waitFor(() => expectSessionLinks(nextSessionId));
 
       expect(
         fetchMock.mock.calls.filter(([input]) => input.toString() === "/api/bff/api/sessions/current"),
@@ -337,7 +335,7 @@ describe("AppRouteLayout host session navigation", () => {
       await retryRequest.promise;
     });
 
-    await waitFor(() => expectSessionLinks("/app/host/sessions/session-9/edit"));
+    await waitFor(() => expectSessionLinks("session-9"));
     expect(currentRequest).toBe(2);
   });
 });

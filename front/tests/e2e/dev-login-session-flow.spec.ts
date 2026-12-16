@@ -22,6 +22,7 @@ function expectedGoogleInviteHref(inviteUrl: string) {
 
 async function loginAsDevAccount(page: Page, accountName: RegExp) {
   await page.goto("/login");
+  await page.getByText("개발 계정으로 로그인").click();
   await page.getByRole("button", { name: accountName }).click();
   await expect(page).toHaveURL(/\/app\/?$/);
 }
@@ -50,7 +51,7 @@ test("host creates member-visible upcoming session then starts it", async ({ pag
   await page.goto("/app/host");
 
   await page.getByRole("link", { name: "새 모임 만들기" }).first().click();
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("7회차 · E2E 예정 책");
   await page.getByLabel("책 제목").fill("E2E 예정 책");
   await page.getByLabel("저자").fill("E2E 저자");
@@ -68,7 +69,7 @@ test("host creates member-visible upcoming session then starts it", async ({ pag
   await expect(page.getByRole("dialog", { name: "알림 보내기" })).toBeVisible();
   await page.getByRole("button", { name: "이번에는 보내지 않기" }).click();
 
-  await loginAsDevAccount(page, /멤버1/);
+  await loginAsDevAccount(page, /안도윤/);
   await page.goto("/app");
   await expect(page.locator(".nr-between").getByText("E2E 예정 책")).toBeVisible();
 
@@ -86,12 +87,15 @@ test("host creates member-visible upcoming session then starts it", async ({ pag
     page.locator(".rm-current-session-desktop").getByRole("heading", { level: 1, name: "E2E 예정 책" }),
   ).toBeVisible();
 
-  await loginAsDevAccount(page, /멤버1/);
+  await loginAsDevAccount(page, /안도윤/);
   await page.goto("/app");
   await expect(page.locator(".nr-table").getByRole("button",{name:"참석 응답"})).toBeVisible();
   await page.goto("/app/session/current");
   const currentSessionDesktop = page.locator(".rm-current-session-desktop");
-  await expect(currentSessionDesktop.getByText("모임 준비")).toBeVisible();
+  await expect(currentSessionDesktop.getByRole("heading", { name: /읽는 중/ })).toBeVisible();
+  await expect(currentSessionDesktop.getByRole("textbox", { name: "질문 1 내용" })).toHaveCount(0);
+  await currentSessionDesktop.locator(".nr-prep-tools > summary").click();
+  await expect(currentSessionDesktop.getByText("모임 준비", { exact: true })).toBeVisible();
   await expect(currentSessionDesktop.getByText("참석 여부를 알려 주세요.")).toBeVisible();
 });
 
@@ -99,7 +103,7 @@ test("host creates session seven and member sees current session", async ({ page
   await loginWithGoogleFixture(page, "host@example.com");
 
   await page.goto("/app/host/sessions/new");
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("7회차 모임 · 테스트 책");
   await page.getByLabel("책 제목").fill("테스트 책");
   await page.getByLabel("저자").fill("테스트 저자");
@@ -119,10 +123,11 @@ test("host creates session seven and member sees current session", async ({ page
   await loginWithGoogleFixture(page, "member5@example.com");
   await page.goto("/app/session/current");
   await expect(page.getByRole("heading", { level: 1, name: "테스트 책" })).toBeVisible();
+  await page.getByRole("button", { name: "참석 의사", exact: true }).click();
   const rsvpResponse = page.waitForResponse(
     (response) => response.url().includes("/api/bff/api/sessions/current/rsvp") && response.status() === 200,
   );
-  await page.getByRole("button", { name: "참석" }).click();
+  await page.getByRole("button", { name: "참석", exact: true }).click();
   await rsvpResponse;
 });
 
@@ -130,7 +135,7 @@ test("host invites a new member and invite page uses Google acceptance", async (
   await loginWithGoogleFixture(page, "host@example.com");
 
   await page.goto("/app/host/sessions/new");
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("7회차 모임 · 초대 테스트 책");
   await page.getByLabel("책 제목").fill("초대 테스트 책");
   await page.getByLabel("저자").fill("초대 테스트 저자");
@@ -140,6 +145,10 @@ test("host invites a new member and invite page uses Google acceptance", async (
   await startUpcomingSession(page, "초대 테스트 책");
 
   await page.goto("/app/host/invitations");
+  const inviteForm = page.locator(".nr-invite-create");
+  if (!(await inviteForm.evaluate(element => element.hasAttribute("open")))) {
+    await inviteForm.getByText("새 초대장 만들기", { exact: true }).click();
+  }
   await page.getByLabel("이름").fill("초대테스트");
   await page.getByLabel("초대 이메일").fill(invitedEmail);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
@@ -154,7 +163,8 @@ test("host invites a new member and invite page uses Google acceptance", async (
 
   await page.goto(inviteUrl);
   await expect(page.getByText("초대테스트")).toBeVisible();
-  await expect(page.getByText(invitedEmail, { exact: true })).toBeVisible();
+  await expect(page.locator(".nr-invite-account")).toContainText("@");
+  await expect(page.getByText(invitedEmail, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
     "href",
     expectedGoogleInviteHref(inviteUrl),

@@ -1,6 +1,6 @@
 
 import { ReaderIcon } from "@readmates/design-system";
-import { ReaderClubName } from "./reader-club";
+import { ReaderClubCadence, ReaderClubName } from "./reader-club";
 import { useContext, type ComponentType, type CSSProperties, useRef, useState } from "react";
 import type { FeedFilter, NoteFeedItem, NoteSessionItem } from "@/shared/model/notes-feed-model";
 import { resolveSelectedSession } from "@/shared/model/notes-feed-model";
@@ -28,6 +28,7 @@ export type NotesFeedPageProps = {
   onFilterChange?: (filter: FeedFilter) => void;
   onLoadMoreItems?: LoadMoreCallback;
   onLoadMoreNoteSessions?: LoadMoreCallback;
+  canVote?: boolean;
   LinkComponent?: ComponentType<NotesLinkProps>;
   copy?: NotesFeedCopy & { description?: string };
 };
@@ -37,6 +38,7 @@ export default function NotesFeedPage({
   noteSessions,
   selectedSessionId,
   selectedSession,
+  canVote = false,
   overview = false,
   initialFilter = "all",
   onFilterChange,
@@ -46,6 +48,7 @@ export default function NotesFeedPage({
   copy,
 }: NotesFeedPageProps) {
   const clubName = useContext(ReaderClubName);
+  const cadence = useContext(ReaderClubCadence);
   const [fallbackFilter, setFallbackFilter] = useState<FeedFilter>(initialFilter);
   const [sessionQuery, setSessionQuery] = useState("");
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -68,20 +71,32 @@ export default function NotesFeedPage({
     setFallbackFilter(nextFilter);
   };
 
-  if (overview && LinkComponent && feedItems.length) {
+  if (overview && LinkComponent && (cadence || feedItems.length || canVote)) {
     const entries = feedItems.slice(0, 2);
     const topics = { QUESTION: "질문", ONE_LINE_REVIEW: "한줄평", LONG_REVIEW: "서평", HIGHLIGHT: "하이라이트" };
     return (
       <main className="nr-notebook">
         {clubName && <p className="eyebrow">{clubName}</p>}
         <h1 className="h1">클럽 노트</h1>
-        <h2>함께 남긴 것들</h2>
-        {entries.map((entry, index) => (
+        <h2>{cadence ? "모임 안내" : "함께 남긴 것들"}</h2>
+        {cadence ? (
+          <>
+            <article>
+              <h3>{cadence}</h3>
+              <p>각자 질문 두 개를 준비해요. 모임 전에 다른 분들의 질문도 미리 읽어 보세요.</p>
+            </article>
+            <article>
+              <h3>화상 모임에 들어오면</h3>
+              <p>서로의 질문을 골라 같은 책을 어디서 다르게 읽었는지 이야기해요.</p>
+            </article>
+          </>
+        ) : entries.map((entry, index) => (
           <article key={index}>
             <h3>{entry.bookTitle} · {topics[entry.kind]}</h3>
             <p>{entry.text}</p>
           </article>
         ))}
+        {canVote && <LinkComponent to="/app/book-polls">다음 책 고르기 <ReaderIcon name="next" size={19} /></LinkComponent>}
         <div>
           <LinkComponent to="/app/archive">모임 기록 <ReaderIcon name="next" size={19} /></LinkComponent>
           <LinkComponent to="/app/notes?view=feed">회차별 노트 <ReaderIcon name="next" size={19} /></LinkComponent>
@@ -177,6 +192,17 @@ export default function NotesFeedPage({
           ::view-transition-old(rm-notes-feed-content),
           ::view-transition-new(rm-notes-feed-content) {
             animation: none;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .nr-reader .rm-notes-session-context-transition [aria-label="클럽 노트 필터"] {
+            justify-content: space-between;
+            gap: 4px !important;
+          }
+          .nr-reader .rm-notes-feed-page .rm-notes-session-context-transition button[aria-pressed] {
+            font-size: 14px !important;
+            padding-inline: 2px !important;
           }
         }
 

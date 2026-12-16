@@ -13,7 +13,7 @@ function renderRoute(items: Array<{
   domainCount: number; domainActionRequiredCount: number;
   notificationFailureCount: number; aiFailureCount: number;
   firstHostOnboardingState: "MISSING" | "INVITED" | "ASSIGNED";
-  tagline: string; about: string;
+  tagline: string; about: string; activeMemberCount?: number;
 }>) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(platformAdminClubsQuery().queryKey, { items });
@@ -35,12 +35,15 @@ describe("AdminClubsRoute", () => {
       {
         clubId: "c-1", slug: "alpha", name: "Alpha", status: "ACTIVE",
         publicVisibility: "PRIVATE", domainCount: 1, domainActionRequiredCount: 0,
-        notificationFailureCount: 0, aiFailureCount: 0,
+        notificationFailureCount: 0, aiFailureCount: 0, activeMemberCount: 0,
         firstHostOnboardingState: "ASSIGNED", tagline: "", about: "",
       },
     ]);
     expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("1곳");
+    expect(screen.getByRole("heading", { name: /클럽 1곳/ })).toBeVisible();
+    expect(screen.getByText("0명")).toBeVisible();
     expect(screen.getByText("alpha")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.getByText("운영 중")).toBeInTheDocument();

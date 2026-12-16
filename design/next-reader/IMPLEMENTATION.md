@@ -1,8 +1,10 @@
 # 이식 현황과 검증
 
-진행 순서는 [B 시안 이식 플랜](PARITY-PLAN.md)을 따른다. 아래 표는 B 시안과 제품 경로의 대응 관계다. 같은 경로에서도 모임 유무와 권한, 저장 상태에 따라 화면이 달라진다. 시안과 비교할 때는 각 상태에서 읽을 내용과 다음 행동을 따로 확인한다. [R1 복구](ADMIN.md)는 첫 호스트를 위한 흐름이고 X2의 참여자 한줄평과 X3의 독자 초상은 적용했다. X1의 동의 목록, X3의 밑줄과 결산, 소유자의 운영 조치를 적용했다. 투표와 누적 AI 회고, 모임 진행 표시는 설계 제안이다. 시안의 해시, 예시 데이터와 역할 전환은 제품 라우트에 포함하지 않는다.
+진행 순서는 [B 시안 이식 플랜](PARITY-PLAN.md)을 따른다. 아래 표는 B 시안과 제품 경로의 대응 관계다. 같은 경로에서도 모임 유무와 권한, 저장 상태에 따라 화면이 달라진다. 시안과 비교할 때는 각 상태에서 읽을 내용과 다음 행동을 따로 확인한다. [R1 복구](ADMIN.md)는 첫 호스트를 위한 흐름이고 X2의 참여자 한줄평과 X3의 독자 초상은 적용했다. X1의 동의 목록, X3의 밑줄과 결산, 소유자의 운영 조치를 적용했다. 다음 책 투표와 모임 진행을 적용했다. 두 모임의 피드백 비교와 개인 회고를 적용했다. 로컬 AI를 켠 환경에서는 독자가 두 발언을 확인한 뒤 질문을 요청할 수 있다. 시안의 해시, 예시 데이터와 역할 전환은 제품 라우트에 포함하지 않는다.
 
 **독자·호스트 화면과 운영 조회 개선의 ADR 영향 · none** — 기존 클럽 범위와 공개 조건, 저장 및 발송 규칙을 유지한다.
+
+**진행과 회고의 ADR 영향 · new** — [질문 진행](../../docs/development/adr/0086-meeting-round.md), [미응답자 공지](../../docs/development/adr/0087-pending-reminders.md), [다음 책 투표](../../docs/development/adr/0088-book-polls.md), [내 발언 연결](../../docs/development/adr/0089-feedback-links.md), [후보 추천](../../docs/development/adr/0090-book-suggestions.md), [두 모임의 회고](../../docs/development/adr/0091-private-reflections.md)의 참여 조건과 보존 범위를 각각 적용한다.
 
 **첫 호스트 복구의 ADR 영향 · new** — [ADR-0075](../../docs/development/adr/0075-first-host-recovery.md)에서 복구 권한과 동일 초대 재발송을 정한다. [ADR-0073](../../docs/development/adr/0073-reader-surfaces.md)과 [ADR-0074](../../docs/development/adr/0074-admin-workflows.md)를 유지한다. 새 권한이나 저장 규칙은 제품 구현 전에 [ADR 인덱스](../../docs/development/adr/README.md)에서 한 결정씩 검토한다.
 
@@ -16,7 +18,7 @@ ADR 영향은 `none`이다. [독자 초상](../../docs/development/adr/0076-read
 
 - [회차 상세](../../front/features/archive/ui/member-session-detail-page.tsx)는 `#detail/3`과 `#guestRecord`가 한 구조를 쓴다. 저장된 요약의 첫 문장이 길면 본문으로 유지한다. 질문별로 초상과 이름, 원문을 표시한다. 앱의 `M/sessions/:sessionId#questions`와 이전 `M/sessions/:sessionId#mobile-questions` 링크는 나머지 질문까지 펼친다. 별도 개인 질문은 섞지 않는다.
 - 한줄평은 본인 기록과 함께 남긴 글을 구분한다. 공유 목록의 글을 이름이나 본문만으로 내 글이라고 판단하지 않는다. 실제 다음 회차를 알 수 없을 때는 목록으로 연결한다. 출석·진행 상태와 호스트의 편집 경로는 본문 끝에 둔다.
-- [게스트 안내](../../front/features/guest-browse/ui/guest-navigation-dialog.tsx)는 문서 유무와 세부 정보를 노출하지 않는다. [피드백 문서](../../front/features/feedback/ui/feedback-document-page.tsx)는 모임 전체를 먼저 열고 발언자를 선택하면 대화 근거를 접거나 펼칠 수 있다. 문서에 계정 연결 정보가 없으면 자동으로 내 발언을 고르지 않는다. 인쇄에는 접힌 내용도 포함한다.
+- [게스트 안내](../../front/features/guest-browse/ui/guest-navigation-dialog.tsx)는 문서 유무와 세부 정보를 노출하지 않는다. [피드백 문서](../../front/features/feedback/ui/feedback-document-page.tsx)는 발언자가 여러 명이면 문서의 첫 발언자부터 연다. 선택한 사람이 로그인한 독자라고 추정하지 않는다. 하단에서 해당 모임이나 목록으로 돌아갈 수 있다. 인쇄에는 선택과 관계없이 모든 발언자와 모임 정보, 접힌 근거를 포함한다.
 
 ## 화면과 제품 경로 대조표
 
@@ -26,28 +28,30 @@ ADR 영향은 `none`이다. [독자 초상](../../docs/development/adr/0076-read
 | --- | --- | --- |
 | 공개 | `#public` `#wave` `#forest` | `/`, `C`, `C/about`, `/about`. 클럽 소개와 공개 기록, 게스트 입구. 복수 목록은 X1 |
 | 공개 | `#records` `#record` `#dispatch` | `C/records`, `C/sessions/:sessionId` 및 기존 비범위 경로. 게시된 공개 본문과 허용된 발췌만 표시 |
-| 접근 | `#invite` `#invalid` `#login` `#recovery` `#authError` | 초대 링크, `/login`, `/reset-password/:token`, `/auth/error`. 실패해도 대상 클럽과 안전한 복귀 경로 유지 |
+| 접근 | `#invite` `#invalid` `#login` `#recovery` `#authError` | 초대 링크, `/login`, `/reset-password/:token`, `/auth/error`. 수락 전에 초대한 클럽 소개를 확인할 수 있다. 실패해도 대상 클럽과 안전한 복귀 경로를 유지한다. 초대 조회 중 연결이 끊기거나 429·5xx 응답을 받으면 같은 링크로 다시 시도할 수 있다. 찾을 수 없거나 만료된 초대에는 새 링크를 안내한다. 다시 조회한 뒤에는 결과 제목으로 초점을 옮긴다. 로그인 후에는 요청한 화면으로 돌아가고, 게스트가 호스트 업무나 승인 확인에서 둘러보기를 선택하면 해당 클럽 홈을 연다. |
 | 공개 | `#living` | `/living-archive-preview`의 추가 시안. 공개된 기록만 책등과 펼친 책에 배치하고 원문과 기록 목록으로 연결한다. |
-| 접근 | `#guestCurrent` | `M/session/current`의 게스트용 추가 시안. 이번 모임의 책과 일정, 참석 독자, 열람이 허용된 질문과 서평을 표시한다. 개인 진도와 작성 도구는 표시하지 않는다. |
+| 접근 | `#guestCurrent` | `M/session/current`의 게스트용 추가 시안. 이번 모임의 책과 일정, 참석 독자, 열람이 허용된 질문과 서평을 표시한다. 개인 진도와 작성 도구는 표시하지 않는다. 로그인한 승인 전 열람자에게는 같은 주소에서 모임 질문·서평·클럽 노트와 승인 상태를 먼저 보여 준다. ‘내 기록과 참석자’를 펼치면 이전에 저장한 진도와 글을 읽을 수 있고, 참석 변경과 저장은 계속 차단된다. |
 | 접근 | `#guestSpace` `#guestRecord` `#guestFeedback` | 로그인 전 `M/me`와 `M/me/records`는 같은 안내 화면을 사용한다. `M/archive?view=report`에서는 문서 내용을 표시하지 않는다. |
-| 접근 | `#guest` `#viewer` `#pending` `#waiting` | `M`, `M/pending`, `/app/pending`. 익명 둘러보기, 로그인한 열람자, 승인 대기와 재조회 구분 |
-| C1 | `#switcher` `#night` `#suspended` `#unjoined` | `/app`, `M`. 명시적 전환, 소속 없음, 정지 상태를 각각 처리 |
+| 접근 | `#guest` `#viewer` `#pending` `#waiting` | `M`, `M/pending`, `/app/pending`. 익명 게스트는 초대 안내를 보고 로그인한 열람자는 해당 클럽의 승인 상태를 확인한다. 승인 전에는 둘러보기로 돌아갈 수 있다. 승인 후에는 멤버 홈과 이번 모임으로 연결한다. |
+| C1 | `#switcher` `#night` `#suspended` `#unjoined` | `/app`, `M`. [내 클럽](../../front/features/club-selection/ui/club-selection-page.tsx)에서 활동 중인 소속의 열린 회차만 책과 일정으로 표시한다. 승인 전·정지는 상태만 표시한다. 활동이 정지된 클럽은 안내 화면에서 내 클럽 목록으로 돌아간다. 소속이 그 클럽 하나여도 목록에 머문다. 소속 없음, 계정 전환과 로그아웃을 구분한다. |
 | M1 | `#betweenMeetings` | `M`에 열린 회차가 없으면 예정 도서, 이전 모임의 질문이나 문장과 기록을 안내한다. 호스트는 다음 회차를 만들 수 있다. 현재 회차 조회 실패 시 재시도를 먼저 제공한다. |
-| M1 | `#home` `#current` `#board` `#write` | `M`, `M/session/current`. 질문 넘기기와 모아보기, 준비·참석·진행률·질문 수정. `?panel=write`는 한 번에 한 질문을 편집하고 `?panel=board`는 작성자와 질문을 함께 표시한다. 임시 저장은 현재 탭에서 이어 쓰는 용도다. 별도 쪽수 필드가 없어 [질문 끝의 쪽수](../../front/shared/model/question-page.ts)를 읽고 쓸 때 분리한다. |
+| M1 | `#home` `#current` `#board` `#write` | `M`, `M/session/current`. 질문을 넘기고 모아 본다. 참여자는 참석 의사·읽은 분량·질문을 남긴다. `?panel=progress`는 분량 입력에 초점을 맞춘다. `?panel=write`에서 한 번에 한 질문을 고치며 하단 메뉴를 숨긴다. `?panel=board`에서 멤버와 호스트가 글을 골라 돌아오면 해당 질문으로 복귀한다. [질문 링크](../../front/shared/routing/question-position.ts)는 회차와 질문 ID로 같은 글을 찾는다. 삭제됐거나 다른 회차이면 다시 고르도록 안내한다. 승인 전 독자는 질문과 글쓴이의 생각을 제자리에서 읽는다. |
+| M1 | 질문 원고 보관 | 홈은 비공개 초안이 있으면 ‘질문 이어 쓰기’를 우선한다. [질문 편집기](../../front/features/current-session/route/question-workspace.ts)는 한글 조합이 끝나고 입력을 1초 멈추면 저장한다. 다른 창과 충돌하면 두 글을 확인해 선택한다. 제출 전 삭제 건수를 확인한다. [쪽수](../../front/shared/model/question-page.ts)는 기존 질문 끝의 표기를 사용한다. 모임 마감 또는 30일간 미수정 시 초안을 지운다. 한줄평과 서평의 미등록 입력은 같은 탭에서만 이어 쓴다. |
 | M1 | `#lines` `#reviews` | `M?panel=lines`에서 이번 모임의 공유 글을 읽고 바로 작성한다. 닫은 초안은 `M/session/current?panel=after`에서 이어 쓴다. 긴 서평은 `?panel=reviews`에서 읽는다. |
-| M2 | `#archive` `#list` `#detail` `#notes` | `M/archive`, `M/sessions/:sessionId`, `M/notes`. 검색 열기와 닫기, 책등과 목록 전환, 상세에서 목록으로 복귀, 모임·글 종류별 노트와 빈 상태 |
+| M2 | `#archive` `#list` `#detail` `#notes` | `M/archive`, `M/sessions/:sessionId`, `M/notes`. 책장과 목록은 띄어쓰기와 무관하게 제목과 저자를 찾는다. 상세에서 돌아오면 검색어를 유지한다. 결과가 없으면 다시 검색할 수 있다. 회차별 노트에서는 현재 모임과 글 종류를 확인한다. |
 | M2 | `#feedbackList` `#myQuestions` `#myReviews` | `M/archive?view=report`, `?view=questions`, `?view=reviews`. 모임 피드백은 문서로, 내가 쓴 글은 해당 회차의 질문·서평 구역으로 연결한다. |
-| M2 | `#me` `#mine` `#settings` `#inbox` `#alerts` | `M/me`, `M/me/records`, `M/me/settings`, `M/notifications`, `M/notifications/settings`. 내 기록에서 최근 질문과 서평을 먼저 읽고 책별 기록으로 이어진다. 질문과 서평 한쪽의 조회가 실패해도 다른 글을 유지한다. 내 공간에는 열람 가능한 최신 피드백을 연결한다. 설정에서 클럽별 이름과 초상 편집 화면으로 각각 들어갈 수 있다. |
-| F1 | `#report` `#feedback` `#follow` `#print` | `M/feedback/:sessionId` 및 `/print` 하위 경로. 참여자가 여러 명인 문서는 첫 사람부터 보여 준다. 로그인한 독자와 동일인이라고 추정하지 않는다. 모임 전체를 누르면 관찰 메모와 전체 문서가 열린다. 인쇄에는 현재 선택과 관계없이 모든 참여자가 포함된다. |
-| M2 | `#portrait` | ADR 영향 new · [ADR-0076](../../docs/development/adr/0076-reader-portraits.md). `M/me` → 프로필 편집 → 독자 초상. 선택 완료 후 변경사항 저장으로 이름과 함께 반영한다. |
-| X3 | `#passages` `#year` | `M/me/reading`과 `?view=year`. 소속별 밑줄, 질문 초안으로 복사, 연도별 회차, 내 기록 내려받기 |
-| 확장 | `#growth` `#poll` | 누적 AI 회고와 투표는 제안이다. 미연결 진입점은 숨긴다. |
-| H1 | `#host` `#members` `#invitations` `#send` | `H` 및 `members`, `invitations`, `notifications`. 신청 승인, 초대 생성·회수, 대상 확인 후 공지 |
-| H1 | `#sessions` `#create` `#edit` `#round` | `H/sessions`, `new`, `:sessionId/edit`. 책과 회차, 날짜, 기록 상태, 다음 작업을 먼저 보여 준다. 일정·공개 범위를 펼쳐 장소와 수정 시각을 확인한다. 진행 중 질문 표시는 X3 |
-| H2 | `#closing` `#publish` `#document` | `H/sessions/:sessionId/closing`, `feedback-document` 미리보기와 기존 기록 편집 흐름. 완료한 작업은 결과를 남기고 다음 작업의 버튼을 한 번만 보여 준다. 마감·공개·AI 확정을 구분한다. |
-| A1 | `#admin` `#clubs` `#club` | `A/today`, `A/clubs`, `A/clubs/:clubId`. 작업에서 대상 클럽까지 연결 |
-| A1 | `#health` `#deliveries` `#jobs` | `A/health`, `A/notifications`, `A/ai-ops`. 성공률은 기준 미만, 대기 건수는 기준 이상일 때 주의·위험을 표시한다. 발송 실패는 대상을 확인하고, AI가 꺼진 환경에서는 설정만 다시 확인한다. |
-| A1 | `#support` `#audit` `#analytics` | `A/support`, `A/audit`, `A/analytics`. 지원 범위, 변경 이력, 기간 집계 |
+| M2 | `#me` `#mine` `#settings` `#inbox` `#alerts` | `M/me`, `M/me/records`, `M/me/settings`, `M/notifications`, `M/notifications/settings`. [내 기록](../../front/features/archive/ui/my-current-writing.tsx)에서는 이번 모임의 작성 상태에 따라 질문 쓰기·이어 쓰기·보기를 선택하고, 등록한 질문을 누르면 해당 질문 ID로 편집기를 연다. 지난 한줄평은 참여한 지난 회차에서 본인이 쓴 글만 보여 준다. 글을 누르면 해당 회차의 나의 한줄평으로 이동한다. 지난 질문과 서평에서 책별 기록으로 이어진다. 질문과 서평 한쪽의 조회가 실패해도 다른 글을 유지한다. 내 공간에는 열람 가능한 최신 피드백을 연결한다. 설정에서 클럽별 이름과 초상 편집 화면으로 각각 들어갈 수 있다. 이메일 알림을 끄면 소식별 수신도 꺼진 상태로 보인다. 다시 켜면 이전 선택이 복원된다. 변경한 항목이 있을 때 저장할 수 있다. |
+| F1 | `#report` `#feedback` `#follow` `#print` | `M/feedback/:sessionId` 및 `/print` 하위 경로. 참여자가 여러 명인 문서는 첫 사람부터 보여 준다. 로그인한 독자와 동일인이라고 추정하지 않는다. ‘모임 전체’를 누르면 관찰 메모와 전체 문서가 열린다. 참여자 이름을 누르면 그 사람의 피드백으로 돌아간다. 호스트가 제출한 연결 제안을 참석자가 수락하면 내 발언으로 이동할 수 있다. 철회해도 원문은 남는다. 인쇄에는 현재 선택과 관계없이 모든 참여자가 포함되고 개인 연결은 제외한다. 인쇄용 미리보기 머리말에서 안내와 참여자별 목차를 펼친다. 브라우저 인쇄 메뉴로 A4 문서를 출력하거나 PDF로 저장한다. |
+| M2 | `#portrait` | [ADR-0076](../../docs/development/adr/0076-reader-portraits.md)에 따라 내 공간의 초상과 계정 설정의 내 초상은 [같은 화면](../../front/features/archive/ui/my-page/portrait-page.tsx) `M/me?edit=avatar`을 연다. 다른 그림을 누르면 바로 저장한다. 저장이 실패하면 기존 초상을 유지한다. 프로필 편집에서 이름과 초상을 함께 고칠 때는 변경사항 저장으로 확정한다. |
+| X3 | `#passages` `#year` | `M/me/reading`과 `?view=year`. 소속별 밑줄, 질문 초안으로 복사, 연도별 회차, 내 기록 내려받기. `?view=books`에서 책과 글을 검색하고 연도·종류로 좁힌다. |
+| X3 | `#poll` | `M/book-polls`에서 호스트가 초기 후보를 정한다. 멤버와 호스트는 투표가 열려 있는 동안 후보에 책을 추가할 수 있다. 동명 도서 구분을 위해 추천 창에서 저자도 받는다. 추천해도 표는 바뀌지 않는다. 한 권을 고르고 마감 전까지 변경하거나 취소한다. 선정 후 제목과 저자만 새 모임에 가져온다. |
+| X3 | `#growth` | `M/me/reflections`에서 발언 연결을 수락한 두 모임을 비교한다. 회차별 피드백에 적힌 관찰을 표시하고 근거는 회차별로 펼친다. [두 발언의 AI 해석](../../docs/development/adr/0092-local-reflection-insight.md)을 요청하면 질문과 두 원문 근거가 표시된다. 결과는 저장하지 않는다. 피드백 원문에서 돌아올 때는 탐색 기록의 회차 번호로 현재 열람 가능한 두 발언을 다시 찾는다. 연결을 잃으면 대체한 회차를 안내한다. 회고는 본인만 읽고 수정하거나 삭제한다. 연결 해제 시 해당 회고도 지워진다. |
+| H1 | `#host` `#members` `#invitations` `#send` | `H` 및 `members`, `invitations`, `notifications`. 신청 승인, 초대 생성·회수, 대상 확인 후 공지. 참석 의사 미응답자 공지는 열린 회차와 대상을 고정한다. |
+| H1 | `#sessions` `#create` `#edit` `#round` | `H/sessions`, `new`, `:sessionId/edit`. 진행 중인 모임이 있으면 ‘회차’는 연도별 목록, ‘마감·기록’은 해당 회차 마감 화면으로 연결한다. 진행 중인 모임이 없으면 각각 새 회차 만들기와 지난 회차 목록으로 연결한다. 모임 운영에서 진행 중인 회차를 바로 편집할 수 있다. 새 초안은 책 제목·모임 날짜·장소를 먼저 입력하고 저자와 모임 제목, 시간을 확인한다. 저장한 회차부터 편집 탭을 표시한다. 데스크톱에서는 기록 상태와 다음 작업을 표로도 확인한다. 필터를 접어도 적용한 조건을 표시한다. 일정·공개 범위를 펼쳐 장소와 수정 시각을 확인한다. 새 모임에 이전 일정의 시간만 가져올 수 있다. 참여 호스트는 `H/sessions/:sessionId/round`에서 질문을 고르고 참여자는 `M/sessions/:sessionId/round`에서 따라 읽는다. |
+| H2 | `#closing` `#publish` `#document` | `H/sessions/:sessionId/closing`, `feedback-document` 미리보기와 기존 기록 편집 흐름. 완료한 작업은 결과를 남기고 다음 작업의 버튼을 한 번만 보여 준다. 마감·공개·AI 확정을 구분한다. 피드백 검토를 누르면 문서가 있을 때는 해당 원문을 열고 없을 때는 작성 단계로 이동한다. AI가 꺼져 있거나 쓸 수 있는 모델이 없을 때는 직접 작성으로 이어진다. 파일 이름만 있는 초안은 피드백 문서로 세지 않는다. |
+| A1 | `#admin` `#clubs` `#club` | `A/today`, `A/clubs`, `A/clubs/:clubId`. 전체 미해결 수와 조회한 목록의 건수를 구분한다. 링크로 받은 복수 조건을 모두 표시하고 한 번에 초기화한다. 마감할 모임 조회가 실패하면 다른 업무를 유지한 채 해당 정보만 다시 불러온다. 좁은 화면에서는 메뉴에 전역 현황을 표시하고 조회 장애는 메뉴 밖에서도 알린다. 클럽 상세에서 알림 실패와 지원 권한을 열면 선택한 클럽을 유지한다. 클럽을 운영하는 호스트만 연결된 운영 화면으로 이동할 수 있다. |
+| A1 | `#health` `#deliveries` `#jobs` | `A/health`, `A/notifications`, `A/ai-ops`. 성공률은 기준 미만, 대기 건수는 기준 이상일 때 주의·위험을 표시한다. 알림 재처리 대상과 제외 건수에 초점을 옮기고 검토 취소 시 대상 확인 버튼으로 돌아간다. AI가 꺼진 환경에서는 설정만 다시 확인한다. |
+| A1 | `#support` `#audit` `#analytics` | `A/support`, `A/audit`, `A/analytics`. 지원 대상과 사유, 만료 시각을 확인한 뒤 발급 조건을 검토한다. 감사 기록과 최근 변경에서 권한 발급·회수와 처리 결과를 구분한다. 감사 기록은 주소에 남은 상세 조건까지 한 번에 초기화할 수 있다. 일부 기록을 불러오지 못해도 조회한 항목을 유지하고 다시 시도할 수 있다. |
 | Q1 | `#empty` `#many` `#loading` `#offline` `#forbidden` `#timeout` `#missing` | 해당 화면 안에서 첫 질문, 장문, 로딩, 연결 실패, 권한 제한, 저장 실패, 찾을 수 없음을 재현 |
 | Q1 | `#guide` `#index` `#parity` | 검토 전용. 미리보기의 역할 전환과 시안 목록을 제품 메뉴에 넣지 않는다. |
 
@@ -56,9 +60,10 @@ ADR 영향은 `none`이다. [독자 초상](../../docs/development/adr/0076-read
 ## 같은 주소의 상태별 비교
 
 - 모임이 열려 있으면 `#home`, 회차 사이에는 `#betweenMeetings`와 비교한다. 예정 도서도 지난 기록도 없는 첫 방문, 일부 조회 실패와 권한 제한은 각기 다른 상태다.
-- [책등](../../front/features/archive/ui/reading-shelf.tsx)에서 목록을 누르면 `?view=sessions`로 이동한다. [목록](../../front/features/archive/ui/archive-page-shell.tsx)은 같은 반응형 구조를 쓴다. 검색은 불러온 항목에 적용한다. 클럽·사용자·목록별 검색어는 메모리에만 둔다. 상세에서 돌아올 때 검색어와 선택한 책을 확인한다.
+- [책등](../../front/features/archive/ui/reading-shelf.tsx)에서 목록을 누르면 `?view=sessions`로 이동한다. [목록](../../front/features/archive/ui/archive-page-shell.tsx)은 같은 반응형 구조를 쓴다. 목록과 책장에는 상세에서 읽을 수 있는 요약의 첫 문장을 사용한다. 요약이 없으면 목록에는 날짜를 표시한다. 게스트 목록은 발췌를 요청한 경우에만 해당 값을 내려준다. 공개 사이트의 목록에는 이 문장을 넣지 않는다. 검색은 불러온 항목에 적용한다. 클럽·사용자·목록별 검색어는 메모리에만 둔다. 상세에서 돌아올 때 검색어와 선택한 책을 확인한다.
+- 게스트 홈과 둘러보기 멤버 홈의 책 두 권은 각 역할이 열람할 수 있는 최근 회차 순서다. 같은 회차에 글이 몰리거나 노트가 없는 경우도 확인한다. 질문 작성과 이번 모임 안내의 마감은 같은 한국 시각을 사용한다.
 - 게스트에게는 개인 탭을 제공하지 않는다. 피드백 주소로 직접 들어가면 열람 조건과 모임 기록으로 돌아갈 길을 제공한다. 공개 사이트 게시 여부와 회차 마감 상태는 서로 다른 문구를 쓴다.
-- 새 모임은 기본 정보부터 시작한다. 편집기의 명시적 탭과 기존 AI·JSON 작성 링크를 보존한다. 초대와 공지는 대상 확인 후 생성하거나 발송한다.
+- 새 모임은 기본 정보부터 시작한다. 편집기의 명시적 탭과 기존 AI·JSON 작성 링크를 보존한다. 초대와 공지는 대상 확인 후 생성하거나 발송한다. 초대장 생성·재발급 결과는 작성 폼을 접어도 복사할 수 있다.
 - [AI 작업](../../front/features/platform-admin/route/admin-ai-ops-data.ts)은 설정을 먼저 조회한다. 비활성 상태와 확인 실패를 구분하고, 활성화가 확인되기 전에는 비용과 작업 목록을 요청하지 않는다. [이용 분석](../../front/features/platform-admin/ui/admin-analytics-overview.tsx)은 측정값이 있는 지표의 그래프와 모든 지표의 날짜별 표를 제공한다. 데이터 부족과 측정 불가를 0으로 합산하지 않는다.
 
 ## 공개 범위는 세 곳에서 따로 확인한다

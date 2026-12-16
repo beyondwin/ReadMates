@@ -24,6 +24,7 @@ export type AccountMenuProps = {
   mobileLabel?: string;
   avatarKey?: string | null;
   membershipLabel: string;
+  browseOnly?: boolean;
   notificationsHref: string;
   settingsHref: string;
   LinkComponent: AccountMenuLinkComponent;
@@ -34,7 +35,7 @@ export function AccountMenu({
   memberName,
   mobileLabel,
   avatarKey,
-  membershipLabel,
+  membershipLabel, browseOnly,
   notificationsHref,
   settingsHref,
   LinkComponent,
@@ -140,12 +141,18 @@ export function AccountMenu({
             <span className="rm-account-menu__membership">{membershipLabel}</span>
           </div>
           <div className="rm-account-menu__items">
+            {browseOnly ? (
+              <LinkComponent to="/app" className="rm-account-menu__item" onClick={closeMenu}>
+                <ReaderIcon name="library" size={18} />내 클럽
+              </LinkComponent>
+            ) : <>
             <LinkComponent to={notificationsHref} className="rm-account-menu__item" onClick={closeMenu}>
               <ReaderIcon name="bell" size={18} />알림
             </LinkComponent>
             <LinkComponent to={settingsHref} className="rm-account-menu__item" onClick={closeMenu}>
               <ReaderIcon name="person" size={18} />계정 설정
             </LinkComponent>
+            </>}
           </div>
           <div className="rm-account-menu__logout-control">{LogoutControl}</div>
         </div>

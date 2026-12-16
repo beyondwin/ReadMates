@@ -116,11 +116,14 @@ test("owner views aggregate club operations without host-owned commands", async 
   await expect(page.getByRole("heading", { name: "읽는사이 운영 현황" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "마감 확인 필요" })).toBeVisible();
   await expect(page.getByText("미완료 2 · 차단 1 · 준비 1")).toBeVisible();
+  await expect(page.getByText("No.07 · 페인트")).toBeHidden();
+  await page.getByText("회차별 마감 사유 보기").click();
   await expect(page.getByText("No.07 · 페인트")).toBeVisible();
   await expect(page.getByText("2026-06-18")).toBeVisible();
   await expect(page.getByText("피드백 문서 확인 필요")).toBeVisible();
   await expect(page.getByRole("link", { name: "호스트 전용 마감 화면" })).toHaveCount(0);
   await expect(page.getByLabel("읽는사이 운영 현황").getByText("지원 권한")).toBeVisible();
+  await page.getByText("알림 발송과 AI 사용량", { exact: true }).click();
   await expect(page.getByRole("link", { name: "발송 이력 보기" })).toHaveAttribute(
     "href",
     `/admin/notifications?clubId=${CLUB_ID}`,
@@ -139,6 +142,8 @@ test("owner views club operations closing risks without mobile horizontal overfl
 
   await page.goto(`/admin/clubs/${CLUB_ID}`);
   await expect(page.getByRole("heading", { name: "마감 확인 필요" })).toBeVisible();
+  await expect(page.getByText("No.07 · 페인트")).toBeHidden();
+  await page.getByText("회차별 마감 사유 보기").click();
   await expect(page.getByText("No.07 · 페인트")).toBeVisible();
 
   const width = await page.evaluate(() => ({

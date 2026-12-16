@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "sessionId": "00000000-0000-0000-0000-000000000301",
+      "sessionNumber": 1,
+      "title": "1회차 · 팩트풀니스",
+      "bookTitle": "팩트풀니스",
+      "bookAuthor": "한스 로슬링",
+      "bookImageUrl": null,
+      "date": "2025-11-26",
+      "attendance": 1,
+      "total": 1,
+      "state": "PUBLISHED"
+    }
+  ],
+  "nextCursor": null
+}

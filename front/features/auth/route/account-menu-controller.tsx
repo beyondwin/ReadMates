@@ -26,11 +26,12 @@ export function AccountMenuController({
   onLoggedOut,
 }: AccountMenuControllerProps) {
   const current = auth.currentMembership ?? auth;
-  const memberName = auth.displayName ?? current.displayName ?? auth.accountName ?? "멤버";
+  const memberName = auth.displayName?.trim() || current.displayName?.trim() || auth.accountName?.trim() || "내 계정";
 
   return (
     <AccountMenu
       memberName={memberName}
+      browseOnly={!current.membershipStatus}
       mobileLabel={mobileLabel}
       avatarKey={current.avatarKey}
       membershipLabel={current.role === "HOST" && current.membershipStatus === "ACTIVE"

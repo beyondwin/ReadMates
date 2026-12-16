@@ -98,15 +98,18 @@ async function pressTabUntilFocused(
 
 async function expectMemberSpaceSemanticOrder(page: Page) {
   const shelf = page.locator(".rm-member-space");
+  const totals = shelf.locator(".nr-reading-totals");
+  if (!await totals.evaluate(element => element.hasAttribute("open"))) await totals.locator("summary").click();
   const overview = shelf.locator(".rm-member-space__overview");
   const utilities = shelf.getByRole("region", { name: "내 공간 관리" });
   const recentReadings = shelf.getByRole("region", { name: "최근 독서 기록" });
   await expectDomOrder(
     overview,
-    shelf.getByRole("heading", { level: 1, name: "멤버1" }),
+    shelf.getByRole("heading", { level: 1, name: "안도윤" }),
     shelf.getByText("읽는사이 · 멤버", { exact: true }),
     shelf.getByText("2025.11부터 함께", { exact: true }),
     shelf.getByRole("button", { name: "프로필 편집" }),
+    utilities,
     recentReadings,
     shelf.getByRole("heading", { level: 2, name: "최근 독서 기록" }),
     shelf.getByRole("link", {
@@ -118,7 +121,6 @@ async function expectMemberSpaceSemanticOrder(page: Page) {
     shelf.getByRole("heading", { level: 3, name: "기록의 흔적" }),
     shelf.getByText("대화를 연 질문", { exact: true }),
     shelf.getByText("남긴 서평", { exact: true }),
-    utilities,
   );
   await expect(shelf.getByRole("link", { name: "기록 보기" })).toHaveCount(0);
 }
@@ -140,6 +142,12 @@ test("member records pagination remains available on its direct route", async ({
   await page.goto("/app/me/records");
 
   await expect(page).toHaveURL(/\/app\/me\/records$/);
+  await expect(page.locator(".rm-my-records-page")).toBeVisible();
+  const historyToggle = page.getByText("책별 기록과 피드백");
+  if (await historyToggle.isVisible()) {
+    await historyToggle.click();
+    await expect(page.locator(".nr-my-history")).toHaveAttribute("open", "");
+  }
   const fullRows = page.locator(".rm-my-records-journey").getByRole("article");
   await expect(fullRows).toHaveCount(12);
   await page.getByRole("button", {
@@ -167,6 +175,7 @@ test("member space keeps the profile-first semantic order and usable actions acr
     await page.goto(`${scopedAppPath}/me`);
 
     const shelf = page.locator(".rm-member-space");
+    await shelf.getByText("누적 독서 활동").click();
     const overview = shelf.locator(".rm-member-space__overview");
     await expect(overview).toHaveCount(1);
     await expect(shelf.locator(".rm-reading-achievement__journey")).toHaveCount(1);
@@ -181,7 +190,7 @@ test("member space keeps the profile-first semantic order and usable actions acr
     );
     const utilities = shelf.getByRole("region", { name: "내 공간 관리" });
     const notificationsLink = utilities.getByRole("link", {
-      name: "알림 받은 알림과 수신 설정",
+      name: "받은 알림 수신 설정",
       exact: true,
     });
     const settingsLink = utilities.getByRole("link", {
@@ -197,11 +206,11 @@ test("member space keeps the profile-first semantic order and usable actions acr
       `${scopedAppPath}/me/settings`,
     );
     await expect(utilities.locator(".rm-member-space-utilities__label")).toHaveText([
-      "알림",
+      "받은 알림",
       "계정 설정",
     ]);
     await expect(utilities.locator(".rm-member-space-utilities__description")).toHaveText([
-      "받은 알림과 수신 설정",
+      "수신 설정",
       "프로필과 멤버십 정보",
     ]);
     await expectPracticalTapTarget(notificationsLink);
@@ -355,6 +364,7 @@ test("mid-join member history starts with the first eligible participation", asy
   await loginWithGoogleFixture(page, memberEmail);
   await page.goto("/app/me");
 
+  await page.getByText("누적 독서 활동").click();
   const ledger = page.locator(".rm-reading-achievement");
   await expect(ledger.getByRole("heading", { level: 2, name: "읽고, 묻고, 기록해 온 시간" })).toBeVisible();
   await expect(ledger.locator(".rm-reading-achievement__journey dd")).toHaveText(["3회", "3권"]);
@@ -370,6 +380,7 @@ test("unknown latest attendance stays visible without a current streak claim", a
   await page.goto("/app/me");
 
   const shelf = page.locator(".rm-member-space");
+  await shelf.getByText("누적 독서 활동").click();
   await expect(shelf.locator(".rm-reading-achievement")).not.toContainText("?");
   await expect(shelf).not.toContainText("미확인");
   await expect(shelf.locator(".rm-reading-achievement")).not.toContainText("최근");
@@ -386,6 +397,7 @@ test("zero-question and review summaries keep useful empty record traces", async
   await loginWithGoogleFixture(page, memberEmail);
   await page.goto("/app/me");
 
+  await page.getByText("누적 독서 활동").click();
   const ledger = page.locator(".rm-reading-achievement");
   await expect(ledger.getByText("참여한 모임")).toBeVisible();
   await expect(ledger.getByText("완독한 책")).toBeVisible();
@@ -460,7 +472,7 @@ test("club-scoped account and notification routes preserve navigation current st
   const notificationLink = page.getByRole("region", {
     name: "내 공간 관리",
   }).getByRole("link", {
-    name: "알림 받은 알림과 수신 설정",
+    name: "받은 알림 수신 설정",
     exact: true,
   });
   await expect(notificationLink).toHaveAttribute("href", `${scopedAppPath}/notifications`);
@@ -472,19 +484,19 @@ test("club-scoped account and notification routes preserve navigation current st
 
   await expect(page.getByRole("navigation", { name: "현재 위치" })).toHaveCount(0);
 
-  const notificationTabs = page.getByRole("navigation", {
-    name: "알림 보기",
-  });
-  await expect(notificationTabs.getByRole("link", {
-    name: "받은 알림",
-  })).toHaveAttribute("aria-current", "page");
-  await notificationTabs.getByRole("link", { name: "수신 설정" }).click();
+  const notificationNav = page.getByRole("navigation", { name: "알림 보기" });
+  await expect(page.getByRole("heading", { name: "받은 알림", level: 1 })).toBeVisible();
+  const preferences = notificationNav.getByRole("link", { name: "알림 설정" });
+  await expect(preferences).toHaveAttribute("href", `${scopedAppPath}/notifications/settings`);
+  await preferences.click();
   await expect(page).toHaveURL(
     new RegExp(`${scopedAppPath}/notifications/settings$`),
   );
-  await expect(notificationTabs.getByRole("link", {
-    name: "수신 설정",
-  })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "알림 설정", level: 1 })).toBeVisible();
+  await expect(notificationNav.getByRole("link", { name: "받은 알림" })).toHaveAttribute(
+    "href",
+    `${scopedAppPath}/notifications`,
+  );
   await expect(appNavigation.getByRole("link", {
     name: "내 공간",
   })).toHaveAttribute("aria-current", "page");
@@ -492,11 +504,8 @@ test("club-scoped account and notification routes preserve navigation current st
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`${scopedAppPath}/notifications$`));
-  await expect(page.getByRole("navigation", {
-    name: "알림 보기",
-  }).getByRole("link", {
-    name: "받은 알림",
-  })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "받은 알림", level: 1 })).toBeVisible();
+  await expect(preferences).toBeVisible();
 });
 
 test("archive navigation waits for every list response before asserting its active view", async ({ page }) => {

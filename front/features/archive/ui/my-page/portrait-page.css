@@ -1,0 +1,91 @@
+.nr-portrait {
+  width: min(750px, var(--nr-width));
+  margin-inline: auto;
+  padding-block: calc(var(--nr-start) + 9px) 100px;
+  font: 600 16px/1.46 var(--f-sans);
+  letter-spacing: -.025em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.nr-portrait small {
+  display: block;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 730;
+}
+.nr-portrait h1 {
+  margin: 10px 0 40px;
+  font-size: clamp(38px, 4vw, 64px);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -.05em;
+}
+.nr-portrait h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  min-height: 72px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid;
+  font-size: clamp(21px, 1.9vw, 32px);
+  font-weight: 760;
+  line-height: 1.23;
+  letter-spacing: -.045em;
+}
+.nr-portrait .rm-avatar-picker__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-block: 34px;
+}
+.nr-reader .nr-portrait .rm-avatar-picker__tile {
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.nr-portrait .rm-avatar-picker__tile .rm-avatar-chip {
+  width: min(100%, clamp(70px, 19vw, 128px));
+  height: auto;
+  aspect-ratio: 1;
+}
+.nr-portrait .rm-avatar-picker__check {
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+}
+.nr-reader .nr-portrait .rm-avatar-picker__label {
+  font: inherit;
+  font-weight: 670;
+}
+.nr-portrait button:hover .rm-avatar-picker__label { text-decoration: underline; }
+.nr-portrait button[aria-disabled=true] { cursor: progress; }
+.nr-portrait footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.nr-portrait footer a {
+  display: inline-flex;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 730;
+  color: var(--accent);
+}
+.nr-portrait [role=alert] { color: var(--accent); }
+.rm-member-profile__avatar-figure a { display: block; }
+@media (max-width: 760px) {
+  .nr-portrait { padding-top: calc(var(--nr-start) + 6px); }
+  .nr-portrait small { font-size: 14px; }
+  .nr-portrait h1 { font-size: clamp(30px, 8.2vw, 38px); margin-bottom: 28px; }
+  .nr-portrait h2 { min-height: 64px; }
+  .nr-portrait .rm-avatar-picker__grid { gap: 14px; }
+}
+@media (max-width: 360px) {
+  .nr-reader .nr-portrait .rm-avatar-picker__label { font-size: 14px; }
+  .nr-portrait .rm-avatar-picker__check { background: var(--bg); border-radius: 50%; }
+}

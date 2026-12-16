@@ -38,9 +38,19 @@ it("cycles a reader's questions and moves between readers with arrow keys", () =
   fireEvent.click(screen.getByRole("button", { name: "한줄평" }));
   expect(screen.getByText("모두의 한줄평")).toBeVisible();
   expect(screen.queryByText("마지막 질문")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "모임 질문" }));
+  expect(screen.getByRole("heading")).toHaveTextContent("마지막 질문");
 });
 
-it("keeps attending readers distinct from selectable question authors", () => {
+it.each([[2, "다음 질문"], [0, "첫 질문"], [4, "첫 질문"], [1.5, "첫 질문"]])(
+  "opens the requested board position %s or falls back to the first question",
+  (questionNumber, expected) => {
+    render(<QuestionTable session={session} questionNumber={questionNumber} onRespond={vi.fn()} />);
+    expect(screen.getByRole("heading")).toHaveTextContent(expected);
+  },
+);
+
+it("only shows question authors in the lineup", () => {
   const attendee = {
     renderKey: "reader",
     displayName: "참석 독자",
@@ -59,10 +69,75 @@ it("keeps attending readers distinct from selectable question authors", () => {
       { ...attendee, renderKey: "absent", displayName: "불참 독자", rsvpStatus: "DECLINED" },
     ],
   }} onRespond={vi.fn()} />);
-  expect(screen.getAllByText("독자")).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "독자" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText("참석 독자")).toBeVisible();
+  expect(screen.getByText(/독자의 질문/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "이전 질문" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "다음 질문" })).toBeNull();
+  expect(screen.queryByText("참석 독자")).toBeNull();
   expect(screen.queryByRole("button", { name: /참석 독자/ })).toBeNull();
   expect(screen.queryByText("불참 독자")).toBeNull();
-  expect(screen.getByRole("button", { name: "다음 질문" })).toBeDisabled();
+});
+
+it("counts questions per author and keeps the complete text on the table", () => {
+  const long = "한 문장을 읽고 난 뒤 ".repeat(10) + "어떤 생각이 들었나요?";
+  render(<QuestionTable session={{ ...session, board: {
+    questions: [...session.board.questions, { ...question, text: long, priority: 3 }],
+  } }} onRespond={vi.fn()} />);
+  const byline = screen.getByRole("link", { name: "모두의 질문" });
+  expect(byline).toHaveTextContent("독자의 질문 1/3");
+  fireEvent.click(screen.getByRole("button", { name: "이전 질문" }));
+  expect(byline).toHaveTextContent("독자의 질문 3/3");
+  expect(screen.getByRole("heading").textContent).toBe(long);
+  fireEvent.click(screen.getByRole("button", { name: "이전 질문" }));
+  expect(byline.textContent).toBe("다른 독자의 질문");
+});
+
+it("distinguishes questions when two authors have the same name, portrait and priority", () => {
+  const questions = [question, { ...question, text: "다른 사람의 첫 질문" }];
+  render(<QuestionTable session={{ ...session, board: { questions } }} onRespond={vi.fn()} />);
+  const first = screen.getByRole("button", { name: "독자 · 질문 1" });
+  const second = screen.getByRole("button", { name: "독자 · 질문 2" });
+  expect(first).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(second);
+  expect(second).toHaveAttribute("aria-pressed", "true");
+  expect(first).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("heading")).toHaveTextContent("다른 사람의 첫 질문");
+  expect(screen.getByRole("link", { name: "모두의 질문" })).toHaveTextContent("독자의 질문 2");
+});
+
+it("follows a selected question through reordering without falling through to a replacement", () => {
+  const show = (questions: typeof session.board.questions) => (
+    <QuestionTable session={{ ...session, board: { questions } }} onRespond={vi.fn()} />
+  );
+  const { rerender } = render(show(session.board.questions));
+  fireEvent.click(screen.getByRole("button", { name: "다음 질문" }));
+  rerender(show([{ ...session.board.questions[1], priority: 1 }, question]));
+  expect(screen.getByRole("heading")).toHaveTextContent("다음 질문");
+  rerender(show([question]));
+  expect(screen.getByRole("heading")).toHaveTextContent("선택한 질문을 찾을 수 없어요.");
+  expect(screen.getByRole("link", { name: "모임 질문에서 다시 고르기" })).toHaveAttribute("href", "/app/session/current?panel=board");
+});
+
+it("links the exact question without putting the text or the author in the address", () => {
+  const linked = {
+    ...session, sessionId: "meeting",
+    board: { questions: [{ ...question, questionId: "left" }, { ...question, questionId: "right" }] },
+  };
+  render(<QuestionTable session={linked} onRespond={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "다음 질문" }));
+  expect(screen.getByRole("link", { name: "모두의 질문" })).toHaveAttribute(
+    "href", "/app/session/current?panel=board&session=meeting&qid=right",
+  );
+});
+
+it("prioritizes the private draft over attendance and counts only registered questions", () => {
+  render(<QuestionTable session={session} draftHint={{ kind: "questions" }} onRespond={vi.fn()} />);
+  expect(screen.getByRole("link", { name: "질문 이어 쓰기" })).toHaveAttribute("href", "/app/session/current?panel=write");
+  expect(screen.getByText("내 질문 0 / 2개")).toBeVisible();
+});
+
+it("does not expose drafts, response controls or personal writing links outside the participant list", () => {
+  render(<QuestionTable session={session} participating={false} draftHint={{ kind: "questions" }} onRespond={vi.fn()} />);
+  expect(screen.queryByText(/이어 쓰기|질문 쓰기|내 질문/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "참석 응답" })).toBeNull();
+  expect(screen.getByText(/이번 모임에 참여한 독자만/)).toBeVisible();
 });

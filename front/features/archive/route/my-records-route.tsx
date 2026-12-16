@@ -1,5 +1,5 @@
 import type { MyRecordsData } from "./my-records-data";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useLoaderData, useParams } from "react-router";
 import { fetchMyJourney } from "@/features/archive/api/archive-api";
 import {
@@ -33,7 +33,7 @@ function matchesRequestScope(
   return state.source === token.source && state.scope === token.scope;
 }
 
-export function MyRecordsRoute() {
+export function MyRecordsRoute({ currentWriting }: { currentWriting?: ReactNode }) {
   const loaderPage = useLoaderData() as MyRecordsData;
   const { clubSlug } = useParams();
   const scope = clubSlug ?? null;
@@ -110,6 +110,7 @@ export function MyRecordsRoute() {
 
   return (
     <MyRecordsPage
+      currentWriting={currentWriting}
       items={page.items}
       questions={loaderPage.questions}
       reviews={loaderPage.reviews}

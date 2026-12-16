@@ -54,22 +54,7 @@ const guestHome = {
     ],
     nextCursor: null,
   },
-  recentNotes: {
-    items: [
-      {
-        sessionId: "session-6",
-        sessionNumber: 6,
-        bookTitle: "지난 책",
-        date: "2026-07-09",
-        authorName: null,
-        authorShortName: null,
-        avatarKey: null,
-        kind: "HIGHLIGHT" as const,
-        text: "공개된 기록",
-      },
-    ],
-    nextCursor: null,
-  },
+  recentRecords: [{ sessionId: "session-6", bookTitle: "지난 책" }],
 };
 
 const guestSource: GuestMemberHomeReadSource = guestHome;
@@ -80,6 +65,7 @@ describe("member home read view adapters", () => {
 
     expect(view).toMatchObject({
       displayName: null,
+      recentRecords: [{ sessionId: "session-6", bookTitle: "지난 책" }],
       isHost: false,
       current: { currentSession: { bookTitle: "파도" } },
       capabilities: GUEST_READ_SURFACE_CAPABILITIES,

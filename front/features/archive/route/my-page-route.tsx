@@ -4,6 +4,7 @@ import {
   buildRecentReadingPreview,
 } from "@/features/archive/model/my-reading-shelf-model";
 import type { MyPageRouteData } from "@/features/archive/route/my-page-data";
+import { PortraitPage } from "../ui/my-page/portrait-page";
 import MyPage from "@/features/archive/ui/my-page";
 import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
 import { useProfileUpdateController } from "./profile-update-controller";
@@ -27,6 +28,9 @@ export function MyPageRoute({ canEditProfile, clubSlug, onProfileUpdated }: MyPa
     onProfileUpdated,
     onRevalidate: revalidator.revalidate,
   });
+  if (canEditProfile && edit === "avatar") {
+    return <PortraitPage key={clubSlug} profile={profile} onSaveProfile={saveProfile} />;
+  }
   const viewModel = buildMemberSpaceViewModel({
     profile,
     summary: journey.summary,
@@ -49,7 +53,7 @@ export function MyPageRoute({ canEditProfile, clubSlug, onProfileUpdated }: MyPa
       viewModel={viewModel}
       recentReadings={recentReadings}
       canEditProfile={canEditProfile}
-      editingFromSettings={canEditProfile && (edit==="profile" || edit==="avatar") && edit}
+      editingFromSettings={canEditProfile && edit === "profile" && edit}
       dismissSettings={()=>{
         const next = new URLSearchParams(search);
         next.delete("edit");

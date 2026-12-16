@@ -140,6 +140,8 @@ pnpm --dir front test:e2e
 
 화면 준비와 URL 변경을 구분합니다. 네이티브 링크로 문서를 다시 여는 archive 탐색은 URL이 바뀐 뒤에도 loader의 네 API 응답을 기다리므로, `waitForArchiveListResponses`를 클릭 전에 등록하고 성공 응답의 본문 수신까지 확인한 뒤 활성 탭을 검증합니다. 응답을 보류하는 회귀 테스트가 이 순서를 고정합니다. `translateY` 애니메이션 중 최소 카드 높이는 소수점 오차가 있는 `getBoundingClientRect().height` 대신 CSS `min-height`와 `offsetHeight`로 확인하고, 위치·겹침은 계속 실제 화면 좌표로 검증합니다.
 
+E2E와 다른 로컬 서버를 동시에 실행할 때는 데이터베이스와 포트 외에 Gradle 빌드 출력도 분리합니다. 실행 중인 `bootRun`과 같은 `server/build`에서 클래스를 다시 만들면 아직 읽지 않은 클래스가 누락돼 요청이 500으로 실패할 수 있습니다. 이 경우 서버 로그에서 `NoClassDefFoundError`를 확인하고 별도 작업 디렉터리에서 실행하거나 빌드가 끝난 뒤 해당 테스트 서버를 다시 시작합니다.
+
 로컬 전체 E2E는 호스트가 깨어 있는 동안 실행합니다. 제한 시간이 30초인 테스트가 수분 뒤 종료된다면 OS 절전 기록부터 확인하고, 절전이 섞인 실행은 완료 근거로 사용하지 않습니다. 실패 추적이 필요하면 `--retries=0 --trace=retain-on-failure`로 다시 실행해 실제 요청과 화면 전환을 확인합니다.
 
 - 기본 frontend port는 `PLAYWRIGHT_PORT`가 없으면 `3100`입니다.
@@ -337,7 +339,7 @@ python3 -B scripts/check-flyway-migration-immutability.py \
 
 CI의 scripts job만 `fetch-depth: 0`을 사용합니다. Pull request는 `github.event.pull_request.base.sha`, `main` push는 `github.event.before`를 immutable base로 선택합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
 
-Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 44개 production migration(`V1`, `V9`~`V51`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
+Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 52개 production migration(`V1`, `V9`~`V59`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
 
 ```bash
 ./server/gradlew -p server integrationTest \
@@ -598,16 +600,30 @@ READMATES_SMOKE_AUTH_BASE_URL=https://<pages-origin> \
 ./scripts/smoke-production-integrations.sh
 ```
 
+## 선택형 로컬 회고 검사
+
+[두 발언의 AI 해석](adr/0092-local-reflection-insight.md)은 기본으로 꺼져 있습니다. 로컬에서 재현할 때는 합성 데이터만 사용합니다.
+
+1. API와 같은 기기에 `qwen2.5:latest`가 준비된 Ollama를 루프백에서 `OLLAMA_NO_CLOUD=1`로 실행합니다. 앱은 모델을 내려받지 않습니다.
+2. API에 `READMATES_REFLECTION_ENABLED=true`를 설정합니다. 포트를 바꿨다면 `READMATES_REFLECTION_PORT`에 지정합니다. 기본값은 `11434`입니다.
+3. 같은 클럽의 두 모임에 참석해 두 발언 연결을 수락한 개발 계정으로 내 공간의 대화의 변화를 엽니다. 발언 확인 단계까지 요청이 없고, 직접 요청하면 질문 하나와 양쪽 원문에서 가져온 근거가 보이는지 확인합니다. 인용문 일치와 질문 형식을 통과한 경우에도 원문에 없는 감정이나 인과관계를 보태지 않았는지 직접 검토합니다. 닫거나 회차를 변경하면 결과가 사라져야 합니다.
+4. 모델을 사용할 수 없을 때에도 개인 회고를 편집할 수 있는지 확인합니다. 기능을 끄고 다시 실행하면 AI 요청 버튼이 사라집니다.
+5. 발언을 연결한 회차가 세 개 이상인 경우 최근 두 회차와 다른 조합을 고릅니다. 피드백 원문이나 하단 링크를 연 뒤 브라우저의 뒤로 가기와 대화의 변화 링크로 각각 돌아옵니다. 두 회차는 유지되고 AI 질문은 사라져야 합니다. 연결을 철회한 뒤에는 이전 회고가 보이면 안 됩니다.
+
 ## 선택형 외부 제공자 검사
+
+기본 검사에는 로컬 SMTP 서버와의 STARTTLS 협상, 인증, 메시지 전송과 오류 처리, 모의 Google 응답 검사가 포함됩니다. 위 회고용 로컬 모델과 아래 외부 제공자의 검증 범위는 서로 다릅니다.
 
 기본 CI와 로컬 E2E는 실제 발송이나 유료 생성을 보증하지 않습니다. 승인된 테스트 환경에서만 아래 검사를 개별 실행합니다. 값은 문서나 실행 기록에 남기지 않습니다.
 
-- 메일은 전용 발신함의 Spring Mail 호스트·포트·사용자명·비밀번호와 `READMATES_NOTIFICATION_SENDER_EMAIL`이 필요합니다. `READMATES_SMTP_LIVE_CONTRACT`가 true일 때만 STARTTLS로 발신 주소 자신에게 합성 메시지 한 건을 보냅니다. SMTP 접수까지만 확인하며 수신함 도착은 별도 확인합니다.
+- 메일은 전용 발신함의 Spring Mail 호스트·포트·사용자명·비밀번호와 `READMATES_NOTIFICATION_SENDER_EMAIL`이 필요합니다. `READMATES_SMTP_LIVE_CONTRACT`가 true일 때만 STARTTLS로 발신 주소 자신에게 합성 메시지 한 건을 보냅니다. 발신 주소는 표시 이름을 뺀 주소 하나만, 포트는 1~65535 사이의 정수만 허용합니다. SMTP 접수까지만 확인하며 수신함 도착은 별도 확인합니다.
 - Gemini는 `READMATES_AIGEN_GEMINI_API_KEY`와 유료 등급의 데이터 보관 정책 확인 및 호출 동의가 필요합니다. 두 플래그 `READMATES_AIGEN_GOOGLE_PAID_TIER_RETENTION_CONFIRMED`, `READMATES_AIGEN_LIVE_CONTRACT`가 모두 true인 경우에만 합성 JSON 응답을 요청합니다.
 
 ```bash
 ./server/gradlew -p server unitTest --rerun-tasks --tests '*SmtpLiveContractTest'
 ./server/gradlew -p server unitTest --rerun-tasks --tests '*GoogleGenAiSpringAiLiveContractTest'
 ```
+
+실제 검사를 명시적으로 켠 상태에서 메일 설정이나 Gemini 키·보관 정책 확인이 누락되면 해당 검사는 전송 전에 실패합니다. Gemini 응답의 추가 필드, 중복 키와 본문 뒤의 추가 JSON도 실패로 처리합니다.
 
 테스트 결과 XML에서 skipped 여부를 확인합니다. 생략된 검사를 성공으로 집계하지 않습니다.

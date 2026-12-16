@@ -1,0 +1,20 @@
+/* The browse page appears in the guest and signed-in reader layouts. */
+@media screen and (min-width: 881px) {
+  .nr-reader .nr-visit > div > :is(.nr-guest-book, .nr-all-records, .nr-invite) {
+    margin-inline: 0;
+  }
+  .nr-reader .nr-visit > div > .nr-invite {
+    width: fit-content;
+  }
+}
+
+.nr-reader .nr-visit > div > .nr-guest-book > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nr-reader .nr-visit > div > .nr-guest-book > span {
+  flex: none;
+}
+.nr-reader .nr-visit .nr-all-records svg {
+  flex: none;
+}

@@ -18,8 +18,11 @@
     "myCheckin": {
       "readingProgress": 100
     },
+    "questionSubmissionVersion": 0,
     "myQuestions": [
       {
+        "questionId": "00000000-0000-0000-0000-000000000401",
+        "questionVersion": 1,
         "priority": 1,
         "text": "계약 테스트 질문",
         "draftThought": "계약 테스트 초안",
@@ -39,6 +42,8 @@
     "board": {
       "questions": [
         {
+          "questionId": "00000000-0000-0000-0000-000000000401",
+          "questionVersion": 1,
           "priority": 1,
           "text": "계약 테스트 질문",
           "draftThought": "계약 테스트 초안",

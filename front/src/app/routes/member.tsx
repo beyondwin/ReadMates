@@ -1,3 +1,5 @@
+import { loadMemberAppAuth } from "@/shared/auth/member-app-loader";
+import { LogoutButton } from "@/features/auth/route/logout-button";
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { useLoaderData, type LoaderFunction, type RouteObject } from "react-router";
@@ -167,6 +169,25 @@ function memberHomeRoute(scoped: boolean): RouteObject {
   };
 }
 
+
+async function loadRoundRoute() {
+  const [{ RoundRoute }, { currentSessionLoader }] = await Promise.all([
+    import("@/features/meeting-round/route/round-route"),
+    import("@/features/current-session/route/current-session-data"),
+  ]);
+  return { Component: () => <RoundRoute Link={Link} host={false} />, loader: currentSessionLoader };
+}
+
+async function loadReflections() {
+  const { ReflectionsRoute } = await import("@/features/feedback/route/reflections-route");
+  return { Component: ReflectionsRoute, loader: loadMemberAppAuth };
+}
+
+async function loadBookPoll() {
+  const { BookPollRoute } = await import("@/features/book-polls/route/book-poll-route");
+  return { Component: () => <BookPollRoute LinkComponent={Link} />, loader: loadMemberAppAuth };
+}
+
 function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
   return [
     scopedMemberRoute({
@@ -192,13 +213,16 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
       load: async () => {
         const [
           { CurrentSessionRoute },
+          { RoundLink },
           { currentSessionLoaderFactory },
         ] = await Promise.all([
           import("@/features/current-session/route/current-session-route"),
+          import("@/features/meeting-round/route/round-link"),
           import("@/features/current-session/route/current-session-data"),
         ]);
         return {
-          Component: () => <CurrentSessionRoute internalLinkComponent={currentSessionInternalLink} />,
+          Component: () => <CurrentSessionRoute internalLinkComponent={currentSessionInternalLink}
+            renderRoundLink={(scope, board) => <RoundLink scope={{ ...scope, host: false }} board={board} Link={Link} />} />,
           loader: currentSessionLoaderFactory(queryClient),
         };
       },
@@ -230,6 +254,12 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
         ]);
         return { Component, loader: archiveListLoaderFactory(queryClient) };
       },
+    }),
+    scopedMemberRoute({
+      path: "me/reflections",
+      errorElement: <FeedbackRouteError />,
+      fallback: <ReadmatesRouteLoading label="두 모임의 대화를 불러오는 중" variant="member" />,
+      load: loadReflections,
     }),
     scopedMemberRoute({
       path: "me/reading",
@@ -304,6 +334,18 @@ function scopedMemberAppRoutes(queryClient: QueryClient): RouteObject[] {
       },
     }),
     scopedMemberRoute({
+      path: "sessions/:sessionId/round",
+      errorElement: <ArchiveRouteError />,
+      fallback: <ReadmatesRouteLoading label="모임 진행을 불러오는 중" variant="member" />,
+      load: loadRoundRoute,
+    }),
+    scopedMemberRoute({
+      path: "book-polls",
+      errorElement: <ArchiveRouteError />,
+      fallback: <ReadmatesRouteLoading label="다음 책 투표를 불러오는 중" variant="member" />,
+      load: loadBookPoll,
+    }),
+    scopedMemberRoute({
       path: "sessions/:sessionId",
       errorElement: <ArchiveRouteError />,
       fallback: <ArchiveRouteLoading label="지난 모임 기록을 불러오는 중" />,
@@ -372,8 +414,10 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
           currentSessionLoaderFactory,
         } = await import("@/features/current-session");
 
+        const { RoundLink } = await import("@/features/meeting-round/route/round-link");
         function CurrentSessionRouteElement() {
-          return <CurrentSessionRoute internalLinkComponent={currentSessionInternalLink} />;
+          return <CurrentSessionRoute internalLinkComponent={currentSessionInternalLink}
+            renderRoundLink={(scope, board) => <RoundLink scope={{ ...scope, host: false }} board={board} Link={Link} />} />;
         }
 
         return {
@@ -419,6 +463,12 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
           ...(scoped ? {} : { loader: archiveListLoaderFactory(queryClient) }),
         };
       },
+    },
+    {
+      path: "me/reflections",
+      errorElement: <FeedbackRouteError />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="두 모임의 대화를 불러오는 중" variant="member" />,
+      lazy: loadReflections,
     },
     {
       path: "me/reading",
@@ -520,6 +570,18 @@ function memberAppRoutes(queryClient: QueryClient, options: { includeIndex?: boo
       },
     },
     {
+      path: "sessions/:sessionId/round",
+      errorElement: <ArchiveRouteError />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임 진행을 불러오는 중" variant="member" />,
+      lazy: loadRoundRoute,
+    },
+    {
+      path: "book-polls",
+      errorElement: <ArchiveRouteError />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="다음 책 투표를 불러오는 중" variant="member" />,
+      lazy: loadBookPoll,
+    },
+    {
       path: "sessions/:sessionId",
       errorElement: <ArchiveRouteError />,
       hydrateFallbackElement: <ArchiveRouteLoading label="지난 모임 기록을 불러오는 중" />,
@@ -601,7 +663,10 @@ export function memberRoutes(queryClient: QueryClient): RouteObject[] {
             function ClubSelectionRouteElement() {
               return (
                 <RequireAuth>
-                  <ClubSelectionRoute />
+                  <ClubSelectionRoute accountActions={<>
+                    <LogoutButton redirectHref="/login">다른 계정으로 로그인</LogoutButton>
+                    <LogoutButton redirectHref="/">로그아웃</LogoutButton>
+                  </>} />
                 </RequireAuth>
               );
             }

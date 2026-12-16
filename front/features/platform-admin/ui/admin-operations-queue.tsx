@@ -1,12 +1,13 @@
+import { ReaderIcon } from "@readmates/design-system";
 import { AdminClubNames } from "./admin-club-names";
 import { useContext, useState } from "react";
-import { formatOperationTime, type AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
-
+import { formatOperationTime, formatObservationTime, type AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
 
 type Props = {
   items: readonly AdminOperationCaseView[];
   selectedCaseId: string | null;
   onSelectCase: (caseId: string) => void;
+  incomplete?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -16,18 +17,22 @@ export function AdminOperationsQueue({
   items,
   selectedCaseId,
   onSelectCase,
+  incomplete = false,
   hasNextPage = false,
   loadingMore = false,
   onLoadMore,
 }: Props) {
   const names = useContext(AdminClubNames);
   const [expanded, setExpanded] = useState(false);
+  const resolved = items.filter((item) => item.state === "RESOLVED").length;
   const shortList = !expanded && !selectedCaseId && items.length > 3;
   return (
     <section className="admin-operations-queue" aria-label="처리할 일 목록">
       <div className="admin-operations-queue__header">
-        <h2 className="h3">처리할 일</h2>
-        <span>{items.length}{hasNextPage ? "+" : ""}건</span>
+        <h2 className="h3">{resolved ? "처리 현황" : "처리할 일"}</h2>
+        <span>{resolved
+          ? `조회 ${items.length}건 · 해결 ${resolved}건${hasNextPage ? " · 다음 페이지 있음" : ""}`
+          : `${items.length}${hasNextPage ? "+" : ""}건`}</span>
         {items.length > 3 && !selectedCaseId && (
           <button type="button" className="nr-show-cases" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>
@@ -37,13 +42,17 @@ export function AdminOperationsQueue({
       </div>
 
       {items.length === 0 ? (
-        <p className="admin-operations-queue__empty">현재 조건에 맞는 처리할 일이 없습니다.</p>
+        <p className="admin-operations-queue__empty">
+          {incomplete ? "확인된 범위에서 조건에 맞는 항목이 없습니다." : "현재 조건에 맞는 처리할 일이 없습니다."}
+        </p>
       ) : (
         <div className="admin-operations-queue__list">
+          <div className="nr-case-columns" aria-hidden="true"><span>시각</span><span>항목</span><span>대상 클럽</span><span>처리 상태</span></div>
           {(shortList ? items.slice(0, 3) : items).map((item) => (
             <button
               type="button"
               className="admin-operations-queue__row admin-operation-control--touch"
+              data-state={item.state}
               data-severity={item.severity.toLowerCase()}
               data-scroll-marker={item.id === selectedCaseId ? "selected" : undefined}
               key={item.id}
@@ -51,19 +60,33 @@ export function AdminOperationsQueue({
               aria-current={item.id === selectedCaseId ? "true" : undefined}
               onClick={() => onSelectCase(item.id)}
             >
-              <span className="admin-operations-queue__headline">
-                <strong className="admin-operation-wrap">{item.summary.title}</strong>
-                <span className="admin-operations-queue__severity">{item.severityLabel} · {item.stateLabel}</span>
-              </span>
               <span className="nr-case-target">
                 <strong>{item.clubId ? names.get(item.clubId) ?? "클럽명 확인 필요" : "플랫폼"}</strong>
-                <time dateTime={item.firstObservedAt}>{formatOperationTime(item.firstObservedAt)} 감지</time>
+                {item.reopenCount > 0 && <span>다시 발생 {item.reopenCount}회</span>}
               </span>
+              <span className="admin-operations-queue__headline">
+                <strong className="admin-operation-wrap">{item.summary.title}</strong>
+                <span className="admin-operations-queue__severity">
+                  {item.state !== "RESOLVED" && `${item.severityLabel} · `}{item.stateLabel}
+                </span>
+              </span>
+              <span className="nr-case-observed">
+                <time dateTime={item.firstObservedAt} title={formatObservationTime(item.firstObservedAt)}>처음 발견 {item.ageLabel}</time>
+                <time dateTime={item.lastObservedAt} title={formatObservationTime(item.lastObservedAt)}>
+                  <span className="rm-sr-only">최근 확인 {formatObservationTime(item.lastObservedAt)}</span>
+                  <span aria-hidden="true">{formatOperationTime(item.lastObservedAt)}</span>
+                </time>
+                {item.source.status !== "AVAILABLE" && (
+                  <span>{item.source.status === "DISABLED" ? "정보 수집 꺼짐" : "현재 상태 확인 불가"}</span>
+                )}
+              </span>
+              <span className="nr-case-reason">
+                {item.state === "RESOLVED" ? "처리 이력" : item.closingLabel ?? item.impactLabel}
+              </span>
+              <span aria-hidden="true" className="nr-admin-row-arrow"><ReaderIcon name="next" size={16} /></span>
               <span className="rm-sr-only">
                 <span>현재 상태 · {item.stateLabel}</span>
                 <span>{item.sourceLabel}</span>
-                <span>{item.impactLabel}</span>
-                <span>{item.ageLabel}</span>
               </span>
             </button>
           ))}

@@ -24,6 +24,7 @@ for (const viewport of [
       name: "10가지 본능 중에서 본인에게 가장 강하게 작용한다고 느낀 것은 무엇인가요?",
     });
     const interfaceHeading = scope.getByRole("heading", { name: "그날의 질문", exact: true });
+    await scope.getByText("모임 정보와 함께 남긴 글").click();
     const recordHeading = scope.getByRole("heading", { name: "그날의 하이라이트" });
 
     await expect(scope).toBeVisible();

@@ -15,6 +15,7 @@ function initialInvitePreviewState(clubSlug: string | undefined, token: string):
 
 export function InviteAcceptanceRouteContent({ clubSlug, token }: { clubSlug?: string; token: string }) {
   const [previewState, setPreviewState] = useState<InvitePreviewState>(() => initialInvitePreviewState(clubSlug, token));
+  const [attempt, setAttempt] = useState(0);
   const mountedRef = useRef(false);
 
   useEffect(() => {
@@ -33,12 +34,14 @@ export function InviteAcceptanceRouteContent({ clubSlug, token }: { clubSlug?: s
           return;
         }
         if (!previewResponse.ok) {
+          const retryable = previewResponse.status >= 500 || previewResponse.status === 429;
           setPreviewState({
             clubSlug: clubSlug ?? null,
             token,
             preview: null,
             ended: [404, 410].includes(previewResponse.status),
-            error: previewResponse.status >= 500 || previewResponse.status === 429
+            retryable,
+            error: retryable
               ? "잠시 후 다시 시도해 주세요."
               : "초대 링크를 찾을 수 없습니다. 주소를 다시 확인하거나 호스트에게 새 링크를 요청해 주세요.",
             isLoading: false,
@@ -63,7 +66,8 @@ export function InviteAcceptanceRouteContent({ clubSlug, token }: { clubSlug?: s
             clubSlug: clubSlug ?? null,
             token,
             preview: null,
-            error: "초대 정보를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로고침해 주세요.",
+            retryable: true,
+            error: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
             isLoading: false,
           });
         }
@@ -72,9 +76,14 @@ export function InviteAcceptanceRouteContent({ clubSlug, token }: { clubSlug?: s
     return () => {
       active = false;
     };
-  }, [clubSlug, token]);
+  }, [clubSlug, token, attempt]);
 
-  return <InviteAcceptanceCard clubSlug={clubSlug} token={token} previewState={previewState} />;
+  function retry() {
+    setPreviewState(initialInvitePreviewState(clubSlug, token));
+    setAttempt((n) => n + 1);
+  }
+
+  return <InviteAcceptanceCard clubSlug={clubSlug} token={token} previewState={previewState} onRetry={retry} />;
 }
 
 export function InviteRoute() {

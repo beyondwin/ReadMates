@@ -3,6 +3,7 @@ import {
   fetchGuestArchive,
   fetchGuestArchiveDetail,
   fetchGuestBrowseShell,
+  fetchGuestRecentRecords,
   fetchGuestCurrentSession,
   fetchGuestNoteFeed,
   fetchGuestNoteSessions,
@@ -28,6 +29,7 @@ export const guestBrowseKeys = {
       page?.cursor ?? null,
       page?.sessionId ?? null,
     ] as const,
+  recentRecords: (clubSlug: string) => [...guestBrowseKeys.club(clubSlug), "recent-records"] as const,
   archive: (clubSlug: string, page?: GuestBrowsePage) =>
     [...guestBrowseKeys.club(clubSlug), "archive", page?.limit ?? 20, page?.cursor ?? null] as const,
   archiveDetail: (clubSlug: string, sessionId: string) =>
@@ -46,6 +48,8 @@ export const guestNoteSessionsQuery = (clubSlug: string, page?: GuestBrowsePage)
   queryOptions({ queryKey: guestBrowseKeys.noteSessions(clubSlug, page), queryFn: () => fetchGuestNoteSessions(clubSlug, page), ...guestBrowseQueryPolicy });
 export const guestNoteFeedQuery = (clubSlug: string, page?: GuestNoteFeedPageRequest) =>
   queryOptions({ queryKey: guestBrowseKeys.noteFeed(clubSlug, page), queryFn: () => fetchGuestNoteFeed(clubSlug, page), ...guestBrowseQueryPolicy });
+export const guestRecentRecordsQuery = (clubSlug: string) =>
+  queryOptions({ queryKey: guestBrowseKeys.recentRecords(clubSlug), queryFn: () => fetchGuestRecentRecords(clubSlug), ...guestBrowseQueryPolicy });
 export const guestArchiveQuery = (clubSlug: string, page?: GuestBrowsePage) =>
   queryOptions({ queryKey: guestBrowseKeys.archive(clubSlug, page), queryFn: () => fetchGuestArchive(clubSlug, page), ...guestBrowseQueryPolicy });
 export const guestArchiveDetailQuery = (clubSlug: string, sessionId: string) =>

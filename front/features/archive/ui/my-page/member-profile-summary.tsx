@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MyPageProfile } from "@/features/archive/model/archive-model";
 import type { MemberSpaceViewModel } from "@/features/archive/model/my-reading-shelf-model";
+import { Link } from "../archive-link";
 import { AvatarChip } from "@/shared/ui/avatar-chip";
 import { normalizeBookClubAvatarKey } from "@/shared/ui/book-club-avatar";
 import { ProfileEditorDialog } from "./profile-editor-dialog";
@@ -18,11 +19,12 @@ export function MemberProfileSummary({ editingFromSettings,dismissSettings,profi
   const [editing, setEditing] = useState(false);
   const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
   const avatarKey = normalizeBookClubAvatarKey(profile.avatarKey);
+  const portrait = <AvatarChip className="rm-member-profile__avatar" avatarKey={avatarKey} label="" name={profile.displayName} sizeRole="profile" />;
   const metaLines = profileMetaLines(viewModel.profileMetaLabel);
   return (
     <section className="rm-member-profile" aria-labelledby="member-profile-name">
       <figure className="rm-member-profile__avatar-figure">
-        <AvatarChip className="rm-member-profile__avatar" avatarKey={avatarKey} label="" name={profile.displayName} sizeRole="profile" />
+        {canEditProfile ? <Link to="/app/me?edit=avatar" aria-label="내 초상">{portrait}</Link> : portrait}
       </figure>
       <div className="rm-member-profile__identity">
         <h1 id="member-profile-name">{profile.displayName}</h1>

@@ -1,3 +1,4 @@
+import { routeAudit } from "./admin-ledger-fixtures";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { PlatformAdminRole } from "@/features/platform-admin/api/platform-admin-contracts";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
@@ -46,47 +47,6 @@ async function routePlatformAdminShell(page: Page, role: PlatformAdminRole): Pro
   });
 }
 
-async function routeAudit(page: Page): Promise<void> {
-  await page.route("**/api/bff/api/admin/audit/events**", async (route) => {
-    await json(route, 200, {
-      generatedAt: "2026-05-27T00:00:00Z",
-      filters: { range: "7d" },
-      summary: { visibleCount: 2, sourceUnavailableCount: 0, metadataUnavailableCount: 0, unavailableSources: [] },
-      nextCursor: null,
-      items: [
-        {
-          id: "platform_audit_events:event-1",
-          occurredAt: "2026-05-27T00:01:00Z",
-          sourceSlice: "S5",
-          sourceTable: "platform_audit_events",
-          actionCategory: "NOTIFICATION",
-          actionType: "ADMIN_NOTIFICATION_REPLAY_CONFIRMED",
-          outcome: "SUCCESS",
-          actor: { userId: "platform-owner-user", role: "OWNER", displayLabel: "OWNER" },
-          target: { clubId: "club-1", userId: null, jobId: null, eventId: "preview-1", label: "Replay preview" },
-          summary: "알림 재처리가 확정되었습니다.",
-          safeMetadata: [{ label: "selectionHashPrefix", value: "aaaaaaaa", kind: "fingerprint" }],
-          metadataState: "AVAILABLE",
-        },
-        {
-          id: "platform_audit_events:event-2",
-          occurredAt: "2026-05-27T00:00:00Z",
-          sourceSlice: "S4",
-          sourceTable: "platform_audit_events",
-          actionCategory: "SUPPORT",
-          actionType: "SUPPORT_ACCESS_GRANT_CREATED",
-          outcome: "FAILED",
-          actor: { userId: "platform-owner-user", role: "OWNER", displayLabel: "OWNER" },
-          target: { clubId: "club-1", userId: null, jobId: null, eventId: null, label: "사용자 숨김" },
-          summary: "support grant가 생성되었습니다.",
-          safeMetadata: [{ label: "scope", value: "METADATA_READ", kind: "code" }],
-          metadataState: "AVAILABLE",
-        },
-      ],
-    });
-  });
-}
-
 test("owner reviews admin audit ledger without raw private fields", async ({ page }) => {
   await routePlatformAdminShell(page, "OWNER");
   await routeAudit(page);
@@ -96,7 +56,7 @@ test("owner reviews admin audit ledger without raw private fields", async ({ pag
   await expect(page.getByRole("heading", { name: "감사 기록" })).toBeVisible();
   await expect(page.getByLabel("감사 이벤트 목록").getByText("알림 재처리가 확정되었습니다.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "알림 재처리가 확정되었습니다." })).toBeVisible();
-  await expect(page.getByLabel("감사 이벤트 목록").getByText("support grant가 생성되었습니다.")).toBeVisible();
+  await expect(page.getByLabel("감사 이벤트 목록").getByText("지원 권한 발급")).toBeVisible();
   await expect(page.getByText("member1@example.com")).toHaveCount(0);
   await expect(page.getByText("{\"")).toHaveCount(0);
 });
@@ -125,8 +85,10 @@ test("owner captures audit operation summary visual evidence on desktop and mobi
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/audit");
   await expect(page.getByRole("heading", { name: "감사 기록" })).toBeVisible();
-  await page.getByRole("button", { name: /support grant가 생성되었습니다/ }).click();
+  await page.getByRole("button", { name: /지원 권한 발급.*실패/ }).click();
   await expect(page.getByText("확인 필요")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "지원 권한 발급" })).toBeVisible();
+  await expect(page.getByText(/support grant/)).toHaveCount(0);
   await expectNoAuditPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({
     path: testInfo.outputPath("admin-audit-mobile.png"),

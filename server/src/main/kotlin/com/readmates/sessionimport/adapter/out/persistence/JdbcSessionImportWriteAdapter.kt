@@ -247,6 +247,11 @@ class JdbcSessionImportWriteAdapter(
             contentType,
             fileSize,
         )
+        jdbcTemplate.update(
+            "delete from feedback_links where club_id = ? and session_id = ?",
+            command.host.clubId.dbString(),
+            command.sessionId.dbString(),
+        )
         val uploadedAt =
             jdbcTemplate.queryForObject(
                 """

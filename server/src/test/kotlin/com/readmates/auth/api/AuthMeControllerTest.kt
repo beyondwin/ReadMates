@@ -27,6 +27,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @SpringBootTest(
@@ -99,14 +100,86 @@ class AuthMeControllerTest(
                 jsonPath("$.clubId") { value("00000000-0000-0000-0000-000000000001") }
                 jsonPath("$.email") { value("member5@example.com") }
                 jsonPath("$.role") { value("MEMBER") }
-                jsonPath("$.displayName") { value("이멤버5") }
-                jsonPath("$.accountName") { value("이멤버5") }
+                jsonPath("$.displayName") { value("이수현") }
+                jsonPath("$.accountName") { value("이수현") }
                 jsonPath("$.currentMembership.avatarKey") { value("apple-green-book") }
                 jsonPath("$.avatarKey") { value("apple-green-book") }
                 jsonPath("$.shortName") { doesNotExist() }
                 jsonPath("$.membershipStatus") { value("ACTIVE") }
                 jsonPath("$.approvalState") { value("ACTIVE") }
             }
+    }
+
+    @Test
+    @Transactional
+    fun `only club selection includes the active clubs open book and the readers own response`() {
+        val sessionId = UUID.randomUUID().toString()
+        val membershipId = "00000000-0000-0000-0000-000000000206"
+        val clubId = "00000000-0000-0000-0000-000000000001"
+        insertSampleClubMembershipForMember5()
+        jdbcTemplate.update(
+            """
+            insert into sessions (
+              id, club_id, number, title, book_title, book_author, book_image_url,
+              session_date, start_time, end_time, location_label, question_deadline_at, state
+            ) values (?, ?, 9001, '12월 모임', '작은 것들의 신', '아룬다티 로이', 'https://example.test/book.jpg',
+              '2026-12-16', '20:00:00', '21:00:00', '온라인', utc_timestamp(6), 'OPEN')
+            """.trimIndent(),
+            sessionId,
+            clubId,
+        )
+        jdbcTemplate.update(
+            """
+            insert into session_participants (id, club_id, session_id, membership_id, rsvp_status, attendance_status)
+            values (?, ?, ?, ?, 'GOING', 'UNKNOWN')
+            """.trimIndent(),
+            UUID.randomUUID().toString(),
+            clubId,
+            sessionId,
+            membershipId,
+        )
+        val selection = "/api/auth/me?view=club-selection"
+        val member = user("member5@example.com")
+        mockMvc
+            .get(selection) { with(member) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.joinedClubs.length()") { value(2) }
+                jsonPath("$.joinedClubs[0].clubSlug") { value("sample-book-club") }
+                jsonPath("$.joinedClubs[0].currentSession") { value(null) }
+                jsonPath("$.joinedClubs[1].clubSlug") { value("reading-sai") }
+                jsonPath("$.joinedClubs[1].currentSession.bookTitle") { value("작은 것들의 신") }
+                jsonPath("$.joinedClubs[1].currentSession.bookImageUrl") { value("https://example.test/book.jpg") }
+                jsonPath("$.joinedClubs[1].currentSession.date") { value("2026-12-16") }
+                jsonPath("$.joinedClubs[1].currentSession.startTime") { value("20:00") }
+                jsonPath("$.joinedClubs[1].currentSession.myRsvpStatus") { value("GOING") }
+                jsonPath("$.joinedClubs[1].currentSession.locationLabel") { doesNotExist() }
+            }
+        mockMvc
+            .get(selection) { with(user("host@example.com")) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.joinedClubs[0].currentSession.bookTitle") { value("작은 것들의 신") }
+                jsonPath("$.joinedClubs[0].currentSession.myRsvpStatus") { value(null) }
+            }
+        mockMvc
+            .get("/api/auth/me") { with(member) }
+            .andExpect { jsonPath("$.joinedClubs[1].currentSession") { value(null) } }
+        mockMvc
+            .get(selection) {
+                with(member)
+                header(AuthClubContextHeader.CLUB_SLUG, "sample-book-club")
+            }.andExpect { jsonPath("$.joinedClubs[1].currentSession") { value(null) } }
+
+        for (status in listOf("VIEWER", "SUSPENDED")) {
+            jdbcTemplate.update("update memberships set status = ? where id = ?", status, membershipId)
+            mockMvc
+                .get(selection) { with(member) }
+                .andExpect {
+                    jsonPath("$.joinedClubs[1].status") { value(status) }
+                    jsonPath("$.joinedClubs[1].currentSession") { value(null) }
+                }
+        }
     }
 
     @Test

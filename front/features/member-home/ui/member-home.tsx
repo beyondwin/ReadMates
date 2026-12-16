@@ -1,3 +1,4 @@
+import "./guest-visit.css";
 import { ReaderAction, ReaderIcon } from "@readmates/design-system";
 import { QuestionTable } from "./question-table";
 import type { RsvpStatus } from "@/shared/model/current-session-contracts";
@@ -20,6 +21,7 @@ import {
 import { PrepCard } from "@/features/member-home/ui/prep-card";
 import {
   getMemberHomeNextReadingAction,
+  type HomeDraftHint,
   getMemberHomeRecentRecordEntry,
 } from "@/features/member-home/model/member-home-view-model";
 import type {
@@ -46,8 +48,11 @@ export default function MemberHome({
   view,
   clubName,
   guestInvitation,
+  draftHint,
+  readableFeedbackSession,
   linesPanel,
   startOnLines,
+  questionNumber,
   onRespond,
   LinkComponent = PlainMemberHomeLink,
   widgetErrors,
@@ -56,8 +61,11 @@ export default function MemberHome({
   view: MemberHomeReadView;
   clubName?: string;
   guestInvitation?: ReactNode;
+  draftHint?: HomeDraftHint;
+  readableFeedbackSession?: string;
   linesPanel?: ReactNode;
   startOnLines?: boolean;
+  questionNumber?: number;
   onRespond?: (status: Exclude<RsvpStatus, "NO_RESPONSE">) => Promise<void>;
   LinkComponent?: MemberHomeLinkComponent;
   widgetErrors?: MemberHomeWidgetErrors;
@@ -78,19 +86,19 @@ export default function MemberHome({
     : new Map(noteFeedItems.map((item) => [item.sessionId, "LOCKED" as const]));
   const recentRecordEntry = getMemberHomeRecentRecordEntry(noteFeedItems, { feedbackStates });
 
-  if (!capabilities.canViewPersonalState || view.viewer) {
-    const records = Array.from(new Map(noteFeedItems.map((note) => [note.sessionId, note.bookTitle])));
+  if (!capabilities.canViewPersonalState || view.viewer || view.suspended) {
+    const records = view.recentRecords ?? [];
     return (
       <main className="nr-visit">
         <span className="nr-book-fish" aria-hidden="true" />
         <div>
           <p className="eyebrow">
-            {view.viewer ? "둘러보기 멤버" : "게스트"}{clubName && <> &nbsp; / &nbsp; {clubName}</>}
+            {view.suspended ? "멤버십 정지" : view.viewer ? "둘러보기 멤버" : "게스트"}{clubName && <> &nbsp; / &nbsp; {clubName}</>}
           </p>
           {widgetErrors?.current ? (
             <>
               <h1 className="h1">이번 모임</h1>
-              <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+              <MemberHomeWidgetFailure subject="이번 모임을" error={widgetErrors.current} onRetry={onRetry?.current} />
             </>
           ) : (
             <>
@@ -103,30 +111,34 @@ export default function MemberHome({
             </>
           )}
           <p role="note">
-            {view.viewer
+            {view.suspended ? "멤버십이 일시 정지되어 새 기록을 남길 수 없습니다." : view.viewer
               ? "지금은 읽기 전용이에요. 호스트가 승인하면 참석 여부를 알리고 질문을 쓸 수 있어요."
               : "멤버가 되면 모임에 참석하고 질문을 남길 수 있어요."}
           </p>
           <h2 className="h2">둘러볼 수 있는 기록</h2>
-          {records.slice(0, 2).map(([id, bookTitle]) => (
+          {widgetErrors?.recentRecords ? (
+            <MemberHomeWidgetFailure subject="지난 기록을" error={widgetErrors.recentRecords} onRetry={onRetry?.recentRecords} />
+          ) : records.length === 0 && <p>아직 둘러볼 수 있는 모임 기록이 없어요.</p>}
+          {records.slice(0, 2).map(({ sessionId: id, bookTitle }) => (
             <LinkComponent className="nr-guest-book" key={id} to={"/app/sessions/" + encodeURIComponent(id)}>
               <strong>{bookTitle}</strong>
-              <span>{view.viewer ? "열람 가능" : "게스트 열람 허용"} <ReaderIcon name="next" size={16} /></span>
+              <span>{view.viewer || view.suspended ? "열람 가능" : "게스트 열람 허용"} <ReaderIcon name="next" size={16} /></span>
             </LinkComponent>
           ))}
           <LinkComponent className="nr-all-records" to="/app/archive">
             모임 기록 보기 <ReaderIcon name="book" size={19} />
           </LinkComponent>
-          {guestInvitation}
+          {view.viewer ? (
+            <LinkComponent className="nr-write nr-invite" to="/app/pending">
+              승인 상태 <ReaderIcon name="next" size={19} />
+            </LinkComponent>
+          ) : !view.suspended && guestInvitation}
           <nav aria-label="앱 내비게이션">
             {currentSession && <LinkComponent to="/app/session/current">이번 모임 질문</LinkComponent>}
             <LinkComponent to="/app/notes">클럽 노트</LinkComponent>
           </nav>
-          {widgetErrors?.recentNotes && (
-            <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
-          )}
           {widgetErrors?.upcoming ? (
-            <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+            <MemberHomeWidgetFailure subject="다음 모임을" error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
           ) : upcomingSessions.length > 0 && (
             <details>
               <summary>다음 모임</summary>
@@ -160,7 +172,7 @@ export default function MemberHome({
             {widgetErrors?.current ? (
               <>
                 <h1 className="h1">이번 모임</h1>
-                <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+                <MemberHomeWidgetFailure inHeader subject="이번 모임을" error={widgetErrors.current} onRetry={onRetry?.current} />
               </>
             ) : (
               <>
@@ -173,7 +185,7 @@ export default function MemberHome({
               </>
             )}
             {widgetErrors?.upcoming ? (
-              <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+              <MemberHomeWidgetFailure inHeader subject="다음 모임을" error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
             ) : (
               upcomingSessions.map((item) => (
                 <p key={item.sessionId}>
@@ -185,39 +197,39 @@ export default function MemberHome({
           <span className="nr-book-fish" aria-hidden="true" />
         </header>
         {widgetErrors?.recentNotes ? (
-          <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
+          <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
         ) : (
           quote &&
           recentRecordEntry && (
             <section aria-label="지난 모임 회고">
               <p className="eyebrow">지난 모임에서 · {quote.sessionNumber}회</p>
               <h2>{quote.text.length > 110 ? quote.bookTitle : quote.text}</h2>
-              <p>
+              <small>
                 {quote.text.length > 110 ? (
                   "함께 남긴 질문과 문장을 다시 읽어 보세요."
                 ) : (
                   <>
-                    {quote.authorName && quote.authorName + " · "}
+                    {quote.authorName && <span className="rm-sr-only">{quote.authorName} · </span>}
                     {quote.bookTitle}
                   </>
                 )}
-              </p>
+              </small>
               <LinkComponent to={recentRecordEntry.href}>
-                <ReaderAction icon="book">모임 기록 보기</ReaderAction>
+                모임 기록 보기 <ReaderIcon name="next" size={19} />
               </LinkComponent>
-              {capabilities.canReadFeedback && (
+              {capabilities.canReadFeedback && readableFeedbackSession === recentRecordEntry.sessionId && (
                 <LinkComponent to={recentRecordEntry.feedbackHref}>
-                  <ReaderAction icon="letter">피드백 문서 보기</ReaderAction>
+                  피드백 문서 보기 <ReaderIcon name="next" size={19} />
                 </LinkComponent>
               )}
             </section>
           )
         )}
         <LinkComponent to="/app/notes">
-          <ReaderAction icon="underline">클럽 노트</ReaderAction>
+          클럽 노트 <ReaderIcon name="next" size={19} />
         </LinkComponent>
         <LinkComponent to="/app/archive">
-          <ReaderAction icon="library">모든 모임 기록</ReaderAction>
+          모든 모임 기록 <ReaderIcon name="next" size={19} />
         </LinkComponent>
       </main>
     );
@@ -232,8 +244,10 @@ export default function MemberHome({
           key={currentSession.sessionId}
           session={currentSession}
           participating={currentSession.capabilities.canWrite}
+          draftHint={draftHint}
           linesPanel={linesPanel}
           startOnLines={startOnLines}
+          questionNumber={questionNumber}
           Link={LinkComponent}
           onRespond={async (status) => {
             await onRespond(status);
@@ -282,7 +296,7 @@ export default function MemberHome({
 
                 <section aria-label="이번 모임">
                   {widgetErrors?.current ? (
-                    <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+                    <MemberHomeWidgetFailure subject="이번 모임을" error={widgetErrors.current} onRetry={onRetry?.current} />
                   ) : (
                     <PrepCard
                       session={currentSession}
@@ -304,7 +318,7 @@ export default function MemberHome({
                 <div className="stack" style={{ "--stack": "40px" } as CSSProperties}>
                   <section aria-label="최근 기록">
                     {widgetErrors?.recentNotes ? (
-                      <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
+                      <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
                     ) : (
                       <>
                         <RecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
@@ -317,7 +331,7 @@ export default function MemberHome({
                   <RosterSummary current={current} />
                   <section aria-label="예정 모임">
                     {widgetErrors?.upcoming ? (
-                      <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+                      <MemberHomeWidgetFailure subject="다음 모임을" error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
                     ) : (
                       <NextBookHint upcomingSessions={upcomingSessions} />
                     )}
@@ -465,7 +479,7 @@ function MobileMemberHome({
               <span className="eyebrow">이번 모임</span>
             </div>
             {widgetErrors?.current ? (
-              <MemberHomeWidgetFailure error={widgetErrors.current} onRetry={onRetry?.current} />
+              <MemberHomeWidgetFailure subject="이번 모임을" error={widgetErrors.current} onRetry={onRetry?.current} />
             ) : (
               <MobileCurrentSessionCard
                 session={session}
@@ -490,14 +504,14 @@ function MobileMemberHome({
       )}
       <section aria-label="예정 모임">
         {widgetErrors?.upcoming ? (
-          <MemberHomeWidgetFailure error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
+          <MemberHomeWidgetFailure subject="다음 모임을" error={widgetErrors.upcoming} onRetry={onRetry?.upcoming} />
         ) : (
           <MobileUpcomingSessions upcomingSessions={upcomingSessions} />
         )}
       </section>
       <section aria-label="최근 기록">
         {widgetErrors?.recentNotes ? (
-          <MemberHomeWidgetFailure error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
+          <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
         ) : (
           <>
             <MobileRecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
@@ -622,15 +636,19 @@ function NextBookHint({ upcomingSessions }: { upcomingSessions: MemberHomeReadVi
 }
 
 function MemberHomeWidgetFailure({
+  subject,
+  inHeader = false,
   error,
   onRetry,
 }: {
+  subject: string;
+  inHeader?: boolean;
   error: { status?: number; retryAfterSeconds?: number };
   onRetry?: () => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
-  let message: ReactNode = "기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  let message = `${subject} 불러오지 못했어요.`;
 
   if (error.status === 429) {
     message =
@@ -640,7 +658,11 @@ function MemberHomeWidgetFailure({
   }
 
   return (
-    <div className="surface-quiet" role="status" style={{ padding: 18, color: "var(--text-2)" }}>
+    <div
+      className={inHeader ? undefined : "surface-quiet"}
+      role="status"
+      style={inHeader ? { marginTop: 12 } : { padding: 18, color: "var(--text-2)" }}
+    >
       <p style={{ margin: 0 }}>{message}</p>
       {retryFailed ? (
         <p className="small" style={{ margin: "8px 0 0" }}>
@@ -650,7 +672,7 @@ function MemberHomeWidgetFailure({
       {onRetry ? (
         <button
           type="button"
-          className="btn btn-quiet"
+          className={inHeader ? "nr-write" : "btn btn-quiet"}
           disabled={pending}
           aria-busy={pending}
           style={{ marginTop: 14, minHeight: 44 }}
