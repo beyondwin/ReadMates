@@ -1,20 +1,21 @@
+import { PublicEntryActions } from "./public-entry-actions";
 import { usePublicReader } from "../model/public-reader";
 import { useId } from "react";
 import { InvitationGuide } from "@/shared/ui/invitation-guide";
 import { publicAboutHref, publicRecordsHref } from "@/features/public/model/public-paths";
-import { PublicEntryActions } from "./public-entry-actions";
 import { Link } from "./public-link";
 import "./public-home.css";
 
 type Introduction = { basePath: string; name: string; description: string; cadence?: string };
 type PublicHomeProps = {
   clubs: Introduction[];
+  scoped?: boolean;
   loading?: boolean;
   onRetry?: () => void;
   loginHref?: string;
 };
 
-export default function PublicHome({ clubs, loading, onRetry, loginHref = "/login" }: PublicHomeProps) {
+export default function PublicHome({ clubs, scoped, loading, onRetry, loginHref = "/login" }: PublicHomeProps) {
   const { signedIn } = usePublicReader("");
   const ink = useId();
   const filter = `url("#${ink}")`;
@@ -93,7 +94,7 @@ export default function PublicHome({ clubs, loading, onRetry, loginHref = "/logi
       {!loading && !onRetry && clubs.length === 1 && (
         <nav className="nr-entry" aria-label="클럽 바로가기">
           <Link to={publicRecordsHref(clubs[0].basePath)}>최근 공개 기록 보기</Link>
-          <PublicEntryActions publicBasePath={clubs[0].basePath} />
+          {scoped && <PublicEntryActions publicBasePath={clubs[0].basePath} />}
         </nav>
       )}
     </main>

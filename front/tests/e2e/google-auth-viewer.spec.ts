@@ -112,6 +112,11 @@ test("uninvited google login becomes read-only viewer who can browse sessions", 
   });
   expect(viewerAppStatus).toBe(200);
 
+  const privateReads: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/feedback-documents/me") || path.endsWith("/api/me/reading")) privateReads.push(path);
+  });
   await page.goto("/app/archive");
   await expect(page.getByRole("heading", { name: "모임 기록" })).toBeVisible();
   await expect(page.getByRole("link", { name: "피드백 모아보기" })).toHaveCount(0);
@@ -119,8 +124,19 @@ test("uninvited google login becomes read-only viewer who can browse sessions", 
   await expect(page.getByRole("heading", { name: "모임 기록",level:1 })).toBeVisible();
   await expect(page.getByText(/6회 ·/).first()).toBeVisible();
 
+  await page.goto("/app/archive?view=report");
+  await expect(page.getByText("피드백 문서는 정식 멤버에게 열립니다")).toBeVisible();
+  await page.goto("/app/me/reading?view=books");
+  await expect(page.getByText("활동 중인 멤버만 개인 기록을 열 수 있어요.")).toBeVisible();
+  expect(privateReads).toEqual([]);
+
   await page.goto("/app/session/current");
   const currentSession = page.locator(".rm-current-session-desktop");
+  await expect(currentSession.getByRole("link", { name: "승인 상태" })).toBeVisible();
+  await expect(currentSession.getByRole("link", { name: /모임 질문/ })).toBeVisible();
+  await expect(currentSession.getByRole("button", { name: "참석", exact: true })).toHaveCount(0);
+  await currentSession.getByText("내 기록과 참석자").click();
+  await expect(currentSession.getByText(/변경 가능|모임 준비됨/)).toHaveCount(0);
   await expect(currentSession.getByText("정식 멤버가 되면 참여 기능과 작성 기능이 열립니다.")).toBeVisible();
   for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장", "서평 저장"]) {
     await expect(currentSession.getByRole("button", { name: label })).toBeDisabled();

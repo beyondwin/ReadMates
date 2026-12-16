@@ -10,5 +10,5 @@ const membershipLabels: Record<MembershipStatus, string> = {
 };
 
 export function accountMembershipLabel(status: MembershipStatus | null): string {
-  return status ? membershipLabels[status] : "멤버";
+  return status ? membershipLabels[status] : "클럽 소속 없음";
 }

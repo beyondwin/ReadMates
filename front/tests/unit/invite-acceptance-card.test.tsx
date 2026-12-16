@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InviteAcceptanceRouteContent } from "@/features/auth/route/invite-route";
 import { googleInviteHref } from "@/features/auth/model/invite-oauth";
@@ -47,17 +47,13 @@ describe("InviteAcceptanceRouteContent", () => {
 
     render(<InviteAcceptanceRouteContent token="raw-token" />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
-    expect(screen.getByText("읽는사이")).toBeInTheDocument();
-    expect(screen.getByText("새멤버")).toBeInTheDocument();
-    expect(screen.getByText("me****@example.com")).toBeInTheDocument();
-    expect(screen.getByText("정식 멤버 초대 대기")).toBeInTheDocument();
-    expect(screen.getByText("로그인 계정은 초대 이메일과 일치해야 합니다.")).toBeInTheDocument();
-    expect(screen.getByText("만료 2026.05.20")).toBeInTheDocument();
-    expect(screen.getByText("초대 대상 Gmail 계정과 이름을 확인한 뒤 같은 Google 계정으로 수락해 주세요.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Google 인증이 끝나면 정식 멤버로 연결되고 이번 모임, 참석 의사, 질문과 서평 작성 권한이 열립니다."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("me****@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "읽는사이에 초대합니다." })).toBeVisible();
+    expect(screen.getByText("새멤버")).toBeVisible();
+    expect(screen.getByRole("link", { name: "모임 소개 보기" })).toHaveAttribute("href", "/clubs/reading-sai/about");
+    expect(screen.queryByText("member@example.com")).toBeNull();
+    expect(screen.getByText("만료 2026.05.20")).toBeVisible();
+    expect(screen.getByText(/초대받은 Google 계정/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=raw-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/raw-token")}`,
@@ -86,7 +82,7 @@ describe("InviteAcceptanceRouteContent", () => {
 
     render(<InviteAcceptanceRouteContent token="raw-token" />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("me****@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=raw-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/raw-token")}`,
@@ -112,7 +108,7 @@ describe("InviteAcceptanceRouteContent", () => {
 
     render(<InviteAcceptanceRouteContent clubSlug="reading-sai" token="raw-token" />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("me****@example.com")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/bff/api/clubs/reading-sai/invitations/raw-token",
       expect.objectContaining({ cache: "no-store" }),
@@ -138,6 +134,31 @@ describe("InviteAcceptanceRouteContent", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("초대 링크를 찾을 수 없습니다.");
     expect(assignMock).not.toHaveBeenCalled();
+  });
+
+  it.each([429, 503, "offline"])("retries the same invitation after %s", async (reason) => {
+    const request = vi.fn();
+    if (reason === "offline") request.mockRejectedValueOnce(new TypeError("offline"));
+    else request.mockResolvedValueOnce(jsonResponse({}, Number(reason)));
+    request.mockResolvedValueOnce(jsonResponse(pendingPreview));
+    vi.stubGlobal("fetch", request);
+    render(<InviteAcceptanceRouteContent token="preview" clubSlug="reading-sai" />);
+    const retry = await screen.findByRole("button", { name: "다시 불러오기" });
+    expect(screen.queryByRole("link", { name: "Google로 초대 수락" })).toBeNull();
+    retry.focus();
+    fireEvent.click(retry);
+    expect(await screen.findByText(pendingPreview.emailHint)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "읽는사이에 초대합니다." })).toHaveFocus();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1][0]).toBe(request.mock.calls[0][0]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([404, 410])("does not offer retry for a closed invite (%s)", async (status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(jsonResponse({}, status)));
+    render(<InviteAcceptanceRouteContent token="preview" clubSlug="reading-sai" />);
+    expect(await screen.findByText("이 초대는 끝났어요.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "다시 불러오기" })).toBeNull();
   });
 
   it("renders expired invitation state", async () => {
@@ -193,7 +214,7 @@ describe("InviteAcceptanceRouteContent", () => {
     render(<InviteAcceptanceRouteContent token="accepted-token" />);
 
     expect(await screen.findByText("이미 사용된 초대입니다.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute("href", "/login?returnTo=%2Fclubs%2Freading-sai%2Fapp");
   });
 
   it("clears previous invitation details while a new token is loading", async () => {
@@ -223,7 +244,7 @@ describe("InviteAcceptanceRouteContent", () => {
 
     const { rerender } = render(<InviteAcceptanceRouteContent token="old-token" />);
 
-    expect(await screen.findByText("old-member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("ol****@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=old-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/old-token")}`,
@@ -232,10 +253,10 @@ describe("InviteAcceptanceRouteContent", () => {
     rerender(<InviteAcceptanceRouteContent token="new-token" />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText("old-member@example.com")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("ol****@example.com")).not.toBeInTheDocument());
     expect(screen.queryByRole("link", { name: "Google로 초대 수락" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "초대장을 확인하는 중입니다." })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("초대를 확인하는 중입니다.");
+    expect(screen.getByRole("status")).toHaveTextContent("초대장을 확인하는 중입니다.");
 
     resolveSecondPreview(
       jsonResponse({
@@ -251,7 +272,7 @@ describe("InviteAcceptanceRouteContent", () => {
       }),
     );
 
-    expect(await screen.findByText("new-member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("ne****@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=new-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/new-token")}`,
@@ -285,12 +306,12 @@ describe("InviteAcceptanceRouteContent", () => {
 
     const { rerender } = render(<InviteAcceptanceRouteContent clubSlug="reading-sai" token="shared-token" />);
 
-    expect(await screen.findByText("reading-member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("re****@example.com")).toBeInTheDocument();
 
     rerender(<InviteAcceptanceRouteContent clubSlug="sample-book-club" token="shared-token" />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText("reading-member@example.com")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("re****@example.com")).not.toBeInTheDocument());
     expect(screen.queryByRole("link", { name: "Google로 초대 수락" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "초대장을 확인하는 중입니다." })).toBeInTheDocument();
 
@@ -308,7 +329,8 @@ describe("InviteAcceptanceRouteContent", () => {
       }),
     );
 
-    expect(await screen.findByText("sample-member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("sa****@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "모임 소개 보기" })).toHaveAttribute("href", "/clubs/sample-book-club/about");
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/api/bff/api/clubs/sample-book-club/invitations/shared-token",
       expect.objectContaining({ cache: "no-store" }),

@@ -99,7 +99,7 @@ describe("guest browse API", () => {
       "/api/bff/api/public/clubs/alpha/browse/sessions/upcoming?limit=20",
       "/api/bff/api/public/clubs/alpha/browse/notes/sessions?limit=20",
       "/api/bff/api/public/clubs/alpha/browse/notes/feed?limit=20",
-      "/api/bff/api/public/clubs/alpha/browse/archive?limit=20",
+      "/api/bff/api/public/clubs/alpha/browse/archive?limit=20&includeExcerpt=true",
     ]);
   });
 

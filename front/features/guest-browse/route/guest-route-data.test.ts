@@ -233,7 +233,7 @@ describe("guest route loaders", () => {
       "/api/bff/api/public/clubs/alpha/browse/sessions/current",
       "/api/bff/api/public/clubs/alpha/browse/notes/sessions?limit=20",
       "/api/bff/api/public/clubs/alpha/browse/notes/feed?limit=20",
-      "/api/bff/api/public/clubs/alpha/browse/archive?limit=20",
+      "/api/bff/api/public/clubs/alpha/browse/archive?limit=20&includeExcerpt=true",
     ]));
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(fetchMock.mock.calls.every(([path]) => String(path).includes("/api/public/clubs/alpha/browse"))).toBe(true);
@@ -325,14 +325,28 @@ describe("guest route loaders", () => {
     const fetchMock = vi.fn((path: string) => {
       if (path.includes("/sessions/current")) return Promise.resolve(jsonResponse(currentSession));
       if (path.includes("/upcoming")) return Promise.resolve(new Response("slow down", { status: 429 }));
-      return Promise.resolve(jsonResponse({ items: [{ sessionId: "s1", sessionNumber: 1, bookTitle: "책", date: "2026-08-02", authorName: "이름", authorShortName: "이", avatarKey: "book", kind: "HIGHLIGHT", text: "문장" }], nextCursor: null }));
+      const record = {
+        title: "독서모임", bookAuthor: "작가", bookImageUrl: null, date: "2026-08-02",
+        attendance: 3, total: 4, state: "PUBLISHED",
+      };
+      return Promise.resolve(jsonResponse({
+        items: [
+          { ...record, sessionId: "s2", sessionNumber: 2, bookTitle: "두 번째 책" },
+          { ...record, sessionId: "s1", sessionNumber: 1, bookTitle: "첫 책" },
+        ],
+        nextCursor: "older",
+      }));
     });
     vi.stubGlobal("fetch", fetchMock);
 
     const data = await guestHomeLoader({ params: { clubSlug: "alpha" } });
 
     expect(data.current.currentSession?.bookTitle).toBe("책");
-    expect(data.recentNotes.items).toHaveLength(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain("/api/bff/api/public/clubs/alpha/browse/archive?limit=2");
+    expect(data.recentRecords).toEqual([
+      { sessionId: "s2", bookTitle: "두 번째 책" },
+      { sessionId: "s1", bookTitle: "첫 책" },
+    ]);
     expect(data.upcoming.items).toEqual([]);
     expect(data.widgetErrors?.upcoming?.status).toBe(429);
   });

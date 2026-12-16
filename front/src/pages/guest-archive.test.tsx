@@ -23,6 +23,23 @@ const guestArchivePage = {
 };
 
 describe("GuestArchiveContent", () => {
+  it("restores the latest list query after returning from a guest detail", () => {
+    const client = new QueryClient();
+    const page = (
+      <MemoryRouter initialEntries={["/clubs/alpha/app/archive?view=sessions"]}>
+        <QueryClientProvider client={client}>
+          <GuestArchiveContent data={guestArchivePage} routePathname="/clubs/alpha/app/archive"
+            routeSearch="?view=sessions" feedbackLockedAction={null} onLoadMoreSessions={vi.fn()} />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const first = render(page);
+    fireEvent.click(first.getByRole("button", { name: "검색" }));
+    fireEvent.change(first.getByRole("searchbox"), { target: { value: "파도" } });
+    first.unmount();
+    expect(render(page).getByRole("searchbox")).toHaveValue("파도");
+  });
+
   it.each([
     ["shelf", "/clubs/alpha/app/archive"],
     ["sessions", "/clubs/alpha/app/archive?view=sessions"],

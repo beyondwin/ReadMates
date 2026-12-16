@@ -1,14 +1,32 @@
 .nr-selection {
   width: var(--nr-width);
-  max-width: 1090px;
+  max-width: 1130px;
   margin: var(--nr-start) auto 0;
   padding-bottom: 48px;
 }
-.nr-selection h1 {
-  margin: 14px 0 var(--nr-gap);
+.nr-selection-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.nr-selection-title::after {
+  content: "";
+  flex: none;
+  width: clamp(90px, 24vw, 184px);
+  aspect-ratio: 1;
+  background: url(/assets/reader/club.webp) 50% 0 / 300% 200%;
+  mix-blend-mode: multiply;
+}
+.nr-selection-title h1 {
+  margin: 8px 0 12px;
+}
+.nr-selection-title p {
+  margin: 0;
 }
 .nr-memberships {
-  clear: both;
+  --club-cover: clamp(82px, 9vw, 140px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 5vw;
@@ -16,39 +34,219 @@
 }
 .nr-memberships a {
   display: grid;
-  grid-template-columns: 28% minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 18px;
-  min-height: 148px;
-  padding: 26px 0;
+  gap: clamp(14px, 2vw, 32px);
+  padding: 44px 0;
   border-bottom: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
 }
 .nr-memberships strong {
   display: block;
-  font-size: var(--nr-subtitle);
+  font-size: clamp(27px, 2.8vw, 42px);
+  letter-spacing: -.04em;
   font-weight: 760;
   line-height: 1.2;
   margin: 6px 0 10px;
+}
+.nr-memberships .eyebrow[data-role="MEMBER"] {
+  color: #264f84;
+}
+.nr-selection-book {
+  display: block;
+  margin-bottom: 16px;
+  font-weight: 650;
+  font-size: 17px;
+}
+.nr-memberships small,
+.nr-restricted-clubs span {
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 650;
+}
+.nr-memberships .rm-book-cover {
+  aspect-ratio: 2 / 3;
+  border: 0;
+  border-radius: 0;
+  transform: rotate(-4deg);
+  box-shadow: 1px 3px 3px #20191125;
+}
+.nr-memberships .rm-book-cover__fallback {
+  background: #bad7cb;
+  box-shadow: inset 4px 0 #211d151a;
+  padding: 14% 11%;
+  overflow: hidden;
+}
+.nr-memberships .rm-book-cover__fallback span {
+  font-weight: 740;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.nr-memberships .rm-book-cover__fallback .tiny {
+  -webkit-line-clamp: 1;
+}
+.nr-memberships a:nth-child(even) .rm-book-cover {
+  transform: rotate(3deg);
+}
+.nr-memberships a:nth-child(even) .rm-book-cover__fallback {
+  background: #edc19e;
 }
 .nr-memberships a:hover strong {
   color: var(--accent);
 }
 .nr-club-art {
+  display: grid;
+  place-items: center;
+  grid-template-rows: 60% 1fr;
+  width: var(--club-cover);
+  aspect-ratio: 2 / 3;
+  padding: 8px;
+  background: #bad7cb;
+  box-shadow: inset 4px 0 #211d151a, 1px 3px 4px #211d1524;
+  font-weight: 740;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  transform: rotate(-3deg);
+  overflow: hidden;
+  contain: size;
+}
+.nr-club-art::before {
+  content: "";
+  width: 100%;
+  max-height: 100%;
   aspect-ratio: 1;
-  background: url(/assets/reader/online.webp) center/contain no-repeat;
+  background: url(/assets/reader/club.webp) 100% 0 / 300% 200%;
   mix-blend-mode: multiply;
 }
+.nr-memberships a:nth-child(even) .nr-club-art::before {
+  background-position: 0 100%;
+}
 .nr-memberships a:nth-child(even) .nr-club-art {
-  background: url(/assets/reader/letters.webp) 50% 0 /300% 200%;
+  background: #edc19e;
+  transform: rotate(3deg);
+}
+.nr-restricted-clubs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5vw;
+  border-bottom: 1px solid var(--line);
+}
+.nr-selection-title + .nr-restricted-clubs {
+  border-top: 2px solid;
+}
+.nr-restricted-clubs a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 58px;
+  padding-block: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+.nr-restricted-clubs span {
+  flex: none;
+  margin-left: auto;
+}
+.nr-account-options a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 730;
+  min-height: 44px;
+  margin-right: auto;
+}
+.nr-account-options {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 36px;
+}
+.nr-account-options button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+@media (max-width: 1024px) {
+  .nr-memberships .eyebrow,
+  .nr-memberships small {
+    font-size: 13px;
+  }
 }
 @media (max-width: 880px) {
-  .nr-memberships {
+  .nr-memberships,
+  .nr-restricted-clubs {
+    --club-cover: 81px;
     grid-template-columns: 1fr;
   }
   .nr-memberships a {
-    gap: 12px;
-    padding: 18px 0;
+    gap: 20px;
+    padding: 24px 0;
   }
+  .nr-memberships strong {
+    font-size: 25px;
+    margin: 4px 0 6px;
+  }
+  .nr-selection-book {
+    font-size: 15px;
+    margin-bottom: 9px;
+  }
+  .nr-restricted-clubs a {
+    padding-block: 16px;
+  }
+  .nr-restricted-clubs a + a {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 355px) {
+  .nr-memberships {
+    --club-cover: 56px;
+  }
+  .nr-memberships a {
+    gap: 10px;
+  }
+  .nr-memberships small {
+    font-size: 12px;
+  }
+}
+
+.nr-selection .nr-account-options {
+  margin-top: 16px;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+.nr-selection .nr-account-options button {
+  padding: 0;
+  font-weight: 650;
+  text-decoration: none;
+}
+.nr-selection .nr-account-options button:hover {
+  color: var(--accent);
+}
+@media (max-width: 530px) {
+  .nr-selection .nr-account-options {
+    font-size: 15px;
+  }
+  .nr-selection .nr-account-options a {
+    width: 100%;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.nr-club-art span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(12px, 3vw, 14px);
 }

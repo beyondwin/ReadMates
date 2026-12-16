@@ -172,10 +172,9 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
       data-club-name={model.clubName}
     >
       <header className="living-archive-preview__header">
-        <div className="living-archive-preview__identity">
+        <Link className="living-archive-preview__identity" to={publicBasePath || "/"}>
           <span className="living-archive-preview__wordmark" role="img" aria-label="ReadMates" />
-
-        </div>
+        </Link>
         <div className="living-archive-preview__navigation">
           <Link className="lap-cta-link" to={publicRecordsHref(publicBasePath)}>공개 기록 보기</Link>
         </div>
@@ -190,7 +189,7 @@ export function LivingArchivePreviewPage({ model, publicBasePath }: LivingArchiv
         <ol className="lap-shelf__featured" aria-label="최근 공개 기록">
           <FeaturedVolume model={model} publicBasePath={publicBasePath} />
         </ol>
-        <ReaderTraces traces={model.readerTraces} />
+        <ReaderTraces traces={model.latestDetail ? model.readerTraces.slice(1) : model.readerTraces} />
         <div className="lap-next-entry">
           <InvitationBoundary publicBasePath={publicBasePath} />
         </div>

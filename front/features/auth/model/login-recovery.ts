@@ -1,4 +1,13 @@
-import { safeRelativeReturnTo } from "@/shared/auth/login-return";
+import { safeRelativeReturnTo, scopedAppClubSlug } from "@/shared/auth/login-return";
+import { clubEntryPath } from "@/shared/routing/scoped-app-link-target";
+
+// Guest browsing cannot enter host tools or check a signed-in account's approval.
+export function clubBrowseTarget(returnTo: string) {
+  const club = scopedAppClubSlug(returnTo);
+  return club && /^\/clubs\/[^/]+\/app\/(?:host|pending)(?:[/?#]|$)/.test(returnTo)
+    ? clubEntryPath(club)
+    : returnTo;
+}
 
 export type LoginRecoveryCode = "membership-left" | "google" | null;
 

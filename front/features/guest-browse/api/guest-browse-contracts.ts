@@ -140,6 +140,7 @@ export const GuestArchiveSessionSchema = z
     attendance: z.number().int(),
     total: z.number().int(),
     state: z.string(),
+    summaryExcerpt: z.string().optional(),
   })
   .strict();
 

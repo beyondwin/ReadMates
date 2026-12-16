@@ -202,3 +202,14 @@ describe("route error metadata", () => {
     );
   });
 });
+
+it("offers a way out of an unavailable club without confirming its existence", () => {
+  render(
+    <MemoryRouter initialEntries={["/clubs/unavailable/app"]}>
+      <RouteErrorPage variant="member" status={404} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("heading", { name: "클럽을 열 수 없어요." })).toBeVisible();
+  expect(screen.getByRole("link", { name: "공개 홈으로" })).toHaveAttribute("href", "/");
+  expect(screen.queryByText(/정지|탈퇴/)).not.toBeInTheDocument();
+});
