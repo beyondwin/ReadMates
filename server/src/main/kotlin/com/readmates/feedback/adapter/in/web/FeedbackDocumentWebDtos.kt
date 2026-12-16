@@ -16,6 +16,7 @@ data class FeedbackDocumentListItem(
 )
 
 data class FeedbackDocumentResponse(
+    val documentVersion: String,
     val sessionId: String,
     val sessionNumber: Int,
     val title: String,
@@ -41,6 +42,7 @@ data class FeedbackMetadataItem(
 )
 
 data class FeedbackParticipant(
+    val blockKey: String,
     val number: Int,
     val name: String,
     val role: String,

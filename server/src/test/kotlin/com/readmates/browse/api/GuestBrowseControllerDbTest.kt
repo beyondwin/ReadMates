@@ -592,7 +592,31 @@ class GuestBrowseControllerDbTest(
                     status { isOk() }
                     jsonPath("$.items[*].state") { value(hasItems("CLOSED", "PUBLISHED")) }
                     jsonPath("$.items[*].sessionId") { value(not(hasItems(HOST_ONLY_CLOSED_ID, OPEN_ID, DRAFT_ID))) }
+                    jsonPath("$.items[*].summaryExcerpt") { doesNotExist() }
                     jsonPath("$.items[*].feedbackDocument") { doesNotExist() }
+                }.andReturn()
+                .response
+
+        assertForbiddenKeysAbsent(response.contentAsString, FORBIDDEN_GUEST_KEYS)
+        assertGuestResponseHeaders(response)
+    }
+
+    @Test
+    fun `archive excerpts are opt in and use the guest reading scope even when hidden from the public site`() {
+        jdbcTemplate.update(
+            "update public_session_publications set site_visibility = 'HIDDEN', visibility = 'MEMBER', is_public = false where id = ?",
+            PUBLICATION_ID,
+        )
+        val response =
+            mockMvc
+                .get("/api/public/clubs/guest-test/browse/archive?includeExcerpt=true")
+                .andExpect {
+                    status { isOk() }
+                    jsonPath("$.items.length()") { value(2) }
+                    jsonPath("$.items[0].sessionId") { value(CLOSED_ID) }
+                    jsonPath("$.items[0].summaryExcerpt") { doesNotExist() }
+                    jsonPath("$.items[1].sessionId") { value(PUBLISHED_ID) }
+                    jsonPath("$.items[1].summaryExcerpt") { value(PUBLIC_SUMMARY) }
                 }.andReturn()
                 .response
 

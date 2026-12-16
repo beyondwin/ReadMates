@@ -207,32 +207,14 @@ internal class NotificationDeliveryRowMappers(
         clubSlug: String,
         clubName: String,
         displayName: String?,
-    ): DeliveryCopy =
-        copyFor(
-            eventType = eventType,
-            sessionId = payload.sessionId ?: aggregateId,
-            sessionNumber = payload.sessionNumber ?: 0,
-            bookTitle = payload.bookTitle ?: "선정 도서",
-            clubName = clubName,
-            clubSlug = clubSlug,
-            displayName = displayName,
-        )
-
-    private fun copyFor(
-        eventType: NotificationEventType,
-        sessionId: UUID,
-        sessionNumber: Int,
-        bookTitle: String,
-        clubName: String,
-        clubSlug: String,
-        displayName: String?,
     ): DeliveryCopy {
         val rendered =
             NotificationEmailTemplates.eventCopy(
                 eventType = eventType,
-                sessionId = sessionId,
-                sessionNumber = sessionNumber,
-                bookTitle = bookTitle,
+                sessionId = payload.sessionId ?: aggregateId,
+                sessionNumber = payload.sessionNumber ?: 0,
+                bookTitle = payload.bookTitle ?: "선정 도서",
+                audience = payload.manualDispatch?.audience,
                 clubName = clubName,
                 clubSlug = clubSlug,
                 displayName = displayName,

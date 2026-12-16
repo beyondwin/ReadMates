@@ -365,7 +365,7 @@ class FeedbackDocumentControllerTest(
                 jsonPath("$.observerNotes.length()") { value(4) }
                 jsonPath("$.participants.length()") { value(3) }
                 jsonPath("$.participants[0].number") { value(1) }
-                jsonPath("$.participants[0].name") { value("이멤버5") }
+                jsonPath("$.participants[0].name") { value("이수현") }
                 jsonPath("$.participants[0].role") { value("질문을 차례로 정리하는 참여자") }
                 jsonPath("$.participants[0].style[0]") { exists() }
                 jsonPath("$.participants[0].contributions[0]") { exists() }
@@ -396,7 +396,7 @@ class FeedbackDocumentControllerTest(
                 jsonPath("$.templateVersion") { value(2) }
                 jsonPath("$.overview[0].label") { value("무엇을") }
                 jsonPath("$.highlights[0].title") { value("기준이 다듬어졌다") }
-                jsonPath("$.highlights[0].lines[0].speaker") { value("이멤버5") }
+                jsonPath("$.highlights[0].lines[0].speaker") { value("이수현") }
                 jsonPath("$.highlights[0].lines[0].time") { value("10:00") }
                 jsonPath("$.highlights[0].why") { value("설명이 쌓였다.") }
                 jsonPath("$.groupFeedback.strengths[0].title") { value("말뜻부터 맞췄다") }
@@ -682,7 +682,7 @@ class FeedbackDocumentControllerTest(
 
         ### 1. 기준이 다듬어졌다
 
-        - 이멤버5 [10:00]: 피하는 게 맞다고 봤어요.
+        - 이수현 [10:00]: 피하는 게 맞다고 봤어요.
 
         왜 좋았나: 설명이 쌓였다.
 
@@ -697,7 +697,7 @@ class FeedbackDocumentControllerTest(
 
         ### 발언 분량
 
-        - 이멤버5: 100
+        - 이수현: 100
 
         ## 모임의 흐름
 
@@ -707,7 +707,7 @@ class FeedbackDocumentControllerTest(
 
         ### 반복 과제
 
-        - 결론부터 말하기 | 이멤버5 6차 | 진행 중
+        - 결론부터 말하기 | 이수현 6차 | 진행 중
 
         ## 이어갈 질문
 
@@ -715,7 +715,7 @@ class FeedbackDocumentControllerTest(
 
         ## 참여자별 피드백
 
-        ### 01. 이멤버5
+        ### 01. 이수현
 
         역할: 구체적인 사례를 통해 판단 기준을 확인하는 참여자
         배지: 첫 기록
@@ -726,7 +726,7 @@ class FeedbackDocumentControllerTest(
 
         #### 참여 스타일
 
-        이멤버5은 질문의 전제를 먼저 확인했다.
+        이수현은 질문의 전제를 먼저 확인했다.
 
         #### 실질 기여
 
@@ -770,7 +770,7 @@ class FeedbackDocumentControllerTest(
         - 일시: 2026.04.15 (수) · 19:40
         - 소요시간: 2시간 1분
         - 책: 투자의 원칙 · 테스트 저자
-        - 참여자: 이멤버5, 김호스트, 최멤버2
+        - 참여자: 이수현, 김서우, 최유진
 
         ## 관찰자 노트
 
@@ -778,13 +778,13 @@ class FeedbackDocumentControllerTest(
 
         ## 참여자별 피드백
 
-        ### 01. 이멤버5
+        ### 01. 이수현
 
         역할: 구체적인 사례를 통해 판단 기준을 확인하는 참여자
 
         #### 참여 스타일
 
-        이멤버5은 질문의 전제를 먼저 확인하고 자기 경험으로 이어 갔다.
+        이수현은 질문의 전제를 먼저 확인하고 자기 경험으로 이어 갔다.
 
         #### 실질 기여
 

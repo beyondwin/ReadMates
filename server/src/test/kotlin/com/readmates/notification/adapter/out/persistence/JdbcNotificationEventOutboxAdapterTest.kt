@@ -14,6 +14,7 @@ import com.readmates.notification.domain.NotificationEventType
 import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.slf4j.MDC
@@ -226,7 +227,7 @@ class JdbcNotificationEventOutboxAdapterTest(
         ).isEqualTo("PUBLISHING")
     }
 
-    @Test
+    @RepeatedTest(8)
     fun `relay service concurrent claims do not publish duplicate event ids`() {
         insertClub()
         repeat(3) { index ->

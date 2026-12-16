@@ -1,6 +1,5 @@
 package com.readmates.notification.adapter.out.persistence
 
-import com.readmates.notification.application.model.ManualNotificationAudience
 import com.readmates.notification.application.model.ManualNotificationConfirmSummary
 import com.readmates.notification.application.model.ManualNotificationRequestedChannels
 import com.readmates.notification.application.model.ManualNotificationSelection
@@ -8,6 +7,7 @@ import com.readmates.notification.application.model.NotificationDispatchSource
 import com.readmates.notification.application.model.NotificationEventPayload
 import com.readmates.notification.application.model.NotificationManualDispatchPayload
 import com.readmates.notification.application.model.allowedManualAudiences
+import com.readmates.notification.application.model.hasValidRecipientEdits
 import com.readmates.notification.application.port.out.ManualNotificationConfirmAttempt
 import com.readmates.notification.application.port.out.ManualNotificationConfirmInsertStatus
 import com.readmates.notification.application.port.out.ManualNotificationConfirmRejection
@@ -418,7 +418,7 @@ private fun previewRejection(
             ManualNotificationConfirmRejection.PREVIEW_ALREADY_CONSUMED
         preview.consumedEventId == null && preview.expiresAt.isBefore(input.now) ->
             ManualNotificationConfirmRejection.PREVIEW_EXPIRED
-        preview.consumedEventId == null && !hasValidSelectionShape(input.selection) ->
+        preview.consumedEventId == null && !input.selection.hasValidRecipientEdits() ->
             ManualNotificationConfirmRejection.RECIPIENT_INVALID
         else -> null
     }
@@ -430,7 +430,8 @@ private fun sessionRejection(
     val disabled = session.manualDispatchDisabledReason(selection.eventType) != null
     val currentRevision = session.contentRevision(selection.eventType)
     return when {
-        disabled -> ManualNotificationConfirmRejection.SESSION_STATE_INVALID
+        disabled || selection.audience !in allowedManualAudiences(selection.eventType, session.state) ->
+            ManualNotificationConfirmRejection.SESSION_STATE_INVALID
         currentRevision == null -> ManualNotificationConfirmRejection.CONTENT_REVISION_STALE
         !sameRevision(selection.contentRevision, currentRevision) ->
             ManualNotificationConfirmRejection.CONTENT_REVISION_STALE
@@ -446,28 +447,6 @@ private fun sameRevision(
         selectedRevision.toByteArray(),
         currentRevision.toByteArray(),
     )
-
-private fun hasValidSelectionShape(selection: ManualNotificationSelection): Boolean {
-    val selected = selection.selectedMembershipIds
-    val included = selection.includedMembershipIds
-    val excluded = selection.excludedMembershipIds
-    val legacyEditsAreInvalid =
-        included.size != included.toSet().size ||
-            excluded.size != excluded.toSet().size ||
-            included.toSet().intersect(excluded.toSet()).isNotEmpty()
-    val audienceShapeIsValid =
-        if (selection.audience == ManualNotificationAudience.SELECTED_MEMBERS) {
-            selected.isNotEmpty() &&
-                selected.size == selected.toSet().size &&
-                included.isEmpty() &&
-                excluded.isEmpty()
-        } else {
-            selected.isEmpty()
-        }
-    return selection.audience in allowedManualAudiences(selection.eventType) &&
-        !legacyEditsAreInvalid &&
-        audienceShapeIsValid
-}
 
 private fun ManualNotificationTargetSnapshot.hasEligibleTarget(requestedChannels: RequestedChannels): Boolean =
     finalTargetCount > 0 &&

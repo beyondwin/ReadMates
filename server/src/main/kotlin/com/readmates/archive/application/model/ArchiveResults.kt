@@ -11,6 +11,7 @@ data class ArchiveSessionResult(
     val attendance: Int,
     val total: Int,
     val published: Boolean,
+    val summaryExcerpt: String?,
     val state: String,
     val feedbackDocument: MemberArchiveFeedbackDocumentStatusResult,
 )
@@ -89,6 +90,7 @@ data class MemberArchiveHighlightResult(
 )
 
 data class MemberArchiveQuestionResult(
+    val questionId: String? = null,
     val priority: Int,
     val text: String,
     val draftThought: String?,

@@ -3,6 +3,7 @@ package com.readmates.session.adapter.out.persistence
 import com.readmates.session.application.model.Passage
 import com.readmates.session.application.model.PassageInput
 import com.readmates.session.application.model.ReadingBook
+import com.readmates.session.application.model.ReadingQuestion
 import com.readmates.session.application.port.out.PersonalReadingPort
 import com.readmates.shared.db.dbString
 import com.readmates.shared.db.uuid
@@ -73,8 +74,8 @@ class JdbcPersonalReadingAdapter(
         val questions =
             db
                 .query(
-                    "select session_id, text from questions where club_id=? and membership_id=? order by priority",
-                    { rs, _ -> rs.uuid("session_id") to rs.getString("text") },
+                    "select session_id, id, text from questions where club_id=? and membership_id=? order by priority, id",
+                    { rs, _ -> rs.uuid("session_id") to ReadingQuestion(rs.uuid("id"), rs.getString("text")) },
                     club,
                     owner,
                 ).groupBy({ it.first }, { it.second })
@@ -83,6 +84,8 @@ class JdbcPersonalReadingAdapter(
                 BOOKS,
                 { rs, _ ->
                     val id = rs.uuid("id")
+                    val entries = questions[id].orEmpty()
+                    val participating = rs.getBoolean("participating")
                     ReadingBook(
                         id,
                         rs.getInt("number"),
@@ -91,13 +94,14 @@ class JdbcPersonalReadingAdapter(
                         rs.getString("book_author"),
                         rs.getString("book_image_url"),
                         rs.getString("state") == "OPEN",
-                        rs.getBoolean("participating"),
+                        participating,
                         rs.getBoolean("attended"),
                         rs.getObject("reading_progress") as Int?,
                         rs.getString("text"),
                         rs.getString("body"),
-                        questions[id].orEmpty(),
+                        entries.map { it.body },
                         passages[id].orEmpty(),
+                        entries.takeIf { participating && member.isActive },
                     )
                 },
                 owner,

@@ -1,5 +1,6 @@
 package com.readmates.archive.adapter.`in`.web
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 
 data class CursorPageResponse<T>(
@@ -18,6 +19,7 @@ data class ArchiveSessionItem(
     val attendance: Int,
     val total: Int,
     val published: Boolean,
+    val summaryExcerpt: String?,
     val state: String,
     val feedbackDocument: MemberArchiveFeedbackDocumentStatus,
 )
@@ -110,6 +112,8 @@ data class MemberArchiveHighlightItem(
 )
 
 data class MemberArchiveQuestionItem(
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val questionId: String? = null,
     val priority: Int,
     val text: String,
     val draftThought: String?,

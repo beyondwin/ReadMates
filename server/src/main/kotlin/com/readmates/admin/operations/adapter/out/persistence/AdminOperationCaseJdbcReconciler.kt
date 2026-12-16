@@ -29,6 +29,12 @@ internal class AdminOperationCaseJdbcReconciler(
         ) {
             return emptyList()
         }
+        // The service commits freshness before reconciling. Serialize refreshes for
+        // this source before taking any case locks, including an empty authoritative batch.
+        jdbcTemplate.queryForList(
+            "select source_type from admin_operation_source_status where source_type = ? for update",
+            batch.sourceType.name,
+        )
         val signals =
             batch.signals
                 .onEach { require(it.sourceType == batch.sourceType) { "Signal source must match its batch" } }
@@ -183,7 +189,7 @@ internal class AdminOperationCaseJdbcReconciler(
             .queryCases(
                 """
                 select *
-                from admin_operation_cases
+                from admin_operation_cases force index (admin_operation_cases_source_identity_uk)
                 where source_type = ? and state <> 'RESOLVED'
                 for update
                 """.trimIndent(),

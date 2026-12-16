@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
 
 data class CheckinRequest(
     @field:Min(0) @field:Max(100) val readingProgress: Int,
+    val sessionId: UUID? = null,
 ) {
-    fun toCommand(member: CurrentMember): SaveCheckinCommand = SaveCheckinCommand(member = member, readingProgress = readingProgress)
+    fun toCommand(member: CurrentMember): SaveCheckinCommand = SaveCheckinCommand(member, readingProgress, sessionId)
 }
 
 data class CheckinResponse(
