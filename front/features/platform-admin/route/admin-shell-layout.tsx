@@ -1,7 +1,7 @@
 import { platformRole } from "../model/club-labels";
 import { ReaderIcon } from "@readmates/design-system";
-import { type MouseEvent, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   adminOtherAccountLoginPath,
@@ -13,15 +13,15 @@ import {
   platformAdminClubsQuery,
   platformAdminSummaryQuery,
 } from "@/features/platform-admin/queries/platform-admin-queries";
-import { platformAdminOperationCasesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
+import { platformAdminOperationCasePagesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
 import { canDo } from "@/features/platform-admin/model/platform-admin-permissions";
-import { buildAdminOperationsView, hasSourceIssue } from "@/features/platform-admin/model/platform-admin-operations-model";
+import { buildAdminOperationsView, hasSourceIssue, parseAdminOperationsSearch } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminBreadcrumb } from "@/features/platform-admin/ui/admin-breadcrumb";
 import {
   AdminCommandStatus,
   type AdminCommandStatusProps,
 } from "@/features/platform-admin/ui/admin-command-status";
-import { AdminClubNames, AdminHostClubs } from "@/features/platform-admin/ui/admin-club-names";
+import { AdminClubNames, AdminHostClubs, AdminOperationsTime } from "@/features/platform-admin/ui/admin-club-names";
 import { AdminLayoutNav } from "@/features/platform-admin/ui/admin-layout-nav";
 import { AdminOnboardingModal } from "@/features/platform-admin/ui/admin-onboarding-modal";
 import { AdminWorkspaceSwitcher } from "@/features/platform-admin/ui/admin-workspace-switcher";
@@ -51,13 +51,25 @@ function AdminShellLayoutInner({ auth }: { auth: AuthMeResponse | null }) {
   const onboard = useCommitPlatformAdminOnboardingMutation();
   const summaryQuery = useQuery(platformAdminSummaryQuery());
   const clubs = useQuery(platformAdminClubsQuery());
-  const operationsQuery = useQuery(platformAdminOperationCasesQuery({}, { active: true }));
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // The queue already polls on the Today route. Share its first page and global counts.
+  const today = location.pathname === "/admin/today";
+  const filter = today ? parseAdminOperationsSearch(searchParams).filter : {};
+  const operationsQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(filter, { active: !today }));
   const { extra } = useAdminBreadcrumbExtra();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const menuOpen = openPath === location.key;
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  function handleMenuKey(event: KeyboardEvent<HTMLElement>) {
+    if (menuOpen && event.key === "Escape") {
+      setOpenPath(null);
+      menuButton.current?.focus();
+    }
+  }
+
   const [isWizardDirty, setIsWizardDirty] = useState(false);
   const workspaceDestinations = deriveAdminWorkspaceDestinations(auth);
   const workspaceAccountLabel = adminWorkspaceAccountLabel(auth);
@@ -66,7 +78,7 @@ function AdminShellLayoutInner({ auth }: { auth: AuthMeResponse | null }) {
   const summary = summaryQuery.data;
   const role = summary?.platformRole ?? "SUPPORT";
   const commandStatus = deriveCommandStatus(
-    operationsQuery.data,
+    operationsQuery.data?.pages[0],
     operationsQuery.isError,
   );
 
@@ -97,46 +109,55 @@ function AdminShellLayoutInner({ auth }: { auth: AuthMeResponse | null }) {
       <a href="#admin-main" className="admin-shell__skip-link" onClick={focusAdminMain}>
         본문으로 건너뛰기
       </a>
-      <header className="admin-shell__header">
+      <header className="admin-shell__header" onKeyDown={handleMenuKey}>
         <Link className="admin-shell__wordmark" to="/admin/today">
           <img src="/assets/reader/logo.svg" alt="" width="168" height="32" />
           <span className="rm-sr-only">ReadMates · 운영</span>
         </Link>
         <AdminBreadcrumb routePath={routePath} extra={extra} />
         <div className="admin-shell__header-actions">
-          {canDo(role, "create_club") ? (
-            <Link
-              to={{
-                pathname: location.pathname,
-                search: appendOnboardingQuery(searchParams),
-              }}
-              className="btn btn-primary btn-sm"
-            >
-              새 클럽
-            </Link>
-          ) : null}
           <span className="admin-shell__role-badge">{platformRole[role]}</span>
-          <AdminWorkspaceSwitcher
-            accountLabel={workspaceAccountLabel}
-            destinations={workspaceDestinations}
-            onOtherAccountLogin={otherAccountLogin}
-          />
-          <button type="button" className="nr-admin-menu" aria-expanded={menuOpen} aria-controls="admin-menu"
-            onClick={() => setOpenPath(menuOpen ? null : location.key)}>
-            <span className="rm-sr-only">{menuOpen ? "닫기" : "메뉴"}</span><ReaderIcon name={menuOpen ? "close" : "menu"} size={22} />
+          <button
+            ref={menuButton}
+            type="button"
+            className="nr-admin-menu"
+            aria-expanded={menuOpen}
+            aria-controls="admin-tools admin-menu"
+            onClick={() => setOpenPath(menuOpen ? null : location.key)}
+          >
+            <span className="rm-sr-only">{menuOpen ? "닫기" : "메뉴"}</span>
+            <ReaderIcon name={menuOpen ? "close" : "menu"} size={22} />
           </button>
+          <div className="nr-admin-tools" id="admin-tools">
+            {canDo(role, "create_club") ? (
+              <Link
+                to={{ pathname: location.pathname, search: appendOnboardingQuery(searchParams) }}
+                className="btn btn-primary btn-sm"
+              >
+                새 클럽
+              </Link>
+            ) : null}
+            <AdminWorkspaceSwitcher
+              key={location.key}
+              accountLabel={workspaceAccountLabel}
+              destinations={workspaceDestinations}
+              onOtherAccountLogin={otherAccountLogin}
+            />
+          </div>
         </div>
       </header>
       <AdminCommandStatus {...commandStatus} />
       <div className="admin-shell__body">
-        <aside className="admin-shell__nav" id="admin-menu">
-          <AdminLayoutNav role={role} ariaLabel="Admin 콘솔" />
+        <aside className="admin-shell__nav" id="admin-menu" onKeyDown={handleMenuKey}>
+          <AdminLayoutNav role={role} />
         </aside>
         <main id="admin-main" className="admin-shell__main" tabIndex={-1}>
           {clubs.isError && <p role="alert">클럽 목록을 확인하지 못했습니다. <button className="btn" onClick={() => void clubs.refetch()}>다시 시도</button></p>}
           <AdminClubNames.Provider value={new Map(clubs.data?.items.map(club => [club.clubId, club.name]))}>
             <AdminHostClubs.Provider value={new Set(auth?.joinedClubs?.filter(club => club.role === "HOST" && club.status === "ACTIVE").map(club => club.clubSlug))}>
-              <Outlet />
+              <AdminOperationsTime.Provider value={operationsQuery.isError ? undefined : operationsQuery.data?.pages[0]?.generatedAt}>
+                <Outlet />
+              </AdminOperationsTime.Provider>
             </AdminHostClubs.Provider>
           </AdminClubNames.Provider>
         </main>

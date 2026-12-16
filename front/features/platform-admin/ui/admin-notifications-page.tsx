@@ -1,6 +1,7 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { replayReasonTooLong } from "../model/platform-admin-notifications-model";
 import { ReplayReceipt, type ReplayReceiptProps } from "./replay-receipt";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type {
   AdminNotificationDelivery,
   AdminNotificationOperationsSnapshot,
@@ -63,17 +64,74 @@ export function AdminNotificationsPage({
   onConfirmReplay,
   onReplayReasonChange,
 }: AdminNotificationsPageProps) {
+  const previewSummary = useRef<HTMLDivElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  useLayoutEffect(() => {
+    if (replayPreview?.previewId) previewSummary.current?.focus();
+    else if (cancelled.current) previewButton.current?.focus();
+    cancelled.current = false;
+  }, [replayPreview?.previewId]);
+
   const tooLong = replayReasonTooLong(replayReason);
   const confirmDisabled = tooLong || !replayPreview?.matchedCount || !replayReason.trim() || !canReplay || busy;
 
+  const empty = Boolean(snapshot && !events.length && !deliveries.length && !error && !focus &&
+    [snapshot.outboxSummary, snapshot.deliverySummary].every((summary) =>
+      summary.pending === 0 && summary.active === 0 && summary.failed === 0 && summary.dead === 0 &&
+      summary.sentOrPublishedLast24h === 0
+    ) &&
+    Object.values(snapshot.relaySummary).every((count) => count === 0) &&
+    !snapshot.recentManualDispatches.length &&
+    !eventPage?.failed && !deliveryPage?.failed && !eventPage?.current && !deliveryPage?.current &&
+    !eventPage?.next && !deliveryPage?.next && !snapshot.failureClusters.length && !receipt && !replayPreview);
+  const ledger = (
+    <>
+      <LedgerSection page={eventPage} title="발송 요청" empty="발송 요청이 없습니다.">
+        {events.map((event) => (
+          <article key={event.eventId} className="admin-notifications__row" data-failure={Boolean(event.safeErrorCode)}>
+            <div>
+              <p className="admin-notifications__row-title">
+                {event.club.name} · {eventsKo[event.eventType] ?? "기타 알림"}
+              </p>
+              <p className="small muted">
+                {event.source === "MANUAL" ? "직접 발송" : "자동 발송"} · 시도 {event.attemptCount} ·{" "}
+                {formatTimestamp(event.updatedAt)}
+              </p>
+            </div>
+            <span className="platform-admin-domain-status">{statuses[event.status] ?? event.status}</span>
+            {event.safeErrorCode ? (
+              <span className="admin-notifications__safe-code">{failureLabel(event.safeErrorCode)}</span>
+            ) : null}
+          </article>
+        ))}
+      </LedgerSection>
+
+      <LedgerSection page={deliveryPage} title="전달 이력" empty="전달 이력이 없습니다.">
+        {deliveries.map((delivery) => (
+          <article key={delivery.deliveryId} className="admin-notifications__row" data-failure={Boolean(delivery.safeErrorCode)}>
+            <div>
+              <p className="admin-notifications__row-title">
+                {delivery.club.name} · {delivery.channel === "EMAIL" ? "이메일" : "앱 알림"} ·{" "}
+                {delivery.maskedRecipient ?? "수신자 비공개"}
+              </p>
+              <p className="small muted">
+                시도 {delivery.attemptCount} · {formatTimestamp(delivery.updatedAt)}
+              </p>
+            </div>
+            <span className="platform-admin-domain-status">{statuses[delivery.status] ?? delivery.status}</span>
+            {delivery.safeErrorCode ? (
+              <span className="admin-notifications__safe-code">{failureLabel(delivery.safeErrorCode)}</span>
+            ) : null}
+          </article>
+        ))}
+      </LedgerSection>
+    </>
+  );
+
   return (
     <section className="admin-notifications" aria-labelledby="admin-notifications-title">
-      <header className="admin-notifications__header">
-        <h1 id="admin-notifications-title" className="h1 editorial">
-          알림 발송
-        </h1>
-        {snapshot && <p className="admin-notifications__timestamp">{formatTimestamp(snapshot.generatedAt)} 기준</p>}
-      </header>
+      <AdminPageHeading id="admin-notifications-title" title="알림 발송" generatedAt={snapshot?.generatedAt} />
 
       {focus ? <FocusBanner focus={focus} /> : null}
       {error ? (
@@ -87,8 +145,97 @@ export function AdminNotificationsPage({
         </p>
       ) : null}
 
-      {scope}
-      <details className="nr-mail-summary" open={!scoped && !receipt} key={receipt ? "result" : "start"}>
+      {scope && <div className="nr-mail-scope">{scope}</div>}
+      {empty ? <p className="nr-no-mail">조회한 범위에 발송 내역이 없어요.</p> : !receipt && !replayPreview && ledger}
+      {!empty && <div className="nr-mail-review">
+        <section className="admin-notifications__panel" aria-labelledby="admin-notifications-replay-title">
+          <div className="admin-notifications__panel-heading">
+            <h2 id="admin-notifications-replay-title" className="h3 editorial">
+              {receipt ? "재처리 결과" : "다시 보내기"} · {scopeName}
+            </h2>
+            {busy ? <span className="platform-admin-domain-status">처리 중</span> : null}
+          </div>
+          {receipt ? (
+            <ReplayReceipt {...receipt} />
+          ) : (
+            <>
+              {!canReplay ? <p className="muted">권한과 조회 상태를 확인한 뒤 재처리할 수 있습니다.</p> : null}
+              {replayPreview ? (
+                <div
+                  ref={previewSummary}
+                  className="admin-notifications__preview"
+                  role="group"
+                  aria-label="재처리 대상 확인"
+                  tabIndex={-1}
+                >
+                  <p>
+                    대상 <strong>{replayPreview.matchedCount}</strong>건 · 제외 {replayPreview.excludedCount}건
+                  </p>
+                  {replayPreview.warnings.map((warning) => (
+                    <p key={warning}>{exclusions[warning] ?? "실패 정보를 확인할 수 없어 제외했습니다."}</p>
+                  ))}
+                  <p className="small muted">만료 {formatTimestamp(replayPreview.expiresAt)}</p>
+                </div>
+              ) : (
+                <p className="muted">
+                  실패한 이메일만 다시 보낼 수 있습니다. 대상과 제외 내역을 확인한 뒤 사유를 적어 주세요.
+                </p>
+              )}
+              {replayPreview?.matchedCount === 0 && <p>지금 다시 보낼 이메일이 없습니다.</p>}
+              {Boolean(replayPreview?.matchedCount) && (
+                <label className="admin-notifications__reason">
+                  <span>처리 사유</span>
+                  <textarea
+                    aria-invalid={tooLong}
+                    aria-describedby={tooLong ? "replay-limit" : undefined}
+                    disabled={!canReplay || busy}
+                    value={replayReason}
+                    onChange={(event) => onReplayReasonChange(event.currentTarget.value)}
+                    rows={3}
+                    placeholder="예: 메일 서비스 복구 후 실패한 알림 다시 보내기"
+                  />
+                </label>
+              )}
+              {tooLong && (
+                <p role="alert" id="replay-limit">
+                  처리 사유를 500자, 1,000바이트 이내로 줄여 주세요.
+                </p>
+              )}
+              <div className="admin-notifications__actions">
+                {replayPreview && onCancelReplay ? (
+                  <button className="btn btn-quiet btn-sm" type="button" onClick={() => {
+                    cancelled.current = true;
+                    onCancelReplay();
+                  }}>
+                    검토 취소
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={!canReplay || busy}
+                    ref={previewButton}
+                    onClick={() => void onPreviewReplay()}
+                  >
+                    대상 확인
+                  </button>
+                )}
+                {Boolean(replayPreview?.matchedCount) && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={confirmDisabled}
+                    onClick={() => void onConfirmReplay()}
+                  >
+                    재처리 확정
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      </div>}
+      <details className="nr-mail-summary" open={!empty && !scoped && !receipt} key={receipt ? "result" : "start"}>
         <summary>전체 클럽 집계</summary>
         {snapshot ? (
           <div className="admin-notifications__summary" aria-label="알림 운영 요약">
@@ -132,124 +279,7 @@ export function AdminNotificationsPage({
         </section>
       </details>
 
-      <div className="nr-mail-review">
-        <section className="admin-notifications__panel" aria-labelledby="admin-notifications-replay-title">
-          <div className="admin-notifications__panel-heading">
-            <h2 id="admin-notifications-replay-title" className="h3 editorial">
-              {receipt ? "재처리 결과" : "다시 보내기"} · {scopeName}
-            </h2>
-            {busy ? <span className="platform-admin-domain-status">처리 중</span> : null}
-          </div>
-          {receipt ? (
-            <ReplayReceipt {...receipt} />
-          ) : (
-            <>
-              {!canReplay ? <p className="muted">권한과 조회 상태를 확인한 뒤 재처리할 수 있습니다.</p> : null}
-              {replayPreview ? (
-                <div className="admin-notifications__preview">
-                  <p>
-                    대상 <strong>{replayPreview.matchedCount}</strong>건 · 제외 {replayPreview.excludedCount}건
-                  </p>
-                  {replayPreview.warnings.map((warning) => (
-                    <p key={warning}>{exclusions[warning] ?? "실패 정보를 확인할 수 없어 제외했습니다."}</p>
-                  ))}
-                  <p className="small muted">만료 {formatTimestamp(replayPreview.expiresAt)}</p>
-                </div>
-              ) : (
-                <p className="muted">
-                  실패한 이메일만 다시 보낼 수 있습니다. 대상과 제외 내역을 확인한 뒤 사유를 적어 주세요.
-                </p>
-              )}
-              {replayPreview?.matchedCount === 0 && <p>지금 다시 보낼 이메일이 없습니다.</p>}
-              {Boolean(replayPreview?.matchedCount) && (
-                <label className="admin-notifications__reason">
-                  <span>처리 사유</span>
-                  <textarea
-                    aria-invalid={tooLong}
-                    aria-describedby={tooLong ? "replay-limit" : undefined}
-                    disabled={!canReplay || busy}
-                    value={replayReason}
-                    onChange={(event) => onReplayReasonChange(event.currentTarget.value)}
-                    rows={3}
-                    placeholder="예: 메일 서비스 복구 후 실패한 알림 다시 보내기"
-                  />
-                </label>
-              )}
-              {tooLong && (
-                <p role="alert" id="replay-limit">
-                  처리 사유를 500자, 1,000바이트 이내로 줄여 주세요.
-                </p>
-              )}
-              <div className="admin-notifications__actions">
-                {replayPreview && onCancelReplay ? (
-                  <button className="btn btn-quiet btn-sm" type="button" onClick={onCancelReplay}>
-                    검토 취소
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={!canReplay || busy}
-                    onClick={() => void onPreviewReplay()}
-                  >
-                    대상 확인
-                  </button>
-                )}
-                {Boolean(replayPreview?.matchedCount) && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={confirmDisabled}
-                    onClick={() => void onConfirmReplay()}
-                  >
-                    재처리 확정
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </section>
-      </div>
-
-      <LedgerSection page={eventPage} title="발송 요청" empty="발송 요청이 없습니다.">
-        {events.map((event) => (
-          <article key={event.eventId} className="admin-notifications__row">
-            <div>
-              <p className="admin-notifications__row-title">
-                {event.club.name} · {eventsKo[event.eventType] ?? "기타 알림"}
-              </p>
-              <p className="small muted">
-                {event.source === "MANUAL" ? "직접 발송" : "자동 발송"} · 시도 {event.attemptCount} ·{" "}
-                {formatTimestamp(event.updatedAt)}
-              </p>
-            </div>
-            <span className="platform-admin-domain-status">{statuses[event.status] ?? event.status}</span>
-            {event.safeErrorCode ? (
-              <span className="admin-notifications__safe-code">{failureLabel(event.safeErrorCode)}</span>
-            ) : null}
-          </article>
-        ))}
-      </LedgerSection>
-
-      <LedgerSection page={deliveryPage} title="전달 이력" empty="전달 이력이 없습니다.">
-        {deliveries.map((delivery) => (
-          <article key={delivery.deliveryId} className="admin-notifications__row">
-            <div>
-              <p className="admin-notifications__row-title">
-                {delivery.club.name} · {delivery.channel === "EMAIL" ? "이메일" : "앱 알림"} ·{" "}
-                {delivery.maskedRecipient ?? "수신자 비공개"}
-              </p>
-              <p className="small muted">
-                시도 {delivery.attemptCount} · {formatTimestamp(delivery.updatedAt)}
-              </p>
-            </div>
-            <span className="platform-admin-domain-status">{statuses[delivery.status] ?? delivery.status}</span>
-            {delivery.safeErrorCode ? (
-              <span className="admin-notifications__safe-code">{failureLabel(delivery.safeErrorCode)}</span>
-            ) : null}
-          </article>
-        ))}
-      </LedgerSection>
+      {(receipt || replayPreview) && ledger}
     </section>
   );
 }

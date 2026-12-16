@@ -78,6 +78,13 @@ describe("AdminOperationsQueue", () => {
     expect(select).toHaveBeenCalledWith("item-6");
   });
 
+  it("separates resolved work and never marks a resolved meeting as unfinished", () => {
+    const closed = queueItem({ id: "done", sourceType: "CLOSING_RISK", state: "RESOLVED", stateLabel: "해결됨" });
+    render(<AdminOperationsQueue items={[queueItem(), closed]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+    expect(screen.getByText("조회 2건 · 해결 1건")).toBeVisible();
+    expect(screen.queryByText(/마감 미완료/)).toBeNull();
+  });
+
   it("never renders an unknown raw summary code", () => {
     render(
       <AdminOperationsQueue
@@ -98,4 +105,12 @@ describe("AdminOperationsQueue", () => {
     expect(screen.getByText("운영 상태 확인 필요")).toBeInTheDocument();
     expect(screen.queryByText("PRIVATE_PROVIDER_CODE")).not.toBeInTheDocument();
   });
+});
+
+it("states when the problem was first and last observed and distinguishes recurrences", () => {
+  render(<AdminOperationsQueue items={[queueItem({ reopenCount: 2 })]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+  const row = screen.getByRole("button", {name:/다시 발생 2회/});
+  expect(row).toHaveTextContent("처음 발견 2시간 전");
+  expect(row).toHaveTextContent("최근 확인");
+  expect(row.querySelectorAll("time")[1]).toHaveAttribute("datetime", "2026-08-04T09:55:00Z");
 });

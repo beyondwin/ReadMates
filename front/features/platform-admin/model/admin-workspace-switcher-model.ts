@@ -1,3 +1,4 @@
+import { clubEntryPath } from "@/shared/routing/scoped-app-link-target";
 import type { AuthJoinedClub, AuthMeResponse, MemberRole, MembershipStatus } from "@/shared/auth/auth-contracts";
 import { loginPathForReturnTo, safeRelativeReturnTo } from "@/shared/auth/login-return";
 
@@ -7,19 +8,15 @@ export type AdminWorkspaceDestination = {
   clubSlug: string;
   role: MemberRole;
   status: MembershipStatus;
-  label: "호스트 공간" | "멤버 공간";
+  label: "호스트 공간" | "멤버 공간" | "활동 정지 안내" | "승인 전 열람";
   href: string;
   priority: "primary" | "secondary";
 };
 
 const readableStatuses = new Set<MembershipStatus>(["VIEWER", "ACTIVE", "SUSPENDED"]);
 
-function clubAppHref(clubSlug: string) {
-  return `/clubs/${encodeURIComponent(clubSlug)}/app`;
-}
-
 function clubHostHref(clubSlug: string) {
-  return `${clubAppHref(clubSlug)}/host`;
+  return `${clubEntryPath(clubSlug)}/host`;
 }
 
 function memberDestination(club: AuthJoinedClub): AdminWorkspaceDestination {
@@ -29,8 +26,8 @@ function memberDestination(club: AuthJoinedClub): AdminWorkspaceDestination {
     clubSlug: club.clubSlug,
     role: club.role,
     status: club.status,
-    label: "멤버 공간",
-    href: clubAppHref(club.clubSlug),
+    label: club.status === "SUSPENDED" ? "활동 정지 안내" : club.status === "VIEWER" ? "승인 전 열람" : "멤버 공간",
+    href: clubEntryPath(club.clubSlug, club.status),
     priority: "secondary",
   };
 }

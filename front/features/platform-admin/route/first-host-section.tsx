@@ -19,7 +19,7 @@ export function FirstHostSection({club, owner}: {club: PlatformAdminClub; owner:
   if (!enabled) {
     return <>
       {notice}
-      {assigned && commit.isSuccess && commit.data.action === "ASSIGN" &&
+      {assigned && commit.variables?.action === "ASSIGN" && (commit.isPending || commit.isSuccess) &&
         <p role="status">첫 호스트를 지정했습니다. 이제 호스트가 첫 모임을 만들 수 있습니다.</p>}
       {!assigned && <p>이 클럽에서는 첫 호스트를 지정할 수 없습니다.</p>}
       <Link className="nr-admin-jump" to={"/admin/audit?clubId=" + encodeURIComponent(clubId)}>

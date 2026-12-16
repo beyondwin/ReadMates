@@ -94,7 +94,14 @@ test("owner without host membership sees the affected book and opens club operat
     });
   });
 
+  const riskUrl = "**/api/bff/api/admin/today/closing-risks";
+  const unavailable = (route: Route) => json(route, 503, { code: "TEMPORARILY_UNAVAILABLE" });
+  await page.route(riskUrl, unavailable);
   await page.goto("/admin/today?case=case-closing-risk");
+  await expect(page.getByText("마감할 모임 정보를 불러오지 못했어요.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+  await page.unroute(riskUrl, unavailable);
+  await page.getByRole("button", { name: "마감 정보 다시 확인" }).click();
 
   await expect(page.getByRole("button", { name: /7회 · 페인트/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "마감 운영에서 확인" })).toHaveAttribute(

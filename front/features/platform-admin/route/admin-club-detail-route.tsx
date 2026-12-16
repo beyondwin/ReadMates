@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import {StewardshipSection} from "./stewardship-section";
 import { hostStateLabels } from "../model/first-host";
 import { FirstHostSection } from "./first-host-section";
@@ -77,11 +78,11 @@ export function AdminClubDetailRoute() {
 
   return (
     <section className="admin-club-detail" aria-labelledby="admin-club-detail-title">
+      <AdminPageHeading id="admin-club-detail-title" title="클럽 상세" />
       <header id="club-overview" className="admin-club-detail__header">
-        <h1 id="admin-club-detail-title" className="h1 editorial">
-          {club.name}
-        </h1>
+        <h2>{club.name}</h2>
         <p className="muted">
+          {operationsQuery.data && <>멤버 {operationsQuery.data.memberActivity.activeCount}명 · </>}
           {club.slug} · {clubStatus[club.status]} · {clubVisibility[club.publicVisibility]}
         </p>
         {club.tagline ? <p className="body">{club.tagline}</p> : null}
@@ -103,21 +104,25 @@ export function AdminClubDetailRoute() {
             {club.domainActionRequiredCount > 0 ? ` · 조치 ${club.domainActionRequiredCount}` : ""}
           </dd>
         </div>
-        <div>
+        <div data-issue={Boolean(club.firstHostIssue)}>
           <dt>첫 호스트</dt>
           <dd>
             {club.firstHostIssue ? hostStateLabels[club.firstHostIssue] : firstHost[club.firstHostOnboardingState]}
           </dd>
         </div>
       </dl>
-      {role==="OWNER" && <StewardshipSection key={"steward-"+clubId} club={club}/>}
-      <FirstHostSection key={"host-" + clubId} club={club} owner={canDo(role, "recover_first_host")} />
-      {club.about ? (
-        <section className="admin-club-detail__about">
-          <h2 className="h3">소개</h2>
-          <p className="body">{club.about}</p>
-        </section>
-      ) : null}
+      {role === "OWNER" && <StewardshipSection key={"steward-" + clubId} club={club} />}
+      <section className="nr-admin-priorities nr-intro-visibility" aria-label="클럽 소개 공개">
+        <header>
+          <h2>클럽 소개 공개</h2>
+          {club.status === "ACTIVE" && club.publicVisibility === "PUBLIC" ? (
+            <Link to={`/clubs/${encodeURIComponent(club.slug)}/about`}>
+              공개 소개 확인 <ReaderIcon name="next" size={16} />
+            </Link>
+          ) : <span>공개 안 함</span>}
+        </header>
+        <p>공개 홈의 소개 목록에는 호스트가 동의한 클럽만 표시됩니다.</p>
+      </section>
       {canDo(role, "edit_club_metadata") && (
         <PlatformAdminClubDetail
           key={clubId}
@@ -129,6 +134,29 @@ export function AdminClubDetailRoute() {
           }}
         />
       )}
+      {supportGrantsQuery.isError && <p role="alert">지원 권한 수를 확인하지 못했습니다.</p>}
+      {operationsQuery.isError && (
+        <p role="alert">
+          운영 현황을 불러오지 못했습니다.{" "}
+          <button className="btn" onClick={() => void operationsQuery.refetch()}>
+            다시 시도
+          </button>
+        </p>
+      )}
+      {operationsQuery.data ? (
+        <AdminClubOperationsPage
+          canOpenHost={hosted.has(club.slug)}
+          snapshot={operationsQuery.data}
+          supportGrantCount={supportGrantsQuery.isError ? null : (supportGrantsQuery.data?.length ?? null)}
+        />
+      ) : null}
+      <FirstHostSection key={"host-" + clubId} club={club} owner={canDo(role, "recover_first_host")} />
+      {club.about ? (
+        <section className="admin-club-detail__about">
+          <h2 className="h3">소개</h2>
+          <p className="body">{club.about}</p>
+        </section>
+      ) : null}
       <div id="club-domains">
         {(summaryQuery.isError || club.domainCount > domains.length) && (
           <p role="alert">
@@ -167,25 +195,11 @@ export function AdminClubDetailRoute() {
           }
         />
       )}
-      <Link className="nr-admin-jump" to={`/admin/support?clubId=${encodeURIComponent(club.clubId)}`}>
-        지원 권한 내역 <ReaderIcon name="next" />
-      </Link>
-      {supportGrantsQuery.isError && <p role="alert">지원 권한 수를 확인하지 못했습니다.</p>}
-      {operationsQuery.isError && (
-        <p role="alert">
-          운영 현황을 불러오지 못했습니다.{" "}
-          <button className="btn" onClick={() => void operationsQuery.refetch()}>
-            다시 시도
-          </button>
-        </p>
+      {!operationsQuery.data && (
+        <Link className="nr-admin-jump" to={`/admin/support?clubId=${encodeURIComponent(club.clubId)}`}>
+          지원 권한 내역 <ReaderIcon name="next" />
+        </Link>
       )}
-      {operationsQuery.data ? (
-        <AdminClubOperationsPage
-          canOpenHost={hosted.has(club.slug)}
-          snapshot={operationsQuery.data}
-          supportGrantCount={supportGrantsQuery.isError ? null : (supportGrantsQuery.data?.length ?? null)}
-        />
-      ) : null}
     </section>
   );
 }

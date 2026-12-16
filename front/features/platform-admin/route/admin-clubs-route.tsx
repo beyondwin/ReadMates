@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { hostStateLabels } from "../model/first-host";
 import { ReaderIcon } from "@readmates/design-system";
 import { clubStatus, clubVisibility, firstHost } from "../model/club-labels";
@@ -37,9 +38,10 @@ export function AdminClubsRoute() {
   ));
   return (
     <section className="admin-clubs" aria-labelledby="admin-clubs-title">
+      <AdminPageHeading id="admin-clubs-title" title="클럽 목록" />
       <header className="admin-clubs__header">
-        <h1 id="admin-clubs-title" className="h1 editorial">클럽 목록</h1>
-        <span role="status">{ordered.length}곳 · 긴급한 순서</span>
+        <h2>클럽 <span role="status">{ordered.length}곳</span></h2>
+        <span>긴급한 순서</span>
       </header>
       <div className="admin-clubs__filters" role="group" aria-label="상태 신호 필터">
         <label className="nr-club-search">
@@ -69,6 +71,7 @@ export function AdminClubsRoute() {
             <tr>
               <th scope="col">상태 신호</th>
               <th scope="col">클럽 이름과 주소</th>
+              <th scope="col">활동 멤버</th>
               <th scope="col">상태</th>
               <th scope="col">공개</th>
               <th scope="col">도메인</th>
@@ -90,9 +93,13 @@ export function AdminClubsRoute() {
                     ) : null}
                   </td>
                   <td>
-                    <Link state={{listSearch: params.toString()}} to={`/admin/clubs/${club.clubId}`}>{club.name}</Link>
-                    <small>{club.slug}</small>
+                    <Link state={{listSearch: params.toString()}} to={`/admin/clubs/${club.clubId}`}>
+                      {club.name}
+                      <span aria-hidden="true" className="nr-admin-row-arrow"><ReaderIcon name="next" size={16} /></span>
+                    </Link>
+                    <small className="nr-club-slug">{club.slug}</small>
                   </td>
+                  <td data-label="멤버">{club.activeMemberCount == null ? "집계 없음" : `${club.activeMemberCount}명`}</td>
                   <td data-label="상태">{clubStatus[club.status]}</td>
                   <td data-label="공개">{clubVisibility[club.publicVisibility]}</td>
                   <td data-label="도메인">

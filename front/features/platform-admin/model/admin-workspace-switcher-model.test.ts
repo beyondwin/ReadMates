@@ -90,8 +90,8 @@ describe("admin workspace switcher model", () => {
     });
 
     expect(destinations.map((item) => [item.id, item.href, item.label])).toEqual([
-      ["membership-member:member", "/clubs/paper-room/app", "멤버 공간"],
-      ["membership-viewer:member", "/clubs/viewer-room/app", "멤버 공간"],
+      ["membership-member:member", "/clubs/paper-room/app/pending", "활동 정지 안내"],
+      ["membership-viewer:member", "/clubs/viewer-room/app", "승인 전 열람"],
     ]);
   });
 

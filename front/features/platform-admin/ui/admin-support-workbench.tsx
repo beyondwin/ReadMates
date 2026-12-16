@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { useEffect, useState } from "react";
 import { platformRole } from "../model/club-labels";
 import {
@@ -70,8 +71,8 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
 
   return (
     <section className="admin-support-workbench" aria-labelledby="admin-support-title">
+      <AdminPageHeading id="admin-support-title" title="지원 권한" />
       <header className="admin-support-workbench__header">
-        <h1 id="admin-support-title" className="h1 editorial">지원 권한</h1>
         <label className="field-group">
           <span className="label">클럽</span>
           <select disabled={props.busy} className="input" value={props.selectedClubId ?? ""} onChange={(event) => props.onClubChange(event.currentTarget.value)}>
@@ -89,6 +90,9 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
       {props.canSearch === false ? <p>지원 담당자는 권한 이력만 조회할 수 있습니다.</p> :
       <section className="admin-support-workbench__panel" aria-labelledby="support-search-title">
         <h2 id="support-search-title" className="h3 editorial">지원 대상 검색</h2>
+        {props.canCreateGrant && !props.selectedClubId && (
+          <p className="muted">권한을 발급하려면 먼저 클럽을 선택하세요.</p>
+        )}
         <form className="admin-support-workbench__search" onSubmit={(event) => {
           event.preventDefault();
           void props.onSearch();
@@ -129,7 +133,6 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
           <p className="small muted">
             대상: {props.selectedResult.displayName} · {props.selectedResult.maskedEmail}
           </p>
-          <SupportRiskSummaryView summary={riskSummary} />
           <div className="admin-support-workbench__presets" aria-label="지원 사유 프리셋">
             {SUPPORT_REASON_PRESETS.map((preset) => (
               <button
@@ -157,6 +160,7 @@ export function AdminSupportWorkbench(props: AdminSupportWorkbenchProps) {
               onChange={(event) => props.onExpiresAtChange(event.currentTarget.value)}
             />
           </label>
+          <SupportRiskSummaryView summary={riskSummary} />
           <button type="button" className="btn btn-primary btn-sm" disabled={createDisabled} onClick={() => void props.onCreateGrant()}>
             발급
           </button>

@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { useState } from "react";
 import {
   analyticsActionForKpi,
@@ -36,8 +37,9 @@ export function AdminAnalyticsOverviewView({
 }: AdminAnalyticsOverviewViewProps) {
   return (
     <section className="admin-analytics" aria-labelledby="admin-analytics-heading">
+      <AdminPageHeading id="admin-analytics-heading" title="이용 분석" generatedAt={overview?.generatedAt} />
       <header className="admin-analytics__header">
-        <h1 id="admin-analytics-heading">이용 분석</h1>
+        {overview?.attendance?.length ? <h2>모임 참여 연인원</h2> : null}
         <div className="admin-analytics__windows" role="group" aria-label="분석 기간 선택">
           {WINDOWS.map((value) => (
             <button
@@ -47,7 +49,7 @@ export function AdminAnalyticsOverviewView({
               aria-pressed={value === window}
               onClick={() => onWindowChange(value)}
             >
-              {labelWindow(value)}
+              <span className="rm-sr-only">최근 </span>{value.replace("d", "일")}
             </button>
           ))}
         </div>
@@ -84,12 +86,15 @@ export function AdminAnalyticsOverviewView({
           ) : (
             !overview.attendance?.length && <PeriodComparison cards={overview.kpis} />
           )}
+          <details className="nr-operation-breakdown" open={!overview.attendance?.length}>
+          <summary>핵심 지표와 클럽별 비교</summary>
           <ul className="admin-analytics__kpis" aria-label="핵심 지표">
             {overview.kpis.map((card) => (
               <AdminAnalyticsKpiTile key={card.key} card={card} />
             ))}
           </ul>
           <AdminAnalyticsBenchmarkTable benchmark={overview.clubBenchmark} />
+          </details>
         </>
       ) : null}
     </section>
@@ -105,30 +110,20 @@ function AttendanceChart({
 }) {
   const max = Math.max(1, ...buckets.map((point) => point.count));
   const sum = buckets.reduce((total, point) => total + point.count, 0);
-  if (sum === 0) {
-    return (
-      <section className="nr-attendance" aria-label="모임 참여 연인원">
-        <h2>모임 참여 연인원</h2>
-        <p>{labelWindow(period)} 동안 확정된 출석 기록이 없어요.</p>
-        {period !== "90d" && <small>최근 90일을 선택하면 이전 모임까지 확인할 수 있어요.</small>}
-      </section>
-    );
-  }
   return (
-    <section className="nr-attendance" aria-label="모임 참여 연인원">
-      <h2>모임 참여 연인원</h2>
+    <section className="nr-attendance" data-empty={sum === 0 || undefined} aria-label="모임 참여 연인원">
       <div className="nr-trend-bars" role="list">
         {buckets.map(({ bucketStart, count }) => (
           <div key={bucketStart} role="listitem" aria-label={bucketStart + "부터 " + count + "명"}>
             <strong>{count}</strong>
             <i style={{ height: (count / max) * 152 }} />
-            <span>{bucketStart.slice(5).replace("-", ".")}</span>
+            <span>{period === "7d" ? Number(bucketStart.slice(8, 10)) + "일" : bucketStart.slice(5).replace("-", ".")}</span>
           </div>
         ))}
       </div>
       <p>
-        {labelWindow(period)} 동안 총 <strong>{sum}명</strong>이 참석했어요. 같은 사람도 참석한 모임마다 한 번씩
-        세요.
+        {sum === 0 ? <>{labelWindow(period)} 동안 확정된 출석 기록이 없어요.</> :
+          <>{labelWindow(period)} 동안 총 <strong>{sum}명</strong>이 참석했어요. 같은 사람도 참석한 모임마다 한 번씩 세요.</>}
       </p>
       {period !== "7d" && (
         <small>표시한 날짜부터 {period === "90d" ? "2주" : "1주"}씩 집계해요. 마지막 구간은 오늘까지예요.</small>

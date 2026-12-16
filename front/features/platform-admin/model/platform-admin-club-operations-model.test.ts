@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aiFailureDelta,
+  closingRiskAgeLabel,
   blockerNextAction,
   notificationFailureDelta,
   type AdminClubOperationsSnapshot,
@@ -46,4 +47,16 @@ describe("club operations trend helpers", () => {
   it("returns null for an unknown blocker code", () => {
     expect(blockerNextAction("MYSTERY_CODE")).toBeNull();
   });
+});
+
+it("reports calendar days since first detection only for tracked active risks", () => {
+  const observed = { firstDetectedAt: "2026-06-18T00:00:00Z", ledgerState: "ACTIVE", ageDays: 3 };
+  expect(closingRiskAgeLabel(observed)).toBe("최초 감지 후 3일");
+  expect(closingRiskAgeLabel({ ...observed, ageDays: 0 })).toBe("최초 감지 당일");
+  for (const missing of [
+    { ledgerState: "UNTRACKED" }, { ledgerState: "RESOLVED" }, { firstDetectedAt: null },
+    { firstDetectedAt: "invalid" }, { ageDays: null }, { ageDays: -1 }, { ageDays: 2.5 },
+  ]) {
+    expect(closingRiskAgeLabel({ ...observed, ...missing })).toBeNull();
+  }
 });
