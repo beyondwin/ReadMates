@@ -2073,6 +2073,13 @@ class FlywayWorkflowContractTests(unittest.TestCase):
 
 
 def run_self_tests() -> int:
+    # Hooks can export the caller's GIT_DIR, overriding cwd even for git init.
+    # Only the self-tests create foreign repositories. Keep normal checks scoped
+    # to the caller and isolate all fixture subprocesses before they start.
+    local_vars = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
+    for name in local_vars.splitlines():
+        os.environ.pop(name, None)
+
     suite = unittest.TestSuite(
         (
             unittest.defaultTestLoader.loadTestsFromTestCase(FlywayMigrationImmutabilityTests),
