@@ -33,11 +33,11 @@ describe("AiRecoveryStrip", () => {
       />,
     );
 
-    expect(screen.getByText("SUCCEEDED")).toBeInTheDocument();
-    expect(screen.getByText(/READY/)).toBeInTheDocument();
+    expect(screen.getByText("검토할 기록이 있어요")).toBeInTheDocument();
+    expect(screen.getByText(/100%/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Polling 재개" }));
-    await userEvent.click(screen.getByRole("button", { name: "Commit 재시도" }));
+    await userEvent.click(screen.getByRole("button", { name: "생성한 기록 검토" }));
+    await userEvent.click(screen.getByRole("button", { name: "저장 상태 다시 확인" }));
 
     expect(onResumePolling).toHaveBeenCalledWith("job-1");
     expect(onCommitRetry).toHaveBeenCalledWith("job-1");

@@ -1,3 +1,5 @@
+import type { LoadTimes } from "../../model/previous-times";
+import { PreviousTimes } from "./previous-times";
 import { memo, type CSSProperties } from "react";
 import type { HostSessionEditorSection } from "@/features/host/model/host-session-editor-navigation";
 import { BookCover } from "@/shared/ui/book-cover";
@@ -5,6 +7,7 @@ import { Panel } from "./session-editor-panel";
 
 export const BasicSessionPanel = memo(function BasicSessionPanel({
   activeSection,
+  creating = false,
   title,
   bookTitle,
   bookAuthor,
@@ -12,7 +15,10 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
   bookImageUrl,
   date,
   time,
-  deadline,
+  endTime,
+  loadTimes,
+  onEndTimeChange,
+  deadline, warnPastDeadline,
   locationLabel,
   meetingUrl,
   meetingPasscode,
@@ -28,6 +34,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
   onMeetingPasscodeChange,
 }: {
   activeSection: HostSessionEditorSection;
+  creating?: boolean;
   title: string;
   bookTitle: string;
   bookAuthor: string;
@@ -35,7 +42,11 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
   bookImageUrl: string;
   date: string;
   time: string;
+  endTime: string;
+  loadTimes?: LoadTimes;
+  onEndTimeChange: (value: string) => void;
   deadline: string;
+  warnPastDeadline?: boolean;
   locationLabel: string;
   meetingUrl: string;
   meetingPasscode: string;
@@ -50,41 +61,83 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
   onMeetingUrlChange: (value: string) => void;
   onMeetingPasscodeChange: (value: string) => void;
 }) {
+  const bookField = (
+    <div>
+      <label className="label" htmlFor="book-title">
+        책 제목
+      </label>
+      <input
+        id="book-title"
+        className="input"
+        value={bookTitle}
+        onChange={(event) => onBookTitleChange(event.target.value)}
+        placeholder="예: 물고기는 존재하지 않는다"
+      />
+    </div>
+  );
+  const dateField = (
+    <div>
+      <label className="label" htmlFor="session-date">
+        모임 날짜
+      </label>
+      <input
+        id="session-date"
+        className="input"
+        type="date"
+        value={date}
+        onChange={(event) => onDateChange(event.target.value)}
+      />
+    </div>
+  );
+  const locationField = (
+    <div className="nr-session-location">
+      <label className="label" htmlFor="session-location">
+        장소
+      </label>
+      <input
+        id="session-location"
+        className="input"
+        value={locationLabel}
+        onChange={(event) => onLocationLabelChange(event.target.value)}
+      />
+    </div>
+  );
+
+  const titleField = (
+    <div>
+      <label className="label" htmlFor="session-title">
+        모임 제목
+      </label>
+      <input
+        id="session-title"
+        className="input"
+        value={title}
+        onChange={(event) => onTitleChange(event.target.value)}
+        placeholder="예: 8회차 모임 · 물고기는 존재하지 않는다"
+      />
+    </div>
+  );
+
   return (
     <>
       <Panel
         eyebrow="도서 정보"
         title="읽을 책"
+        standalone={creating}
         section="basic"
         panelId="host-editor-panel-basic-info"
         activeSection={activeSection}
       >
         <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
-          <div>
-            <label className="label" htmlFor="session-title">
-              모임 제목
-            </label>
-            <input
-              id="session-title"
-              className="input"
-              value={title}
-              onChange={(event) => onTitleChange(event.target.value)}
-              placeholder="예: 8회차 모임 · 물고기는 존재하지 않는다"
-            />
-          </div>
-          <div className="grid-2">
-            <div>
-              <label className="label" htmlFor="book-title">
-                책 제목
-              </label>
-              <input
-                id="book-title"
-                className="input"
-                value={bookTitle}
-                onChange={(event) => onBookTitleChange(event.target.value)}
-                placeholder="예: 물고기는 존재하지 않는다"
-              />
+          {creating && (
+            <div className="nr-draft-fields">
+              {bookField}
+              {dateField}
+              {locationField}
             </div>
+          )}
+          <div className={creating ? "nr-draft-details" : "grid-2"}>
+            {!creating && bookField}
             <div>
               <label className="label" htmlFor="book-author">
                 저자
@@ -97,30 +150,26 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
                 placeholder="예: 룰루 밀러"
               />
             </div>
+            {creating && titleField}
           </div>
+          {!creating && titleField}
         </div>
       </Panel>
 
       <Panel
         eyebrow="일정 정보"
         title="모임 일정과 접속 정보"
+        standalone={creating}
         section="basic"
         panelId="host-editor-panel-basic-schedule"
         activeSection={activeSection}
       >
+        {loadTimes && <PreviousTimes load={loadTimes} start={time} end={endTime} apply={(source) => {
+          onTimeChange(source.startTime);
+          onEndTimeChange(source.endTime);
+        }} />}
         <div className="grid-3 nr-session-time">
-          <div>
-            <label className="label" htmlFor="session-date">
-              모임 날짜
-            </label>
-            <input
-              id="session-date"
-              className="input"
-              type="date"
-              value={date}
-              onChange={(event) => onDateChange(event.target.value)}
-            />
-          </div>
+          {!creating && dateField}
           <div>
             <label className="label" htmlFor="session-time">
               시작 시간
@@ -134,6 +183,11 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
             />
           </div>
           <div>
+            <label className="label" htmlFor="session-end-time">종료 시간</label>
+            <input id="session-end-time" className="input" type="time" required value={endTime}
+              onChange={(event) => onEndTimeChange(event.target.value)} />
+          </div>
+          <div>
             <label className="label" htmlFor="question-deadline">
               질문 제출 마감
             </label>
@@ -143,19 +197,10 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
               value={deadline}
               readOnly
             />
+            {warnPastDeadline && <p role="alert">질문 마감이 이미 지났어요. 모임 날짜를 확인해 주세요.</p>}
           </div>
         </div>
-        <div style={{ marginTop: "14px" }}>
-          <label className="label" htmlFor="session-location">
-            장소
-          </label>
-          <input
-            id="session-location"
-            className="input"
-            value={locationLabel}
-            onChange={(event) => onLocationLabelChange(event.target.value)}
-          />
-        </div>
+        {!creating && locationField}
         <details className="nr-host-extra" open={Boolean(meetingUrl || meetingPasscode)}>
           <summary>온라인 모임 링크와 비밀번호</summary>
         <div className="grid-2" style={{ marginTop: "14px" }}>
@@ -171,7 +216,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
               placeholder="https://meet.google.com/..."
             />
             <div className="tiny" style={{ marginTop: "6px" }}>
-              저장 즉시 멤버의 홈과 모임 화면에 링크가 노출됩니다.
+              모임을 열면 멤버가 이 링크로 입장할 수 있어요.
             </div>
           </div>
           <div>
@@ -224,9 +269,6 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
             <BookCover title={bookTitle} author={bookAuthor} imageUrl={bookImageUrl} width={96} />
           </div>
         </details>
-        <div className="marginalia" style={{ marginTop: "12px" }}>
-          일정과 링크는 저장 즉시 멤버 홈과 이번 모임 화면에 반영됩니다. 자동 안내 발송은 아직 연결되지 않았습니다.
-        </div>
       </Panel>
     </>
   );

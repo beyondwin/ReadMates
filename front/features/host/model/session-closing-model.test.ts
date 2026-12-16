@@ -196,3 +196,18 @@ function displayStrings(value: unknown): string {
   if (value && typeof value === "object") return Object.values(value).map(displayStrings).join("\n");
   return "";
 }
+
+it.each([
+  ["AVAILABLE", "feedback-document"],
+  ["MISSING", "edit?section=records&source=ai"],
+  ["INVALID", "edit?section=records&source=ai"],
+] as const)("routes the %s review shortcut without replacing the checklist link", (state, target) => {
+  const href = "/app/host/sessions/" + baseStatus.session.sessionId + "/edit?records=json";
+  const result = getSessionClosingBoardView({
+    ...baseStatus,
+    evidence: { ...baseStatus.evidence, feedbackDocumentState: state },
+    checklist: [{ ...baseStatus.checklist[0], id: "FEEDBACK_DOCUMENT_READY", href }],
+  });
+  expect(result.feedbackReviewHref).toBe("/app/host/sessions/" + baseStatus.session.sessionId + "/" + target);
+  expect(result.checklist[0].href).toBe(href);
+});

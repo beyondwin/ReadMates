@@ -28,16 +28,19 @@ export function RecordEntries({ kind, entries, attendees, errorId, onChange }: {
   return <>
     {entries.map((entry, index) => {
       const name = label + " " + (index + 1) + " · " + entry.authorDisplayName;
-      const Field = review ? "input" : "textarea";
       return <div key={entry.membershipId + "-" + index} className="nr-record-line">
         <div className="row-between">
           <label htmlFor={kind + "-" + index}>{entry.authorDisplayName}</label>
           <button type="button" className="btn btn-ghost btn-sm" aria-label={name + " 삭제"}
             onClick={() => setRemoval({index, entry})}>삭제</button>
         </div>
-        <Field id={kind + "-" + index} className="input" rows={review ? undefined : 3} aria-label={name}
+        <textarea id={kind + "-" + index} className="input" rows={review ? 2 : 3} aria-label={name}
           aria-invalid={!!errorId || undefined} aria-describedby={errorId} value={entry.text}
-          onChange={event => onChange(entries.map((item, i) => i === index ? {...item, text:event.target.value} : item))} />
+          onChange={event => {
+            const value = event.target.value;
+            const text = review ? value.replace(/[\r\n]+/g, " ") : value;
+            onChange(entries.map((item, i) => i === index ? { ...item, text } : item));
+          }} />
       </div>;
     })}
     {removal && removing && removing.membershipId === removal.entry.membershipId && removing.text === removal.entry.text && (

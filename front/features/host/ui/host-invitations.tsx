@@ -337,28 +337,17 @@ export default function HostInvitations({
       <section className="rm-host-invitations-content">
         <div className="container">
           {club && <h2 className="nr-inviting-club">{club}</h2>}
-          <details className="nr-host-extra nr-invite-preview" open={Boolean(name.trim())}>
+          <details className="nr-host-extra nr-invite-preview">
             <summary>초대장 미리보기</summary>
             <strong>{name.trim() || "독자"}님, ReadMates 초대 링크입니다.</strong>
             <p>초대받을 사람에게만 링크를 보내세요.</p>
           </details>
+          <details className="nr-host-extra nr-invite-create" open={counts.pending === 0}>
+            <summary>새 초대장 만들기</summary>
           <form className="surface" onSubmit={submit} style={{ padding: 24, marginBottom: 24 }}>
-            <div
-              className="row-between"
-              style={{ gap: 18, alignItems: "flex-start", flexWrap: "wrap", marginBottom: 18 }}
-            >
-              <div>
-                <div className="eyebrow" style={{ marginBottom: 8 }}>
-                  초대 생성
-                </div>
-                <h2 className="h3 editorial" style={{ margin: 0 }}>
-                  이름과 이메일로 새 링크 만들기
-                </h2>
-                <p className="small" style={{ color: "var(--text-2)", margin: "6px 0 0" }}>
-                  생성된 링크는 바로 복사하거나 메일로 공유할 수 있습니다.
-                </p>
-              </div>
-            </div>
+            <p className="small" style={{ margin: "0 0 16px" }}>
+              링크를 만든 뒤 복사하거나 메일로 공유하세요.
+            </p>
             {createDisabledReason ? (
               <p
                 id="invite-create-disabled-reason"
@@ -426,14 +415,19 @@ export default function HostInvitations({
                 {isCreating ? "초대 링크를 만드는 중" : "초대 링크 만들기"}
               </button>
             </div>
-            {lastCreated?.acceptUrl ? (
-              <div className="surface-quiet" style={{ marginTop: 18, padding: 18 }}>
+          </form>
+          </details>
+          {lastCreated?.acceptUrl ? (
+              <div className="nr-issued-invite">
+                <strong>{lastCreated.name}님께 보낼 초대장</strong>
                 <label className="label" htmlFor="created-invite-url">
                   생성된 초대 링크
                 </label>
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                   <input
                     id="created-invite-url"
+                    autoFocus
+                    onFocus={(event) => event.currentTarget.select()}
                     className="input"
                     readOnly
                     value={lastCreated.acceptUrl}
@@ -455,7 +449,7 @@ export default function HostInvitations({
                   ) : null}
                 </div>
                 <p className="small" style={{ margin: "8px 0 0", color: "var(--text-3)" }}>
-                  이 URL은 생성 직후에만 표시됩니다. 나중에 다시 공유해야 하면 새 링크를 발급하세요.
+                  이 링크는 지금만 보여요. 나중에 다시 보내려면 새 링크를 발급하세요.
                 </p>
                 {copyDisabledReason ? (
                   <p
@@ -477,7 +471,7 @@ export default function HostInvitations({
                 {message.text}
               </p>
             ) : null}
-          </form>
+          {invitations.length > 0 && (
           <details className="nr-host-extra">
             <summary>
               초대 현황 · 대기 {counts.pending}명 · 만료 {counts.expired}명
@@ -514,20 +508,18 @@ export default function HostInvitations({
               </div>
             </section>
           </details>
-
-
+          )}
           <div className="surface" style={{ padding: 24 }}>
+            {invitations.length > 0 && (
             <div className="row-between" style={{ gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
               <div>
-                <div className="eyebrow" style={{ marginBottom: 8 }}>
-                  초대 목록
-                </div>
                 <h2 className="h3 editorial" style={{ margin: 0 }}>
-                  대기 · 사용 · 만료 기록
+                  보낸 초대장
                 </h2>
               </div>
               <span className="badge">{invitations.length}개</span>
             </div>
+            )}
             <div className="stack" style={{ "--stack": "12px" } as CSSProperties}>
               {invitations.length === 0 ? (
                 <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
@@ -537,9 +529,9 @@ export default function HostInvitations({
                 invitations.map((invitation) => (
                   <div
                     key={invitation.invitationId}
-                    className="rm-ledger-row"
+                    className="rm-ledger-row nr-sent-invite"
                     style={{
-                      padding: "16px 18px",
+                      padding: "16px 0",
                       display: "flex",
                       flexWrap: "wrap",
                       alignItems: "flex-start",
@@ -548,9 +540,9 @@ export default function HostInvitations({
                   >
                     <div style={{ flex: "1 1 320px", minWidth: 0 }}>
                       <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                        <div className="body" style={{ fontSize: 14, fontWeight: 600 }}>
+                        <strong className="body">
                           {invitation.name}
-                        </div>
+                        </strong>
                         <span className={inviteStatusClass(invitation.effectiveStatus)}>
                           {statusLabels[invitation.effectiveStatus]}
                         </span>

@@ -57,7 +57,6 @@ export function MemberTabPanel({
         <MemberList
           members={activeMembers}
           emptyText="활성 멤버가 없습니다."
-          sectionDescription="이름 옆의 관리에서 이번 모임 참여 여부와 멤버 상태를 바꿀 수 있습니다."
           renderMeta={memberMeta}
           renderProfileAction={renderProfileAction}
           renderActions={(member) => {

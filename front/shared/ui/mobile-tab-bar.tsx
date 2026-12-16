@@ -1,3 +1,5 @@
+import { hostSessionNavigation, type CurrentSessionNavigationStatus } from "@/shared/routing/host-session-navigation";
+import { readerSection } from "@/shared/routing/reader-section";
 import { ReaderIcon } from "@readmates/design-system";
 
 import type { ComponentType, ReactNode } from "react";
@@ -20,9 +22,10 @@ type AppLinkProps = {
 export type AppLinkComponent = ComponentType<AppLinkProps>;
 
 type MobileTabBarProps = {
+  browseOnly?: boolean;
   variant: MobileTabBarVariant;
   currentSessionId?: string | null | undefined;
-  currentSessionStatus?: "ready" | "loading" | "error" | "retrying";
+  currentSessionStatus?: CurrentSessionNavigationStatus;
   onRetryCurrentSession?: () => void;
   appBasePath?: string;
   LinkComponent?: AppLinkComponent;
@@ -127,15 +130,13 @@ function hostTabs({
   onRetryCurrentSession,
 }: {
   currentSessionId?: string | null;
-  currentSessionStatus: "ready" | "loading" | "error" | "retrying";
+  currentSessionStatus: CurrentSessionNavigationStatus;
   onRetryCurrentSession?: () => void;
 }): TabLink[] {
-  const editHref =
-    currentSessionStatus !== "ready"
-      ? null
-      : currentSessionId
-          ? `/app/host/sessions/${currentSessionId}/edit`
-          : "/app/host/sessions/new";
+  const { sessionHref, recordsHref, isSession, isRecords } = hostSessionNavigation(
+    currentSessionStatus,
+    currentSessionId,
+  );
   const retry =
     onRetryCurrentSession && (currentSessionStatus === "error" || currentSessionStatus === "retrying")
       ? {
@@ -154,7 +155,7 @@ function hostTabs({
     },
     {
       key: "host-edit",
-      href: editHref,
+      href: sessionHref,
       label: READMATES_MOBILE_TAB_LABELS.hostSession,
       pendingLabel:
         currentSessionStatus === "error"
@@ -170,7 +171,7 @@ function hostTabs({
             : "모임 불러오는 중",
       retry,
       icon: "edit",
-      current: (pathname) => pathname === "/app/host/sessions/new" || /^\/app\/host\/sessions\/[^/]+\/edit$/.test(pathname),
+      current: isSession,
     },
     {
       key: "host-members",
@@ -181,18 +182,16 @@ function hostTabs({
     },
     {
       key: "host-records",
-      href: "/app/host/sessions",
+      href: recordsHref,
       label: READMATES_MOBILE_TAB_LABELS.hostRecords,
       icon: "archive",
-      current: (pathname) =>
-        pathname === "/app/host/sessions" ||
-        /^\/app\/host\/sessions\/[^/]+\/(?:closing|feedback-document)$/.test(pathname),
+      current: isRecords,
     },
   ];
 }
 
 const tabIcons = {
-  home: "talk", session: "book", notes: "underline", archive: "library", notifications: "bell",
+  home: "talk", session: "book", notes: "pen", archive: "library", notifications: "bell",
   me: "person", host: "calendar", edit: "pen", notify: "letter", invite: "plus", approve: "people",
 } as const;
 
@@ -201,7 +200,7 @@ export function TabIcon({ name }: { name: TabIconName }) {
 }
 
 export function MobileTabBar({
-  variant,
+  variant, browseOnly,
   currentSessionId,
   currentSessionStatus,
   onRetryCurrentSession,
@@ -209,7 +208,7 @@ export function MobileTabBar({
   LinkComponent = DefaultLink,
 }: MobileTabBarProps) {
   const pathname = useLocation().pathname;
-  const appPath = appPathname(pathname);
+  const appPath = readerSection(appPathname(pathname));
   const resolvedCurrentSessionStatus =
     currentSessionStatus ?? (currentSessionId === undefined ? "loading" : "ready");
   const tabs = scopedTabs(
@@ -219,7 +218,7 @@ export function MobileTabBar({
           currentSessionStatus: resolvedCurrentSessionStatus,
           onRetryCurrentSession,
         })
-      : memberTabs,
+      : browseOnly ? memberTabs.filter(tab => tab.key !== "me") : memberTabs,
     appBasePath,
   );
 

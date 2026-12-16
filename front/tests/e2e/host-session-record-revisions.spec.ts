@@ -33,7 +33,7 @@ async function loginHost(page: Page) {
 
 async function openRecordEditor(page: Page) {
   await page.goto(`${HOST_PATH}/sessions/${recordSessionId}/edit`);
-  await expect(page.getByRole("heading", { name: /모임 편집/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /지난 모임 기록/ })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/sessions/${recordSessionId}/edit$`));
   await expect(page.getByRole("tab", { name: "개요" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "개요" })).toBeVisible();
@@ -166,7 +166,7 @@ test("1. host finds and opens a past session at the default overview", async ({ 
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginHost(page);
   await page.goto(`${HOST_PATH}/sessions/new`);
-  await openEditorSection(page, "기본 정보");
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("Revision Workflow Session");
   await page.getByLabel("책 제목").fill(RECORD_BOOK);
   await page.getByLabel("저자").fill("Public Fixture Author");
@@ -394,6 +394,7 @@ test("5. apply then composer skip creates a revision without a notification even
   await expect.poll(() => readSessionRecordRevisionCount(recordSessionId)).toBeGreaterThan(before);
   expect(await readNotificationEventCount(recordSessionId, "FEEDBACK_DOCUMENT_PUBLISHED")).toBe(0);
   expect(await readNotificationEventCount(recordSessionId, "SESSION_RECORD_UPDATED")).toBe(0);
+  await page.getByText("적용본과 초안 확인").click();
   await expect(page.getByRole("region", { name: "현재 적용본" })).toContainText(RECORD_SUMMARY);
   await loginWithGoogleFixture(page, "member1@example.com");
   await page.goto(`/clubs/${CLUB_SLUG}/app/feedback/${recordSessionId}`);
@@ -417,6 +418,7 @@ test("6. apply then composer confirm creates exactly one session-record event", 
   await page.getByRole("button", { name: "발송 확인" }).click();
   expect(await readHostActionDecision(recordSessionId)).toBeNull();
   await expect.poll(() => readNotificationEventCount(recordSessionId, "SESSION_RECORD_UPDATED")).toBe(1);
+  await page.getByText("적용본과 초안 확인").click();
   await expect(page.getByRole("region", { name: "현재 적용본" })).toContainText(UPDATED_SUMMARY);
 });
 

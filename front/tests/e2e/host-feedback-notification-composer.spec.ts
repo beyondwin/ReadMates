@@ -319,7 +319,7 @@ test("draft commits stay silent and final apply composes without automatic dispa
   test.setTimeout(90_000);
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto(`${HOST_PATH}/sessions/new`);
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("Feedback Composer Contract Session");
   await page.getByLabel("책 제목").fill(RECORD_BOOK);
   await page.getByLabel("저자").fill("Public Fixture Author");

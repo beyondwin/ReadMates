@@ -30,6 +30,7 @@ const MANUAL_MEMBER_PAGE_LIMIT = 50;
 
 export type HostNotificationsRouteData = {
   initialManualSelection: {
+    pendingSessionId?: string;
     sessionId: string | null;
     eventType: HostNotificationEventType | null;
   };
@@ -80,7 +81,10 @@ export function hostNotificationsLoaderFactory(client: QueryClient) {
     client.setQueryData(hostNotificationManualOptionsQuery(manualOptionsRequest, context).queryKey, manualOptions);
 
     return {
-      initialManualSelection: { sessionId: selectedSessionId, eventType },
+      initialManualSelection: {
+        sessionId: selectedSessionId, eventType,
+        ...(url?.searchParams.get("audience") === "RSVP_PENDING" ? { pendingSessionId: sessionId ?? "" } : {}),
+      },
     };
   };
 }

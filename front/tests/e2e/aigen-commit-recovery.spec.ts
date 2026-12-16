@@ -42,8 +42,8 @@ test("receipt-backed COMMIT_RETRY converges to COMMITTED without exposing conten
   });
 
   await page.goto(`/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/edit?aigen=1`);
-  await expect(page.getByText("COMMIT_RETRY")).toBeVisible();
-  await page.getByRole("button", { name: "Commit 재시도" }).click();
+  await expect(page.getByText("저장 결과 확인 필요")).toBeVisible();
+  await page.getByRole("button", { name: "저장 상태 다시 확인" }).click();
   await expect(page.getByText("저장 확인 중")).toBeVisible();
   await expect(page).toHaveURL(/\?section=records$/);
   await expect(page.getByRole("tab", { name: "직접 작성" }))

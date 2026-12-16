@@ -197,6 +197,21 @@ describe("SessionRecordWorkspace", () => {
     expect(screen.queryByText(/draft revision/i)).not.toBeInTheDocument();
   });
 
+  it.each([
+    { source: null, markdown: "# 현재 적용 문서" },
+    { source: "MANUAL" as const, markdown: "  " },
+  ])("does not count a prefilled filename or live document as a draft ($source)", ({ source, markdown }) => {
+    const draft = {
+      ...props().draft,
+      source,
+      snapshot: { ...draftSnapshot, feedbackDocument: { fileName: "feedback.md", title: "", markdown } },
+    };
+    render(<SessionRecordWorkspace {...props({ draft })} />);
+    const context = screen.getByRole("region", { name: "작업 중인 초안" });
+    expect(context).toHaveTextContent("초안 문서 없음");
+    expect(context).not.toHaveTextContent("feedback.md");
+  });
+
   it("shows the missing feedback document state in the applied and common draft context", () => {
     render(
       <SessionRecordWorkspace
