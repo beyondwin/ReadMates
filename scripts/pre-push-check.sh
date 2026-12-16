@@ -204,7 +204,9 @@ should_run_public_release_check() {
     never) return 1 ;;
   esac
 
-  changed_paths | sort -u | grep -Eq '^(\.github/|deploy/|docs/|scripts/|AGENTS\.md|README\.md|\.env\.example|\.gitleaks\.toml)'
+  # Read the entire diff. With pipefail, grep -q can turn a match into a
+  # skipped check when the upstream writer receives SIGPIPE on a large push.
+  changed_paths | grep -E '^(\.github/|deploy/|docs/|scripts/|AGENTS\.md|README\.md|\.env\.example|\.gitleaks\.toml)' >/dev/null
 }
 
 if [[ "$release_mode" == "always" && "$changelog_check" != "never" ]]; then

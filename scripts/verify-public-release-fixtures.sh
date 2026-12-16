@@ -243,6 +243,16 @@ assert_file_contains \
   "$nested_tmp_fixture.err" \
   "forbidden candidate path: front/.tmp"
 
+design_cache_fixture="$fixture_root/design-cache-path"
+mkdir -p "$design_cache_fixture/front/.impeccable/questions"
+printf '{}\n' > "$design_cache_fixture/front/.impeccable/questions/local.json"
+if ./scripts/public-release-check.sh "$design_cache_fixture" \
+  > "$design_cache_fixture.out" 2> "$design_cache_fixture.err"
+then
+  fail "public release check should reject local design tool state"
+fi
+assert_file_contains "$design_cache_fixture.err" "forbidden candidate path: front/.impeccable"
+
 playwright_cache_fixture="$fixture_root/playwright-cache-path"
 mkdir -p "$playwright_cache_fixture/front/playwright/.cache/assets"
 printf 'generated component-test bundle\n' \
