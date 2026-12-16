@@ -102,10 +102,10 @@ export function RsvpPanel({
             참석 의사
           </div>
           <div className="h4 editorial" style={{ marginTop: "6px" }}>
-            이번 모임에 참석하시나요?
+            {disabled ? "저장된 참석 의사" : "이번 모임에 참석하시나요?"}
           </div>
         </div>
-        <span className="small">변경 가능 · 모임 당일까지</span>
+        {!disabled && <span className="small">변경 가능 · 모임 당일까지</span>}
       </div>
       <div className="nr-rsvp">
         {rsvpOptions.map((option) => (
@@ -202,12 +202,14 @@ export function CheckinPanel({
 }
 
 export function LongReviewPanel({
+  compact = false,
   longReview,
   saveStatus,
   onChange,
   onSave,
   disabled = false,
 }: {
+  compact?: boolean;
   longReview: string;
   saveStatus: SaveState;
   onChange: (value: string) => void;
@@ -215,6 +217,21 @@ export function LongReviewPanel({
   disabled?: boolean;
 }) {
   const reviewId = "desktop-long-review";
+  if (compact) {
+    return (
+      <section className="nr-line-editor">
+        <label htmlFor={reviewId}>게스트도 읽을 수 있어요.<span className="rm-sr-only"> 서평 내용</span></label>
+        <textarea id={reviewId} aria-label="서평 내용" rows={5} value={longReview}
+          readOnly={saveStatus === "saving"} onChange={(event) => onChange(event.target.value)} />
+        <div className="nr-line-actions">
+          <button type="button" className="btn btn-primary" disabled={disabled || saveStatus === "saving"} onClick={onSave}>
+            서평 저장
+          </button>
+          <SaveFeedback scope="longReview" status={saveStatus} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="surface" style={{ padding: "28px" }}>
@@ -500,9 +517,9 @@ export function BoardQuestions({ questions }: { questions: BoardQuestion[] }) {
           </div>
           {question.draftThought ? (
             <details style={{ marginTop: "14px" }}>
-              <summary style={{ listStyle: "none", cursor: "pointer" }}>
+              <summary style={{ listStyle: "none", cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>
                 <span className="small row" style={{ color: "var(--accent)", gap: "4px", display: "inline-flex" }}>
-                  초안 생각 펼치기 <Icon name="chevron-down" size={12} />
+                  질문에 담긴 생각 <Icon name="chevron-down" size={12} />
                 </span>
               </summary>
               <div

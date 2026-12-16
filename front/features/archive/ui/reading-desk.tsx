@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
+import { ReaderClubName } from "@/shared/ui/reader-club";
 import { BookCover } from "@/shared/ui/book-cover";
 import type { Passage, PassageChange, ReadingBook } from "../model/reading-year";
 import { readingYears } from "../model/reading-year";
 import { Link } from "./archive-link";
+import { ReadingBooks, type ReadingPositionProps } from "./reading-books";
 import "./reading-desk.css";
 
-type Props = {
+type Props = ReadingPositionProps & {
   books: ReadingBook[];
   view: string | null;
   selected: string | null;
@@ -22,6 +24,7 @@ type Editor = { mode: "edit"; passage?: Passage } | { mode: "remove"; passage: P
 
 export function ReadingDesk(props: Props) {
   const { books, view, selected, onDownload, busy, message } = props;
+  const volumes = view === "books";
   const annual = view === "year";
   const accessible = books.filter((b) => b.participating || b.passages.length);
   const book = selected
@@ -29,10 +32,14 @@ export function ReadingDesk(props: Props) {
     : (accessible.find((b) => b.open) ?? accessible[0]);
   return (
     <main className={annual ? "nr-desk nr-annual" : "nr-desk"}>
-      <Link className="nr-desk-back" to="/app/me">
-        <ReaderIcon name="previous" size={16} />내 공간
-      </Link>
-      {annual ? (
+      {!annual && (
+        <Link className="nr-desk-back" to={volumes ? "/app/me/records" : "/app/me"}>
+          <ReaderIcon name="previous" size={16} />{volumes ? "내 기록" : "내 공간"}
+        </Link>
+      )}
+      {volumes ? (
+        <ReadingBooks books={books} position={props.position} onRemember={props.onRemember} />
+      ) : annual ? (
         <Yearbook {...props} />
       ) : (
         <>
@@ -66,21 +73,30 @@ export function ReadingDesk(props: Props) {
             <div className="nr-desk-empty">
               <ReaderPortrait index={13} />
               <h2>{selected ? "이 책의 밑줄을 열 수 없어요." : "참여한 모임의 책에 밑줄을 남겨 보세요."}</h2>
-              {selected && <button onClick={() => props.onSelect({})}>내 밑줄 전체 보기</button>}
+              {selected ? (
+                <button onClick={() => props.onSelect({})}>내 밑줄 전체 보기</button>
+              ) : (
+                <Link className="nr-desk-back" to="/app/session/current">이번 모임으로 <ReaderIcon name="next" size={16} /></Link>
+              )}
             </div>
           )}
         </>
+      )}
+      {annual && (
+        <Link className="nr-desk-back" to="/app/me">
+          <ReaderIcon name="previous" size={16} />내 공간
+        </Link>
       )}
       <footer>
         <Link to={annual ? "/app/me/reading" : "/app/me/reading?view=year"}>
           {annual ? "내 밑줄" : "연간 결산"} <ReaderIcon name="next" size={16} />
         </Link>
-        <div>
-          <button disabled={busy || !books.length} onClick={onDownload}>
-            내 기록 내려받기
-          </button>
-          <p>이 클럽의 모든 연도에 걸쳐 내가 쓴 글과 밑줄, 출석과 읽기 진행률을 한 파일로 보관해요. (JSON)</p>
-        </div>
+        {books.length > 0 && (
+          <div>
+            <button disabled={busy} onClick={onDownload}>내 기록 내려받기</button>
+            <p>이 클럽의 모든 연도에 걸쳐 내가 쓴 글과 밑줄, 출석과 읽기 진행률을 한 파일로 보관해요. (JSON)</p>
+          </div>
+        )}
       </footer>
       {message && (
         <p role="status" className="nr-desk-note">
@@ -92,6 +108,7 @@ export function ReadingDesk(props: Props) {
 }
 
 function Yearbook({ books, year, onSelect }: Props) {
+  const clubName = useContext(ReaderClubName);
   const years = readingYears(books);
   const summary = years.find((y) => y.year === year) ?? years[0];
   return (
@@ -100,8 +117,8 @@ function Yearbook({ books, year, onSelect }: Props) {
         <div>
           {summary ? (
             <label className="nr-desk-select">
-              연간 결산
-              <select value={summary.year} onChange={(e) => onSelect({ view: "year", year: e.target.value })}>
+              <span>{clubName ? clubName + " ·" : "연간 결산"}</span>
+              <select aria-label="연간 결산 연도" value={summary.year} onChange={(e) => onSelect({ view: "year", year: e.target.value })}>
                 {years.map(({ year }) => (
                   <option key={year} value={year}>
                     {year}년
@@ -148,7 +165,7 @@ function Passages({ book, busy, onChange, onTransfer }: Props & { book: ReadingB
     <>
       <div className="nr-desk-row">
         <h2>{book.title}</h2>
-        {book.participating && (
+        {book.participating && book.passages.length > 0 && (
           <button onClick={add}>
             <ReaderIcon name="plus" size={16} />
             남기기

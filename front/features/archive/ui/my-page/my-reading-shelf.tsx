@@ -1,6 +1,6 @@
 import { appFeedbackHref, appSessionHref } from "../archive-route-continuity";
 import { Link } from "../archive-link";
-import { ReaderAction } from "@readmates/design-system";
+import { ReaderAction, ReaderIcon } from "@readmates/design-system";
 import type { MyPageProfile } from "@/features/archive/model/archive-model";
 import type { MemberSpaceViewModel } from "@/features/archive/model/my-reading-shelf-model";
 import { MemberProfileSummary } from "./member-profile-summary";
@@ -53,7 +53,7 @@ export function MyReadingShelf({
       </MemberSpaceOverview>
       {feedback ? (
         <Link to={appFeedbackHref(feedback.sessionId)} className="nr-continue">
-          <span className="eyebrow">내게 온 피드백 →</span>
+          <span className="eyebrow"><ReaderIcon name="letter" size={18} /> 최근 모임 피드백 <ReaderIcon name="next" size={16} /></span>
           <strong>{feedback.bookTitle}</strong>
           <span>{feedback.sessionNumberLabel} · {feedback.dateLabel}</span>
         </Link>
@@ -64,32 +64,50 @@ export function MyReadingShelf({
           <span>{recentReadings[0].bookAuthor}</span>
         </Link>
       )}
-      <section className="nr-my-writing">
-        <h2>내가 남긴 글 <Link to="/app/me/records">모두 읽기 →</Link></h2>
-        {writing?.map(item=><Link key={item.section} to={appSessionHref(item.sessionId,item.section==="reviews"?"long-reviews":"questions")}>
-          <b>{item.section==="questions"?"질문":"서평"} · {item.bookTitle}</b><span>{item.text}</span>
-        </Link>)}
-        {profile.currentSessionId && canEditProfile && <Link to="/app/session/current?panel=after">한줄평 쓰기 →</Link>}
-      </section>
-      <nav aria-label="내 글" className="nr-my-links">
-        {viewModel.recordTraces.map((item) => (
-          <Link key={item.kind} to={"/app/archive?view=" + item.kind}>
-            <ReaderAction icon={item.kind === "questions" ? "book" : "underline"} detail={item.value + item.unit}>
-              {item.kind === "questions" ? "내 질문" : "내 서평"}
-            </ReaderAction>
-          </Link>
-        ))}
-        {profile.membershipStatus === "ACTIVE" && <>
-          <Link to="/app/me/reading"><ReaderAction icon="underline">내 밑줄</ReaderAction></Link>
-          <Link to="/app/me/reading?view=year"><ReaderAction icon="book">연간 결산</ReaderAction></Link>
-        </>}
-        <Link to="/app/me/records">
-          <ReaderAction icon="library">내 기록</ReaderAction>
-        </Link>
-      </nav>
-      <RecentReadingList items={recentReadings} archiveSessionsHref={archiveSessionsHref} />
-      <ReadingAchievementSummary viewModel={viewModel} />
-      <MemberSpaceUtilityNav notificationsHref={notificationsHref} settingsHref={settingsHref} />
+      <div className="nr-shelf-columns">
+        <div>
+          <section className="nr-my-writing">
+            <h2>내가 남긴 글 <Link to="/app/me/records">전체 기록 →</Link></h2>
+            {profile.membershipStatus === "ACTIVE" && <Link to="/app/me/reading">내 밑줄 <span>→</span></Link>}
+            {profile.currentSessionId && canEditProfile && (
+              <Link to="/app/session/current?panel=after">한줄평 쓰기 <span>이번 모임 →</span></Link>
+            )}
+            {writing?.map(item => (
+              <Link key={item.section} to={appSessionHref(item.sessionId, item.section === "reviews" ? "long-reviews" : "questions")}>
+                <strong>{item.text}</strong>
+                <span>{item.bookTitle} →</span>
+              </Link>
+            ))}
+          </section>
+          <MemberSpaceUtilityNav notificationsHref={notificationsHref} settingsHref={settingsHref} />
+        </div>
+        <div>
+          <RecentReadingList items={recentReadings} archiveSessionsHref={archiveSessionsHref} />
+          <nav aria-label="내 글" className="nr-my-links">
+            {viewModel.recordTraces.map((item) => (
+              <Link key={item.kind} to={"/app/archive?view=" + item.kind}>
+                <ReaderAction icon={item.kind === "questions" ? "book" : "underline"} detail={item.value + item.unit}>
+                  {item.kind === "questions" ? "내 질문" : "내 서평"}
+                </ReaderAction>
+              </Link>
+            ))}
+            {profile.membershipStatus === "ACTIVE" && <>
+              {canEditProfile && <Link to="/app/me/reflections">
+                <ReaderAction icon="letter" detail="나의 회고">대화의 변화</ReaderAction>
+              </Link>}
+              <Link to="/app/me/reading?view=year"><ReaderAction icon="book">연간 결산</ReaderAction></Link>
+            </>}
+            <Link to="/app/me/records">
+              <ReaderAction icon="library">내 기록</ReaderAction>
+            </Link>
+          </nav>
+        </div>
+      </div>
+      {profile.role === "HOST" && <Link className="nr-host-return" to="/app/host">모임 운영으로 <ReaderIcon name="next" size={16} /></Link>}
+      <details className="nr-reading-totals">
+        <summary>누적 독서 활동</summary>
+        <ReadingAchievementSummary viewModel={viewModel} />
+      </details>
     </main>
   );
 }

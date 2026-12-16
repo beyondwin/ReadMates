@@ -1126,7 +1126,7 @@ values (
 `);
 }
 
-export function createViewerGoogleUserFixture(email: string) {
+export function createViewerGoogleUserFixture(email: string, displayName = displayNameForEmail(email)) {
   const normalizedEmail = normalizeEmail(email);
   const userId = randomUUID();
   const membershipId = randomUUID();
@@ -1146,8 +1146,8 @@ values (
   ${sqlString(userId)},
   ${sqlString(googleSubjectId)},
   ${sqlString(normalizedEmail)},
-  'E2E Viewer Google',
-  'Viewer',
+  ${sqlString(displayName)},
+  ${sqlString(displayName.slice(0, 50))},
   null,
   'GOOGLE'
 );
@@ -1159,6 +1159,7 @@ insert into memberships (
   role,
   status,
   joined_at,
+  short_name,
   avatar_key
 )
 values (
@@ -1168,6 +1169,7 @@ values (
   'MEMBER',
   'VIEWER',
   null,
+  ${sqlString(displayName.slice(0, 50))},
   ${sqlString(fixtureAvatarKeys.standaloneViewer)}
 );
 `);

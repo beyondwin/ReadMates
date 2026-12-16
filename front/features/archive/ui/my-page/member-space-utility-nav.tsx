@@ -33,8 +33,8 @@ export function MemberSpaceUtilityNav({
       <div className="rm-member-space-utilities__list">
         <UtilityLink
           href={notificationsHref}
-          label="알림"
-          description="받은 알림과 수신 설정"
+          label="받은 알림"
+          description="수신 설정"
         />
         <UtilityLink
           href={settingsHref}

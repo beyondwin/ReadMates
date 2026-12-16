@@ -447,7 +447,33 @@ describe("CurrentSession", () => {
     expect(desktopScope.getByRole("button", { name: "서평 저장" })).toBeDisabled();
   });
 
-  it("keeps saved viewer values in disabled desktop member controls without mutations", () => {
+  it.each([
+    ["viewer", viewerAuthFixture, false],
+    ["member", activeMemberAuthFixture, true],
+  ] as const)("links board questions only to a home that reads them for a %s", (_, auth, canOpen) => {
+    const data = memberCurrentSessionReadPage(
+      currentSessionData,
+      readSurfaceCapabilitiesForAuth(auth),
+      routeAuthFixture.membershipId,
+    );
+    const board = data.currentSession!.board;
+    data.currentSession!.board = { ...board, questions: [board.questions[0], { ...board.questions[0], text: "다음 질문" }] };
+    vi.stubGlobal("scrollTo", vi.fn());
+    render(<CurrentSessionPage auth={auth} data={data} panel="board" internalLinkComponent={TestInternalLink} />);
+    expect(screen.getByText("다음 질문")).toBeVisible();
+    expect(screen.getByRole("link", { name: "이번 모임" })).toHaveAttribute("href", "/app/session/current");
+    const link = screen.getByText("다음 질문").closest("a");
+    if (canOpen) {
+      expect(link?.getAttribute("href")).toContain("&question=2");
+      expect(screen.getByRole("link", { name: /한 명씩 읽기/ })).toBeVisible();
+    } else {
+      expect(link).toBeNull();
+      expect(screen.queryByRole("link", { name: /한 명씩 읽기/ })).toBeNull();
+    }
+  });
+
+  it("keeps saved viewer values in disabled desktop member controls without mutations", async () => {
+    const user = userEvent.setup();
     // Production break caught: a viewer-only renderer removes the ordinary member controls,
     // or a control remains enabled and permits a save request.
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
@@ -456,9 +482,16 @@ describe("CurrentSession", () => {
     const { container } = render(<CurrentSession auth={viewerAuthFixture} data={viewerCurrentSessionData} />);
     const desktopScope = within(getDesktop(container));
 
+    expect(desktopScope.getByRole("link", { name: "승인 상태" })).toHaveAttribute("href", "/app/pending");
+    expect(desktopScope.getByRole("link", { name: /모임 질문/ })).toHaveAttribute("href", "/app/session/current?panel=board");
+    expect(desktopScope.getByRole("link", { name: /서평/ })).toHaveAttribute("href", "/app/session/current?panel=reviews");
+    const records = desktopScope.getByText("내 기록과 참석자");
+    expect(records.closest("details")).not.toHaveAttribute("open");
+    await user.click(records);
+    expect(records.closest("details")).toHaveAttribute("open");
+    expect(desktopScope.queryByText(/변경 가능|모임 준비됨/)).not.toBeInTheDocument();
     expect(desktopScope.getByText("읽기 전용")).toBeVisible();
-    expect(desktopScope.getByText("모임 준비됨")).toBeVisible();
-    expect(desktopScope.getByText("모임 내용을 읽고 함께 읽기를 확인할 수 있습니다.")).toBeVisible();
+
     for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장", "한줄평 저장", "서평 저장"]) {
       expect(desktopScope.getByRole("button", { name: label })).toBeDisabled();
     }
@@ -496,9 +529,16 @@ describe("CurrentSession", () => {
 
     const mobileScope = within(await screen.findByTestId("current-session-mobile"));
 
+    expect(mobileScope.getByRole("link", { name: "승인 상태" })).toHaveAttribute("href", "/app/pending");
+    expect(mobileScope.getByRole("link", { name: /모임 질문/ })).toHaveAttribute("href", "/app/session/current?panel=board");
+    expect(mobileScope.getByRole("link", { name: /서평/ })).toHaveAttribute("href", "/app/session/current?panel=reviews");
+    const records = mobileScope.getByText("내 기록과 참석자");
+    expect(records.closest("details")).not.toHaveAttribute("open");
+    await user.click(records);
+    expect(records.closest("details")).toHaveAttribute("open");
+    expect(mobileScope.queryByText(/변경 가능|모임 준비됨/)).not.toBeInTheDocument();
     expect(mobileScope.getByText("읽기 전용")).toBeVisible();
-    expect(mobileScope.getByText("모임 준비됨")).toBeVisible();
-    expect(mobileScope.getByText("모임 내용을 읽고 함께 읽기를 확인할 수 있습니다.")).toBeVisible();
+
     for (const label of ["참석", "아직 미정", "불참", "진행률 저장", "질문 저장"]) {
       expect(mobileScope.getByRole("button", { name: label })).toBeDisabled();
     }

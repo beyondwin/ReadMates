@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { RecordPosition } from "../model/reading-search";
+import { useState, useEffect, useMemo } from "react";
 import { useLoaderData, useParams, useSearchParams } from "react-router";
 import type { MemberAppAccess } from "@/shared/auth/member-app-loader";
 import { canWriteMemberActivity } from "@/shared/auth/member-app-access";
@@ -16,10 +18,22 @@ export function ReadingRoute({
   const { clubSlug } = useParams();
   const [params, setParams] = useSearchParams();
 
+  const client = useQueryClient();
+  const positionKey = useMemo(
+    () => ["reading-return", clubSlug, auth.userId, auth.membershipId],
+    [clubSlug, auth.userId, auth.membershipId],
+  );
   const active = canWriteMemberActivity(auth);
   const { books, change } = usePersonalReading(clubSlug, active ? auth.membershipId : null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const view = params.get("view");
+  useEffect(() => {
+    // Only the next return to this reader and club may restore the in-memory search.
+    if (!active || (view === "books" && (books.data || books.isError))) {
+      client.removeQueries({ queryKey: positionKey, exact: true });
+    }
+  }, [active, books.data, books.isError, client, positionKey, view]);
   if (!active)
     return (
       <main className="nr-desk">
@@ -78,9 +92,11 @@ export function ReadingRoute({
   }
   return (
     <ReadingDesk
-      key={auth.membershipId}
+      key={JSON.stringify(positionKey)}
+      position={client.getQueryData<RecordPosition>(positionKey)}
+      onRemember={(position) => client.setQueryData(positionKey, position)}
       books={books.data}
-      view={params.get("view")}
+      view={view}
       selected={params.get("book")}
       year={params.get("year")}
       onSelect={(values) => {

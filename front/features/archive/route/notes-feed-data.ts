@@ -8,6 +8,7 @@ import { clubSlugFromLoaderArgs } from "@/shared/auth/member-app-loader";
 export { notesFeedShouldRevalidate } from "./notes-feed-revalidation";
 
 export type NotesFeedRouteData = {
+  canVote?: boolean;
   noteSessions: NoteSessionPage;
   selectedSessionId: string | null;
   selectedSession: NoteSessionItem | null;
@@ -92,5 +93,6 @@ export async function notesFeedLoader(args: LoaderFunctionArgs): Promise<NotesFe
 
   const url = new URL(request.url);
 
-  return loadNotesFeedRouteData(url.searchParams.get("sessionId"), { clubSlug: clubSlugFromLoaderArgs({ params }) });
+  const data = await loadNotesFeedRouteData(url.searchParams.get("sessionId"), { clubSlug: clubSlugFromLoaderArgs({ params }) });
+  return access.auth.membershipStatus === "ACTIVE" ? { ...data, canVote: true } : data;
 }

@@ -260,6 +260,9 @@ async function routeSyntheticApp(
     }
     if (path.endsWith("/api/archive/me/journey")) return json(route, journeyResponse());
     if (path.endsWith("/api/sessions/current")) return json(route, currentSessionResponse());
+    if (route.request().method() === "GET" && path.endsWith("/api/sessions/session-avatar-roster/round")) {
+      return json(route, { sessionId: "session-avatar-roster", phase: "READY", version: 0, current: null });
+    }
     if (path.endsWith("/api/notes/feed")) return json(route, { items: [], nextCursor: null });
     if (path.endsWith("/api/sessions/upcoming")) return json(route, []);
     if (path.endsWith("/api/host/members")) return json(route, hostMembersResponse());
@@ -572,11 +575,15 @@ test("My Space avatar save refreshes the account identity and persists at mobile
     const profileAvatar = page.locator(".rm-member-profile__avatar img");
     const opener = page.getByRole("button", { name: "프로필 편집" });
     const account = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
-    await expectAvatarRoleSize(
-      page.locator(".rm-member-profile__avatar"),
-      "profile",
-      width === 390 ? 64 : 88,
-    );
+    const portrait = page.locator(".rm-member-profile__avatar");
+    if (width === 390) {
+      await expectAvatarRoleSize(portrait, "profile", 64);
+    } else {
+      await expect(portrait).toHaveAttribute("data-avatar-size-role", "profile");
+      // The two-column profile uses 14vw at this width. Layout rounds fractional pixels.
+      await expect.poll(() => portrait.evaluate((el) => el.getBoundingClientRect().width)).toBeCloseTo(179.2, 1);
+      await expect.poll(() => portrait.evaluate((el) => el.getBoundingClientRect().height)).toBeCloseTo(179.2, 1);
+    }
     await expect(account.locator(".nr-account-reader")).toBeVisible();
     await expect(page.locator(".rm-member-profile figcaption")).toHaveCount(0);
     await expect(profileAvatar).toHaveAttribute(
@@ -595,17 +602,21 @@ test("My Space avatar save refreshes the account identity and persists at mobile
     const dialog = page.getByRole("dialog", { name: "프로필 편집" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "초상 선택, 현재 헤드폰" }).click();
-    const picker = page.getByRole("dialog", { name: "초상 선택" });
+    const picker = page.getByRole("dialog", { name: "내 초상" });
     await expect(picker.locator(".rm-avatar-picker__label")).toHaveCount(6);
     const selectedTile = picker.getByRole("button", {
       name: "헤드폰, 헤드폰을 쓴 독자 선택",
     });
     const selectedArtwork = selectedTile.locator(".rm-avatar-chip");
-    await expectAvatarRoleSize(selectedArtwork, "picker", width === 390 ? 58 : 64);
+    await expectAvatarRoleSize(selectedArtwork, "picker", width === 390 ? 98 : 142);
     const selectedTileBox = await selectedTile.boundingBox();
     expect(selectedTileBox).not.toBeNull();
     await expect(selectedTile.locator(".rm-avatar-picker__check")).toBeVisible();
-    expect(selectedTileBox!.height).toBeLessThanOrEqual(width === 390 ? 126 : 136);
+    const lastTile = await picker.locator(".rm-avatar-picker__tile").last().boundingBox();
+    const continueButton = await picker.getByRole("button", { name: "선택 후 프로필로" }).boundingBox();
+    expect(lastTile!.y).toBeGreaterThanOrEqual(selectedTileBox!.y + selectedTileBox!.height);
+    expect(lastTile!.y + lastTile!.height).toBeLessThanOrEqual(continueButton!.y);
+    expect(continueButton!.y + continueButton!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await page.screenshot({
       path: testInfo.outputPath(`${width}-my-space-avatar-picker.png`),
       fullPage: true,
@@ -618,7 +629,7 @@ test("My Space avatar save refreshes the account identity and persists at mobile
       "/assets/reader/club.webp#11",
     );
 
-    await picker.getByRole("button", { name: "선택 완료" }).click();
+    await picker.getByRole("button", { name: "선택 후 프로필로" }).click();
     await expectFrameFreeArtwork(dialog.locator(".rm-profile-editor__avatar-action .rm-avatar-chip"));
     await dialog.getByRole("button", { name: "변경사항 저장" }).click();
 
@@ -662,7 +673,7 @@ test("scoped account navigation preserves local avatar identity across mobile an
 
   await page.getByRole("link", { name: "내 공간" }).first().click();
   await expect(page).toHaveURL(`${APP_BASE}/me`);
-  const utilityNotifications = page.getByRole("link", { name: /^알림/ });
+  const utilityNotifications = page.getByRole("link", { name: /^받은 알림.*수신 설정/ });
   await expect(utilityNotifications).toHaveAttribute("href", `${APP_BASE}/notifications`);
   await page.screenshot({ path: testInfo.outputPath("390-my-space-utilities.png"), fullPage: true });
   await utilityNotifications.click();
@@ -724,6 +735,7 @@ test("scoped account navigation preserves local avatar identity across mobile an
   const desktopAccount = page.getByRole("button", { name: `${MEMBER_NAME} 계정 메뉴` });
   await expect(desktopAccount).toContainText(MEMBER_NAME);
   await expect(desktopAccount.locator(".nr-account-reader")).toBeVisible();
+  await page.locator(".nr-prep-tools:visible > summary").click();
   const roster = page.locator("section.surface:visible, .rm-current-session-mobile__roster:visible").filter({ hasText: "참석자 · 3/3" });
   await expect(roster).toHaveCount(1);
   await expect(roster.getByText(/^김독서/)).toBeVisible();
@@ -767,7 +779,8 @@ test("member roster and host attendance/member artwork stay frame-free at mobile
 
     resetImageNetwork(imageEvidence);
     await page.goto(`${APP_BASE}/session/current`);
-    const roster = page.locator("section.surface:visible, .rm-current-session-mobile__roster:visible").filter({ hasText: "참석자 · 3/3" });
+    await page.locator(".nr-prep-tools:visible > summary").click();
+  const roster = page.locator("section.surface:visible, .rm-current-session-mobile__roster:visible").filter({ hasText: "참석자 · 3/3" });
     await expect(roster.getByText("김책가방", { exact: true })).toBeVisible();
     await expect(roster.getByText("김달력책", { exact: true })).toBeVisible();
     await expectAvatarRoleSize(
@@ -818,9 +831,11 @@ test("public record requests exactly its visible local WebP avatars at mobile an
     await page.goto(`/clubs/${CLUB_SLUG}/sessions/${PUBLIC_AVATAR_SESSION_ID}`);
 
     await expect(page.getByRole("heading", { name: "공개 아바타 기록" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "공개 한줄평" })).toBeVisible();
+    await page.locator(".nr-public-extras summary").click();
     await expect(page.getByText("공개 독자", { exact: true })).toBeVisible();
     await expect(page.getByText("안전 독자", { exact: true })).toBeVisible();
-    await expect(page.getByText("공개 한줄평", { exact: true })).toBeVisible();
+    await expect(page.locator(".public-note-author-row").getByText("공개 한줄평", { exact: true })).toBeVisible();
     expect(await page.locator("main img").evaluateAll((images) => images.map((image) => image.getAttribute("src")))).toEqual([
       "/assets/reader/letters.webp#14",
       "/assets/reader/letters.webp#14",

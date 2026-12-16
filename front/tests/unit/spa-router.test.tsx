@@ -169,7 +169,7 @@ function guestScopedFetchMock(input: RequestInfo | URL) {
     return Promise.resolve(jsonResponse(pageOf([])));
   }
 
-  if (url === "/api/bff/api/public/clubs/reading-sai/browse/notes/feed?limit=5") {
+  if (url === "/api/bff/api/public/clubs/reading-sai/browse/archive?limit=2") {
     return Promise.resolve(jsonResponse(pageOf([])));
   }
 
@@ -527,7 +527,7 @@ describe("SPA router", () => {
       "href",
       "/clubs/reading-sai/app",
     );
-    expect(screen.getByRole("link", { name: "멤버로 시작" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Google로 로그인" })).toHaveAttribute(
       "href",
       "/login?returnTo=%2Fclubs%2Freading-sai%2Fapp",
     );
@@ -613,7 +613,7 @@ describe("SPA router", () => {
 
     renderWithRoutesQueryClient(<RouterProvider router={router} />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("me****@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=raw-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/raw-token")}`,
@@ -648,7 +648,7 @@ describe("SPA router", () => {
 
     renderWithRoutesQueryClient(<RouterProvider router={router} />);
 
-    expect(await screen.findByText("member@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("me****@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
       "href",
       `/oauth2/authorization/google?inviteToken=raw-token&returnTo=${encodeURIComponent("/clubs/reading-sai/invite/raw-token")}`,
@@ -726,7 +726,7 @@ describe("SPA router", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "승인을 기다리고 있어요." }),
+      await screen.findByRole("heading", { name: "승인 전에도 둘러볼 수 있어요." }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "승인 전 둘러보기" })).toHaveAttribute("href", "/app");
     expect(screen.queryByRole("link", { name: "이번 모임 보기" })).toBeNull();
@@ -957,7 +957,7 @@ describe("SPA router", () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = input.toString();
 
-      if (url === "/api/bff/api/auth/me") {
+      if (url === "/api/bff/api/auth/me" || url === "/api/bff/api/auth/me?view=club-selection") {
         return Promise.resolve(jsonResponse(anonymousAuth));
       }
 
@@ -981,7 +981,7 @@ describe("SPA router", () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = input.toString();
 
-      if (url === "/api/bff/api/auth/me") {
+      if (url === "/api/bff/api/auth/me" || url === "/api/bff/api/auth/me?view=club-selection") {
         return Promise.resolve(jsonResponse(inactiveAuth));
       }
 
@@ -998,7 +998,7 @@ describe("SPA router", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "아직 가입한 클럽이 없어요." })).toBeInTheDocument();
-    expect(screen.getByText(/초대 링크를 받았다면/)).toBeInTheDocument();
+    expect(screen.getByText(/초대를 받았다면/)).toBeInTheDocument();
     expectNoMemberHomeChildDataFetch(fetchMock);
   });
 

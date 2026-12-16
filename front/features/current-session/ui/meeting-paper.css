@@ -155,7 +155,9 @@
   margin: 0 0 6px;
 }
 .nr-compose header small {
+  font-size: 15px;
   font-weight: 650;
+  color: var(--text-3);
 }
 .nr-compose .rm-reader-portrait {
   width: 19%;
@@ -170,8 +172,10 @@
   height: 220px;
   font-size: clamp(22px, 2.2vw, 32px);
   line-height: 1.65;
-  font-weight: 630;
-  background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), var(--line) calc(1lh - 1px) 1lh) local;
+  font-weight: 710;
+  letter-spacing: -.035em;
+  background: linear-gradient(transparent calc(100% - 1px), var(--line) calc(100% - 1px)) 0 0 / 100% 1lh repeat-y local;
+  box-shadow: 0 1px var(--line);
   resize: vertical;
   margin: 14px 0 0;
 }
@@ -180,8 +184,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin: 12px 0 8px;
-  font-size: 15px;
+  margin: 12px 0 12px;
+  font-size: 16px;
   font-weight: 600;
 }
 .nr-page-number input {
@@ -194,9 +198,31 @@
   border-radius: 0;
 }
 .nr-compose .small {
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
   margin: 10px 0 16px;
+  color: var(--text-3);
+}
+.nr-reader .nr-compose > .nr-current-passages {
+  margin: 0;
+  font-size: 16px;
+}
+.nr-compose .nr-paper-footer + .small {
+  margin-top: 34px;
+}
+.nr-compose textarea::placeholder,
+.nr-compose input::placeholder,
+.nr-page-number > span {
+  color: var(--text-3);
+  opacity: 1;
+}
+.nr-compose .nr-page-number input {
+  font-size: 16px;
+  color: inherit;
 }
 .nr-compose .nr-paper-footer {
+  font-size: 16px;
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
@@ -241,6 +267,29 @@
 .nr-question-board article {
   gap: 10px;
 }
+.nr-question-pick {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: inherit;
+  min-height: 46px;
+  color: inherit;
+  text-decoration: none;
+}
+a.nr-question-pick:is(:hover, :focus-visible) p {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: var(--accent);
+}
+.nr-question-board article details {
+  grid-column: 1 / -1;
+}
+.nr-question-board article summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  color: var(--accent);
+}
 .nr-question-board article p {
   line-height: 1.5;
 }
@@ -269,7 +318,10 @@
     font-size: 17px;
   }
   .nr-compose .nr-paper-rule:not(.nr-sheet-tabs) {
-    min-height: 59px;
+    min-height: 73px;
+  }
+  .nr-compose > textarea {
+    height: 206px;
   }
   .nr-paper .nr-write {
     padding: 14px 29px;
@@ -312,7 +364,90 @@
   .nr-paper article {
     padding: 16px 0;
   }
-  .nr-page-number input {
-    width: 68px;
+}
+
+.nr-paper-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 20px; }
+.nr-paper-links .nr-paper-back { margin: 0; min-height: 44px; }
+.nr-letter p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.nr-writing > .nr-occasion { width: var(--nr-width); margin-top: var(--nr-start); }
+.nr-writing-sheet {
+  width: min(100%, 520px);
+  border: none;
+  border-radius: 18px;
+  max-width: 100%;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  padding: 28px 36px 36px;
+}
+.nr-writing-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 2px solid;
+  margin-bottom: 20px;
+}
+.nr-writing-sheet .nr-writing-close { width: 44px; justify-content: end; }
+.nr-writing-sheet .nr-line-editor :is(h3, label) { display: block; font-size: 16px; margin: 0 0 16px; font-weight: 670; }
+.nr-writing-sheet .nr-line-editor .rm-sr-only { position: absolute; }
+.nr-reader .nr-writing-sheet .nr-line-editor textarea {
+  width: 100%;
+  min-height: 142px;
+  font: 670 20px/1.5 var(--f-sans);
+  padding: 6px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid;
+  border-radius: 0;
+}
+.nr-writing-sheet .nr-line-actions { justify-content: flex-start; margin-top: 34px; }
+.nr-writing-sheet .nr-line-actions button { min-height: 46px; padding-inline: 18px; }
+.nr-writing-sheet .nr-line-meta p { margin: 0; line-height: 1.55; }
+@media (max-width: 650px) {
+  .nr-writing-sheet {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    border: none;
+    padding: 22px 5.5vw calc(32px + env(safe-area-inset-bottom));
   }
 }
+
+.nr-reader .nr-writing-sheet .nr-line-editor textarea:focus-visible {
+  box-shadow: none;
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.nr-writing-sheet .nr-line-meta { margin-top: 14px; }
+.nr-writing-sheet .nr-line-meta span { font-weight: 780; color: var(--accent); }
+
+.nr-reader dialog.nr-writing-sheet::backdrop { background: #211d1566; }
+.nr-reader dialog.nr-writing-sheet { overflow-y: auto; }
+@media (max-width: 650px) {
+  .nr-reader .nr-writing-sheet .nr-line-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  }
+}
+
+.nr-question-board article[data-selected="true"] .nr-question-pick {
+  box-shadow: inset 3px 0 var(--accent);
+  padding-inline-start: 12px;
+}
+.nr-question-board article[data-selected="true"] .nr-question-pick b,
+.nr-paper [role="status"] a { color: var(--accent); }
+
+.nr-compose .nr-paper-footer { flex-wrap: wrap; }
+.nr-compose .nr-move-question { display: flex; gap: 4px; }
+.nr-compose .nr-paper-footer button:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+.nr-compose .nr-paper-footer .nr-write:disabled {
+  background: var(--bg-sub);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.nr-compose .nr-paper-footer:has(+ .nr-draft-status[data-state="ready"]) { margin-bottom: 34px; }

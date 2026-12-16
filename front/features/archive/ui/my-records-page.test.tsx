@@ -55,7 +55,11 @@ describe("MyRecordsPage", () => {
     expect(screen.queryByText("비공개 초안")).toBeNull();
     expect(screen.getByText("서평을 불러오지 못했어요.")).toBeVisible();
     expect(screen.getByText("내 공간", { selector: ".rm-my-shelf-kicker" })).toHaveClass("desktop-only");
-    expect(screen.getByRole("link", { name: "내 질문" })).toHaveAttribute("href", "/app/archive?view=questions");
+    expect(screen.getByRole("link", { name: "내 질문 전체 보기" })).toHaveAttribute("href", "/app/archive?view=questions");
+    expect(screen.getByRole("link", { name: "책으로 보기" })).toHaveAttribute("href", "/app/me/reading?view=books");
+    const history = screen.getByText("책별 기록과 피드백");
+    expect(history.closest("details")).not.toHaveAttribute("open");
+    history.click();
     expect(screen.getByRole("heading", { level: 2, name: "전체 기록" })).toBeVisible();
     expect(screen.getByRole("region", { name: "2026년 기록" })).toBeVisible();
   });

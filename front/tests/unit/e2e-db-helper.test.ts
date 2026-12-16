@@ -49,6 +49,7 @@ describe("E2E database helper batching", () => {
 
     expect(secondClubSql).toContain("avatar_key");
     expect(secondClubSql).toContain("'banana-green-book'");
+    expect(viewerSql).toMatch(/insert into memberships \([^)]*short_name/);
     expect(viewerSql).toContain("avatar_key");
     expect(viewerSql).toContain("'cloud-green-book'");
   });

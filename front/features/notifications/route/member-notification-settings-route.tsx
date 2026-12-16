@@ -1,3 +1,4 @@
+import { notificationEventOrder } from "../model/notification-preferences-model";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useLocation, useRevalidator } from "react-router";
 import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
@@ -38,6 +39,7 @@ export function MemberNotificationSettingsRoute() {
   const [draftState, setDraftState] = useState<{
     source: NotificationPreferencesLoadState;
     draft: NotificationPreferences;
+    baseline: NotificationPreferences;
   } | null>(null);
   const [errorState, setErrorState] = useState<{
     source: NotificationPreferencesLoadState;
@@ -48,6 +50,9 @@ export function MemberNotificationSettingsRoute() {
     initialPreferences && draftState?.source === data
       ? draftState.draft
       : initialPreferences;
+  const baseline = draftState?.source === data ? draftState.baseline : initialPreferences;
+  const changeCount = draft && baseline ? Number(draft.emailEnabled !== baseline.emailEnabled) +
+    notificationEventOrder.filter(key => draft.events[key] !== baseline.events[key]).length : 0;
   const saveError = errorState?.source === data ? errorState.message : null;
   const saving = pendingSave !== null && matchesSaveSource(pendingSave, currentSource);
   const state: NotificationPreferencesLoadState =
@@ -66,14 +71,14 @@ export function MemberNotificationSettingsRoute() {
       return;
     }
 
-    setDraftState({ source: data, draft: updater(draft) });
+    setDraftState({ source: data, draft: updater(draft), baseline: baseline ?? draft });
     setErrorState({ source: data, message: null });
   }
 
   async function submit() {
     const pending = pendingSaveRef.current;
     if (
-      !draft ||
+      !draft || changeCount === 0 ||
       (
         pending !== null &&
         matchesSaveSource(pending, currentSource)
@@ -89,7 +94,7 @@ export function MemberNotificationSettingsRoute() {
     try {
       const saved = await saveNotificationPreferences(draft);
       if (matchesSaveSource(currentSourceRef.current, saveToken)) {
-        setDraftState({ source: data, draft: saved });
+        setDraftState({ source: data, draft: saved, baseline: saved });
       }
     } catch {
       if (matchesSaveSource(currentSourceRef.current, saveToken)) {
@@ -106,6 +111,8 @@ export function MemberNotificationSettingsRoute() {
   return (
     <MemberNotificationSettingsPage
       state={state}
+      changeCount={changeCount}
+      saved={draftState?.source === data && draftState.draft === draftState.baseline}
       basePath={basePath}
       saving={saving}
       saveError={saveError}

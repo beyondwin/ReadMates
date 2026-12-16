@@ -173,3 +173,22 @@ describe("current session read view", () => {
     });
   });
 });
+
+it("only forwards stable question metadata to active members, even with a richer upstream response", () => {
+  const question = { ...memberResponse.currentSession!.myQuestions[0], questionId: "registered", questionVersion: 3 };
+  const member = { currentSession: {
+    ...memberResponse.currentSession!, questionSubmissionVersion: 5, myQuestions: [question],
+    board: { questions: [question], longReviews: [] },
+  } };
+  const active = memberCurrentSessionReadPage(member, MEMBER_READ_SURFACE_CAPABILITIES, "membership-private");
+  expect(active.currentSession?.questionSubmissionVersion).toBe(5);
+  expect(active.currentSession?.board.questions[0]).toMatchObject({ questionId: "registered", questionVersion: 3 });
+  const viewer = memberCurrentSessionReadPage(member, VIEWER_READ_SURFACE_CAPABILITIES, "membership-private");
+  const guest = guestCurrentSessionReadPage({ currentSession: {
+    ...guestResponse.currentSession!, board: { questions: [question], longReviews: [] },
+  } });
+  for (const limited of [viewer, guest]) {
+    expect(limited.currentSession?.board.questions[0].text).toBe(question.text);
+    expect(JSON.stringify(limited)).not.toMatch(/questionId|questionVersion|questionSubmissionVersion/);
+  }
+});

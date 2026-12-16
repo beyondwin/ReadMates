@@ -1,3 +1,5 @@
+import type { PrivateDraft } from "../model/question-draft-state";
+import { QuestionDraftNotice } from "./question-draft-notice";
 import { type CSSProperties } from "react";
 import { SaveFeedback } from "@/features/current-session/ui/current-session-primitives";
 import type { SaveState } from "@/features/current-session/ui/current-session-types";
@@ -9,11 +11,13 @@ import {
 
 export type QuestionInput = {
   clientId: string;
+  questionId?: string;
   text: string;
 };
 
 export function QuestionEditor({
   variant,
+  privateDraft,
   questionInputs,
   writtenQuestionCount,
   validationMessage,
@@ -24,6 +28,7 @@ export function QuestionEditor({
   onSaveQuestions,
   disabled = false,
 }: {
+  privateDraft?: PrivateDraft;
   variant: "desktop" | "mobile";
   questionInputs: QuestionInput[];
   writtenQuestionCount: number;
@@ -35,6 +40,8 @@ export function QuestionEditor({
   onSaveQuestions: () => void;
   disabled?: boolean;
 }) {
+  if (privateDraft?.loading) return <QuestionDraftNotice draft={privateDraft} />;
+  const locked = disabled || privateDraft?.blocked;
   const isMobile = variant === "mobile";
   const canAddQuestion = canAddQuestionInput(questionInputs);
   const canRemoveQuestion = canRemoveQuestionInput(questionInputs);
@@ -67,7 +74,7 @@ export function QuestionEditor({
                     type="button"
                     className="btn btn-quiet btn-sm"
                     aria-label={`질문 ${index + 1} 삭제`}
-                    disabled={disabled}
+                    disabled={locked}
                     onClick={() => onRemoveQuestion(index)}
                   >
                     삭제
@@ -80,7 +87,9 @@ export function QuestionEditor({
                 className={textareaClassName}
                 rows={isMobile ? 2 : 3}
                 value={input.text}
-                disabled={disabled}
+                disabled={locked}
+                onCompositionStart={() => privateDraft?.compose(true)}
+                onCompositionEnd={() => privateDraft?.compose(false)}
                 onChange={(event) => onChangeQuestion(index, event.target.value)}
                 placeholder="모임에서 나누고 싶은 질문을 적어 주세요."
                 style={inputStyle}
@@ -92,22 +101,23 @@ export function QuestionEditor({
 
       <div className={isMobile ? "rm-current-session-mobile__save-row" : "row-between"} style={{ marginTop: isMobile ? 14 : 16 }}>
         <span className={isMobile ? "tiny" : "small"} style={{ color: validationMessage ? "var(--danger)" : "var(--text-3)" }}>
-          {validationMessage || "저장하면 함께 읽기에 올라갑니다."}
+          {validationMessage || (privateDraft ? "등록한 질문은 모임 공개 설정에 따라 게스트도 읽을 수 있어요." : "저장하면 함께 읽기에 올라갑니다.")}
         </span>
         <div className={isMobile ? "m-row rm-current-session-mobile__question-actions" : "row"} style={{ gap: "10px", justifyContent: "flex-end" }}>
-          <SaveFeedback scope="question" status={saveStatus} />
+          {!privateDraft && <SaveFeedback scope="question" status={saveStatus} />}
           {canAddQuestion ? (
-            <button type="button" className="btn btn-ghost btn-sm" disabled={disabled} onClick={onAddQuestion}>
+            <button type="button" className="btn btn-ghost btn-sm" disabled={locked} onClick={onAddQuestion}>
               + 질문 추가
             </button>
           ) : (
             <span className="badge">최대 {MAX_QUESTION_INPUT_COUNT}개까지 작성했어요</span>
           )}
-          <button type="button" className="btn btn-primary btn-sm" disabled={disabled || saveStatus === "saving"} onClick={onSaveQuestions}>
+          <button type="button" className="btn btn-primary btn-sm" disabled={locked || !!privateDraft?.remote || saveStatus === "saving"} onClick={onSaveQuestions}>
             질문 저장
           </button>
         </div>
       </div>
+      {privateDraft && <QuestionDraftNotice draft={privateDraft} />}
     </>
   );
 

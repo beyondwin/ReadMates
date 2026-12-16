@@ -6,10 +6,11 @@ export type AvatarPickerProps = {
   value: BookClubAvatarKey;
   onChange: (avatarKey: BookClubAvatarKey) => void;
   disabled: boolean;
+  busy?: boolean;
   errorId?: string;
 };
 
-export function AvatarPicker({ value, onChange, disabled, errorId }: AvatarPickerProps) {
+export function AvatarPicker({ value, onChange, disabled, busy, errorId }: AvatarPickerProps) {
   return (
     <div className="rm-avatar-picker__grid" role="group" aria-label="독자 초상 목록" aria-describedby={errorId}>
       {READER_PORTRAITS.map(({ keys: [key], label, description, cell }) => {
@@ -23,7 +24,8 @@ export function AvatarPicker({ value, onChange, disabled, errorId }: AvatarPicke
             aria-pressed={selected}
             aria-describedby={errorId}
             disabled={disabled}
-            onClick={() => onChange(selected ? value : key)}
+            aria-disabled={busy || undefined}
+            onClick={() => !busy && onChange(selected ? value : key)}
           >
             {selected && <ReaderIcon className="rm-avatar-picker__check" name="tick" size={19} />}
             <AvatarChip avatarKey={key} name={null} label="" sizeRole="picker" />

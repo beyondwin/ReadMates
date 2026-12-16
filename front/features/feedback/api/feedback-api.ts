@@ -13,10 +13,6 @@ export type FeedbackLoadResult =
 export async function fetchFeedbackDocumentList(context?: ReadmatesApiContext, page?: PageRequest): Promise<FeedbackDocumentListPage> {
   const response = await readmatesFetchResponse(`/api/feedback-documents/me${pagingSearchParams(page)}`, undefined, context);
 
-  if (response.status === 403) {
-    return { items: [], nextCursor: null };
-  }
-
   if (!response.ok) {
     throw await apiErrorFromResponse(response);
   }

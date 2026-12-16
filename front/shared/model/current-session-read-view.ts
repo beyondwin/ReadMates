@@ -20,6 +20,8 @@ export type CurrentSessionReadAttendee = {
 };
 
 export type CurrentSessionQuestion = {
+  questionId?: string;
+  questionVersion?: number;
   priority: number;
   text: string;
   draftThought: string | null;
@@ -52,6 +54,7 @@ export type CurrentSessionReadView = {
   questionDeadlineAt: string;
   myRsvpStatus: RsvpStatus | null;
   myCheckin: { readingProgress: number } | null;
+  questionSubmissionVersion?: number;
   myQuestions: CurrentSessionQuestion[];
   myOneLineReview: { text: string } | null;
   myLongReview: { body: string } | null;
@@ -122,6 +125,10 @@ function guestAttendanceStatus(value: string): AttendanceStatus {
   }
 }
 
+function readOnlyQuestion({ priority, text, draftThought, authorName, authorShortName, avatarKey }: CurrentSessionQuestion) {
+  return { priority, text, draftThought, authorName, authorShortName, avatarKey };
+}
+
 export function memberCurrentSessionReadPage(
   response: CurrentSessionResponse,
   capabilities: ReadSurfaceCapabilities,
@@ -153,10 +160,14 @@ export function memberCurrentSessionReadPage(
       questionDeadlineAt: session.questionDeadlineAt,
       myRsvpStatus: session.myRsvpStatus,
       myCheckin: session.myCheckin,
-      myQuestions: session.myQuestions,
+      ...(capabilities.canWrite && participates && { questionSubmissionVersion: session.questionSubmissionVersion }),
+      myQuestions: capabilities.canWrite ? session.myQuestions : session.myQuestions.map(readOnlyQuestion),
       myOneLineReview: session.myOneLineReview,
       myLongReview: session.myLongReview,
-      board: session.board,
+      board: capabilities.canWrite ? session.board : {
+        questions: session.board.questions.map(readOnlyQuestion),
+        longReviews: session.board.longReviews,
+      },
       attendees: session.attendees.map((attendee) => ({
         renderKey: attendee.membershipId,
         avatarKey: attendee.avatarKey,
@@ -201,7 +212,7 @@ export function guestCurrentSessionReadPage(
       myOneLineReview: null,
       myLongReview: null,
       board: {
-        questions: session.board.questions,
+        questions: session.board.questions.map(readOnlyQuestion),
         longReviews: session.board.longReviews.map((review) => ({
           authorName: review.authorName,
           authorShortName: review.authorShortName,

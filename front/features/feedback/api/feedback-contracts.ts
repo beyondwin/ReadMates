@@ -71,6 +71,7 @@ export type FeedbackParticipantV2Fields = {
 };
 
 export type FeedbackDocumentResponse = FeedbackDocumentV2Fields & {
+  documentVersion?: string;
   sessionId: string;
   sessionNumber: number;
   title: string;
@@ -85,6 +86,7 @@ export type FeedbackDocumentResponse = FeedbackDocumentV2Fields & {
   }>;
   observerNotes: string[];
   participants: Array<FeedbackParticipantV2Fields & {
+    blockKey?: string;
     number: number;
     name: string;
     role: string;

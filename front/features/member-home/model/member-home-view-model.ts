@@ -1,6 +1,6 @@
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import type { CurrentSessionResponse } from "@/shared/model/current-session-contracts";
-import type { CurrentSessionReadPageData } from "@/shared/model/current-session-read-view";
+import type { CurrentSessionReadPageData, CurrentSessionReadView } from "@/shared/model/current-session-read-view";
 import type { NoteFeedItem } from "@/shared/model/notes-feed-model";
 import {
   READING_LOOP_LABELS,
@@ -42,7 +42,10 @@ export type MemberHomeUpcomingSessionView = {
   visibility: "MEMBER" | "PUBLIC";
 };
 
+export type HomeRecord = Pick<MemberHomeNoteFeedItemView, "sessionId" | "bookTitle">;
+
 export type MemberHomeView = {
+  recentRecords?: HomeRecord[];
   auth: MemberHomeAuth;
   current: MemberHomeCurrentSessionView;
   noteFeedItems: MemberHomeNoteFeedItemView[];
@@ -279,4 +282,32 @@ export function getMemberHomeNextReadingAction({
     ctaLabel: action.label,
     pace,
   };
+}
+
+export type HomeDraftHint = { kind: "questions"; needsAttention?: boolean };
+type HomePreparation = Pick<CurrentSessionReadView, "myRsvpStatus" | "myQuestions"> &
+  Partial<Pick<CurrentSessionReadView, "myCheckin">>;
+
+// Home follows the open meeting's registered work. A calendar date or a private
+// draft cannot complete the preparation goal or imply that the meeting closed.
+export function homePreparationAction(
+  session: HomePreparation,
+  draftHint?: HomeDraftHint,
+): { label: string; href: string; emphasizeRsvp?: boolean } {
+  const write = "/app/session/current?panel=write";
+  const board = "/app/session/current?panel=board";
+  if (draftHint) {
+    return { label: draftHint.needsAttention ? "저장 상태 확인" : "질문 이어 쓰기", href: write };
+  }
+  if (!session.myRsvpStatus || session.myRsvpStatus === "NO_RESPONSE") {
+    return { label: "질문 쓰기", href: write, emphasizeRsvp: true };
+  }
+  if (session.myRsvpStatus === "DECLINED") return { label: "모임 질문 읽기", href: board };
+  if (!session.myCheckin) return { label: "읽은 분량 남기기", href: "/app/session/current?panel=progress" };
+  if (!session.myQuestions.length) return { label: "첫 질문 쓰기", href: write };
+  if (session.myQuestions.length === 1) {
+    const slot = session.myQuestions[0].priority === 1 ? 2 : 1;
+    return { label: "한 개 더 쓰기", href: write + "&question=" + slot };
+  }
+  return { label: "모두의 질문 읽기", href: board };
 }

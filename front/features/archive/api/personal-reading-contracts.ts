@@ -20,6 +20,7 @@ export const book = z.object({
   line: z.string().nullable(),
   review: z.string().nullable(),
   questions: z.array(z.string()),
+  questionEntries: z.array(z.object({ questionId: z.string().guid(), body: z.string() })).optional(),
   passages: z.array(passage),
 });
 export type ReadingBook = z.infer<typeof book>;

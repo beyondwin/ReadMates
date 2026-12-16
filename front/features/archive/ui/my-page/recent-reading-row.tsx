@@ -51,15 +51,15 @@ function feedbackBadgeClass(
 function RecentReadingCover(
   { item }: { item: RecentReadingListItem },
 ): JSX.Element {
-  const [failed, setFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (!item.bookImageUrl || failed) {
+  if (!item.bookImageUrl || item.bookImageUrl === failedUrl) {
     return (
       <span
         className="rm-recent-reading-row__cover rm-recent-reading-row__cover--fallback"
         aria-hidden="true"
       >
-        {item.coverFallbackLabel}
+        <span>{item.bookTitle.trim() || item.coverFallbackLabel}</span>
       </span>
     );
   }
@@ -69,7 +69,7 @@ function RecentReadingCover(
       className="rm-recent-reading-row__cover"
       src={item.bookImageUrl}
       alt=""
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(item.bookImageUrl)}
     />
   );
 }

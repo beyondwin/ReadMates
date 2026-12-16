@@ -1,5 +1,5 @@
 import { ReaderIcon } from "@readmates/design-system";
-import { type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type {
   ArchiveQuestionItem,
   ArchiveReviewItem,
@@ -8,12 +8,9 @@ import type {
   FeedbackDocumentListItem,
 } from "@/features/archive/model/archive-model";
 import {
-  feedbackArchiveLabel,
-  feedbackDocumentCopy,
   feedbackReportActionLabel,
   formatSessionMonthDayLabel,
   groupArchiveSessionsByYear,
-  publicationLabel,
 } from "@/features/archive/model/archive-model";
 import {
   appFeedbackHref,
@@ -25,7 +22,7 @@ import { Link } from "@/features/archive/ui/archive-link";
 import { feedbackDocumentPdfDownloadsEnabled } from "@/shared/config/readmates-feature-flags";
 import { BookCover } from "@/shared/ui/book-cover";
 import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
-import { EmptyState } from "./archive-empty-state";
+import { ArchiveSearchEmpty, EmptyState } from "./archive-empty-state";
 
 function reportDate(value: string, meetingDate?: string) {
   const date = formatDateOnlyLabel(value);
@@ -37,6 +34,7 @@ function reportDate(value: string, meetingDate?: string) {
 
 export function ArchiveRows({
   view,
+  listTools,
   personal,
   canReadFeedback,
   feedbackLockedAction,
@@ -46,9 +44,11 @@ export function ArchiveRows({
   reports,
   reviewAuthorName,
   matches,
+  onResetSearch,
   search,
 }: {
   view: ArchiveView;
+  listTools?: ReactNode;
   personal: boolean;
   sessions: ArchiveSessionRecord[];
   questions: ArchiveQuestionItem[];
@@ -59,14 +59,16 @@ export function ArchiveRows({
   reviewAuthorName?: string | null;
   matches: (...fields: (string | null | undefined)[]) => boolean;
   search: string;
+  onResetSearch: () => void;
 }) {
+  const descriptionId = useId();
   const href = archiveViewHref(view);
   const state = readmatesReturnState({ href, label: view === "report" ? "모임 기록으로 돌아가기" : "모임 기록으로" });
   const arrow = <ReaderIcon name="next" size={19} />;
-  const empty = (message: string) => (
+  const empty = (message: string) => search.trim() ? <ArchiveSearchEmpty onReset={onResetSearch} /> : (
     <>
-      <EmptyState message={search.trim() ? "검색 결과가 없어요." : message} />
-      {!search.trim() && personal && view !== "sessions" && (
+      <EmptyState message={message} />
+      {personal && view !== "sessions" && (
         <Link className="nr-guide" to={view === "report" ? "/app/archive" : "/app/session/current"}>
           {view === "report" ? "모임 기록 보기" : "이번 모임 보기"} {arrow}
         </Link>
@@ -75,35 +77,39 @@ export function ArchiveRows({
   );
   if (view === "sessions") {
     const grouped = groupArchiveSessionsByYear(sessions.filter((s) => matches(s.book, s.author)));
-    if (!grouped.length) return empty("아직 저장된 모임 기록이 없습니다.");
-    return grouped.map((group) => (
+    if (!grouped.length) return (
+      <>
+        {sessions.length > 0 && <div className="nr-index-year nr-index-no-results">{listTools}</div>}
+        {empty("아직 저장된 모임 기록이 없습니다.")}
+      </>
+    );
+    return grouped.map((group, index) => (
       <section key={group.year}>
-        <h2 className="nr-index-year">
+        <div className="nr-index-year">
+        <h2>
           {group.year}
           {group.year === "미정" ? "" : "년"}
         </h2>
-        {group.list.map((s) => (
+        {index === 0 && listTools}
+        </div>
+        {group.list.map((s, row) => (
           <Link
             key={s.id}
             className="nr-index-row rm-record-row"
             to={appSessionHref(s.id)}
             state={state}
             aria-label={`No.${s.number} ${s.book} 열기`}
+            aria-describedby={s.summaryExcerpt ? `${descriptionId}-${index}-${row}` : undefined}
           >
             <BookCover title={s.book} author={s.author} imageUrl={s.bookImageUrl} width={58} decorative />
             <div>
               <small aria-label={`No.${String(s.number).padStart(2, "0")} · ${formatSessionMonthDayLabel(s.date)}`}>
                 {s.number}회 · {s.author}
+                {!s.summaryExcerpt && <> · <time dateTime={s.date}>{reportDate(s.date, s.date)}</time></>}
               </small>
               <h3>{s.book}</h3>
-              <span>{reportDate(s.date, s.date)}{s.total > 0 && ` · 참석 ${s.attendance}/${s.total}`}</span>
-              {canReadFeedback && (
-                <div className="nr-index-meta">
-                  <span>{publicationLabel(s.published)}</span> ·{" "}
-                  <span aria-label={feedbackDocumentCopy(s.feedbackDocument).ariaLabel}>
-                    {feedbackArchiveLabel(s.feedbackDocument)}
-                  </span>
-                </div>
+              {s.summaryExcerpt && (
+                <p id={`${descriptionId}-${index}-${row}`} className="nr-index-excerpt">{s.summaryExcerpt}</p>
               )}
             </div>
             {arrow}
@@ -148,7 +154,7 @@ export function ArchiveRows({
             />
             <div>
               <small>
-                {r.sessionNumber}회 · {reportDate(r.date)}
+                {r.sessionNumber}회 · <time dateTime={r.date}>{reportDate(r.date, r.date)}</time>
               </small>
               <h2>{r.bookTitle}</h2>
               <span className="nr-index-meta">{reportDate(r.uploadedAt, r.date)} 등록</span>
@@ -188,7 +194,7 @@ export function ArchiveRows({
           {q ? "Q" + q.priority : "서평"} · {formatDateOnlyLabel(item.date)}
         </small>
         <h2>{item.text}</h2>
-        {q?.draftThought && <p>{q.draftThought}</p>}
+        {q?.draftThought && <p className="nr-writing-thought">{q.draftThought}</p>}
         <div>
           <span className={q ? "rm-sr-only" : undefined}>{!q && (reviewAuthorName ?? "나") + " · "}{item.sessionNumber}회 · </span><span>{item.bookTitle}</span> {arrow}
         </div>

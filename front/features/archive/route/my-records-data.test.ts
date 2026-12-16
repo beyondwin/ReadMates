@@ -55,6 +55,8 @@ const activeAccess = {
   },
 };
 
+const reader = { userId: "reader-user", membershipId: "reader-membership" };
+
 const inactiveAuth = {
   ...activeAccess.auth,
   membershipStatus: "INACTIVE" as const,
@@ -79,7 +81,7 @@ describe("myRecordsLoader", () => {
           request: new Request("https://readmates.test/clubs/reading-sai/app/me/records"),
         }),
       ),
-    ).resolves.toEqual({ ...journey, questions: [], reviews: [] });
+    ).resolves.toEqual({ ...journey, reader, questions: [], reviews: [] });
     expect(api.fetchMyArchiveQuestions).toHaveBeenCalledWith({ clubSlug: "reading-sai" }, { limit: 4 });
     expect(api.fetchMyArchiveReviews).toHaveBeenCalledWith({ clubSlug: "reading-sai" }, { limit: 2 });
 
@@ -97,7 +99,7 @@ describe("myRecordsLoader", () => {
 
   it("keeps the book history and reviews when questions fail", async () => {
     api.fetchMyArchiveQuestions.mockRejectedValue(new Error("offline"));
-    await expect(myRecordsLoader()).resolves.toEqual({ ...journey, questions: null, reviews: [] });
+    await expect(myRecordsLoader()).resolves.toEqual({ ...journey, reader, questions: null, reviews: [] });
   });
 
   it("does not request private writing for a viewer", async () => {
