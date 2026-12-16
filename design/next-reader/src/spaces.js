@@ -127,6 +127,13 @@ const publicInk = `<svg aria-hidden="true" style="position:absolute;width:0;heig
     <feComponentTransfer><feFuncA type="linear" slope="1.025"/></feComponentTransfer>
   </filter>
 </defs></svg>`
+function invitationGuide() {
+  dialog.className = 'invitationGuide'
+  dialog.innerHTML = `<h2 id="caption" tabindex="-1" autofocus>받은 메시지에서 초대 링크를 열어 주세요.</h2>
+    <p>링크를 열면 초대한 클럽을 확인하고 참여를 신청할 수 있어요.</p>
+    <div>${link('login', '기존 멤버 로그인')}${btn('close', '닫기')}</div>`
+  dialog.showModal()
+}
 function directory() {
   return `<article class="directory">${publicInk}<div class="publicHeading"><div><h1>같은 책,<br><span>다른 질문.${brush}</span></h1><p>한 권을 읽고, 서로의 질문으로 만나요.</p><div class="publicActions">${link('invite', icon('letter') + '받은 초대장 열기', 'write')}</div></div><div class="ensemble" role="img" aria-label="펼친 책에서 뛰어오른 물고기를 발견한 세 독자"></div></div>
  <h2 class="browseTitle">클럽 둘러보기</h2>
@@ -253,6 +260,18 @@ function handleSpaces(k, arg, n) {
         '<form id="candidate"><label>책 제목<input name="value" maxlength="45" required></label><button class="write">후보에 추가</button></form>',
       )
       break
+    case 'reviewQuotes':
+    case 'askQuestion':
+    case 'closeQuestion': {
+      const panel = $('.growthPanel')
+      panel.innerHTML = growthPanel(k)
+      const target = panel.querySelector('section, [data-act="reviewQuotes"]')
+      target.focus({ preventScroll: true })
+      const bounds = target.getBoundingClientRect()
+      if (bounds.top < 80 || bounds.bottom > innerHeight - 80)
+        target.scrollIntoView({ block: 'start' })
+      break
+    }
     case 'reflect':
       popup(
         '나만의 회고',
@@ -311,20 +330,45 @@ function yearbook() {
    .join('')}
  <div class="between">${arrow('growth', '대화의 변화', 'red')}${arrow('poll', '다음 책 고르기')}</div></article>`
 }
+const growthQuotes = [
+  [4, oldQuestions[4]],
+  [3, testimony[0][2]],
+]
+function growthPanel(action) {
+  const quotes = growthQuotes.map(([i, text]) =>
+    `<figure><figcaption>${13 - i}회 · ${books[i].title}</figcaption><blockquote>${esc(text)}</blockquote></figure>`
+  ).join('')
+  if (action === 'askQuestion')
+    return `<section class="growthResult" aria-label="두 발언으로 만든 AI 질문" tabindex="-1">
+      <div class="finding"><h2>내가 바라는 아침</h2>${art(14)}</div>
+      <p>시간을 마음대로 쓸 수 있는 아침이라면, 어릴 적 우리 집에서 하던 일 중 무엇을 다시 해 보고 싶을까요?</p>
+      <small>AI가 아래 두 구절을 읽고 만든 질문의 예시예요.</small>${quotes}
+      <div class="growthActions">${btn('closeQuestion', 'AI 질문 닫기', 'red')}
+      <small>질문은 저장되지 않아요. 회차를 바꾸거나 화면을 나가면 사라져요.</small></div>
+    </section>`
+  const feedback = `<div class="finding"><h2>두 모임에서 받은 피드백</h2>${art(14)}</div>
+    <p><b>9회</b> 돈이 충분하다면 어떤 아침을 보내고 싶은지 물었어요. 그 질문에 각자가 바라는 하루를 얘기하기 시작했어요.</p>
+    <p><b>10회</b> 소설 속 두 가족을 보면서 각자가 자란 집의 아침을 떠올리게 했어요.</p>`
+  if (action !== 'reviewQuotes')
+    return feedback + btn('reviewQuotes', 'AI로 두 발언 살펴보기' + icon('next'), 'red')
+  return feedback + `<section class="growthReview" aria-label="AI에 보낼 두 발언" tabindex="-1">
+    <h3>AI에 보낼 두 발언</h3>${quotes}
+    <p>서버의 로컬 AI가 두 발언만 읽고 회고를 위한 질문 하나를 만들어요. 인용문 속 이름도 그대로 보내요.</p>
+    <small>나만의 회고는 보내지 않아요. 질문은 저장하거나 다른 사람과 공유하지 않아요.</small>
+    <div class="growthActions">${btn('askQuestion', '두 발언만 보내고 질문 받기', 'write')}${btn('closeQuestion', '취소', 'red')}</div>
+  </section>`
+}
 function growth() {
-  return `<article class="letter">${kicker('나의 AI 피드백 · 두 모임의 대화', '내가 바라는 아침')}
- <div class="observations"><div class="finding"><h2>여유를 묻던 두 질문</h2>${art(14)}</div><p>7월에는 돈이 충분하다면 어떤 아침을 보내고 싶은지 물었어요. 8월에는 소설 속 두 가족을 보면서 각자가 자란 집의 아침을 떠올리게 했어요.</p>
- <small>두 회차의 발언으로 살펴본 예시예요. 다른 해석도 가능해요.</small>
- ${[
-   [4, oldQuestions[4]],
-   [3, testimony[0][2]],
- ]
+  return `<article class="letter">${kicker('나의 AI 피드백 · 두 모임의 대화', '대화의 변화')}
+ <div class="observations"><div class="growthPanel">${growthPanel()}</div>
+ <small>회차를 열어 원문과 비교해 보세요.</small>
+ ${growthQuotes
    .map(
      ([i, text]) =>
        `<details class="evidence"><summary>${13 - i}회 · ${books[i].title}${icon('more')}</summary>${voiced(6, text, ' · 모임에서 한 말')}${arrow('detail/' + i, '그날의 기록', 'red')}</details>`,
    )
    .join('')}
- ${sub('나만의 회고', btn('reflect', state.reflection ? '수정' : '회고 쓰기', 'red'))}<p>${esc(state.reflection || '두 질문 사이에 내가 다르게 생각하게 된 것은 뭘까요?')}</p></div>
+ ${sub('나만의 회고', btn('reflect', state.reflection ? '수정' : '회고 쓰기', 'red'))}<p>${esc(state.reflection || '두 모임 사이에 내가 다르게 생각하게 된 것은 뭘까요?')}</p></div>
  ${arrow('feedback', '10회 피드백', 'back')}</article>`
 }
 function printSheet() {

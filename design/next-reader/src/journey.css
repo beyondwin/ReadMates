@@ -736,3 +736,102 @@ h2 {
     gap: 3px;
   }
 }
+
+.invitationGuide {
+  text-align: left;
+}
+.invitationGuide h2 {
+  font: 780 24px/1.25 P, sans-serif;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  border-bottom: 2px solid;
+  padding-bottom: 14px;
+}
+.invitationGuide h2:focus { outline: none; }
+.invitationGuide p {
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 16px 0 24px;
+}
+.invitationGuide > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.invitationGuide a {
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  padding-inline: 8px;
+}
+.invitationGuide button {
+  font-weight: 720;
+  background: var(--red);
+  border-radius: 30px;
+  padding-inline: 21px;
+  min-height: 46px;
+  color: var(--paper);
+}
+
+/* The animated heading isolates the portrait's multiply blend. */
+.growthPanel .finding {
+  background: var(--paper);
+}
+.growthPanel :is(button, section) {
+  scroll-margin-block: 92px;
+}
+.growthPanel > button {
+  margin: 8px 0 12px;
+}
+.growthPanel p b {
+  font-size: 0.85em;
+  margin-right: 0.25em;
+}
+.growthPanel p + small {
+  margin-top: 8px;
+}
+.growthReview {
+  margin: 24px 0 16px;
+  padding-block: 18px;
+  border-top: 2px solid;
+  border-bottom: 1px solid var(--line);
+}
+.growthReview h3 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.35;
+}
+.growthPanel figure {
+  margin: 18px 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--red);
+}
+.growthPanel figcaption {
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 710;
+}
+.growthPanel blockquote,
+.growthReview p {
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 1.7;
+  margin: 0;
+}
+.growthActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-block: 16px 0;
+}
+.growthActions small {
+  flex: 1 1 260px;
+  text-wrap: pretty;
+}
+.growthActions .write {
+  padding: 12px 14px;
+  min-height: 44px;
+  font-size: clamp(15px, 1.8vw, 16px);
+}
