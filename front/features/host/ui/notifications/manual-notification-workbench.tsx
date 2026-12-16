@@ -26,6 +26,7 @@ type ManualNotificationWorkbenchProps = {
   options: ManualNotificationOptionsResponse;
   hostSessions: HostSessionListItem[];
   initialSessionId: string | null;
+  pendingSessionId?: string;
   initialEventType: HostNotificationEventType | null;
   preview: ManualNotificationPreviewResponse | null;
   busy: boolean;
@@ -47,9 +48,28 @@ type ManualNotificationWorkbenchProps = {
 };
 
 export function ManualNotificationWorkbench(props: ManualNotificationWorkbenchProps) {
+  const [editing, setEditing] = useState(props.pendingSessionId === undefined && Boolean(props.initialEventType));
   const [preferredEventType, setPreferredEventType] = useState(
     props.initialEventType,
   );
+  if (props.pendingSessionId !== undefined) {
+    const session = props.options.session;
+    const reminder = props.options.templates.find(t => t.eventType === "SESSION_REMINDER_DUE");
+    if (!session || session.sessionId !== props.pendingSessionId || session.state !== "OPEN" ||
+      !props.hostSessions.some(s => s.sessionId === session.sessionId) ||
+      !reminder?.enabled || !reminder.allowedAudiences.includes("RSVP_PENDING")) {
+      return <p role="alert">이 모임에는 미응답자 공지를 보낼 수 없어요. 모임 운영에서 열린 회차를 확인해 주세요.</p>;
+    }
+    const template = {
+      ...reminder,
+      label: "참석 의사 미응답자 공지",
+      defaultAudience: "RSVP_PENDING" as const,
+      allowedAudiences: ["RSVP_PENDING" as const],
+    };
+    return <ManualNotificationWorkbenchState {...props} key={"pending-" + session.sessionId + template.contentRevision}
+      options={{ ...props.options, templates: [template] }} initialSessionId={session.sessionId}
+      initialTemplate={template} editing={editing} onEdit={setEditing} onEventTypeSelected={setPreferredEventType} />;
+  }
   const initialTemplate = props.options.templates.find(
     (item) => item.eventType === preferredEventType && item.enabled,
   ) ?? props.options.templates.find((item) => item.enabled);
@@ -69,6 +89,8 @@ export function ManualNotificationWorkbench(props: ManualNotificationWorkbenchPr
     <ManualNotificationWorkbenchState
       key={stateKey}
       {...props}
+      editing={editing}
+      onEdit={setEditing}
       initialSessionId={resolvedSessionId}
       initialTemplate={initialTemplate}
       onEventTypeSelected={setPreferredEventType}
@@ -91,8 +113,13 @@ function ManualNotificationWorkbenchState({
   onLoadMoreManualMembers,
   onDraftInvalidated,
   initialTemplate,
+  pendingSessionId,
+  editing,
+  onEdit,
   onEventTypeSelected,
 }: ManualNotificationWorkbenchProps & {
+  editing: boolean;
+  onEdit: (editing: boolean) => void;
   initialTemplate: ManualNotificationOptionsResponse["templates"][number] | undefined;
   onEventTypeSelected: (eventType: HostNotificationEventType) => void;
 }) {
@@ -143,6 +170,10 @@ function ManualNotificationWorkbenchState({
   const currentTemplate = options.templates.find(
     (template) => template.eventType === draft.eventType,
   );
+  const pending = draft.recipientMode === "RSVP_PENDING";
+  const pendingDescription = "아직 답하지 않은 멤버에게 참석 여부를 알려 달라고 요청합니다.";
+  const canSummarize = Boolean(selectedSession && currentTemplate?.enabled && composerCanPreview(draft));
+  const expanded = editing || !canSummarize || Boolean(error || memberError);
   const buildOperationsSelection = () => buildComposerSelection(draft);
   const handleSessionSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     const sessionId = event.currentTarget.value;
@@ -185,149 +216,166 @@ function ManualNotificationWorkbenchState({
     >
       {selectedSession && currentTemplate && (
         <section className="nr-host-letter" aria-label="선택한 공지 요약">
-          <p className="eyebrow">{currentTemplate.label} · {manualChannelLabels[draft.requestedChannels]}</p>
+          <p className="eyebrow">누가 받나요?</p>
+          <h2>{manualAudienceLabels[buildOperationsSelection().audience]}
+            {draft.recipientMode === "SELECTED_MEMBERS" && " " + draft.selectedMembershipIds.length + "명"}에게 발송
+          </h2>
+          <p className="eyebrow">{pending ? "참석 의사 확인" : currentTemplate.label} · {manualChannelLabels[draft.requestedChannels]}</p>
           <strong>{selectedSession.bookTitle}</strong>
-          <p>{selectedSession.date} · {manualAudienceLabels[buildOperationsSelection().audience]}
-            {draft.recipientMode==="SELECTED_MEMBERS" && " "+draft.selectedMembershipIds.length+"명"}</p>
-          <p>{manualTemplateDescriptions[draft.eventType]} 최종 문안은 발송 전에 확인할 수 있어요.</p>
+          <p>{selectedSession.date}</p>
+          <p>{pending ? pendingDescription : manualTemplateDescriptions[draft.eventType]} 보내기 전에 최종 문안과 수신 인원을 확인해 주세요.</p>
           <button type="button" className="btn btn-primary" disabled={busy || !currentTemplate.enabled || !composerCanPreview(draft)}
             onClick={()=>void onPreview(buildOperationsSelection())}>발송 문안 확인</button>
         </section>
       )}
-      <header className="rm-notification-workbench__header">
-        <div>
+      <h2 id="manual-notification-title" className="nr-notice-settings">
+        {canSummarize && !error && !memberError ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="manual-notification-options"
+            onClick={() => onEdit(!editing)}
+          >
+            새 알림 발송
+            <span aria-hidden="true">{expanded ? "접기 ↑" : pendingSessionId !== undefined ? "발송 채널 변경 ↓" : "회차와 대상 변경 ↓"}</span>
+          </button>
+        ) : "새 알림 발송"}
+      </h2>
+      <div id="manual-notification-options" hidden={!expanded}>
+        <header className="rm-notification-workbench__header">
+          <div>
+            <p>선택만으로는 발송되지 않습니다. 미리보기에서 최종 확인합니다.</p>
+          </div>
+          <span className="badge">미리보기 후 발송</span>
+        </header>
 
-          <h2 id="manual-notification-title">새 알림 발송</h2>
-          <p>선택만으로는 발송되지 않습니다. 미리보기에서 최종 확인합니다.</p>
-        </div>
-        <span className="badge">미리보기 후 발송</span>
-      </header>
-
-      <div className="rm-notification-workbench__primary-decisions">
-        <section
-          className="rm-notification-workbench__decision"
-          aria-labelledby="manual-notification-session-title"
-        >
-          <header className="rm-notification-workbench__decision-heading">
-            <span className="rm-notification-workbench__step">01</span>
-            <div>
-              <h3 id="manual-notification-session-title">대상 회차</h3>
-              <p>알림의 기준이 되는 모임</p>
-            </div>
-          </header>
-          <div className="rm-notification-workbench__decision-control">
-            {hostSessions.length === 0 ? (
-              <div className="rm-notification-workbench__empty">
-                <p>선택 가능한 모임이 없습니다.</p>
-                <a className="btn btn-quiet btn-sm" href="/app/host/sessions">
-                  모임 관리로 이동
-                </a>
+        <div className="rm-notification-workbench__primary-decisions">
+          <section
+            className="rm-notification-workbench__decision"
+            aria-labelledby="manual-notification-session-title"
+          >
+            <header className="rm-notification-workbench__decision-heading">
+              <span className="rm-notification-workbench__step">01</span>
+              <div>
+                <h3 id="manual-notification-session-title">대상 회차</h3>
+                <p>알림의 기준이 되는 모임</p>
               </div>
-            ) : (
-              <>
-                <label className="label" htmlFor="manual-notification-session">
-                  모임 선택
-                </label>
-                <select
-                  id="manual-notification-session"
-                  className="input"
-                  value={draft.sessionId}
-                  disabled={busy}
-                  onChange={handleSessionSelect}
-                >
-                  {hostSessions.map((session) => (
-                    <option key={session.sessionId} value={session.sessionId}>
-                      {session.sessionNumber}회차 · {session.bookTitle} · {session.date}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-            {selectedSession ? (
-              <p className="rm-notification-workbench__session-context">
-                {manualSessionStateLabel(selectedSession.state)}
-                {" · "}
-                {manualSessionVisibilityLabel(selectedSession.visibility)}
-                {" · "}
-                {options.session?.feedbackDocumentUploaded
-                  ? "피드백 문서 준비됨"
-                  : "피드백 문서 준비 전"}
-              </p>
-            ) : null}
-          </div>
-        </section>
-
-        <section
-          className="rm-notification-workbench__decision"
-          aria-labelledby="manual-notification-template-title"
-        >
-          <header className="rm-notification-workbench__decision-heading">
-            <span className="rm-notification-workbench__step">02</span>
-            <div>
-              <h3 id="manual-notification-template-title">알림 종류</h3>
-              <p>발송할 안내의 성격</p>
+            </header>
+            <div className="rm-notification-workbench__decision-control">
+              {hostSessions.length === 0 ? (
+                <div className="rm-notification-workbench__empty">
+                  <p>선택 가능한 모임이 없습니다.</p>
+                  <a className="btn btn-quiet btn-sm" href="/app/host/sessions">
+                    모임 관리로 이동
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <label className="label" htmlFor="manual-notification-session">
+                    모임 선택
+                  </label>
+                  <select
+                    id="manual-notification-session"
+                    className="input"
+                    value={draft.sessionId}
+                    disabled={busy || pendingSessionId !== undefined}
+                    onChange={handleSessionSelect}
+                  >
+                    {hostSessions.map((session) => (
+                      <option key={session.sessionId} value={session.sessionId}>
+                        {session.sessionNumber}회차 · {session.bookTitle} · {session.date}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              {selectedSession ? (
+                <p className="rm-notification-workbench__session-context">
+                  {manualSessionStateLabel(selectedSession.state)}
+                  {" · "}
+                  {manualSessionVisibilityLabel(selectedSession.visibility)}
+                  {" · "}
+                  {options.session?.feedbackDocumentUploaded
+                    ? "피드백 문서 준비됨"
+                    : "피드백 문서 준비 전"}
+                </p>
+              ) : null}
             </div>
-          </header>
-          <div className="rm-notification-workbench__decision-control">
-            <fieldset
-              className="rm-notification-choice-grid"
-              aria-labelledby="manual-notification-template-title"
-            >
-            {options.templates.map((template) => {
-              const reasonId = `manual-notification-template-${template.eventType}-reason`;
-              return (
-                <label
-                  key={template.eventType}
-                  className="rm-notification-choice-card"
-                  data-selected={draft.eventType === template.eventType ? "true" : "false"}
-                  data-disabled={!template.enabled ? "true" : "false"}
-                >
-                  <input
-                    type="radio"
-                    name="manual-notification-template"
-                    aria-label={template.label}
-                    aria-describedby={template.disabledReason ? reasonId : undefined}
-                    checked={draft.eventType === template.eventType}
-                    disabled={busy || !template.enabled}
-                    onChange={() => selectTemplate(template.eventType)}
-                  />
-                  <span className="rm-notification-choice-card__mark" aria-hidden="true">✓</span>
-                  <strong>{template.label}</strong>
-                  <span>{manualTemplateDescriptions[template.eventType]}</span>
-                  {template.disabledReason ? (
-                    <span
-                      id={reasonId}
-                      className="rm-notification-choice-card__reason"
-                    >
-                      {template.disabledReason}
-                    </span>
-                  ) : null}
-                </label>
-              );
-            })}
-            </fieldset>
-          </div>
-        </section>
-      </div>
+          </section>
 
-      <HostNotificationComposer
-        presentation="workbench"
-        previewButtonLabel="미리보기 열기"
-        options={options}
-        eventType={draft.eventType}
-        draft={draft}
-        preview={preview}
-        busy={busy}
-        error={error ?? memberError}
-        onDraftChange={changeDraft}
-        onSearch={handleSearch}
-        onLoadMore={handleLoadMore}
-        onPreview={() => onPreview(buildOperationsSelection())}
-        onConfirm={handleConfirm}
-        onSkip={() => undefined}
-        showSkip={false}
-        recipientModes={currentTemplate?.allowedAudiences ?? []}
-      />
+          <section
+            className="rm-notification-workbench__decision"
+            aria-labelledby="manual-notification-template-title"
+          >
+            <header className="rm-notification-workbench__decision-heading">
+              <span className="rm-notification-workbench__step">02</span>
+              <div>
+                <h3 id="manual-notification-template-title">알림 종류</h3>
+                <p>발송할 안내의 성격</p>
+              </div>
+            </header>
+            <div className="rm-notification-workbench__decision-control">
+              <fieldset
+                className="rm-notification-choice-grid"
+                aria-labelledby="manual-notification-template-title"
+              >
+              {options.templates.map((template) => {
+                const reasonId = `manual-notification-template-${template.eventType}-reason`;
+                return (
+                  <label
+                    key={template.eventType}
+                    className="rm-notification-choice-card"
+                    data-selected={draft.eventType === template.eventType ? "true" : "false"}
+                    data-disabled={!template.enabled ? "true" : "false"}
+                  >
+                    <input
+                      type="radio"
+                      name="manual-notification-template"
+                      aria-label={template.label}
+                      aria-describedby={template.disabledReason ? reasonId : undefined}
+                      checked={draft.eventType === template.eventType}
+                      disabled={busy || !template.enabled}
+                      onChange={() => selectTemplate(template.eventType)}
+                    />
+                    <span className="rm-notification-choice-card__mark" aria-hidden="true">✓</span>
+                    <strong>{template.label}</strong>
+                    <span>{pending && template.eventType === draft.eventType ? pendingDescription : manualTemplateDescriptions[template.eventType]}</span>
+                    {template.disabledReason ? (
+                      <span
+                        id={reasonId}
+                        className="rm-notification-choice-card__reason"
+                      >
+                        {template.disabledReason}
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+              </fieldset>
+            </div>
+          </section>
+        </div>
+
+        <HostNotificationComposer
+          presentation="workbench"
+          previewButtonLabel="미리보기 열기"
+          options={options}
+          eventType={draft.eventType}
+          draft={draft}
+          preview={preview}
+          busy={busy}
+          error={error ?? memberError}
+          onDraftChange={changeDraft}
+          onSearch={handleSearch}
+          onLoadMore={handleLoadMore}
+          onPreview={() => onPreview(buildOperationsSelection())}
+          onConfirm={handleConfirm}
+          onSkip={() => undefined}
+          showSkip={false}
+          recipientModes={currentTemplate?.allowedAudiences ?? []}
+        />
+
+      </div>
 
       <HostNotificationComposerDialog
         open={preview !== null}

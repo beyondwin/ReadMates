@@ -19,6 +19,7 @@ export type SessionDetailHighlight = {
 };
 
 export type SessionDetailQuestion = {
+  questionId?: string;
   priority: number;
   text: string;
   draftThought: string | null;

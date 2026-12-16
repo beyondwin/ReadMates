@@ -106,6 +106,7 @@ class GuestBrowseQueryServiceTest {
                     attendance = 1,
                     total = 2,
                     state = "PUBLISHED",
+                    summaryExcerpt = null,
                 )
             }
         val service =

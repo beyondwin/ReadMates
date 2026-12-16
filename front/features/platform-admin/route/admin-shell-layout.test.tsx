@@ -12,7 +12,7 @@ import {
   platformAdminClubsQuery,
   platformAdminSummaryQuery,
 } from "@/features/platform-admin/queries/platform-admin-queries";
-import { platformAdminOperationCasesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
+import { platformAdminOperationCasePagesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
 import { findUnnamedInteractiveElements } from "@/shared/testing/accessibility-checks";
 
 vi.mock("@/shared/auth/session-api", () => ({
@@ -93,8 +93,8 @@ function renderShell(
   queryClient.setQueryData(platformAdminSummaryQuery().queryKey, summary);
   queryClient.setQueryData(platformAdminClubsQuery().queryKey, clubs);
   queryClient.setQueryData(
-    platformAdminOperationCasesQuery().queryKey,
-    opts.operations ?? operations,
+    platformAdminOperationCasePagesQuery().queryKey,
+    { pages: [opts.operations ?? operations], pageParams: [null] },
   );
   return render(
     <QueryClientProvider client={queryClient}>
@@ -124,7 +124,7 @@ describe("AdminShellLayout", () => {
     const { container } = renderShell("/admin/today");
     expect(screen.getAllByText("소유자").length).toBeGreaterThan(0);
     expect(container.querySelector(".admin-command-status")).toHaveTextContent(
-      "전체 신호 정상 · 8건 활성 · 19:00 기준",
+      "전체 신호 정상 · 전체 미해결 8건 · 19:00 기준",
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByText("운영 현황")).toBeInTheDocument();
@@ -168,6 +168,20 @@ describe("AdminShellLayout", () => {
     expect(screen.getByRole("link", { name: /새 클럽/ })).toBeInTheDocument();
   });
 
+  it("closes workspace and navigation in order and returns keyboard focus", () => {
+    renderShell("/admin/today");
+    const menu = screen.getByRole("button", { name: "메뉴" });
+    fireEvent.click(menu);
+    const workspace = screen.getByRole("button", { name: "내 공간" });
+    fireEvent.click(workspace);
+    fireEvent.keyDown(workspace, { key: "Escape" });
+    expect(workspace).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(screen.getByRole("link", { name: "클럽 목록" }), { key: "Escape" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+  });
+
   it("keeps the operating wordmark and role badge", () => {
     renderShell("/admin/today");
     expect(screen.getByText("ReadMates · 운영")).toBeInTheDocument();
@@ -186,10 +200,10 @@ describe("AdminShellLayout", () => {
 
   it("exposes navigation and main landmarks with a skip link to main content", () => {
     const { container } = renderShell("/admin/today");
-    expect(screen.getByRole("navigation", { name: "Admin 콘솔" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "플랫폼 관리 메뉴" })).toBeInTheDocument();
     expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual([
       "현재 위치",
-      "Admin 콘솔",
+      "플랫폼 관리 메뉴",
     ]);
     const main = screen.getByRole("main");
     expect(main).toHaveAttribute("id", "admin-main");

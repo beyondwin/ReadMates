@@ -1,3 +1,4 @@
+import { FeedbackLinkControls } from "./feedback-link-controls";
 import { useLoaderData, useLocation, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +19,7 @@ export function FeedbackDocumentRoute({
   printMode?: boolean;
   hostPreview?: boolean;
 }) {
-  const { sessionId, unavailableReason } = useLoaderData() as FeedbackDocumentRouteData;
+  const { sessionId, unavailableReason, reader } = useLoaderData() as FeedbackDocumentRouteData;
   const { clubSlug } = useParams();
   const documentQuery = useQuery({
     ...(hostPreview
@@ -43,6 +44,17 @@ export function FeedbackDocumentRoute({
     <FeedbackDocumentPage
       key={JSON.stringify([clubSlug, sessionId, hostPreview])}
       document={result.document}
+      renderLinks={!hostPreview && !printMode && reader && result.document.documentVersion && sessionId
+        ? (showSpeaker) => (
+          <FeedbackLinkControls
+            key={JSON.stringify([reader.userId, reader.membershipId, clubSlug, sessionId, result.document.documentVersion, reader.host])}
+            host={reader.host}
+            clubSlug={clubSlug}
+            document={result.document}
+            showSpeaker={showSpeaker}
+            onReload={() => { void documentQuery.refetch(); }}
+          />
+        ) : undefined}
       printMode={printMode}
       returnTarget={returnTarget}
       presentation={hostPreview ? "hostPreview" : "member"}

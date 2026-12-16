@@ -18,7 +18,9 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.ObjectMapper
+import java.time.Clock
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.util.UUID
 
 @Repository
@@ -29,10 +31,16 @@ class JdbcManualNotificationDispatchAdapter(
         "\${readmates.notifications.kafka.events-topic:readmates.notification.events.v1}",
     )
     eventsTopic: String,
+    clock: Clock,
+    @Value("\${readmates.notifications.reminder-zone:Asia/Seoul}") reminderZone: String,
 ) : ManualNotificationDispatchPort {
     private val rows = ManualNotificationDispatchRows
     private val readQueries = ManualNotificationDispatchReadQueries(jdbcTemplate, rows)
-    private val audienceQueries = ManualNotificationAudienceQueries(jdbcTemplate)
+    private val audienceQueries =
+        ManualNotificationAudienceQueries(
+            jdbcTemplate,
+            PendingReminderPolicy(jdbcTemplate, clock.withZone(ZoneId.of(reminderZone))),
+        )
     private val previewStore = ManualNotificationPreviewStore(jdbcTemplate)
     private val confirmStore =
         ManualNotificationConfirmStore(

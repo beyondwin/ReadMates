@@ -258,6 +258,7 @@ private fun archiveSession(sessionNumber: Int): ArchiveSessionResult =
         attendance = 1,
         total = 1,
         published = true,
+        summaryExcerpt = null,
         state = "PUBLISHED",
         feedbackDocument =
             MemberArchiveFeedbackDocumentStatusResult(

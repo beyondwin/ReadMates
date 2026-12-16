@@ -76,7 +76,7 @@ function collectPending(input: HostPrepPaceInput, daysRemaining: number): HostPr
 function itemDetail(id: HostPrepPaceItemId, input: HostPrepPaceInput): string {
   switch (id) {
     case "session-basics":
-      return "책 정보·일정·미팅 URL";
+      return "책 정보·일정·화상 모임 링크";
     case "rsvp":
       return `참석 의사 미응답 ${nonNeg(input.rsvpPending)}명`;
     case "checkin":
@@ -135,7 +135,7 @@ export function deriveHostPrepPace(input: HostPrepPaceInput): HostPrepPace {
     return result(
       "URGENT",
       daysRemaining,
-      `${detail} — 이미 준비 마감창(D-${mostUrgent.threshold})을 넘겼어요. 지금 처리하세요.`,
+      `${detail} · 준비할 시기가 지났어요. 지금 확인해 주세요.`,
       mostUrgent,
     );
   }
@@ -143,11 +143,11 @@ export function deriveHostPrepPace(input: HostPrepPaceInput): HostPrepPace {
     return result(
       "TIGHT",
       daysRemaining,
-      `${detail} — 마감창(D-${mostUrgent.threshold})이 가까워요. 곧 처리하세요.`,
+      `${detail} · 모임 ${mostUrgent.threshold}일 전까지 확인해 주세요.`,
       mostUrgent,
     );
   }
-  return result("ON_TRACK", daysRemaining, `${detail}이 남았지만 아직 여유 있어요.`, mostUrgent);
+  return result("ON_TRACK", daysRemaining, `${detail} · 아직 준비할 시간이 있어요.`, mostUrgent);
 }
 
 export function hostPrepPaceInputFrom(

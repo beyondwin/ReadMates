@@ -82,10 +82,6 @@ export async function fetchMyFeedbackDocuments(
     policy,
   );
 
-  if (response.status === 403) {
-    return { items: [], nextCursor: null };
-  }
-
   if (!response.ok) {
     throw await apiErrorFromResponse(response);
   }

@@ -15,6 +15,7 @@ export type HostSessionFormValues = {
   meetingPasscode: string;
   date: string;
   startTime: string;
+  endTime?: string;
 };
 
 export type HostSessionRequest = {
@@ -89,7 +90,7 @@ export function defaultHostSessionFormValues(now = new Date()): HostSessionFormV
     locationLabel: "온라인",
     meetingUrl: "",
     meetingPasscode: "",
-    date: defaultSessionDateFrom(now),
+    date: defaultSessionDateFrom(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7)),
     startTime: "20:00",
   };
 }
@@ -213,6 +214,7 @@ export function buildHostSessionRequest(
     meetingPasscode: normalizeOptionalField(values.meetingPasscode),
     date: values.date,
     startTime: values.startTime,
+    ...(values.endTime && { endTime: values.endTime }),
     ...((!existingSession || values.date !== existingSession.date) && questionDeadlineAt ? { questionDeadlineAt } : {}),
   };
 }

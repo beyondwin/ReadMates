@@ -95,6 +95,7 @@ test("a late failed save cannot move a draft to another club, and retry saves on
     await expect(page.locator("#mobile-one-line-review")).toHaveCount(0);
     await switcher.selectOption("reading-sai");
     await expect(page).toHaveURL(/reading-sai\/app\/session\/current$/);
+  await page.locator(".nr-prep-tools:visible > summary").click();
     await page.getByRole("button", { name: "내 기록", exact: true }).click();
     await expect(field).toHaveValue(copy);
     await save.click();
@@ -123,7 +124,14 @@ test("printing restores every participant and omits selection and workspace cont
   await expect(page.locator(".nr-feedback-overview")).toBeHidden();
   const count = await all.count();
   expect(count).toBeGreaterThan(1);
-  await page.locator(".nr-participants button").last().click();
+  const scope = page.getByRole("group", { name: "피드백 읽기 범위" });
+  await scope.getByRole("button", { name: "모임 전체" }).click();
+  await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(count);
+  await expect(page.locator(".nr-feedback-overview")).toBeVisible();
+  const reader = scope.locator("button:not(.nr-all-readers)").last();
+  await reader.click();
+  await expect(reader).toHaveAttribute("aria-pressed", "true");
+  await expect(all.last()).toBeVisible();
   await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(1);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".rm-feedback-participant-document:visible")).toHaveCount(count);
@@ -154,11 +162,16 @@ test("approval refresh uses the target club even when the account hosts another 
       json: { ...auth, role: "MEMBER", approvalState: status, membershipStatus: status },
     });
   });
-  await page.goto(member + "/pending");
-  await expect(page.getByRole("heading", { name: "승인을 기다리고 있어요." })).toBeVisible();
+  await page.goto(member);
+  await expect(page.locator(".nr-visit .eyebrow")).toContainText("읽는사이");
+  const approval = page.getByRole("link", { name: "승인 상태", exact: true });
+  await expect(approval).toHaveAttribute("href", member + "/pending");
+  await approval.click();
+  await expect(page.getByRole("heading", { name: "승인 전에도 둘러볼 수 있어요." })).toBeVisible();
   approved = true;
   await page.getByRole("link", { name: "승인 상태 다시 확인" }).click();
   await expect(page.getByRole("heading", { name: "이미 멤버 공간이 열려 있습니다." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "승인 상태 다시 확인" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "멤버 홈으로" })).toHaveAttribute("href", member);
 });
 
@@ -198,6 +211,9 @@ test("open meeting keeps the question, club switcher and writing action reachabl
     await expect(page).toHaveURL(/session\/current\?panel=write/);
     const paper = page.locator(".nr-paper");
     await expect(paper.getByRole("heading",{name:"질문 쓰기"})).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".m-tabbar")).toBeHidden();
+    await expect(paper.getByRole("link", { name: "이번 모임으로 돌아가기" })).toBeVisible();
     await paper.getByRole("textbox",{name:"질문 1 내용"}).fill("어떤 장면이 가장 오래 남을까요?");
     await paper.getByLabel("책 쪽수").fill("42");
     await paper.getByRole("button", {name:"임시 저장"}).click();
@@ -207,16 +223,68 @@ test("open meeting keeps the question, club switcher and writing action reachabl
     await paper.getByRole("button",{name:"질문 남기기"}).click();
     await expect(paper.getByText("질문 저장됨")).toBeVisible();
     await paper.getByRole("link",{name:"모임 질문 보기",exact:false}).click();
+    await expect(page.locator(".m-tabbar")).toBeVisible();
+    await page.setViewportSize({ width: 1360, height: 880 });
     const first = paper.getByRole("article").filter({hasText:"어떤 장면이 가장 오래 남을까요?"});
     await expect(first.getByText(/· 42쪽/)).toBeVisible();
     await paper.getByRole("link", { name: "질문 쓰기" }).click();
     await expect(paper.getByLabel("책 쪽수")).toHaveValue("42");
     await expect(paper.getByRole("textbox",{name:"질문 1 내용"})).toHaveValue("어떤 장면이 가장 오래 남을까요?");
     await paper.getByRole("link",{name:"모임 질문 보기"}).click();
-    await expect(paper.getByText("다른 결말은 어땠을까요?")).toBeVisible();
+    const selected = paper.getByRole("link", { name: /다른 결말은 어땠을까요/ });
+    const linked = new URL(await selected.getAttribute("href") ?? "", page.url());
+    const questionId = linked.searchParams.get("qid");
+    expect(questionId).toBeTruthy();
+    const target = "?session=" + sessionId + "&qid=" + questionId;
+    await expect(selected).toHaveAttribute("href", member + target);
+    await selected.click();
+    await expect(table.getByRole("heading")).toHaveText("다른 결말은 어땠을까요?");
+    await table.getByRole("button", { name: "한줄평", exact: true }).click();
+    await table.getByRole("button", { name: "모임 질문", exact: true }).click();
+    await expect(table.getByRole("heading")).toHaveText("다른 결말은 어땠을까요?");
+    await page.reload();
+    await expect(table.getByRole("heading")).toHaveText("다른 결말은 어땠을까요?");
+    const author = table.getByRole("link", { name: "모두의 질문", exact: true });
+    const board = member + "/session/current?panel=board&session=" + sessionId + "&qid=" + questionId;
+    await expect(author).toHaveAttribute("href", board);
+    await author.click();
+    await expect(selected).toBeFocused();
+    await page.goBack();
+    await expect(author).toBeFocused();
+    await expect(table.getByRole("heading")).toHaveText("다른 결말은 어땠을까요?");
+    const fresh = await page.context().newPage();
+    try {
+      await fresh.goto(new URL(board, page.url()).href);
+      await expect(fresh.getByRole("link", { name: /다른 결말은 어땠을까요/ })).toBeFocused();
+    } finally {
+      await fresh.close();
+    }
+    await page.goto(member + "/session/current?panel=board&session=previous&qid=" + questionId);
+    await expect(paper.getByText(/선택한 질문을 찾을 수 없어요/)).toBeVisible();
+    await page.goto(member + "?session=previous&question=2");
+    await expect(table.getByRole("heading")).toHaveText("어떤 장면이 가장 오래 남을까요?");
+    await page.goto(member + "/me/records");
+    const mine = page.getByRole("region", { name: "이번 모임" });
+    await expect(mine.getByRole("link", { name: "내 질문 보기" })).toBeVisible();
+    await expect(mine.getByRole("link", { name: /42쪽.*어떤 장면/ })).toBeVisible();
+    const editSecond = mine.getByRole("link", { name: /다른 결말은 어땠을까요/ });
+    await expect(editSecond).toHaveAttribute("href", member + "/session/current?panel=write&session=" + sessionId + "&qid=" + questionId);
+    await editSecond.click();
+    await expect(paper.getByRole("textbox", { name: "질문 2 내용" })).toHaveValue("다른 결말은 어땠을까요?");
+    await paper.getByRole("link", { name: "모임 질문 보기" }).click();
     await paper.getByRole("link",{name:/서평/}).click();
     await paper.getByRole("link",{name:"서평 쓰기"}).click();
-    await expect(paper.getByRole("textbox",{name:"서평 내용"})).toBeFocused();
+    const review = page.getByRole("dialog", { name: "서평" });
+    await expect(review.getByRole("textbox",{name:"서평 내용"})).toBeFocused();
+    await review.getByRole("textbox").fill("서평에만 남길 문장");
+    await page.keyboard.press("Escape");
+    await expect(review).toBeHidden();
+    await page.getByRole("link", { name: "한줄평 쓰기" }).click();
+    const line = page.getByRole("dialog", { name: "나의 한줄평" });
+    await expect(line.getByRole("textbox")).toHaveValue("");
+    await line.getByRole("link", { name: "이번 모임으로 돌아가기" }).click();
+    await page.getByRole("link", { name: /서평 쓰기/ }).click();
+    await expect(review.getByRole("textbox")).toHaveValue("서평에만 남길 문장");
   } finally {
     cleanupGeneratedSessions();
     cleanupSecondClubFixture();
@@ -325,14 +393,14 @@ test("the fifth meeting pairs each question with its reader and opens individual
   await expect(page.locator(".nr-record h1")).toHaveText("지대넓얕 무한");
   const questions = page.locator("#questions");
   await expect(questions.locator("article:visible")).toHaveCount(1);
-  await expect(questions.locator("article").first().locator("small")).toHaveText("김호스트");
+  await expect(questions.locator("article").first().locator("small")).toHaveText("김서우");
   await questions.locator("summary").click();
   await expect(questions.locator("article:visible .rm-avatar-chip")).toHaveCount(12);
-  await expect(questions.getByText("안멤버1", { exact: true }).first()).toBeVisible();
+  await expect(questions.getByText("안도윤", { exact: true }).first()).toBeVisible();
   await questions.locator("summary").click();
   await page.getByRole("link", { name: "피드백 보기" }).click();
   const people = page.getByRole("group", { name: "피드백 읽기 범위" });
-  await people.getByRole("button", { name: "김호스트" }).click();
+  await people.getByRole("button", { name: "김서우" }).click();
   const evidence = page.locator(".nr-conversation:visible");
   await expect(evidence.getByText("대화에 보탠 이야기")).toBeHidden();
   await evidence.getByRole("button", { name: "대화 근거 보기" }).click();
@@ -343,4 +411,96 @@ test("the fifth meeting pairs each question with its reader and opens individual
   await expect(back).toHaveAttribute("href", detail);
   await back.click();
   await expect(page).toHaveURL(detail);
+});
+
+test("이메일 알림을 끄고 새로 열어도 소식별 선택은 유지된다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(member + "/notifications/settings");
+  const master = page.getByRole("switch", { name: "이메일 알림" });
+  const nextBook = page.getByRole("switch", { name: "다음 책 공개" });
+  const save = page.getByRole("button", { name: "알림 설정 저장" });
+  await expect(master).toBeChecked();
+  await expect(nextBook).toBeChecked();
+  await expect(save).toBeDisabled();
+
+  const persist = async () => {
+    const request = page.waitForRequest(req => req.method() === "PUT" &&
+      new URL(req.url()).pathname.endsWith("/me/notifications/preferences"));
+    await save.click();
+    expect(new URL((await request).url()).searchParams.get("clubSlug")).toBe("reading-sai");
+    await expect(page.getByText("알림 설정을 저장했어요.")).toBeVisible();
+    await expect(save).toBeDisabled();
+  };
+
+  await master.press("Space");
+  await expect(nextBook).toBeDisabled();
+  await expect(nextBook).not.toBeChecked();
+  await expect(page.getByText("저장 전 변경 1개")).toBeVisible();
+  await persist();
+  await page.setViewportSize({ width: 1360, height: 880 });
+  await page.reload();
+  await expect(master).not.toBeChecked();
+  await expect(nextBook).toBeDisabled();
+  await master.press("Space");
+  await expect(nextBook).toBeChecked();
+  await persist();
+  await page.reload();
+  await expect(master).toBeChecked();
+  await expect(nextBook).toBeChecked();
+});
+
+test("a question opened in another tab remains missing after deletion and identical resubmission", async ({ page }) => {
+  cleanupGeneratedSessions();
+  const sessionId = createOpenSessionFixture();
+  const second = await page.context().newPage();
+  try {
+    addHostParticipant(sessionId);
+    const editor = member + "/session/current?panel=write";
+    const text = "같은 문장을 다시 읽으면 무엇이 달라질까요?";
+    const field = page.getByRole("textbox", { name: "질문 1 내용" });
+    const submit = async () => {
+      await page.getByRole("button", { name: "질문 남기기" }).click();
+      await expect(page.locator(".nr-paper").getByText("질문 저장됨")).toBeVisible();
+    };
+    await page.goto(editor);
+    await field.fill(text);
+    await submit();
+    await page.goto(member);
+    const author = page.locator(".nr-table").getByRole("link", { name: "모두의 질문", exact: true });
+    await expect(author).toBeVisible();
+    const readLink = async () => new URL(await author.getAttribute("href") ?? "", page.url());
+    const original = await readLink();
+    expect(original.searchParams.get("session")).toBe(sessionId);
+    expect(original.searchParams.get("qid")).toBeTruthy();
+    await second.goto(original.href);
+    await expect(second.locator(".nr-question-pick").filter({ hasText: text })).toBeFocused();
+
+    await page.goto(editor);
+    await expect(field).toHaveValue(text);
+    await field.clear();
+    page.once("dialog", dialog => dialog.accept());
+    await submit();
+    await second.reload();
+    const missing = second.getByRole("link", { name: "모임 질문에서 다시 고르기" });
+    await expect(missing).toBeVisible();
+    await expect(second.locator(".nr-question-pick")).toHaveCount(0);
+
+    await field.fill(text);
+    await submit();
+    await page.goto(member);
+    await expect(author).toBeVisible();
+    const replacement = await readLink();
+    expect(replacement.searchParams.get("qid")).toBeTruthy();
+    expect(replacement.searchParams.get("qid")).not.toBe(original.searchParams.get("qid"));
+    await second.reload();
+    await expect(missing).toBeVisible();
+    await expect(second.locator(".nr-question-pick").filter({ hasText: text })).not.toBeFocused();
+    await expect(second.locator(".nr-question-board [data-selected=true]")).toHaveCount(0);
+    await second.goto(replacement.href);
+    await expect(second.locator(".nr-question-pick").filter({ hasText: text })).toBeFocused();
+    await expect(missing).toHaveCount(0);
+  } finally {
+    await second.close();
+    cleanupGeneratedSessions();
+  }
 });

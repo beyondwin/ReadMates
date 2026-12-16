@@ -42,13 +42,13 @@ function renderPage(
 describe("MemberNotificationSettingsPage", () => {
   it("renders the settings tab as current with the existing manual-save controls", async () => {
     const user = userEvent.setup();
-    const props = renderPage({ status: "ready", preferences });
+    const props = renderPage({ status: "ready", preferences }, { changeCount: 1 });
 
     expect(screen.queryByRole("navigation", { name: "현재 위치" })).toBeNull();
     expect(screen.queryByText("읽는사이 · 알림")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "알림" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "알림 설정" })).toBeVisible();
     expect(screen.getByText("받고 싶은 이메일 알림을 직접 선택합니다.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "수신 설정" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "받은 알림" })).toHaveAttribute("href", "/app/notifications");
     expect(screen.getAllByRole("switch")).toHaveLength(5);
     await user.click(screen.getByRole("switch", { name: "이메일 알림" }));
     await user.click(screen.getByRole("button", { name: "알림 설정 저장" }));

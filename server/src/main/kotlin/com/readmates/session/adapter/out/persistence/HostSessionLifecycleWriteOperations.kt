@@ -56,7 +56,19 @@ internal class HostSessionLifecycleWriteOperations(
                 command.sessionId.dbString(),
                 command.host.clubId.dbString(),
             )
-        if (closedRows > 0) return result(command, true)
+        if (closedRows > 0) {
+            jdbcTemplate.update(
+                "delete from meeting_rounds where club_id = ? and session_id = ?",
+                command.host.clubId.dbString(),
+                command.sessionId.dbString(),
+            )
+            jdbcTemplate.update(
+                "delete from preparation_drafts where club_id = ? and session_id = ?",
+                command.host.clubId.dbString(),
+                command.sessionId.dbString(),
+            )
+            return result(command, true)
+        }
         val state = queries.state(command.host, command.sessionId) ?: throw HostSessionNotFoundException()
         policy.closeDecision(state)
         return result(command, false)

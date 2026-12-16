@@ -91,8 +91,9 @@ class GuestBrowseController(
         @PathVariable clubSlug: String,
         @RequestParam(required = false) limit: Int?,
         @RequestParam(required = false) cursor: String?,
+        @RequestParam(defaultValue = "false") includeExcerpt: Boolean,
     ): ResponseEntity<GuestCursorPageResponse<GuestArchiveSessionResponse>> =
-        paged { listGuestArchiveSessionsUseCase.listArchiveSessions(clubSlug, limit, cursor)?.toArchiveResponse() }
+        paged { listGuestArchiveSessionsUseCase.listArchiveSessions(clubSlug, limit, cursor)?.toArchiveResponse(includeExcerpt) }
 
     @GetMapping("/archive/{sessionId}")
     fun archiveDetail(

@@ -127,6 +127,10 @@ describe("RequireMemberApp", () => {
     );
 
     expect(screen.getByRole("heading", { name: "멤버 공간에 들어갈 수 없습니다." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "공개 홈" })).toHaveAttribute("href", "/clubs/test-slug");
+    expect(screen.getByRole("link", { name: "클럽 소개" })).toHaveAttribute("href", "/clubs/test-slug/about");
+    expect(screen.getByRole("button", { name: "로그아웃" })).toBeVisible();
+    expect(screen.getByRole("banner")).toBeVisible();
     expect(screen.queryByText("member content")).not.toBeInTheDocument();
   });
 

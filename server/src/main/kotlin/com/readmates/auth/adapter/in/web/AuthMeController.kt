@@ -1,10 +1,13 @@
 package com.readmates.auth.adapter.`in`.web
 
+import com.readmates.auth.adapter.`in`.security.AuthClubContextHeader
 import com.readmates.auth.adapter.`in`.security.AuthClubContextSource
 import com.readmates.auth.adapter.`in`.security.resolveAuthClubContext
 import com.readmates.auth.application.AuthApplicationError
 import com.readmates.auth.application.AuthApplicationException
+import com.readmates.auth.application.port.`in`.ListClubSessionsUseCase
 import com.readmates.auth.application.port.`in`.ResolveCurrentMemberUseCase
+import com.readmates.auth.domain.MembershipStatus
 import com.readmates.club.application.port.`in`.ResolveClubContextUseCase
 import com.readmates.shared.security.CurrentMember
 import com.readmates.shared.security.CurrentUser
@@ -21,7 +24,25 @@ import java.util.UUID
 class AuthMeController(
     private val resolveCurrentMemberUseCase: ResolveCurrentMemberUseCase,
     private val resolveClubContextUseCase: ResolveClubContextUseCase,
+    private val listClubSessionsUseCase: ListClubSessionsUseCase,
 ) {
+    @GetMapping(params = ["view=club-selection"], headers = ["!${AuthClubContextHeader.CLUB_SLUG}"])
+    fun clubSelection(
+        authentication: Authentication?,
+        request: HttpServletRequest,
+    ): AuthMemberResponse {
+        val profile = me(authentication, request)
+        val userId = profile.userId ?: return profile
+        if (profile.joinedClubs.none { it.status == MembershipStatus.ACTIVE }) return profile
+        val sessions = listClubSessionsUseCase.listClubSessions(userId)
+        return profile.copy(
+            joinedClubs =
+                profile.joinedClubs.map { club ->
+                    if (club.status == MembershipStatus.ACTIVE) club.copy(currentSession = sessions[club.membershipId]) else club
+                },
+        )
+    }
+
     @GetMapping
     fun me(
         authentication: Authentication?,

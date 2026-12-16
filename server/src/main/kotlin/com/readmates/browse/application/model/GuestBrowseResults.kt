@@ -139,6 +139,7 @@ data class GuestArchiveSessionResult(
     val attendance: Int,
     val total: Int,
     val state: String,
+    val summaryExcerpt: String?,
 )
 
 data class GuestHighlightResult(

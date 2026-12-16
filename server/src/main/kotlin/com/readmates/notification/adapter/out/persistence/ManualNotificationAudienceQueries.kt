@@ -12,6 +12,7 @@ import java.util.UUID
 
 internal class ManualNotificationAudienceQueries(
     private val jdbcTemplate: JdbcTemplate,
+    private val reminderPolicy: PendingReminderPolicy,
 ) {
     fun validateMembershipEdits(
         clubId: UUID,
@@ -38,6 +39,9 @@ internal class ManualNotificationAudienceQueries(
         clubId: UUID,
         selection: ManualNotificationSelection,
     ): ManualNotificationTargetSnapshot {
+        if (selection.audience == ManualNotificationAudience.RSVP_PENDING) {
+            reminderPolicy.checkAvailable(clubId, selection.sessionId)
+        }
         val baseIds = baseMembershipIds(clubId, selection)
         val includedIds = activeMembershipIds(clubId, selection.includedMembershipIds)
         val excludedIds = selection.excludedMembershipIds.toSet()
@@ -219,6 +223,7 @@ internal class ManualNotificationAudienceQueries(
                 where memberships.club_id = ?
                   and memberships.status = 'ACTIVE'
                 """.trimIndent()
+            ManualNotificationAudience.RSVP_PENDING -> "select memberships.id $PENDING_REMINDER_TARGETS"
             ManualNotificationAudience.SELECTED_MEMBERS -> null
         }
 

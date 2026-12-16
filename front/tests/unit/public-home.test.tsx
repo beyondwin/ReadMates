@@ -18,11 +18,8 @@ describe("PublicHome", () => {
 
   it("preserves entry points without inventing a join link", () => {
     render(<PublicHome clubs={[{ ...club, basePath: "/clubs/other" }]} />);
-    expect(screen.getByRole("link", { name: "둘러보기" })).toHaveAttribute("href", "/clubs/other/app");
-    expect(screen.getByRole("link", { name: "멤버로 시작" })).toHaveAttribute(
-      "href",
-      "/login?returnTo=%2Fclubs%2Fother%2Fapp",
-    );
+    expect(screen.queryByRole("link", { name: "멤버로 시작" })).toBeNull();
+    expect(document.querySelector('a[href="/clubs/other/about"]')).toBeVisible();
     expect(screen.getByRole("link", { name: "최근 공개 기록 보기" })).toHaveAttribute("href", "/clubs/other/records");
     expect(screen.getByRole("button", { name: "받은 초대장 열기" })).toBeEnabled();
     expect(document.querySelector('a[href*="/invite/"]')).toBeNull();

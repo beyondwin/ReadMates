@@ -85,7 +85,8 @@ export function HostNotificationOperationsRail({
       style={{ padding: 0, overflow: "hidden" }}
     >
       <div className="rm-host-notifications-rail__grid">
-        <div className="rm-host-notifications-rail__cell rm-host-notifications-rail__policy">
+        <details className="rm-host-notifications-rail__cell rm-host-notifications-rail__policy" open={Boolean(visibleError)}>
+          <summary>자동 알림 설정 · {policyState}</summary>
           <label className="rm-host-notifications-policy">
             <div className="rm-host-notifications-policy__copy">
               <div className="eyebrow">자동화</div>
@@ -138,7 +139,7 @@ export function HostNotificationOperationsRail({
               ) : null}
             </div>
           ) : null}
-        </div>
+        </details>
 
         {metrics.map((metric) => (
           <div

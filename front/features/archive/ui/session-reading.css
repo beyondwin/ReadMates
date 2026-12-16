@@ -1,6 +1,7 @@
 .nr-record, .nr-record-missing {
   width: var(--nr-width, 90%);
-  margin: var(--nr-start, 32px) auto 112px;
+  margin: var(--nr-start, 32px) auto 0;
+  padding-bottom: clamp(54px, 7vw, 94px);
   max-width: 1220px;
   overflow-wrap: anywhere;
   word-break: keep-all;
@@ -107,7 +108,7 @@
   flex-wrap: wrap;
   margin: 36px 0 12px;
   padding: 16px 0;
-  border-block: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   font-size: 15px;
   color: var(--text-2);
 }
@@ -119,7 +120,7 @@
 @media (max-width: 880px) {
   .nr-record { display: block; max-width: 640px; }
   .nr-record .nr-detail-cover { padding-top: 0; margin-bottom: 36px; }
-  .nr-record .nr-detail-cover .rm-book-cover { max-width: min(34vw, 23svh); margin-bottom: 28px; }
+  .nr-record .nr-detail-cover .rm-book-cover { max-width: min(37vw, 24svh); margin-bottom: 28px; }
   .nr-record .nr-detail-cover .eyebrow { font-size: 14px; }
   .nr-record-voice { gap: 14px; }
   .nr-record-text h2 { margin-top: 32px; padding-bottom: 16px; }
@@ -132,6 +133,35 @@
 .nr-guest-shell .nr-record { margin-top: calc(var(--nr-start) + 4px); }
 @media (max-width: 880px) {
   .nr-guest-shell .nr-record .nr-detail-cover { margin-bottom: 42px; }
-  .nr-guest-shell .nr-record .nr-detail-cover .rm-book-cover { max-width: min(37vw, 24svh); }
   .nr-record-text h2.nr-record-lead { font-size: clamp(24px, 6.9vw, 36px); }
+}
+
+.nr-record-more { border-bottom: 1px solid var(--line); }
+.nr-record-more > summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding: 16px 0;
+  min-height: 54px;
+}
+.nr-record-more + .nr-record-return { margin-top: 24px; }
+.nr-record-text section[id] { scroll-margin-top: 96px; }
+.nr-record-text .nr-other-questions + * { margin-top: 0; }
+.nr-record-text #questions:has(.nr-other-questions) + .nr-record-feedback { margin-top: 6px; }
+
+.nr-record-more summary small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.nr-record-more > summary:focus-visible,
+.nr-other-questions > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.nr-record-text #questions h3[tabindex="-1"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
 }

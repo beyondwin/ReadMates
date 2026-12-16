@@ -477,7 +477,7 @@ class ArchiveAndNotesDbTest(
                 MY_ARCHIVE_LONG_REVIEW_TEXT,
                 "책을 읽기 전과 읽은 뒤에 생각이 달라진 점이 있다면",
                 "이 문서는 개발 환경에서 화면을 확인하기 위해 만든",
-                "김호스트",
+                "김서우",
                 "host@example.com",
             )
     }
@@ -1068,8 +1068,8 @@ class ArchiveAndNotesDbTest(
                 with(user("member5@example.com"))
             }.andExpect {
                 status { isOk() }
-                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
-                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorShortName") { value(hasItems("이멤버5", "최멤버2", "김호스트")) }
+                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorName") { value(hasItems("이수현", "최유진", "김서우")) }
+                jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorShortName") { value(hasItems("이수현", "최유진", "김서우")) }
             }
     }
 
@@ -1096,7 +1096,7 @@ class ArchiveAndNotesDbTest(
                 jsonPath("$.items[?(@.kind == 'QUESTION')].authorName") { value(hasItem("새멤버5")) }
                 jsonPath("$.items[?(@.kind == 'ONE_LINE_REVIEW')].authorName") { value(hasItem("새멤버5")) }
                 jsonPath("$.items[?(@.kind == 'HIGHLIGHT')].authorName") { value(hasItem("새멤버5")) }
-                jsonPath("$.items[*].authorName") { value(not(hasItem("이멤버5"))) }
+                jsonPath("$.items[*].authorName") { value(not(hasItem("이수현"))) }
                 jsonPath("$.items[*].avatarKey") { value(hasItem("apple-green-book")) }
             }
 
@@ -1110,11 +1110,11 @@ class ArchiveAndNotesDbTest(
                 jsonPath("$.clubOneLiners[*].authorName") { value(hasItem("새멤버5")) }
                 jsonPath("$.publicOneLiners[*].authorName") { value(hasItem("새멤버5")) }
                 jsonPath("$.myQuestions[*].authorName") { value(hasItem("새멤버5")) }
-                jsonPath("$.publicHighlights[*].authorName") { value(not(hasItem("이멤버5"))) }
-                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("이멤버5"))) }
-                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("이멤버5"))) }
-                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("이멤버5"))) }
-                jsonPath("$.myQuestions[*].authorName") { value(not(hasItem("이멤버5"))) }
+                jsonPath("$.publicHighlights[*].authorName") { value(not(hasItem("이수현"))) }
+                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("이수현"))) }
+                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("이수현"))) }
+                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("이수현"))) }
+                jsonPath("$.myQuestions[*].authorName") { value(not(hasItem("이수현"))) }
                 jsonPath("$.publicHighlights[*].avatarKey") { value(hasItem("apple-green-book")) }
                 jsonPath("$.clubQuestions[*].avatarKey") { value(hasItem("apple-green-book")) }
                 jsonPath("$.clubOneLiners[*].avatarKey") { value(hasItem("apple-green-book")) }
@@ -1144,26 +1144,26 @@ class ArchiveAndNotesDbTest(
                 status { isOk() }
                 jsonPath("$.state") { value("PUBLISHED") }
                 jsonPath("$.clubQuestions[*].authorName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.clubQuestions[*].authorName") { value(not(hasItem("안도윤"))) }
                 jsonPath("$.clubQuestions[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.clubQuestions[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.clubQuestions[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.clubQuestions[?(@.authorName == '탈퇴한 멤버')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
                 jsonPath("$.clubQuestions[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
                 jsonPath(removedJsonPath("$.", "club", "Checkins")) { doesNotExist() }
                 jsonPath("$.clubOneLiners[*].authorName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.clubOneLiners[*].authorName") { value(not(hasItem("안도윤"))) }
                 jsonPath("$.clubOneLiners[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.clubOneLiners[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.clubOneLiners[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.clubOneLiners[?(@.authorName == '탈퇴한 멤버')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
                 jsonPath("$.clubOneLiners[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
                 jsonPath("$.publicOneLiners[*].authorName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.publicOneLiners[*].authorName") { value(not(hasItem("안도윤"))) }
                 jsonPath("$.publicOneLiners[*].authorShortName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.publicOneLiners[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.publicOneLiners[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.publicOneLiners[?(@.authorName == '탈퇴한 멤버')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
@@ -1182,8 +1182,8 @@ class ArchiveAndNotesDbTest(
                 jsonPath("$.items[*].kind") {
                     value(not(hasItem("CHECKIN")))
                 }
-                jsonPath("$.items[*].authorName") { value(not(hasItem("안멤버1"))) }
-                jsonPath("$.items[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.items[*].authorName") { value(not(hasItem("안도윤"))) }
+                jsonPath("$.items[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.items[?(@.authorName == '탈퇴한 멤버')].avatarKey") { value(hasItems("cloud-green-book")) }
                 jsonPath("$.items[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
             }
@@ -1273,8 +1273,8 @@ class ArchiveAndNotesDbTest(
                 with(user("member5@example.com"))
             }.andExpect {
                 status { isOk() }
-                jsonPath("$.displayName") { value("이멤버5") }
-                jsonPath("$.accountName") { value("이멤버5") }
+                jsonPath("$.displayName") { value("이수현") }
+                jsonPath("$.accountName") { value("이수현") }
                 jsonPath("$.avatarKey") { value("apple-green-book") }
                 jsonPath("$.profileImageUrl") { doesNotExist() }
                 jsonPath("$.shortName") { doesNotExist() }
@@ -1365,8 +1365,8 @@ class ArchiveAndNotesDbTest(
                     clubId = UUID.fromString("00000000-0000-0000-0000-000000000001"),
                     clubSlug = "reading-sai",
                     email = "member5@example.com",
-                    displayName = "멤버5",
-                    accountName = "이멤버5",
+                    displayName = "수현",
+                    accountName = "이수현",
                     role = MembershipRole.MEMBER,
                 ),
             )
@@ -1384,7 +1384,7 @@ class ArchiveAndNotesDbTest(
                     clubSlug = "sample-book-club",
                     email = "member5@example.com",
                     displayName = "샘플멤버5",
-                    accountName = "이멤버5",
+                    accountName = "이수현",
                     role = MembershipRole.MEMBER,
                 ),
             )
@@ -2081,7 +2081,7 @@ class ArchiveAndNotesDbTest(
         private const val RESET_MEMBER5_DISPLAY_NAME_SQL = """
             update memberships
             join users on users.id = memberships.user_id
-            set memberships.short_name = '이멤버5'
+            set memberships.short_name = '이수현'
             where users.email = 'member5@example.com'
               and memberships.club_id = '00000000-0000-0000-0000-000000000001';
         """

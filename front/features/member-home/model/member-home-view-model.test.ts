@@ -3,6 +3,7 @@ import { MEMBER_READ_SURFACE_CAPABILITIES } from "@/shared/model/read-surface-ca
 import { describe, expect, it } from "vitest";
 import {
   getMemberHomeNextReadingAction,
+  homePreparationAction,
   getMemberHomeRecentRecordEntry,
   type MemberHomeNoteFeedItemView,
 } from "./member-home-view-model";
@@ -381,5 +382,26 @@ describe("member-home view model", () => {
 
   it("returns null when there is no preserved record entry", () => {
     expect(getMemberHomeRecentRecordEntry([])).toBeNull();
+  });
+});
+
+describe("home preparation action", () => {
+  const unfinished = { ...session, myQuestions: [], myCheckin: null };
+  it("prioritizes recovery and drafts over missing responses", () => {
+    const pending = { ...unfinished, myRsvpStatus: "NO_RESPONSE" as const };
+    expect(homePreparationAction(pending, { kind: "questions", needsAttention: true }).label).toBe("저장 상태 확인");
+    expect(homePreparationAction(pending, { kind: "questions" }).label).toBe("질문 이어 쓰기");
+    expect(homePreparationAction(pending).emphasizeRsvp).toBe(true);
+    expect(homePreparationAction({ ...pending, myRsvpStatus: "DECLINED" }).label).toBe("모임 질문 읽기");
+  });
+
+  it("guides preparation by recorded state even if the calendar date is past", () => {
+    expect(homePreparationAction(unfinished).href).toBe("/app/session/current?panel=progress");
+    expect(homePreparationAction({ ...session, myQuestions: [] }).label).toBe("첫 질문 쓰기");
+    expect(homePreparationAction({ ...session, myQuestions: [session.myQuestions[0]] }).href).toContain("question=2");
+    expect(homePreparationAction({ ...session, myQuestions: [session.myQuestions[1]] }).href).toContain("question=1");
+    expect(homePreparationAction(session).label).toBe("모두의 질문 읽기");
+    expect(homePreparationAction({ ...session, myQuestions: Array(5).fill(session.myQuestions[0]) }).href)
+      .toBe("/app/session/current?panel=board");
   });
 });

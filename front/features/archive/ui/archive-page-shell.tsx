@@ -1,6 +1,6 @@
 import { ReaderIcon } from "@readmates/design-system";
 import { ReaderClubName } from "@/shared/ui/reader-club";
-import { useContext, type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
+import { useContext, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type {
   ArchiveQuestionItem,
   ArchiveReviewItem,
@@ -9,7 +9,7 @@ import type {
   ArchiveView,
   FeedbackDocumentListItem,
 } from "@/features/archive/model/archive-model";
-import { archiveTabs, toArchiveSessionRecords } from "@/features/archive/model/archive-model";
+import { archiveExcerpt, archiveSearchKey, archiveTabs, toArchiveSessionRecords } from "@/features/archive/model/archive-model";
 import { restoreReadmatesArchiveScroll } from "@/features/archive/ui/archive-route-continuity";
 import type { PagedResponse } from "@/shared/model/paging";
 import type { ReadSurfaceCapabilities } from "@/shared/model/read-surface-capabilities";
@@ -70,6 +70,7 @@ function feedbackHiddenSessionRecord(session: ArchiveSessionItemLike): ArchiveSe
     attendance: session.attendance,
     total: session.total,
     published: session.published,
+    summaryExcerpt: archiveExcerpt(session.summaryExcerpt),
     state: session.state,
     feedbackDocument: {
       available: false,
@@ -100,6 +101,8 @@ function ArchivePage({
   onLoadMoreQuestions,
   onLoadMoreReviews,
   onLoadMoreReports,
+  onRetryReports,
+  retryingReports,
 }: {
   onShelf?: (search: string) => void;
   initialSearch?: string;
@@ -107,7 +110,9 @@ function ArchivePage({
   sessions: PagedResponse<ArchiveSessionItemLike>;
   questions: PagedResponse<ArchiveQuestionItem>;
   reviews: PagedResponse<ArchiveReviewItem>;
-  reports: PagedResponse<FeedbackDocumentListItem>;
+  reports: PagedResponse<FeedbackDocumentListItem> & { unavailable?: "forbidden" | "temporary" };
+  onRetryReports?: () => void;
+  retryingReports?: boolean;
   initialView?: ArchiveView;
   onViewChange?: (view: ArchiveView) => void;
   routePathname?: string;
@@ -124,14 +129,28 @@ function ArchivePage({
   const view = !personal && requested !== "report" ? "sessions" : requested;
   const [showSearch, setShowSearch] = useState(Boolean(initialSearch));
   const [query, setLocalSearch] = useState(initialSearch ?? "");
-  const term = query.trim().toLocaleLowerCase();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  const term = archiveSearchKey(query);
   const matches = (...fields: (string | null | undefined)[]) =>
-    fields.some((f) => f?.toLocaleLowerCase().includes(term));
+    !term || fields.some((field) => field && archiveSearchKey(field).includes(term));
+
+  function changeSearch(value: string) {
+    setLocalSearch(value);
+    onSearch?.(value);
+  }
+
+  function clearSearch(close = false) {
+    changeSearch("");
+    if (close) setShowSearch(false);
+    requestAnimationFrame(() => (close ? searchToggle.current : inputRef.current)?.focus());
+  }
   const clubName = useContext(ReaderClubName);
   const sessionItems = sessions.items;
   const questionItems = personal ? questions.items : [];
   const reviewItems = personal ? reviews.items : [];
-  const canReadFeedback = capabilities.canReadFeedback;
+  const canReadFeedback = capabilities.canReadFeedback && reports.unavailable !== "forbidden";
+  const reportIssue = view === "report" && capabilities.canReadFeedback && reports.unavailable;
   const reportItems = canReadFeedback ? reports.items : [];
   const archiveSessions = canReadFeedback
     ? toArchiveSessionRecords(sessionItems, reportItems)
@@ -174,9 +193,26 @@ function ArchivePage({
     reviews: onLoadMoreReviews,
   };
   function select(key: ArchiveView) {
+    if (key === view) return;
     setLocalSearch("");
+    setShowSearch(false);
     handleViewChange(key);
   }
+  const navigation = personal && (
+    <nav aria-label="기록 종류" onKeyDown={(e) => handleArchiveTabKeyDown(e, view, select)}>
+      {archiveTabs.map((t) => (
+        <button
+          type="button"
+          id={`archive-tab-${t.key}`}
+          key={t.key}
+          aria-pressed={view === t.key}
+          onClick={() => select(t.key)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <main className="nr-index" data-view={view}>
       <header>
@@ -190,38 +226,17 @@ function ArchivePage({
           <h1 className="h1">{titles[view]}</h1>
         </div>
       </header>
-      {view === "sessions" && !locked && <div className="nr-list-tools">
-        {onShelf && <button type="button" className="nr-to-shelf" onClick={() => onShelf(query)}>
-          <ReaderIcon name="library" size={18} /> 책장
-        </button>}
-        <button type="button" className="nr-to-shelf"
-          aria-expanded={showSearch || Boolean(query)}
-          onClick={() => {
-            if (showSearch || query) { setLocalSearch(""); onSearch?.(""); setShowSearch(false); }
-            else setShowSearch(true);
-          }}>
-          <ReaderIcon name={showSearch || query ? "close" : "search"} size={18}/>
-          {showSearch || query ? "검색 닫기" : "검색"}
-        </button>
-      </div>}
-      {personal && (
-        <nav aria-label="기록 종류" onKeyDown={(e) => handleArchiveTabKeyDown(e, view, select)}>
-          {archiveTabs.map((t) => (
-            <button
-              type="button"
-              id={`archive-tab-${t.key}`}
-              key={t.key}
-              aria-pressed={view === t.key}
-              onClick={() => select(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      )}
-      {!locked && (view !== "sessions" || showSearch || query) && (
+      {view !== "sessions" && navigation}
+      {!locked && !reportIssue && (view !== "sessions" || showSearch || query) && (
         <input
+          ref={inputRef}
           autoFocus={view === "sessions" && !initialSearch}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              clearSearch(view === "sessions");
+            }
+          }}
           type="search"
           aria-label="기록 검색"
           placeholder={
@@ -232,28 +247,67 @@ function ArchivePage({
                 : "책 제목이나 내용 검색"
           }
           value={query}
-          onChange={(e) => {
-            setLocalSearch(e.currentTarget.value);
-            onSearch?.(e.currentTarget.value);
-          }}
+          onChange={(e) => changeSearch(e.currentTarget.value)}
         />
       )}
       {more[view] && term && <p>지금까지 불러온 기록에서 검색해요.</p>}
-      <ArchiveRows
-        key={view}
-        view={view}
-        personal={personal}
-        search={query}
-        sessions={archiveSessions}
-        questions={questionItems}
-        reviews={reviewItems}
-        reports={reportItems}
-        canReadFeedback={canReadFeedback}
-        feedbackLockedAction={feedbackLockedAction}
-        reviewAuthorName={reviewAuthorName}
-        matches={matches}
-      />
+      {reportIssue ? (
+        <section className="nr-search-empty">
+          <p role="status">
+            {reportIssue === "forbidden"
+              ? "이 클럽의 피드백을 열람할 권한이 없어요."
+              : "피드백 목록을 불러오지 못했어요."}
+          </p>
+          {onRetryReports && (
+            <button type="button" disabled={retryingReports} onClick={onRetryReports}>
+              {retryingReports ? "다시 확인하는 중…" : "다시 확인"}
+            </button>
+          )}
+        </section>
+      ) : (
+        <ArchiveRows
+          key={view}
+          listTools={
+            <div className="nr-list-tools">
+              {onShelf && (
+                <button type="button" className="nr-to-shelf" onClick={() => onShelf(query)}>
+                  <ReaderIcon name="library" size={18} /> 책장
+                </button>
+              )}
+              <button
+                type="button"
+                className="nr-to-shelf"
+                ref={searchToggle}
+                aria-expanded={showSearch || Boolean(query)}
+                onClick={() => {
+                  if (showSearch || query) {
+                    clearSearch(true);
+                  } else {
+                    setShowSearch(true);
+                  }
+                }}
+              >
+                <ReaderIcon name={showSearch || query ? "close" : "search"} size={18} />
+                {showSearch || query ? "검색 닫기" : "검색"}
+              </button>
+            </div>
+          }
+          view={view}
+          personal={personal}
+          search={query}
+          sessions={archiveSessions}
+          questions={questionItems}
+          reviews={reviewItems}
+          reports={reportItems}
+          canReadFeedback={canReadFeedback}
+          feedbackLockedAction={feedbackLockedAction}
+          reviewAuthorName={reviewAuthorName}
+          matches={matches}
+          onResetSearch={() => clearSearch()}
+        />
+      )}
       <LoadMoreButton key={view + "-more"} visible={Boolean(more[view])} onLoadMore={load[view]} />
+      {view === "sessions" && navigation}
     </main>
   );
 }

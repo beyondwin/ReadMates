@@ -1,3 +1,4 @@
+import { apiErrorFromResponse } from "@/shared/api/errors";
 import {
   archiveSessionPageContractFixture,
   myArchiveQuestionPageContractFixture,
@@ -18,7 +19,7 @@ const archiveApi = vi.hoisted(() => ({
 
 vi.mock("@/features/archive/api/archive-api", () => archiveApi);
 
-import { appendArchiveSurface, nextArchivePage, combineArchiveListPages, fetchMemberArchiveSessionQueryData, type ArchiveListQueryData } from "./archive-queries";
+import { fetchArchiveListQueryData, appendArchiveSurface, nextArchivePage, combineArchiveListPages, fetchMemberArchiveSessionQueryData, type ArchiveListQueryData } from "./archive-queries";
 
 const session: MemberArchiveSessionDetailResponse = {
   sessionId: "session-7",
@@ -141,4 +142,25 @@ describe("fetchMemberArchiveSessionQueryData", () => {
       sessionId: "session-7",
     });
   });
+});
+
+it.each([[403, "forbidden"], [503, "temporary"]] as const)("isolates feedback %i from the other archive tabs", async (status, unavailable) => {
+  archiveApi.fetchArchiveSessions.mockResolvedValue(archiveSessionPageContractFixture);
+  archiveApi.fetchMyArchiveQuestions.mockResolvedValue(myArchiveQuestionPageContractFixture);
+  archiveApi.fetchMyArchiveReviews.mockResolvedValue(myArchiveReviewPageContractFixture);
+  archiveApi.fetchMyFeedbackDocuments.mockRejectedValue(await apiErrorFromResponse(new Response(null, {status})));
+  const data = await fetchArchiveListQueryData();
+  expect(data.reports).toEqual({ items: [], nextCursor: null, unavailable });
+  expect(data.sessions).toEqual(archiveSessionPageContractFixture);
+});
+
+it("discards earlier document titles when access is withdrawn during pagination", async () => {
+  const current = {
+    sessions: archiveSessionPageContractFixture, questions: myArchiveQuestionPageContractFixture,
+    reviews: myArchiveReviewPageContractFixture, reports: {...feedbackDocumentListPageContractFixture, nextCursor:"more"},
+  };
+  archiveApi.fetchMyFeedbackDocuments.mockRejectedValueOnce(await apiErrorFromResponse(new Response(null, { status: 403 })));
+  const next = await nextArchivePage({}, "reports", "more");
+  const data = appendArchiveSurface(current, "reports", "more", next);
+  expect(data.reports).toEqual({items: [], nextCursor: null, unavailable:"forbidden"});
 });

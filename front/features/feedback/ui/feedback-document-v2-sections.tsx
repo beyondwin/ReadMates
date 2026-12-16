@@ -428,9 +428,11 @@ export function ParticipantSessionQuotes({ quotes }: { quotes: NonNullable<Parti
             <p className="body editorial" style={{ fontSize: 16, lineHeight: 1.6, margin: "4px 0 0" }}>
               “{quote.quote}”
             </p>
-            <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0", lineHeight: 1.6 }}>
-              {quote.note}
-            </p>
+            {quote.note && (
+              <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0", lineHeight: 1.6 }}>
+                <strong>해석</strong> {quote.note}
+              </p>
+            )}
           </article>
         ))}
       </div>

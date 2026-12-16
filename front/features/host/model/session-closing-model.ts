@@ -38,6 +38,9 @@ export type SessionClosingStatusInput = {
 };
 
 export type SessionClosingBoardView = {
+  sessionState: SessionClosingStatusInput["session"]["state"];
+  feedbackReviewHref?: string;
+  sessionNumber?: number;
   title: string;
   subtitle: string;
   statusLabel: string;
@@ -82,7 +85,12 @@ const closingSteps: Partial<Record<string, [string, string]>> = {
 };
 
 export function getSessionClosingBoardView(status: SessionClosingStatusInput): SessionClosingBoardView {
+  const base = "/app/host/sessions/" + encodeURIComponent(status.session.sessionId);
+  const hasDocument = status.evidence.feedbackDocumentState === "AVAILABLE";
   return {
+    sessionState: status.session.state,
+    sessionNumber: status.session.sessionNumber,
+    feedbackReviewHref: hasDocument ? base + "/feedback-document" : base + "/edit?section=records&source=ai",
     title: `No.${String(status.session.sessionNumber).padStart(2, "0")} · ${status.session.bookTitle}`,
     subtitle: `${status.session.meetingDate} · ${visibilityLabel(status.session.recordVisibility)}`,
     statusLabel: ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],

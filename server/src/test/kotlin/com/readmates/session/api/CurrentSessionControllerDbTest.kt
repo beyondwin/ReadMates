@@ -390,8 +390,8 @@ class CurrentSessionControllerDbTest(
                 }
                 jsonPath("$.currentSession.board.longReviews[*].profileImageUrl") { doesNotExist() }
                 jsonPath("$.currentSession.attendees[0].membershipId") { exists() }
-                jsonPath("$.currentSession.attendees[0].displayName") { value("김호스트") }
-                jsonPath("$.currentSession.attendees[0].accountName") { value("김호스트키") }
+                jsonPath("$.currentSession.attendees[0].displayName") { value("김서우") }
+                jsonPath("$.currentSession.attendees[0].accountName") { value("김서우키") }
                 jsonPath("$.currentSession.attendees[0].avatarKey") { value("mushroom-green-book") }
                 jsonPath("$.currentSession.attendees[0].profileImageUrl") { doesNotExist() }
                 jsonPath("$.currentSession.attendees[0].shortName") { doesNotExist() }
@@ -496,12 +496,12 @@ class CurrentSessionControllerDbTest(
                 jsonPath("$.currentSession.board.questions.length()") { value(0) }
                 jsonPath(removedJsonPath("$.currentSession.board.", "checkins")) { doesNotExist() }
                 jsonPath("$.currentSession.board.longReviews.length()") { value(0) }
-                jsonPath("$.currentSession.board.longReviews[*].authorName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.board.longReviews[*].authorName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.board.longReviews[*].body") { value(not(hasItem("활성 호스트의 서평"))) }
                 jsonPath("$.currentSession.board.longReviews[*].body") { value(not(hasItem("활성 멤버의 공개 서평"))) }
                 jsonPath("$.currentSession.attendees.length()") { value(2) }
-                jsonPath("$.currentSession.attendees[0].displayName") { value("김호스트") }
-                jsonPath("$.currentSession.attendees[0].accountName") { value("김호스트") }
+                jsonPath("$.currentSession.attendees[0].displayName") { value("김서우") }
+                jsonPath("$.currentSession.attendees[0].accountName") { value("김서우") }
             }
     }
 
@@ -575,30 +575,30 @@ class CurrentSessionControllerDbTest(
                 jsonPath("$.currentSession.board.questions[?(@.text == '탈퇴 회원 기존 질문')].authorName") {
                     value(hasItem("탈퇴한 멤버"))
                 }
-                jsonPath("$.currentSession.board.questions[*].authorName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.board.questions[*].authorName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.board.questions[?(@.text == '탈퇴 회원 기존 질문')].authorShortName") {
                     value(hasItem("탈퇴한 멤버"))
                 }
-                jsonPath("$.currentSession.board.questions[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.board.questions[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.board.questions[?(@.text == '탈퇴 회원 기존 질문')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
                 jsonPath("$.currentSession.board.longReviews[?(@.body == '탈퇴 회원 기존 서평')].authorName") {
                     value(hasItem("탈퇴한 멤버"))
                 }
-                jsonPath("$.currentSession.board.longReviews[*].authorName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.board.longReviews[*].authorName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.board.longReviews[?(@.body == '탈퇴 회원 기존 서평')].authorShortName") {
                     value(hasItem("탈퇴한 멤버"))
                 }
-                jsonPath("$.currentSession.board.longReviews[*].authorShortName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.board.longReviews[*].authorShortName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.board.longReviews[?(@.body == '탈퇴 회원 기존 서평')].avatarKey") {
                     value(hasItem("cloud-green-book"))
                 }
                 jsonPath("$.currentSession.board.longReviews[*].avatarKey") { value(not(hasItem("lemon-green-book"))) }
                 jsonPath("$.currentSession.attendees[*].displayName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.currentSession.attendees[*].displayName") { value(not(hasItem("멤버1"))) }
+                jsonPath("$.currentSession.attendees[*].displayName") { value(not(hasItem("도윤"))) }
                 jsonPath("$.currentSession.attendees[*].accountName") { value(hasItem("탈퇴한 멤버")) }
-                jsonPath("$.currentSession.attendees[*].accountName") { value(not(hasItem("안멤버1"))) }
+                jsonPath("$.currentSession.attendees[*].accountName") { value(not(hasItem("안도윤"))) }
                 jsonPath(
                     "$.currentSession.attendees[?(@.membershipId == '00000000-0000-0000-0000-000000000202')].avatarKey",
                 ) {
@@ -660,11 +660,11 @@ class CurrentSessionControllerDbTest(
                   when 'member5@example.com' then 'toast-brown-book'
                 end,
                 memberships.short_name = case users.email
-                  when 'host@example.com' then '김호스트'
+                  when 'host@example.com' then '김서우'
                   when 'member5@example.com' then '김멤버'
                 end,
                 users.name = case users.email
-                  when 'host@example.com' then '김호스트키'
+                  when 'host@example.com' then '김서우키'
                   when 'member5@example.com' then '김멤버키'
                 end
             where memberships.club_id = '00000000-0000-0000-0000-000000000001'
@@ -678,12 +678,12 @@ class CurrentSessionControllerDbTest(
                   when 'member5@example.com' then 'apple-green-book'
                 end,
                 memberships.short_name = case users.email
-                  when 'host@example.com' then '김호스트'
-                  when 'member5@example.com' then '이멤버5'
+                  when 'host@example.com' then '김서우'
+                  when 'member5@example.com' then '이수현'
                 end,
                 users.name = case users.email
-                  when 'host@example.com' then '김호스트'
-                  when 'member5@example.com' then '이멤버5'
+                  when 'host@example.com' then '김서우'
+                  when 'member5@example.com' then '이수현'
                 end
             where memberships.club_id = '00000000-0000-0000-0000-000000000001'
               and users.email in ('host@example.com', 'member5@example.com');

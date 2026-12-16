@@ -76,6 +76,15 @@ describe("TranscriptUploadForm", () => {
     });
   });
 
+  it("explains an empty model list without presenting an active picker", () => {
+    const { props } = renderForm({ models: [] });
+    expect(screen.getByRole("alert")).toHaveTextContent("사용할 수 있는 모델이 없어요");
+    expect(screen.getByRole("combobox")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "생성 시작" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "모델 다시 불러오기" }));
+    expect(props.onRetryModels).toHaveBeenCalledOnce();
+  });
+
   it("keeps submission disabled while models fail and offers retry", () => {
     const onRetryModels = vi.fn();
     renderForm({ models: [], modelError: true, onRetryModels });

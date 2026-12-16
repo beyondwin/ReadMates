@@ -42,7 +42,7 @@ test("host opens a session, invited reader joins and writes a question, host clo
   await loginWithGoogleFixture(page, "host@example.com");
 
   await page.goto("/app/host/sessions/new");
-  await page.getByRole("tab", { name: "기본 정보" }).click();
+  await expect(page.getByRole("heading", { name: "다음 회차 초안" })).toBeVisible();
   await page.getByLabel("모임 제목").fill("첫 모임");
   await page.getByLabel("책 제목").fill("초대받은 독자");
   await page.getByLabel("저자").fill("가을");
@@ -57,6 +57,10 @@ test("host opens a session, invited reader joins and writes a question, host clo
     page.getByRole("button", {name: "현재로 시작 · 초대받은 독자"}).click(),
   ]);
   await page.goto("/app/host/invitations");
+  const inviteForm = page.locator(".nr-invite-create");
+  if (!(await inviteForm.evaluate(element => element.hasAttribute("open")))) {
+    await inviteForm.getByText("새 초대장 만들기", { exact: true }).click();
+  }
   await expect(page.getByLabel("수락하면 이번 모임에도 추가")).toBeChecked();
   await page.getByLabel("이름").fill("테스트멤버");
   await page.getByLabel("초대 이메일").fill(invitedEmail);
@@ -78,15 +82,16 @@ test("host opens a session, invited reader joins and writes a question, host clo
   await expect(page).toHaveURL(/\/login/);
 
   await page.goto("/login?returnTo=https%3A%2F%2Fexternal.example%2Fescape");
-  await expect(page.getByRole("link", { name: "Google로 시작하기" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Google로 로그인" })).toHaveAttribute(
     "href",
     "/oauth2/authorization/google",
   );
 
   await page.goto(inviteUrl);
   await expect(page.getByText("테스트멤버").first()).toBeVisible();
-  await expect(page.getByText(invitedEmail, { exact: true })).toBeVisible();
-  await expect(page.getByText("초대 대상 Gmail 계정과 이름을 확인한 뒤 같은 Google 계정으로 수락해 주세요.")).toBeVisible();
+  await expect(page.locator(".nr-invite-account")).toContainText("@");
+  await expect(page.getByText(invitedEmail, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("함께 읽고 이야기를 나눠요. 초대받은 Google 계정으로 수락하면 정식 멤버로 참여해요.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Google로 초대 수락" })).toHaveAttribute(
     "href",
     expectedGoogleInviteHref(inviteUrl),
@@ -97,7 +102,8 @@ test("host opens a session, invited reader joins and writes a question, host clo
 
   await loginWithGoogleFixture(page, invitedEmail, { inviteToken: inviteTokenFromUrl(inviteUrl) });
   await page.goto("/app/session/current");
-  await expect(page.getByRole("button", { name: "참석" })).toBeEnabled();
+  await page.getByRole("button", { name: "참석 의사", exact: true }).click();
+  await expect(page.getByRole("button", { name: "참석", exact: true })).toBeEnabled();
   await expect(page.getByText("둘러보기 멤버")).toHaveCount(0);
 
   const authMe = await page.evaluate(async () => {
@@ -110,7 +116,7 @@ test("host opens a session, invited reader joins and writes a question, host clo
   const question = "이 책에서 처음 누군가에게 말을 건 장면은 어디였나요?";
   await Promise.all([
     page.waitForResponse(r => r.url().includes("/sessions/current/rsvp") && r.ok()),
-    page.getByRole("button", { name: "참석" }).click(),
+    page.getByRole("button", { name: "참석", exact: true }).click(),
   ]);
   const desktop = page.locator(".desktop-only");
   await desktop.getByRole("textbox", {name: "질문 1 내용"}).fill(question);

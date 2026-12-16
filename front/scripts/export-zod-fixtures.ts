@@ -128,8 +128,11 @@ const currentSession = {
     questionDeadlineAt: "2025-11-25T14:59:00Z",
     myRsvpStatus: "GOING",
     myCheckin: { readingProgress: 100 },
+    questionSubmissionVersion: 0,
     myQuestions: [
       {
+        questionId: "00000000-0000-0000-0000-000000000401",
+        questionVersion: 1,
         priority: 1,
         text: "계약 테스트 질문",
         draftThought: "계약 테스트 초안",
@@ -149,6 +152,8 @@ const currentSession = {
     board: {
       questions: [
         {
+          questionId: "00000000-0000-0000-0000-000000000401",
+          questionVersion: 1,
           priority: 1,
           text: "계약 테스트 질문",
           draftThought: "계약 테스트 초안",
@@ -287,7 +292,7 @@ const aigenRecentJob = {
 
 const aigenClubDefault = { defaultModel: "gemini-3-flash-preview" };
 
-const guestArchiveDetail = {
+const guestArchiveSession = {
   sessionId: "00000000-0000-0000-0000-000000000301",
   sessionNumber: 1,
   title: "1회차 · 팩트풀니스",
@@ -298,6 +303,15 @@ const guestArchiveDetail = {
   attendance: 1,
   total: 1,
   state: "PUBLISHED",
+};
+
+const guestArchiveList = {
+  items: [{ ...guestArchiveSession, summaryExcerpt: "공개 요약" }],
+  nextCursor: null,
+};
+
+const guestArchiveDetail = {
+  ...guestArchiveSession,
   summary: "공개 요약",
   highlights: [{ text: "공개 하이라이트", sortOrder: 1, authorName: null, authorShortName: null, avatarKey: null }],
   questions: [{ priority: 1, text: "공개 질문", draftThought: null, authorName: "가람", authorShortName: "가람", avatarKey: "open-book" }],
@@ -316,6 +330,7 @@ write("host-invitation-list.json", hostInvitationList);
 write("admin-analytics-overview.json", adminAnalyticsOverview);
 write("current-session.json", currentSession);
 write("aigen-job.json", aigenJob);
+write("aigen-capabilities.json", { enabled: false });
 write("aigen-models.json", aigenModels);
 write("aigen-regeneration.json", aigenRegeneration);
 write("aigen-expanded-evidence.json", aigenExpandedEvidence);
@@ -324,4 +339,6 @@ write("aigen-problem.json", aigenProblem);
 write("aigen-start.json", aigenStart);
 write("aigen-recent-job.json", aigenRecentJob);
 write("aigen-club-default.json", aigenClubDefault);
+write("guest-archive-list.json", guestArchiveList);
+write("guest-archive-list-without-excerpt.json", { items: [guestArchiveSession], nextCursor: null });
 write("guest-archive-detail.json", guestArchiveDetail);

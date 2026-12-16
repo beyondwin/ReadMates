@@ -13,6 +13,7 @@ import {
   notificationEventCount,
   readMembershipId,
   resetE2eState,
+  runMysql,
   sessionRecordApplyReceiptCount,
   setMembershipStatus,
 } from "./readmates-e2e-db";
@@ -106,6 +107,10 @@ test("host can open manual notification workbench", async ({ page }) => {
   await loginWithGoogleFixture(page, "host@example.com");
 
   await page.goto("/clubs/reading-sai/app/host/notifications");
+  const settings = page.getByRole("button", { name: "새 알림 발송" });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.click();
+  await expect(settings).toHaveAttribute("aria-expanded", "true");
 
   await expect(page.getByRole("heading", { name: "새 알림 발송" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "모임 전날 리마인더" })).toBeVisible();
@@ -126,6 +131,10 @@ test("host can preview a manual reminder from the notifications tab without typi
 
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto("/clubs/reading-sai/app/host/notifications");
+  const settings = page.getByRole("button", { name: "새 알림 발송" });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.click();
+  await expect(settings).toHaveAttribute("aria-expanded", "true");
 
   await expect(page.getByLabel("모임 선택")).toBeVisible();
   await expect(page.getByLabel("모임 선택")).toHaveValue(sessionId);
@@ -200,6 +209,10 @@ test("host can change the selected session before previewing a manual reminder",
 
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto("/clubs/reading-sai/app/host/notifications");
+  const settings = page.getByRole("button", { name: "새 알림 발송" });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.click();
+  await expect(settings).toHaveAttribute("aria-expanded", "true");
 
   await page.getByLabel("모임 선택").selectOption(secondSessionId);
   await expect(page.getByText("진행 중 · 호스트 전용 · 피드백 문서 준비 전", { exact: true })).toBeVisible();
@@ -257,6 +270,7 @@ test("default audience and channel are explicit and reminder policy requires opt
   });
   expect(clubReminderPolicy(CLUB_ID)).toBeNull();
 
+  await page.getByText(/자동 알림 설정 ·/).click();
   const policyToggle = page.getByRole("switch", { name: "모임 전날 자동 리마인더" });
   await expect(policyToggle).toBeEnabled();
   await expect(policyToggle).not.toBeChecked();
@@ -281,7 +295,7 @@ test("selected members must be unique, active, same-club, and non-empty", async 
   const options = await readManualOptions(page, sessionId);
   const reminder = options.templates.find((template) => template.eventType === "SESSION_REMINDER_DUE");
   const selectedMembershipId = options.members.items.find(
-    (member) => member.displayName.includes("멤버1"),
+    (member) => member.displayName.includes("도윤"),
   )?.membershipId;
   expect(reminder?.contentRevision).toMatch(/^[0-9a-f]{64}$/);
   expect(selectedMembershipId).toBeTruthy();
@@ -390,7 +404,7 @@ test("selected-member confirm retry returns the same event without duplicate dis
   const options = await readManualOptions(page, sessionId);
   const reminder = options.templates.find((template) => template.eventType === "SESSION_REMINDER_DUE")!;
   const selectedMembershipId = options.members.items.find(
-    (member) => member.displayName.includes("멤버1"),
+    (member) => member.displayName.includes("도윤"),
   )!.membershipId;
 
   const selection = {
@@ -510,8 +524,41 @@ test("session editor disables manual templates that do not match automatic predi
 
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto(`/clubs/reading-sai/app/host/sessions/${openSessionId}/edit`);
+  await page.getByText("모임 알림 발송 내역과 설정").click();
   await expect(page.getByRole("button", { name: /다음 책 공개/ })).toBeDisabled();
 
   await page.goto(`/clubs/reading-sai/app/host/sessions/${feedbackSessionId}/edit`);
+  await page.getByText("모임 알림 발송 내역과 설정").click();
   await expect(page.getByRole("button", { name: /피드백 문서 등록/ })).toBeDisabled();
+});
+
+test("the host previews only unanswered invitations and an outdated link cannot target everyone", async ({ page }, info) => {
+  const sessionId = createOpenSessionFixture();
+  const home = "/clubs/reading-sai/app/host";
+  runMysql(`
+    insert into session_participants(id,club_id,session_id,membership_id,rsvp_status,attendance_status,participation_status)
+    select uuid(),club_id,'${sessionId}',id,if(role='HOST','GOING','NO_RESPONSE'),'UNKNOWN','ACTIVE'
+      from memberships where club_id='${CLUB_ID}' and status='ACTIVE';
+    insert into club_notification_policies(club_id,session_reminder_enabled,updated_by_membership_id)
+    select club_id,false,id from memberships where club_id='${CLUB_ID}' and role='HOST' and status='ACTIVE' limit 1;`);
+  await loginWithGoogleFixture(page, "host@example.com");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(home);
+  await page.getByRole("link", { name: /참석 의사 미응답자에게 공지/ }).first().click();
+  const button = page.getByRole("button", { name: "발송 문안 확인" });
+  await expect(button).toBeVisible();
+  await expect(page.getByText("전체 활성 멤버", { exact: true })).toHaveCount(0);
+  const payload = page.waitForRequest(req => req.url().includes("/notifications/manual/preview"));
+  await button.click();
+  expect((await payload).postDataJSON()).toMatchObject({ sessionId, audience: "RSVP_PENDING", includedMembershipIds: [] });
+  await expect(page.getByRole("dialog", { name: "발송 전 확인" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("pending-preview.png") });
+  await page.keyboard.press("Escape");
+  runMysql(`update session_participants set rsvp_status='GOING' where session_id='${sessionId}'`);
+  await button.click();
+  await expect(page.getByText(/지금 이 채널로 공지를 받을 멤버가 없어요/)).toBeVisible();
+  await page.goto(home + "/notifications?sessionId=old&audience=RSVP_PENDING");
+  await expect(page.getByText(/이 모임에는 미응답자 공지를 보낼 수 없어요/)).toBeVisible();
+  await expect(button).toHaveCount(0);
+  expect(notificationEventCount(sessionId, "SESSION_REMINDER_DUE")).toBe(0);
 });

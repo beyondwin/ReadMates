@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import guestArchiveDetailFixture from "../../../tests/unit/__fixtures__/zod-schemas/guest-archive-detail.json";
-import { GuestArchiveDetailSchema } from "./guest-browse-contracts";
+import guestArchiveListFixture from "../../../tests/unit/__fixtures__/zod-schemas/guest-archive-list.json";
+import withoutExcerpt from "../../../tests/unit/__fixtures__/zod-schemas/guest-archive-list-without-excerpt.json";
+import { guestArchivePageReadView } from "../model/guest-read-views";
+import { GuestArchiveDetailSchema, GuestArchivePageSchema } from "./guest-browse-contracts";
 
 const forbiddenGuestKeys = new Set([
   "membershipId",
@@ -28,7 +31,24 @@ function forbiddenKeysIn(value: unknown): string[] {
   ]);
 }
 
-describe("guest archive detail shared fixture", () => {
+describe("guest archive shared fixtures", () => {
+  it("accepts sessions without a summary without filling the excerpt from other fields", () => {
+    const page = GuestArchivePageSchema.parse(withoutExcerpt);
+    expect(guestArchivePageReadView(page).items[0].summaryExcerpt).toBeUndefined();
+    expect(forbiddenKeysIn(page)).toEqual([]);
+  });
+
+  it("parses the opt-in list excerpt without allowing personal or feedback data", () => {
+    const page = GuestArchivePageSchema.parse(guestArchiveListFixture);
+    expect(page).toEqual(guestArchiveListFixture);
+    expect(guestArchivePageReadView(page).items[0].summaryExcerpt).toBe("공개 요약");
+    expect(forbiddenKeysIn(guestArchiveListFixture)).toEqual([]);
+    expect(() => GuestArchivePageSchema.parse({
+      ...guestArchiveListFixture,
+      items: [{ ...guestArchiveListFixture.items[0], feedbackDocument: {} }],
+    })).toThrow();
+  });
+
   it("parses the generated server fixture with the actual frontend Zod schema", () => {
     expect(GuestArchiveDetailSchema.parse(guestArchiveDetailFixture)).toEqual(guestArchiveDetailFixture);
   });

@@ -40,6 +40,15 @@ ReadMates의 주요 기술 의사결정을 기록한다. 새 결정을 내릴 �
 | [0081](0081-club-stewardship.md) | 클럽 정지와 복구 및 운영권 이관 | Accepted | 2026-12-13 | server, front |
 | [0082](0082-private-passages.md) | 개인 밑줄과 내 기록 보관 | Accepted | 2026-12-13 | server, front |
 | [0083](0083-reading-year.md) | 개인 연간 결산 | Accepted | 2026-12-13 | server, front |
+| [0084](0084-question-identity.md) | 질문 수정과 회차별 식별 | Accepted | 2026-12-16 | session, front |
+| [0085](0085-private-question-drafts.md) | 비공개 질문 초안의 수명 | Accepted | 2026-12-16 | session, front |
+| [0086](0086-meeting-round.md) | 회차 안에서 질문 진행 공유 | Accepted | 2026-12-17 | server, front |
+| [0087](0087-pending-reminders.md) | 참석 의사 미응답자 공지 | Accepted | 2026-12-17 | server, front |
+| [0088](0088-book-polls.md) | 다음 책 투표와 선정 | Accepted | 2026-12-17 | server, front |
+| [0089](0089-feedback-links.md) | 모임 피드백과 내 발언 연결 | Accepted | 2026-12-17 | feedback, front |
+| [0090](0090-book-suggestions.md) | 열린 투표에 책 추천 | Accepted | 2026-12-17 | session, front |
+| [0091](0091-private-reflections.md) | 두 모임의 발언과 개인 회고 | Accepted | 2026-12-17 | feedback, front |
+| [0092](0092-local-reflection-insight.md) | 두 발언의 요청형 AI 해석 | Accepted | 2026-12-17 | feedback, front |
 
 ADR 본문의 경로·명령·검증 결과는 결정 당시 기록입니다. 현재 실행 명령은 [테스트 가이드](../test-guide.md)를 따릅니다. 특히 서버의 기본 `test` task는 비활성화되어 있으므로 `unitTest`, `integrationTest`, `architectureTest` 중 맞는 lane을 선택합니다.
 

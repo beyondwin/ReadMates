@@ -1,3 +1,4 @@
+import type { PrivateDraft } from "../../model/question-draft-state";
 import { MeetingHeading } from "../meeting-heading";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Icon } from "@/features/current-session/ui/current-session-primitives";
@@ -87,11 +88,13 @@ function MobileReadOnlyNotice({ message }: { message: string }) {
 }
 
 export function MobileCurrentSessionBoard({
+  attendance,
   overview,
   session,
   rsvp,
   readingProgress,
   onReadingProgressChange,
+  privateDraft,
   questionInputs,
   questionValidationMessage,
   onQuestionChange,
@@ -122,11 +125,13 @@ export function MobileCurrentSessionBoard({
   isViewer,
   readingLoopSummary,
 }: {
+  attendance?: ReactNode;
   overview?: ReactNode;
   session: CurrentSession;
   rsvp: RsvpStatus;
   readingProgress: number;
   onReadingProgressChange: (value: number) => void;
+  privateDraft?: PrivateDraft;
   questionInputs: QuestionInput[];
   questionValidationMessage: string;
   onQuestionChange: (index: number, value: string) => void;
@@ -168,9 +173,11 @@ export function MobileCurrentSessionBoard({
   return (
     <main className="mobile-only rm-current-session-mobile m-body" data-testid="current-session-mobile">
       <section className="rm-current-session-mobile__hero">
-        <MeetingHeading session={session} />
-        {session.locationLabel && <p>{session.locationLabel}</p>}
-        {meetingUrl ? (
+        <MeetingHeading session={session}>
+          {session.locationLabel && <p>{session.locationLabel}</p>}
+          {attendance}
+        </MeetingHeading>
+        {meetingUrl && (!overview || isViewer) ? (
           <a className="rm-current-session-mobile__meeting" href={meetingUrl} target="_blank" rel="noreferrer">
             <span className="m-row" style={{ gap: 6 }}>
               <Icon name="arrow-up-right" size={14} />
@@ -186,7 +193,10 @@ export function MobileCurrentSessionBoard({
       </section>
 
       {overview}
-      {session.capabilities.canViewPersonalState && <section className="m-sec" role="status">
+      <details className="nr-prep-tools" open={!overview}
+          onToggle={event => { if (event.currentTarget.open) privateDraft?.open(); }}>
+        <summary>{isViewer ? "내 기록과 참석자" : "모임 준비와 참석자"}</summary>
+      {!isViewer && session.capabilities.canViewPersonalState && <section className="m-sec" role="status">
         <div className="m-card-quiet">
           <div className="eyebrow">{readingLoopSummary.label}</div>
           <p className="small" style={{ color: "var(--text-2)", margin: "6px 0 0" }}>
@@ -228,6 +238,7 @@ export function MobileCurrentSessionBoard({
             rsvp={rsvp}
             readingProgress={readingProgress}
             onReadingProgressChange={onReadingProgressChange}
+            privateDraft={privateDraft}
             questionInputs={questionInputs}
             questionValidationMessage={questionValidationMessage}
             onQuestionChange={onQuestionChange}
@@ -264,6 +275,7 @@ export function MobileCurrentSessionBoard({
           />
         </ReadOnlyFieldset>
       ) : null}
+      </details>
     </main>
   );
 }

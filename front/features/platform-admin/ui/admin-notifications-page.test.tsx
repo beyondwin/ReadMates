@@ -79,6 +79,31 @@ function renderPage(overrides: Partial<ComponentProps<typeof AdminNotificationsP
 }
 
 describe("AdminNotificationsPage", () => {
+  const idle = { pending: 0, active: 0, failed: 0, dead: 0, sentOrPublishedLast24h: 0 };
+  const quietSnapshot = {
+    ...snapshot,
+    outboxSummary: idle,
+    deliverySummary: idle,
+    relaySummary: { publishing: 0, sending: 0, stalePublishing: 0, staleSending: 0 },
+    failureClusters: [],
+  };
+
+  it("collapses both empty ledgers only when there is no activity", () => {
+    renderPage({ snapshot: quietSnapshot, events: [], deliveries: [] });
+    expect(screen.getByText("조회한 범위에 발송 내역이 없어요.")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "전달 이력" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { outboxSummary: { ...idle, pending: 1 } },
+    { deliverySummary: { ...idle, dead: 1 } },
+    { relaySummary: { ...quietSnapshot.relaySummary, staleSending: 1 } },
+  ])("keeps the operations summary visible with empty rows and activity %o", (activity) => {
+    renderPage({ snapshot: { ...quietSnapshot, ...activity }, events: [], deliveries: [] });
+    expect(screen.getByText("발송 대기")).toBeVisible();
+    expect(screen.getByRole("region", { name: "전달 이력" })).toBeVisible();
+  });
+
   it("renders summary and failure clusters", () => {
     renderPage();
 
@@ -89,6 +114,7 @@ describe("AdminNotificationsPage", () => {
 
   it("uses supporting copy for replay expiry and runtime summaries", () => {
     renderPage({ replayPreview });
+    expect(screen.getByRole("group", { name: "재처리 대상 확인" })).toHaveFocus();
 
     expect(screen.getByText(/^만료 /)).toHaveClass("small");
     expect(screen.getByText(/^자동 발송 · 시도 2 ·/)).toHaveClass("small");

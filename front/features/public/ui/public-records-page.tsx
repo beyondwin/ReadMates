@@ -25,7 +25,7 @@ function PublicRecordIndexRow({
       state={readmatesReturnState({ href: publicRecordsHref(publicBasePath), label: "공개 기록" })}
       className="rm-record-row public-record-index-row"
     >
-      <BookCover title={display.title} author={display.author} imageUrl={session.bookImageUrl} width={72} />
+      <BookCover decorative title={display.title} author={display.author} imageUrl={session.bookImageUrl} width={72} />
       <span className="public-record-index-row__body">
         <span className="public-record-index-row__meta">
           {session.sessionNumber}회 &nbsp; / &nbsp; {display.date.replace(/^\d{4}\.(\d{2})\.(\d{2})$/, "$1월 $2일")}
@@ -111,8 +111,7 @@ export default function PublicRecordsPage({
                 아직 발행된 공개 기록이 없습니다
               </div>
               <p className="body" style={{ margin: "12px 0 0" }}>
-                아직 공개된 기록이 없어도 이 자리는 열어둡니다. 모임 이후 발행된 요약과 한줄평이 생기면 이 목록에서 먼저
-                볼 수 있습니다.
+                클럽에서 첫 기록을 공개하면 이곳에서 읽을 수 있어요.
               </p>
               <Link to={publicAboutHref(publicBasePath)} className="btn btn-ghost btn-sm" style={{ marginTop: 18 }}>
                 클럽 소개 보기

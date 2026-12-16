@@ -2,6 +2,7 @@ import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react";
 
 export type MemberHomeLinkComponentProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   to: string;
+  state?: { questionSource: string };
   children?: ReactNode;
 };
 

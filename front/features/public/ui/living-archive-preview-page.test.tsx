@@ -83,6 +83,7 @@ describe("LivingArchivePreviewPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "책 사이에 사람이 남습니다" })).toBeVisible();
     expect(screen.getByText("서로 다른 문장이 한 권의 기억이 됩니다")).toBeVisible();
     expect(screen.getByRole("img", { name: "ReadMates" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "ReadMates" })).toHaveAttribute("href", "/clubs/reading-sai");
     expect(screen.getByRole("region", { name: "읽는사이 공개 기록 서가" })).toBeVisible();
     expect(screen.queryByLabelText("메뉴")).toBeNull();
 
@@ -91,12 +92,12 @@ describe("LivingArchivePreviewPage", () => {
     expect(recordsLinks[0]).toHaveAttribute("href", "/clubs/reading-sai/records");
 
     expect(screen.getAllByTestId("archive-spine")).toHaveLength(model.sessions.length);
-    expect(screen.getAllByTestId("reader-trace")).toHaveLength(model.readerTraces.length);
+    expect(screen.getAllByTestId("reader-trace")).toHaveLength(model.readerTraces.length - 1);
 
     const traceList = screen.getByRole("list", { name: "최근 공개 기록에 남은 독자 문장" });
     const traceItems = within(traceList).getAllByRole("listitem");
-    expect(traceItems).toHaveLength(model.readerTraces.length);
-    model.readerTraces.forEach((trace, index) => {
+    expect(traceItems).toHaveLength(model.readerTraces.length - 1);
+    model.readerTraces.slice(1).forEach((trace, index) => {
       expect(within(traceItems[index]!).getByRole("img", { name: `${trace.authorName} 초상` })).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.authorName)).toBeVisible();
       expect(within(traceItems[index]!).getByText(trace.text)).toBeVisible();
@@ -145,6 +146,7 @@ describe("LivingArchivePreviewPage", () => {
 
   it("preserves the baseline club destination for unscoped preview entry actions", () => {
     renderPreview(model, "");
+    expect(screen.getByRole("link", { name: "ReadMates" })).toHaveAttribute("href", "/");
 
     const invitation = screen.getByRole("complementary", { name: "멤버 참여 안내" });
     expect(within(invitation).getByRole("link", { name: "둘러보기" })).toHaveAttribute(

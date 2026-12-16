@@ -1,3 +1,4 @@
+import type { PrivateDraft } from "../../model/question-draft-state";
 import { Icon, SaveFeedback } from "@/features/current-session/ui/current-session-primitives";
 import { ReadingPaceNote } from "@/features/current-session/ui/current-session-panels";
 import { QuestionEditor, type QuestionInput } from "@/features/current-session/ui/current-session-question-editor";
@@ -26,6 +27,7 @@ export function MobilePrepSegment({
   readingProgress,
   onReadingProgressChange,
   passagesLink,
+  privateDraft,
   questionInputs,
   questionValidationMessage,
   onQuestionChange,
@@ -45,6 +47,7 @@ export function MobilePrepSegment({
   readingProgress: number;
   onReadingProgressChange: (value: number) => void;
   passagesLink?: React.ReactNode;
+  privateDraft?: PrivateDraft;
   questionInputs: QuestionInput[];
   questionValidationMessage: string;
   onQuestionChange: (index: number, value: string) => void;
@@ -157,6 +160,7 @@ export function MobilePrepSegment({
       {passagesLink}
       <QuestionEditor
         variant="mobile"
+        privateDraft={privateDraft}
         questionInputs={questionInputs}
         writtenQuestionCount={writtenQuestionCount}
         validationMessage={questionValidationMessage}
@@ -168,7 +172,7 @@ export function MobilePrepSegment({
         disabled={!canWrite}
       />
 
-      <MobilePrepMeta session={session} rsvp={rsvp} readingProgress={readingProgress} writtenQuestionCount={writtenQuestionCount} />
+      <MobilePrepMeta session={session} rsvp={rsvp} readingProgress={readingProgress} writtenQuestionCount={privateDraft ? session.myQuestions.length : writtenQuestionCount} />
     </>
   );
 }

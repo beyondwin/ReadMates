@@ -1,3 +1,4 @@
+import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import { MeetingHeading } from "./meeting-heading";
 import { MeetingActions } from "./meeting-actions";
 import type {
@@ -19,14 +20,14 @@ import type { ReadmatesReturnState, ReadmatesReturnTarget } from "@/shared/routi
 import type { HostPrepPace } from "@/features/host/model/host-prep-pace";
 import type { HostSessionAttentionData } from "@/features/host/model/host-session-ledger-model";
 import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
-import { SessionTimingIdentity } from "@/shared/ui/session-identity";
+import { ReaderIcon } from "@readmates/design-system";
 import { HostSessionAttentionSummary } from "../host-session-ledger";
 import { HostNotificationLedger } from "./host-notification-ledger";
 import { HostPrepPaceNote } from "./host-prep-pace-note";
 import { QuickAction } from "./quick-action";
 import { newSessionHref, quickActions, SESSION_REQUIRED_REASON } from "./constants";
 import { badgeClass, type CurrentSession } from "./dashboard-helpers";
-import { Icon, MissingCurrentSessionMembersAlert } from "./shared-sections";
+import { MissingCurrentSessionMembersAlert } from "./shared-sections";
 import {
   UpcomingActionMessage,
   UpcomingSessionMobileCard,
@@ -68,7 +69,7 @@ export function MobileHostDashboard({
   phase,
   nextAction: _nextAction,
   prepPace,
-  currentMembershipId: _currentMembershipId,
+  participates,
   hasCurrentSession: _hasCurrentSession,
   upcomingSessions,
   recordAttention,
@@ -95,7 +96,7 @@ export function MobileHostDashboard({
   phase: SessionPhase;
   nextAction: NextOperationAction;
   prepPace: HostPrepPace;
-  currentMembershipId: string | null | undefined;
+  participates: boolean;
   hasCurrentSession: boolean;
   upcomingSessions: HostSessionListItem[];
   recordAttention: HostSessionAttentionData | null;
@@ -108,7 +109,6 @@ export function MobileHostDashboard({
   hostDashboardReturnTarget: ReadmatesReturnTarget;
   readmatesReturnState: (target: ReadmatesReturnTarget) => ReadmatesReturnState;
 }) {
-  void _currentMembershipId;
   void _hasCurrentSession;
 
   const priorityItems = getHostDashboardPriorityItems({
@@ -133,7 +133,7 @@ export function MobileHostDashboard({
     <section className="m-sec rm-host-mobile-priority" aria-labelledby="host-mobile-priority-title">
       <div className="m-eyebrow-row">
         <h2 id="host-mobile-priority-title">지금 할 일</h2>
-        <span className="tiny">최대 3건</span>
+        {pending.length > 1 && <span className="tiny">{pending.length}건</span>}
       </div>
       {session && (
         <div className="rm-host-mobile-priority__state">
@@ -144,8 +144,8 @@ export function MobileHostDashboard({
       <HostPrepPaceNote pace={prepPace} />
       <ol className="rm-host-mobile-priority__list">
         {!pending.length && <li>지금 처리할 다른 일이 없습니다.</li>}
-        {pending.map((item) => (
-          <li key={item.id} className={`rm-host-mobile-priority__item rm-host-mobile-priority__item--${item.tone}`}>
+        {pending.map((item, index) => (
+          <li key={item.id} data-secondary={index > 0} className={`rm-host-mobile-priority__item rm-host-mobile-priority__item--${item.tone}`}>
             {item.id === "missing-members" && missingMembers ? (
               <MissingCurrentSessionMembersAlert
                 alert={missingMembers}
@@ -202,7 +202,7 @@ export function MobileHostDashboard({
           >
             {session ? (
               <>
-                <SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} />
+                <div className="rm-sr-only"><SessionTimingIdentity sessionNumber={session.sessionNumber} date={session.date} /></div>
                 <p className="nr-host-when">
                   {formatDateOnlyLabel(session.date)} · {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
                 </p>
@@ -233,7 +233,7 @@ export function MobileHostDashboard({
                 className="rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--icon"
                 aria-label="모임 정보 열기"
               >
-                <Icon name="arrow-right" size={16} />
+                <ReaderIcon name="pen" size={18} />
               </LinkComponent>
             ) : null}
           </div>
@@ -244,16 +244,16 @@ export function MobileHostDashboard({
               className="btn btn-primary rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--create"
             >
               <span>새 모임 만들기</span>
-              <Icon name="arrow-right" size={14} />
+              <ReaderIcon name="next" size={16} />
             </LinkComponent>
           )}
-          {session && (
-            <MeetingActions sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
-          )}
         </article>
+        {session && (
+            <MeetingActions participates={participates} pendingCount={noResponseCount} sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
+        )}
+        {(session || pending.length > 0) && priorities}
       </section>
 
-      {(session || pending.length > 0) && priorities}
 
       <details className="m-sec rm-host-mobile-disclosure">
         <summary>
@@ -283,7 +283,7 @@ export function MobileHostDashboard({
             <HostSessionAttentionSummary page={recordAttention} LinkComponent={LinkComponent} />
             <LinkComponent to="/app/host/sessions" className="rm-host-attention__all">
               <span>모임 기록 전체 보기</span>
-              <Icon name="arrow-right" size={14} />
+              <ReaderIcon name="next" size={16} />
             </LinkComponent>
           </>
         )}
@@ -324,12 +324,6 @@ export function MobileHostDashboard({
           </button>
         ) : null}
         {upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} mobile /> : null}
-        <h3 className="rm-host-mobile-flow__subheading">운영 흐름</h3>
-        <ol className="rm-host-mobile-flow__steps" aria-label="현재 운영 단계">
-          {checklistView.highlighted.map((item) => (
-            <MobileChecklistRow key={item.id} item={item} />
-          ))}
-        </ol>
         <details className="rm-host-mobile-flow__details">
           <summary>전체 운영 일정 {checklistView.all.length}단계</summary>
           <ol aria-label="전체 운영 일정">

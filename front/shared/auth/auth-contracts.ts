@@ -1,3 +1,5 @@
+import type { CurrentSessionReadView } from "@/shared/model/current-session-read-view";
+
 export type MemberRole = "HOST" | "MEMBER";
 export type MembershipStatus = "INVITED" | "VIEWER" | "ACTIVE" | "SUSPENDED" | "LEFT" | "INACTIVE";
 export type ApprovalState = "ANONYMOUS" | "VIEWER" | "ACTIVE" | "SUSPENDED" | "INACTIVE";
@@ -39,6 +41,10 @@ export type AuthJoinedClub = {
   role: MemberRole;
   status: MembershipStatus;
   primaryHost: string | null;
+  currentSession?: Pick<
+    CurrentSessionReadView,
+    "bookTitle" | "bookAuthor" | "bookImageUrl" | "date" | "startTime" | "myRsvpStatus"
+  > | null;
 };
 
 export type AuthPlatformAdmin = {

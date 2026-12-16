@@ -1,3 +1,4 @@
+import { clubEntryPath } from "@/shared/routing/scoped-app-link-target";
 
 import { InvitationGuide } from "@/shared/ui/invitation-guide";
 import { clubMembershipStatus, useAuth } from "@/shared/auth/auth-state";
@@ -46,8 +47,14 @@ export function LoginCard({
   const auth = useAuth();
   const signedIn = auth.status === "ready" && auth.auth.authenticated;
   const status = signedIn && joinClub ? clubMembershipStatus(auth.auth, joinClub) : null;
+  const suspendedEntry = joinClub && requestedReturnTo && status === "SUSPENDED" ? clubEntryPath(joinClub, status) : null;
   const alreadyJoined = status === "ACTIVE" || status === "VIEWER" || status === "SUSPENDED";
   const resume = signedIn && !chooseAccount && !initialError && (!requestedReturnTo || !joinClub || alreadyJoined);
+  const browseAction = browseHref && (
+    <a className="btn btn-ghost btn-lg" href={alreadyJoined ? "/app" : browseHref}>
+      {alreadyJoined ? "내 클럽 열기" : signedIn ? "이 클럽 둘러보기" : "게스트로 둘러보기"}
+    </a>
+  );
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(initialError);
 
@@ -68,7 +75,8 @@ export function LoginCard({
 
       <h1 className="h1 editorial">다시 만나 반가워요.</h1>
       <p className="body auth-card__lede">
-        {resume ? "참여 중인 클럽에서 읽기를 이어 가세요."
+        {resume && suspendedEntry ? "이 클럽에서의 활동이 정지됐어요."
+          : resume ? "참여 중인 클럽에서 읽기를 이어 가세요."
           : signedIn && joinClub ? "이 클럽에 참여할 계정을 확인하세요." : "Google 계정으로 내 클럽을 확인하세요."}
       </p>
       {error ? (
@@ -78,8 +86,8 @@ export function LoginCard({
       ) : null}
       {resume ? (
         <div className="auth-card__actions auth-card__actions--primary">
-          <a className="btn btn-primary btn-lg" href={requestedReturnTo ?? "/app"}>
-            {requestedReturnTo ? "이어서 보기" : "내 클럽 열기"}
+          <a className="btn btn-primary btn-lg" href={suspendedEntry ?? requestedReturnTo ?? "/app"}>
+            {suspendedEntry ? "멤버십 확인" : requestedReturnTo ? "이어서 보기" : "내 클럽 열기"}
           </a>
         </div>
       ) : !showGoogleLogin ? (
@@ -104,11 +112,11 @@ export function LoginCard({
             <button className="btn btn-primary btn-lg" type="button" onClick={() => void onCopyLoginUrl?.()}>
               로그인 주소 복사
             </button>
-            {browseHref ? (
-              <a className="btn btn-ghost btn-lg" href={browseHref}>
-                게스트로 둘러보기
-              </a>
-            ) : null}
+            <details className="nr-login-help">
+              <summary>계정 복구</summary>
+              <p>가입할 때 사용한 Google 계정으로 로그인하면 기존 기록을 이어서 볼 수 있어요.</p>
+            </details>
+            {browseAction}
             {joinClub && joinReturnTo ? (
               <MemberStartLink className="btn btn-ghost btn-lg" returnTo={joinReturnTo} clubSlug={joinClub} chooseAccount={chooseAccount}>
                 {googleLoginLabel}
@@ -131,24 +139,16 @@ export function LoginCard({
           <InvitationGuide>
             <a href="/">클럽 둘러보기</a>
           </InvitationGuide>
-          {browseHref ? (
-            <a className="btn btn-ghost btn-lg" href={browseHref}>
-              게스트로 둘러보기
-            </a>
-          ) : null}
+          <details className="nr-login-help">
+            <summary>계정 복구</summary>
+            <p>가입할 때 사용한 Google 계정으로 로그인하면 기존 기록을 이어서 볼 수 있어요.</p>
+          </details>
+          {browseAction}
         </div>
       )}
       {showDevLogin ? (
-        <div className="auth-dev-panel" aria-label="로컬 개발 전용 로그인">
-          <div className="row-between auth-dev-panel__head">
-            <p className="eyebrow">Local development only</p>
-            <span className="badge badge-warning">프로덕션 제외</span>
-          </div>
-          <p className="small auth-dev-panel__copy">
-            {showGoogleLogin
-              ? "로컬 fixture 계정으로만 사용하는 개발용 shortcut입니다. 실제 운영 로그인은 위 Google OAuth 경로를 사용합니다."
-              : "로컬 fixture 계정으로만 사용하는 개발용 shortcut입니다. 실제 Google 자격 증명은 브라우저에 노출하지 않습니다."}
-          </p>
+        <details aria-label="로컬 개발 전용 로그인" className="auth-dev-panel" open={!showGoogleLogin}>
+          <summary>개발 계정으로 로그인</summary>
           <div className="auth-card__actions auth-dev-panel__actions">
             {devAccounts.map((account) => (
               <button
@@ -162,7 +162,7 @@ export function LoginCard({
               </button>
             ))}
           </div>
-        </div>
+        </details>
       ) : null}
     </section>
   );

@@ -18,11 +18,14 @@ export function recommendedClubEntryUrl(auth: ClubEntryAuth) {
     return "/login";
   }
 
+  const usable = usableJoinedClubs(auth.joinedClubs);
+  // "내 클럽" must still open the list when the only membership is suspended.
+  if (usable.length === 1 && usable[0].status === "SUSPENDED") return null;
+
   if (auth.recommendedAppEntryUrl && isSafeRecommendedEntryUrl(auth.recommendedAppEntryUrl)) {
     return auth.recommendedAppEntryUrl;
   }
 
-  const usable = usableJoinedClubs(auth.joinedClubs);
   if (usable.length === 1) {
     return `/clubs/${encodeURIComponent(usable[0].clubSlug)}/app`;
   }

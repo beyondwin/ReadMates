@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { AdminOperationsView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import {
+  episodeElapsed,
+  hasSourceIssue,
+  type OperationHistoryEvent,
+  type AdminOperationsView,
+} from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminOperationsInspector } from "./admin-operations-inspector";
 import { AdminOperationsQueue } from "./admin-operations-queue";
 
-type HistoryEvent = {
-  fromState: string | null;
-  toState: string;
-  action: string | null;
-  reasonCode: string;
-  occurredAt: string;
-  caseVersion: number;
-};
-
 type Props = {
   view: AdminOperationsView;
-  history: readonly HistoryEvent[];
+  history: readonly OperationHistoryEvent[];
   lifecycleControls: ReactNode;
   detailLoading?: boolean;
   detailUnavailable?: boolean;
@@ -78,6 +74,7 @@ export function AdminOperationMobileDetail({
         </button>
         <AdminOperationsInspector
           selectedCase={view.selectedCase}
+          elapsed={episodeElapsed(view, history)}
           history={history}
           lifecycleControls={lifecycleControls}
           detailLoading={detailLoading}
@@ -91,6 +88,7 @@ export function AdminOperationMobileDetail({
   return (
     <div ref={listContainerRef} className="admin-operation-mobile-detail">
       <AdminOperationsQueue
+        incomplete={hasSourceIssue(view.sources)}
         items={view.items}
         selectedCaseId={view.selectedCaseId}
         onSelectCase={(caseId) => {

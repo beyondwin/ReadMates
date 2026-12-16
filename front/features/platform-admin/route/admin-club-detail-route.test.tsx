@@ -60,6 +60,19 @@ describe("AdminClubDetailRoute", () => {
     expect(screen.getByText(/해당 클럽을 찾을 수 없습니다/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["ACTIVE", "PUBLIC", true], ["ACTIVE", "PRIVATE", false], ["SUSPENDED", "PUBLIC", false],
+  ] as const)("checks public access for %s / %s", (status, publicVisibility, visible) => {
+    renderRoute("c-1", [{
+      clubId: "c-1", slug: "alpha", name: "Alpha", tagline: "", about: "",
+      status, publicVisibility, domainCount: 0, domainActionRequiredCount: 0,
+      notificationFailureCount: 0, aiFailureCount: 0, firstHostOnboardingState: "ASSIGNED",
+    }]);
+    const link = screen.queryByRole("link", {name: "공개 소개 확인"});
+    if (visible) expect(link).toHaveAttribute("href", "/clubs/alpha/about");
+    else expect(link).toBeNull();
+  });
+
   it("renders club summary for a known club", () => {
     const { container } = renderRoute("c-1", [{
       clubId: "c-1", slug: "alpha", name: "Alpha", tagline: "", about: "",

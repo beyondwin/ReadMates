@@ -86,16 +86,20 @@ const selectedSupportProps: AdminSupportWorkbenchProps = {
 };
 
 test("AdminSupportWorkbench renders selected support grant risk review", async ({ mount, page }) => {
+  await page.setViewportSize({ width: 480, height: 900 });
   await page.clock.setFixedTime(new Date("2026-06-25T09:30:00Z"));
 
   const component = await mount(
-    <div style={{ width: 480 }}>
-      <AdminSupportWorkbench {...selectedSupportProps} />
+    <div className="nr-reader nr-admin" style={{ paddingInline: 20 }}>
+      <main className="admin-shell__main">
+        <AdminSupportWorkbench {...selectedSupportProps} />
+      </main>
     </div>,
   );
 
   await expect(component.getByText("지원 접근 권한을 발급할 준비가 되었습니다.")).toBeVisible();
   await expect(component.getByRole("button", { name: "발급" })).toBeEnabled();
+  expect(await component.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await sizeOf(component.locator(".label").first())).toBeGreaterThanOrEqual(14);
   expect(await sizeOf(component.locator(".admin-support-workbench__results em").first())).toBeGreaterThanOrEqual(14);
   expect(await sizeOf(component.locator(".admin-support-workbench__ledger-row .small").first())).toBeGreaterThanOrEqual(14);

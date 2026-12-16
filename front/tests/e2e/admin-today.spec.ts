@@ -132,3 +132,24 @@ test("support can inspect a case without lifecycle controls", async ({ page }) =
   await expect(page.getByRole("button", { name: "확인 처리" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "해결 확인" })).toHaveCount(0);
 });
+
+test("mobile shows every linked queue condition and resets the selection in one step", async ({ page }) => {
+  await routePlatformAdminToday(page, "OWNER");
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/admin/today?state=open,acknowledged&source=notification,closing_risk&severity=critical,warning&assignee=me");
+  await expect(page.getByText("미확인 · 확인됨")).toBeVisible();
+  await expect(page.getByText("알림 · 회차 마감")).toBeVisible();
+  await expect(page.getByText("긴급 · 경고")).toBeVisible();
+  await expect(page.getByRole("button", { name: "미확인", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("checkbox", { name: "내 담당만" })).toBeChecked();
+  await expect(page.locator(".admin-command-status")).toBeHidden();
+  await page.getByRole("button", { name: "메뉴", exact: true }).click();
+  await expect(page.locator(".admin-command-status")).toContainText("전체 미해결 1건");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".admin-command-status")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "조건 초기화" }).click();
+  await expect(page).toHaveURL(/\/admin\/today$/);
+  await expect(page.getByRole("button", { name: "전체", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("알림 · 회차 마감")).toHaveCount(0);
+});

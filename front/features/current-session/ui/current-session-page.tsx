@@ -1,6 +1,7 @@
+import type { PrivateDraft } from "../model/question-draft-state";
 import { MeetingHeading } from "./meeting-heading";
 import { MeetingPaper } from "./meeting-paper";
-import { MeetingOverview, type MeetingTarget } from "./meeting-overview";
+import { MeetingAttendance, MeetingOverview, ViewerMeetingOverview, type MeetingTarget } from "./meeting-overview";
 import { OneLineReviewPanel } from "./one-line-review-panel";
 import { type CSSProperties, type KeyboardEvent, useEffect, useState } from "react";
 import { MobileCurrentSessionBoard, type MobileSessionTab } from "@/features/current-session/ui/current-session-mobile";
@@ -80,6 +81,7 @@ type PreparationDrafts = {
 type CurrentSessionPageProps = {
   panel?: string | null;
   questionNumber?: number;
+  privateDraft?: PrivateDraft;
   drafts?: PreparationDrafts;
   auth?: CurrentSessionAuth;
   data: CurrentSessionPageData;
@@ -90,6 +92,7 @@ type CurrentSessionPageProps = {
 
 export function CurrentSessionPage({
   drafts,
+  privateDraft,
   panel,
   questionNumber = 1,
   auth,
@@ -106,6 +109,7 @@ export function CurrentSessionPage({
     <CurrentSessionBoard
       key={data.currentSession.sessionId}
       internalLinkComponent={internalLinkComponent}
+      privateDraft={privateDraft}
       drafts={drafts}
       panel={panel}
       questionNumber={questionNumber}
@@ -148,6 +152,7 @@ export function CurrentSessionEmpty({
 export function CurrentSessionBoard({
   internalLinkComponent: InternalLink = AnchorInternalLink,
   drafts,
+  privateDraft,
   panel,
   questionNumber = 1,
   session,
@@ -159,6 +164,7 @@ export function CurrentSessionBoard({
   internalLinkComponent?: InternalLinkComponent;
   panel?: string | null;
   questionNumber?: number;
+  privateDraft?: PrivateDraft;
   drafts?: PreparationDrafts;
   auth?: CurrentSessionAuth;
   actions?: CurrentSessionSaveActions;
@@ -166,11 +172,12 @@ export function CurrentSessionBoard({
 }) {
   const [rsvp, setRsvp] = useState<RsvpStatus>(session.myRsvpStatus ?? "NO_RESPONSE");
   const [readingProgress, setReadingProgress] = useState(session.myCheckin?.readingProgress ?? 0);
-  const [questionInputs, setQuestionInputs] = useState<QuestionInput[]>(
+  const [localInputs, setQuestionInputs] = useState<QuestionInput[]>(
     () =>
       drafts?.read("question")?.map((text, index) => ({ clientId: "draft-" + index, text })) ??
       initialQuestionInputs(session.myQuestions),
   );
+  const questionInputs = privateDraft?.inputs ?? localInputs;
   const [questionValidationMessage, setQuestionValidationMessage] = useState("");
   const [longReview, setLongReview] = useState(
     () => drafts?.read("longReview")?.[0] ?? session.myLongReview?.body ?? "",
@@ -215,6 +222,9 @@ export function CurrentSessionBoard({
     };
   }, []);
   const writtenQuestionCount = countWrittenQuestions(questionInputs);
+  const registeredCount = privateDraft ? session.myQuestions.length : writtenQuestionCount;
+  const questionStatus = !privateDraft ? saveStatuses.question
+    : privateDraft.phase === "submitting" ? "saving" : privateDraft.phase === "submitted" ? "saved" : "idle";
   const accessState = getCurrentSessionAccessState(auth, session.capabilities);
   const { isViewer, canReadFeedback } = accessState;
   const canWrite = accessState.canWrite && actions !== undefined;
@@ -223,7 +233,7 @@ export function CurrentSessionBoard({
   const readingLoopSummary = getCurrentSessionReadingLoopSummary({
     rsvp,
     readingProgress,
-    writtenQuestionCount,
+    writtenQuestionCount: registeredCount,
     oneLineReview,
     longReview,
     canWrite,
@@ -252,6 +262,7 @@ export function CurrentSessionBoard({
   };
 
   const changeQuestions = (next: QuestionInput[]) => {
+    if (privateDraft) return privateDraft.edit(next);
     drafts?.write(
       "question",
       next.map((input) => input.text),
@@ -318,6 +329,13 @@ export function CurrentSessionBoard({
     }
 
     setQuestionValidationMessage("");
+    if (privateDraft) {
+      const removed = privateDraft.published.filter(row => row.questionId &&
+        !validQuestionPayload.some(item => item.questionId === row.questionId)).length;
+      if (removed && !window.confirm(`등록한 질문 ${removed}개와 그 질문에 담긴 생각이 삭제돼요. 계속할까요?`)) return;
+      void privateDraft.submit();
+      return;
+    }
     void runSave("question", () => actions?.saveQuestions(validQuestionPayload));
   };
 
@@ -458,9 +476,11 @@ export function CurrentSessionBoard({
 
   function goToMeetingSection(target: MeetingTarget) {
     setMobileTab("prep");
+    const tools = [...document.querySelectorAll<HTMLDetailsElement>(".nr-prep-tools")].find(el => el.offsetWidth);
+    if (tools) tools.open = true;
     const selectors = {
-      rsvp: ".nr-rsvp button",
-      progress: 'input[type="range"]',
+      rsvp: ".nr-prep-tools .nr-rsvp button",
+      progress: '.nr-prep-tools input[type="range"]',
     };
     requestAnimationFrame(() => {
       const field = Array.from(document.querySelectorAll<HTMLElement>(selectors[target])).find(el => el.offsetWidth);
@@ -468,9 +488,19 @@ export function CurrentSessionBoard({
       field?.scrollIntoView({ block: "center" });
     });
   }
-  const overview = canWrite && drafts ? (
-    <MeetingOverview session={session} rsvp={rsvp} progress={readingProgress} questions={writtenQuestionCount}
-      go={goToMeetingSection} internalLinkComponent={InternalLink} />
+  useEffect(() => {
+    if (panel !== "progress" || !canWrite) return;
+    const frame = requestAnimationFrame(() => goToMeetingSection("progress"));
+    return () => cancelAnimationFrame(frame);
+  }, [panel, canWrite]);
+  const attendance = canWrite && drafts ? (
+    <MeetingAttendance session={session} rsvp={rsvp} go={goToMeetingSection} />
+  ) : null;
+  const overview = isViewer ? (
+    <ViewerMeetingOverview session={session} internalLinkComponent={InternalLink} />
+  ) : canWrite && drafts ? (
+    <MeetingOverview session={session} progress={readingProgress} questions={registeredCount}
+      isHost={auth?.role === "HOST"} go={goToMeetingSection} internalLinkComponent={InternalLink} />
   ) : null;
   const passagesLink = canWrite && drafts ? (
     <InternalLink className="nr-current-passages" href={"/app/me/reading?book="+session.sessionId}>
@@ -504,16 +534,18 @@ export function CurrentSessionBoard({
         session={session}
         link={InternalLink}
         writable={canWrite}
+        canOpenQuestion={!isViewer}
         questionNumber={questionNumber}
         passages={passagesLink}
         questions={{
-          questionInputs, writtenQuestionCount, validationMessage: questionValidationMessage,
-          saveStatus: saveStatuses.question, onChangeQuestion: updateQuestionInput,
+          privateDraft, questionInputs, writtenQuestionCount, validationMessage: questionValidationMessage,
+          saveStatus: questionStatus, onChangeQuestion: updateQuestionInput,
           onAddQuestion: addQuestionInput, onRemoveQuestion: removeQuestionInput, onSaveQuestions: handleSaveQuestions,
         }}
-        line={<OneLineReviewPanel linesLink={linesLink} oneLineReview={oneLineReview} saveStatus={saveStatuses.oneLineReview}
+        backdrop={<><MeetingHeading session={session}>{session.locationLabel && <p>{session.locationLabel}</p>}{attendance}</MeetingHeading>{overview}</>}
+        line={<OneLineReviewPanel bookTitle={session.bookTitle} linesLink={linesLink} oneLineReview={oneLineReview} saveStatus={saveStatuses.oneLineReview}
           onChange={handleOneLineReviewChange} onSave={handleSaveOneLineReview} />}
-        review={<LongReviewPanel longReview={longReview} saveStatus={saveStatuses.longReview}
+        review={<LongReviewPanel compact longReview={longReview} saveStatus={saveStatuses.longReview}
           onChange={handleLongReviewChange} onSave={handleSaveLongReview} />}
       />
     );
@@ -522,6 +554,7 @@ export function CurrentSessionBoard({
   return (
     <>
       <MobileCurrentSessionBoard
+        attendance={attendance}
         overview={overview}
         linesLink={linesLink}
         passagesLink={passagesLink}
@@ -541,7 +574,8 @@ export function CurrentSessionBoard({
         oneLineReview={oneLineReview}
         onOneLineReviewChange={handleOneLineReviewChange}
         checkinSaveStatus={saveStatuses.checkin}
-        questionSaveStatus={saveStatuses.question}
+        privateDraft={privateDraft}
+        questionSaveStatus={questionStatus}
         longReviewSaveStatus={saveStatuses.longReview}
         oneLineReviewSaveStatus={saveStatuses.oneLineReview}
         rsvpSaveStatus={saveStatuses.rsvp}
@@ -559,14 +593,19 @@ export function CurrentSessionBoard({
       />
 
       <main className="desktop-only rm-current-session-desktop" data-guest={!session.capabilities.canViewPersonalState}>
-        <MeetingHeading session={session} />
-        {session.locationLabel && <p className="container">{session.locationLabel}</p>}
+        <MeetingHeading session={session}>
+          {session.locationLabel && <p>{session.locationLabel}</p>}
+          {attendance}
+        </MeetingHeading>
         {overview}
+        <details className="nr-prep-tools" open={!overview}
+          onToggle={event => { if (event.currentTarget.open) privateDraft?.open(); }}>
+          <summary>{isViewer ? "내 기록과 참석자" : "모임 준비와 참석자"}</summary>
         <section className="nr-preparation" aria-labelledby="current-session-prep-heading">
           <div className="container">
             <div className="nr-prepare-head">
-              <h2 id="current-session-prep-heading" className="h2">모임 준비</h2>
-              {session.capabilities.canViewPersonalState && <div role="status">
+              <h2 id="current-session-prep-heading" className="h2">{isViewer ? "내 기록" : "모임 준비"}</h2>
+              {!isViewer && session.capabilities.canViewPersonalState && <div role="status">
                 {readingLoopSummary.label !== "모임 준비" && <strong>{readingLoopSummary.label}</strong>}
                 <span>{readingLoopSummary.body}</span>
               </div>}
@@ -607,7 +646,7 @@ export function CurrentSessionBoard({
                     <div className="eyebrow" id="discussion-questions-heading" style={{ marginBottom: "10px" }}>
                       토론 질문
                     </div>
-                    {drafts && canWrite && (
+                    {drafts && canWrite && !privateDraft && (
                       <p className="nr-draft-note">작성 중인 글은 이 탭에 잠시 보관돼요. 저장을 눌러 제출해 주세요.</p>
                     )}
                     {passagesLink}
@@ -616,7 +655,8 @@ export function CurrentSessionBoard({
                       questionInputs={questionInputs}
                       writtenQuestionCount={writtenQuestionCount}
                       validationMessage={questionValidationMessage}
-                      saveStatus={saveStatuses.question}
+                      privateDraft={privateDraft}
+                      saveStatus={questionStatus}
                       onChangeQuestion={updateQuestionInput}
                       onAddQuestion={addQuestionInput}
                       onRemoveQuestion={removeQuestionInput}
@@ -648,7 +688,7 @@ export function CurrentSessionBoard({
                 <MyStatusCard
                   rsvp={rsvp}
                   readingProgress={readingProgress}
-                  writtenQuestionCount={writtenQuestionCount}
+                  writtenQuestionCount={registeredCount}
                   hasOneLineReview={Boolean(oneLineReview.trim())}
                 />
 
@@ -712,6 +752,7 @@ export function CurrentSessionBoard({
             {boardTab === "longReviews" ? <BoardLongReviews longReviews={session.board.longReviews} /> : null}
           </div>
         </section>
+        </details>
       </main>
     </>
   );

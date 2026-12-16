@@ -62,10 +62,51 @@ describe("AdminAuditLedger", () => {
     await user.click(notificationRow);
 
     const detail = screen.getByRole("region", { name: "감사 이벤트 상세" });
-    expect(within(detail).getByText("selectionHashPrefix")).toBeInTheDocument();
+    expect(within(detail).getByText("재처리 대상 식별값")).toBeInTheDocument();
     expect(detail.textContent).not.toContain("{");
     expect(within(detail).getByText("운영 판단")).toBeInTheDocument();
     expect(within(detail).getByText("기록 보존")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /지원 권한 발급.*성공/ }));
+    expect(within(detail).getByRole("heading", { name: "지원 권한 발급" })).toBeVisible();
+    expect(within(detail).getByText("권한 범위")).toBeVisible();
+    expect(within(detail).getByText("기본 정보 열람")).toBeVisible();
+    expect(screen.queryByText(/support grant/)).toBeNull();
+  });
+
+  it("exposes and clears filters inherited from links to the ledger", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(
+      <AdminAuditLedger
+        page={page}
+        filters={{ range: "7d", actorRole: "HOST", actionCategory: "AI_OPS", sourceSlice: "S6" }}
+        loading={false}
+        error={null}
+        onFilterChange={change}
+        onLoadMore={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/처리자 호스트/)).toHaveTextContent("업무 AI 작업");
+    await user.click(screen.getByRole("button", { name: "조건 초기화" }));
+    expect(change).toHaveBeenCalledWith({ range: "7d" });
+  });
+
+  it("does not call a partial response an empty ledger or expose internal source codes", async () => {
+    const retry = vi.fn();
+    render(
+      <AdminAuditLedger
+        page={{ ...page, items: [], nextCursor: null, summary: { ...page.summary, sourceUnavailableCount: 1, unavailableSources: ["AI_GENERATION"] } }}
+        filters={{ range: "7d" }}
+        loading={false}
+        error={null}
+        onFilterChange={vi.fn()}
+        retry={retry}
+        onLoadMore={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/AI_GENERATION|0건|기록이 없|이벤트가 없/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it("shows partial source unavailable state", () => {

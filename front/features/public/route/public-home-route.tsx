@@ -1,4 +1,5 @@
 import { getPublicClubDisplay } from "@/features/public/model/public-display-model";
+import { READING_SAI_CADENCE } from "../model/public-copy";
 import { BASELINE_PUBLIC_CLUB_SLUG } from "../model/public-url-policy";
 import { directoryQuery } from "../queries/directory-query";
 import { useLoaderData } from "react-router";
@@ -19,11 +20,12 @@ export function PublicHomeRoute() {
   const club = scoped && ready ? direct.data : undefined;
   const display = club && getPublicClubDisplay(club);
   const clubs = display
-    ? [{ name: display.clubName, description: display.tagline, basePath: data.publicBasePath }]
+    ? [{ name: display.clubName, description: display.tagline, cadence: data.clubSlug === BASELINE_PUBLIC_CLUB_SLUG ? READING_SAI_CADENCE : undefined, basePath: data.publicBasePath }]
     : !scoped && ready
       ? (directory.data ?? []).map((entry) => ({
           name: entry.name,
           description: entry.tagline,
+          cadence: entry.slug === BASELINE_PUBLIC_CLUB_SLUG ? READING_SAI_CADENCE : undefined,
           basePath: entry.slug === BASELINE_PUBLIC_CLUB_SLUG ? "" : "/clubs/" + encodeURIComponent(entry.slug),
         }))
       : [];
@@ -32,6 +34,7 @@ export function PublicHomeRoute() {
     <>
       <PublicPageMetadataHead metadata={club && buildPublicClubPageMetadata(club, "home")} />
       <PublicHome
+        scoped={scoped}
         clubs={clubs}
         loading={query.isPending || query.isFetching}
         onRetry={query.isError ? () => void query.refetch() : undefined}

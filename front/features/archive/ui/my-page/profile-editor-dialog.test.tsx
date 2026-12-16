@@ -35,6 +35,21 @@ function mockDesktopFocusGeometry() {
 }
 
 describe("ProfileEditorDialog", () => {
+  it("keeps a direct portrait change on Escape from discard, then saves it in one step", async () => {
+    const user = userEvent.setup();
+    const { onSaveProfile, onClose } = renderEditor({ initialStep: "avatar" });
+    const choice = { name: "돋보기, 돋보기를 든 독자 선택" };
+    await user.click(screen.getByRole("button", choice));
+    await user.click(screen.getByRole("button", { name: "내 공간으로 돌아가기" }));
+    expect(screen.getByRole("button", { name: "계속 편집" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", choice)).toHaveFocus();
+    expect(onSaveProfile).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "초상 저장" }));
+    expect(onSaveProfile).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("retains the membership key when returning to the original portrait", async () => {
     const user = userEvent.setup();
     const { onSaveProfile } = renderEditor({ profile: { ...profile, avatarKey: "mushroom-green-book" } });
@@ -43,7 +58,7 @@ describe("ProfileEditorDialog", () => {
     expect(original).toHaveFocus();
     await user.click(screen.getByRole("button", { name: /^헤드폰,/ }));
     await user.click(original);
-    await user.click(screen.getByRole("button", { name: "선택 완료" }));
+    await user.click(screen.getByRole("button", { name: "선택 후 프로필로" }));
     expect(screen.getByRole("button", { name: "초상 선택, 현재 책 읽는 독자" })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "변경사항 저장" }));
     expect(onSaveProfile).toHaveBeenCalledWith({ ...profile, avatarKey: "mushroom-green-book" });
@@ -84,7 +99,7 @@ describe("ProfileEditorDialog", () => {
       name: "책 읽는 독자, 빨간 책을 펼친 독자 선택",
     }));
     expect(onSaveProfile).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "프로필로 돌아가기" }));
+    await user.click(within(dialog).getByRole("button", { name: "선택 후 프로필로" }));
     await user.click(within(dialog).getByRole("button", { name: "변경사항 저장" }));
     expect(onSaveProfile).toHaveBeenCalledTimes(1);
     expect(onSaveProfile).toHaveBeenCalledWith({ displayName: "새 멤버", avatarKey: "cloud-green-book" });

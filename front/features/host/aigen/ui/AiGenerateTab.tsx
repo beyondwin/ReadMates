@@ -53,6 +53,7 @@ export type AiGenerateTabProps = {
   clubSlug: string;
   expectedDraftRevision?: number | null;
   onCommitted: (result: AiCommitResponse | null) => void;
+  onWriteManually?: () => void;
 };
 
 function sectionEvidence(evidence: AiEvidenceExcerpt[], section: ReviewSection) {
@@ -170,6 +171,7 @@ export function AiGenerateTab({
   clubSlug,
   expectedDraftRevision = null,
   onCommitted,
+  onWriteManually,
 }: AiGenerateTabProps) {
   const membershipId = useContext(HostMembershipId);
   const localDraftId = useCallback(
@@ -191,12 +193,16 @@ export function AiGenerateTab({
   const pendingDraftRef = useRef<AiGenerationDraftEnvelope | null>(null);
   const draftTimerRef = useRef<number | null>(null);
 
-  const modelsQuery = useQuery(availableAiModelsQuery(sessionId, clubSlug));
+  const modelsQuery = useQuery({ ...availableAiModelsQuery(sessionId, clubSlug), retry: false });
+  const disabled = modelsQuery.error instanceof AiGenerationApiError && modelsQuery.error.problem.code === "AI_DISABLED";
   const activeJobId = stage.tag === "active" ? stage.jobId : null;
   const startMutation = useStartAiJobMutation(sessionId, clubSlug);
   const cancelMutation = useCancelAiJobMutation(sessionId, clubSlug);
   const commitMutation = useCommitAiJobMutation(sessionId, activeJobId ?? "", { clubSlug });
-  const recentJobQuery = useQuery({ ...recentAiJobQuery(sessionId, clubSlug), enabled: stage.tag === "idle" });
+  const recentJobQuery = useQuery({
+    ...recentAiJobQuery(sessionId, clubSlug),
+    enabled: stage.tag === "idle" && !modelsQuery.isLoading && !disabled,
+  });
   const jobQuery = useAiGenerationJob(sessionId, activeJobId, { clubSlug });
   const jobStatus = jobQuery.data?.status;
   const jobProblemCode = jobQuery.error instanceof AiGenerationApiError
@@ -468,6 +474,28 @@ export function AiGenerateTab({
     }
     return <GenerationProgressView job={jobQuery.data} cancelling={stage.cancelling} onCancel={() => void handleCancelJob(stage.jobId)} />;
   }
+
+  if (disabled || stage.startError?.code === "AI_DISABLED") {
+    return (
+      <section className="nr-ai-unavailable">
+        <h2>AI 생성이 꺼져 있어요</h2>
+        <p role="status">모임 기록과 피드백을 직접 쓰거나 외부 JSON을 가져올 수 있어요.</p>
+        {onWriteManually && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onWriteManually}>
+            직접 작성하기
+          </button>
+        )}
+        <button type="button" className="btn btn-quiet btn-sm" disabled={modelsQuery.isFetching}
+          onClick={() => {
+            handleRetry();
+            void modelsQuery.refetch();
+          }}>
+          AI 상태 다시 확인
+        </button>
+      </section>
+    );
+  }
+  if (modelsQuery.isLoading) return <p role="status">AI 생성 가능 여부를 확인하고 있어요.</p>;
 
   return (
     <div className="stack" style={{ "--stack": "12px" } as CSSProperties}>

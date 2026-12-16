@@ -76,6 +76,10 @@ Production에서 browser-facing origin은 Cloudflare Pages입니다. 브라우�
 
 로컬 Vite dev server는 `front/vite.config.ts`의 proxy로 같은 구조를 흉내 냅니다. Cloudflare Pages Functions 코드는 production/preview 배포에서 실행되고, 로컬 개발에서는 Vite proxy가 `/api/bff/**`, `/oauth2/authorization/**`, `/login/oauth2/code/**`를 backend로 넘깁니다. 로컬 proxy도 browser-supplied club context header를 제거하고 `clubSlug` query에서 검증한 slug만 trusted header로 다시 붙입니다.
 
+## 개인 회고의 AI 질문
+
+[ADR-0092](adr/0092-local-reflection-insight.md)에 따라 회고 응답의 `analysisAvailable`로 기능 활성화 여부를 알린다. `POST /api/me/reflections/insight`는 본인의 두 발언 연결 ID와 명시적 동의를 받는다. 서버는 각 회차의 참석과 현재 소속, 수락한 연결, 원문을 확인하고 해당 인용문 두 개만 로컬 모델에 보낸다. 모델 대기 중에는 트랜잭션을 열어 두지 않는다. 새 트랜잭션에서 같은 조건과 원문을 다시 확인한 뒤 양쪽 근거가 각 원문에 포함된 결과만 `private, no-store`로 반환한다. 결과를 개인 회고나 피드백에 기록하지 않는다.
+
 ## API 오류 계약과 화면 경계
 
 브라우저가 해석하는 API 오류는 public-safe JSON body를 기준으로 한다.
@@ -181,7 +185,7 @@ notification
 
 | 영역 | 현재 패키지 | 역할 |
 | --- | --- | --- |
-| Web/scheduler/Kafka adapter | `publication.adapter.in.web`, `archive.adapter.in.web`, `feedback.adapter.in.web`, `session.adapter.in.web`, `sessionclosing.adapter.in.web`, `sessionimport.adapter.in.web`, `note.adapter.in.web`, `auth.adapter.in.web`, `notification.adapter.in.web`, `notification.adapter.in.scheduler`, `notification.adapter.in.kafka`, `admin.audit.adapter.in.web`, `admin.health.adapter.in.web`, `admin.operations.adapter.in.web`, `aigen.adapter.in.web`, `aigen.adapter.in.messaging`, `aigen.adapter.in.scheduling`, `shared.adapter.in.web` | HTTP request validation, `CurrentMember` 주입, input use case 호출, scheduler trigger, Kafka listener dispatch, response mapping; shared health endpoint |
+| Web/scheduler/Kafka adapter | `publication.adapter.in.web`, `archive.adapter.in.web`, `feedback.adapter.in.web`, `session.adapter.in.web`, `session.adapter.in.scheduling`, `sessionclosing.adapter.in.web`, `sessionimport.adapter.in.web`, `note.adapter.in.web`, `auth.adapter.in.web`, `notification.adapter.in.web`, `notification.adapter.in.scheduler`, `notification.adapter.in.kafka`, `admin.audit.adapter.in.web`, `admin.health.adapter.in.web`, `admin.operations.adapter.in.web`, `aigen.adapter.in.web`, `aigen.adapter.in.messaging`, `aigen.adapter.in.scheduling`, `shared.adapter.in.web` | HTTP request validation, `CurrentMember` 주입, input use case 호출, scheduler trigger, Kafka listener dispatch, response mapping; shared health endpoint |
 | Security adapter/infrastructure | `auth.adapter.in.security`, `auth.infrastructure.security` | Spring Security `Authentication` 해석, OAuth/session filter, cookie/security wiring |
 | Inbound port | `publication.application.port.in`, `archive.application.port.in`, `feedback.application.port.in`, `session.application.port.in`, `sessionclosing.application.port.in`, `sessionimport.application.port.in`, `note.application.port.in`, `auth.application.port.in`, `notification.application.port.in`, `club.application.port.in`, `admin.audit.application.port.in`, `admin.health.application.port.in`, `admin.operations.application.port.in`, `aigen.application.port.in` | controller, messaging adapter, scheduler가 concrete service 대신 의존하는 use case contract |
 | Application service | `publication.application.service`, `archive.application.service`, `feedback.application.service`, `session.application.service`, `sessionclosing.application.service`, `sessionimport.application.service`, `note.application.service`, `auth.application`/`auth.application.service`, `notification.application.service`, `club.application.service`, `admin.audit.application.service`, `admin.health.application.service`, `admin.operations.application.service`, `aigen.application.service` | command/query orchestration과 권한 확인, retryable side effect 처리 |
@@ -275,11 +279,13 @@ lazy 및 scheduled trigger는 CAS로 설치한 정확히 하나의 in-flight fut
 
 ## Flyway migration 불변성
 
-운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V51`의 44개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다. V49는 [첫 호스트 복구](adr/0075-first-host-recovery.md)를 위해 초대에 마지막 발송 결과를 추가한다. 과거 발송 여부는 알 수 없으므로 빈 값으로 둔다. V50은 관리자 알림 재처리와 전달 상태를 연결한다. [V51](../../server/src/main/resources/db/mysql/migration/V51__club_directory_and_passages.sql)은 소개 동의와 운영 변경 버전, 개인 밑줄을 추가한다. 기존 클럽은 모두 미동의로 시작한다.
+운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V59`의 52개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다. V49는 [첫 호스트 복구](adr/0075-first-host-recovery.md)를 위해 초대에 마지막 발송 결과를 추가한다. 과거 발송 여부는 알 수 없으므로 빈 값으로 둔다. V50은 관리자 알림 재처리와 전달 상태를 연결한다. [V51](../../server/src/main/resources/db/mysql/migration/V51__club_directory_and_passages.sql)은 소개 동의와 운영 변경 버전, 개인 밑줄을 추가한다. 기존 클럽은 모두 미동의로 시작한다.
+
+V52와 V53은 질문 식별과 비공개 초안, V54는 모임 진행, V55는 책 투표, V56은 미응답자 공지, V57은 피드백 발언 연결을 추가한다. V58은 발행 대기·실패 상태를 하나의 조건으로 묶어 다음 시도 시각 순으로 조회하는 인덱스를 추가한다. 알림 릴레이는 `READ COMMITTED`에서 발행할 건수만큼 잠그고 다른 작업자가 점유한 행은 건너뛴다.
 
 과거 migration은 두 개의 보완 통제로 보호한다. `scripts/check-flyway-migration-immutability.py`는 명시한 trusted base ref의 merge base에 존재하던 migration을 현재 index와 worktree까지 비교해 수정·삭제·rename·이동을 merge 전에 차단한다. CI는 pull request의 base SHA와 `main` push의 before SHA를 사용하고, 비교 job에 complete Git history를 제공한다. Flyway는 적용된 database의 `flyway_schema_history` checksum을 startup에 검증해 repository gate 이후의 runtime drift를 다시 차단한다.
 
-위반을 `flyway repair`, baseline 증가, 과거 파일 복원 없는 삭제·rename, 낮거나 재사용한 version으로 우회하지 않는다. checker가 보고한 base 최고 version보다 큰 새 `V{N}__{lower_snake_case_description}.sql` forward-only migration으로 보정한다. Testcontainers는 clean install과 populated V42/V44 schema에서 V49까지의 upgrade를 유지하고, 합성 checksum fixture는 변조 거부와 정상 successor 적용을 검증한다.
+위반을 `flyway repair`, baseline 증가, 과거 파일 복원 없는 삭제·rename, 낮거나 재사용한 version으로 우회하지 않는다. checker가 보고한 base 최고 version보다 큰 새 `V{N}__{lower_snake_case_description}.sql` forward-only migration으로 보정한다. Testcontainers는 clean install과 populated V42/V44 schema에서 V59까지의 upgrade를 유지하고, 합성 checksum fixture는 변조 거부와 정상 successor 적용을 검증한다.
 
 ## 인증과 세션
 
@@ -396,6 +402,22 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 호스트는 `/api/host/sessions/{sessionId}/publish`로 `CLOSED` 세션을 발행합니다. 발행은 같은 club의 publication row가 있고, canonical `access_scope=GUEST_READABLE`이며, `public_summary`가 비어 있지 않을 때만 허용됩니다. `HOST_ONLY`, `DRAFT`, `OPEN`, publication row가 없는 `CLOSED` 세션은 발행할 수 없습니다. `site_visibility=PUBLIC_RECORD`면 compatibility `is_public`과 `published_at`도 함께 맞춥니다.
 
 게시 요청에는 검토한 `liveRevision`과 `liveSessionUpdatedAt`을 보냅니다. [게시 조건](adr/0078-reviewed-publication.md)에 따라 같은 회차의 최신 버전과 수정 시각을 상태 전환 SQL에서 비교합니다. 값이 달라졌거나 반영 이력이 있는데 요청 본문이 없으면 마감 상태를 유지하고 409를 반환합니다. 이미 게시했다면 다시 쓰지 않습니다.
+
+[이번 모임 질문](adr/0084-question-identity.md)은 열린 회차에서 허용된 목록 안에서만 식별합니다. 멤버와 호스트에게는 질문별 `questionId`와 `questionVersion`을 제공합니다. 앱은 질문을 한 번에 등록할 때 `PUT /api/sessions/current/questions`로 작성 중인 `sessionId`, 본인의 `submissionVersion`, `draftVersion`과 질문 목록을 보냅니다. 기존 항목에만 ID를 넣습니다. 순서와 본문을 바꿔도 해당 질문에 담긴 생각은 유지됩니다. ID가 없는 이전 요청은 일치하는 문장이 유일한 경우에만 기존 질문을 유지합니다. 예전 앱은 회차를 생략할 수 있어 오래 열린 탭에는 새로고침이 필요합니다.
+
+[비공개 질문 초안](adr/0085-private-question-drafts.md)은 `preparation_drafts`에 별도로 보관합니다. 홈은 `GET /api/sessions/{sessionId}/me/preparation-drafts`로 본인 원고의 버전과 수정 시각만 조회합니다. 편집과 밑줄 가져오기는 같은 경로 뒤에 `/questions`를 붙여 조회·저장·삭제합니다. 활성 클럽의 열린 회차에서 참여 중인 본인만 접근할 수 있습니다. 등록과 원고 정리는 한 트랜잭션에서 이루어집니다. 버전이 다르면 409로 거절합니다. 삭제 후에도 참여 행의 버전은 유지합니다. 모임 마감, 참여 제외, 소속 종료 또는 마지막 수정 후 30일이 지나면 본문을 삭제합니다. 미등록 원고는 준비율·질문판·게스트 열람 및 기록 내려받기에서 제외합니다. 게스트에게 보일 수 있는 `questions.draft_thought`는 등록한 질문의 부연 설명입니다.
+
+[질문 진행](adr/0086-meeting-round.md)은 참여 중인 호스트가 현재 질문을 고르고 다른 참여자가 따라 읽는 기능입니다. 같은 회차의 진행 버전과 요청 ID로 충돌과 재시도를 처리합니다. 수정한 질문은 다시 대기하고 회차 마감 시 진행 정보를 지웁니다. 지난 기록에서는 본인에게 허용된 질문에 한해 회차와 질문 ID로 원문을 찾습니다.
+
+[미응답자 공지](adr/0087-pending-reminders.md)는 열린 회차의 `RSVP_PENDING` 수신자를 서버에서 결정합니다. 미리보기와 확정 사이에 대상이 바뀌면 다시 확인합니다. 실제 처리 전에도 참석 의사와 발송 자격을 확인합니다. 자동 알림과 겹치거나 정책을 확인할 수 없으면 요청을 거절합니다.
+
+[다음 책 투표](adr/0088-book-polls.md)는 활성 클럽마다 한 건만 진행합니다. 마감과 투표 변경은 같은 행에서 직렬화합니다. 마감 시 유효한 표만 집계하고 개인 표는 지웁니다. 선정한 책을 새 모임에 가져와도 호스트가 직접 저장하기 전에는 회차가 생기지 않습니다.
+
+[책 추천](adr/0090-book-suggestions.md)은 열린 투표에서 `POST /api/book-polls/{id}/candidates`로 제목과 저자를 받습니다. 투표 행을 잠근 후 현재 클럽과 마감 여부를 확인합니다. 같은 책을 다시 보내도 기존 후보와 표를 유지하며 서로 다른 책은 여덟 권까지 추가합니다.
+
+[내 발언 연결](adr/0089-feedback-links.md)은 마감·게시 회차의 최신 피드백 문서에서 호스트가 제안하고 해당 참석자가 수락합니다. 문서 버전과 발언자 키로 연결하고 이름으로 추정하지 않습니다. 다른 독자와 인쇄본에는 개인 연결을 노출하지 않습니다. 철회해도 원문은 남습니다.
+
+[두 모임의 회고](adr/0091-private-reflections.md)는 `/api/me/reflections`에서 읽고 씁니다. 해당 소속의 수락된 연결과 출석 여부를 최신 피드백 문서에 대조하고 발언자의 인용, 관찰, 다음 제안만 반환합니다. 개인 회고는 V59의 `private_reflections`에 연결 ID 순으로 저장합니다. 수정과 삭제에는 이전 버전이 필요합니다. 두 연결 중 하나라도 삭제되면 외래 키로 회고도 삭제합니다. 회고와 원문을 외부 AI로 전송하지 않습니다.
 
 [이번 모임 한줄평](adr/0079-session-lines.md)은 `GET /api/sessions/current/one-line-reviews?sessionId={sessionId}`를 별도로 사용합니다. 조회자와 작성자가 모두 같은 클럽의 활성 소속이고 열린 회차의 활성 참여자인 경우에만 `SESSION`과 `PUBLIC` 글을 제공합니다. 표시 이름, 초상 키, 본인 여부, 본문으로만 구성한 전체 배열입니다. 참여 자격이 없으면 거절합니다. 홈과 이번 모임에서 한줄평을 저장하는 POST는 `sessionId`를 함께 보냅니다. 작성 중에 다른 회차가 열리면 해당 요청으로 새 회차의 한줄평을 변경할 수 없습니다. 회차 ID를 생략한 이전 요청은 현재 회차를 대상으로 합니다. 저장한 글은 공개 가능한 글이며 공개 사이트 노출에는 회차와 사이트의 공개 조건도 필요합니다.
 

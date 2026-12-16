@@ -1,12 +1,12 @@
 package com.readmates.session.adapter.out.persistence
 
 import com.readmates.session.application.CurrentSessionNotOpenException
-import com.readmates.session.application.InvalidQuestionSetException
+import com.readmates.session.application.PreparationConflictException
 import com.readmates.session.application.model.CheckinResult
 import com.readmates.session.application.model.LongReviewResult
 import com.readmates.session.application.model.OneLineReviewResult
 import com.readmates.session.application.model.QuestionResult
-import com.readmates.session.application.model.ReplaceQuestionCommandItem
+import com.readmates.session.application.model.QuestionRevision
 import com.readmates.session.application.model.ReplaceQuestionsCommand
 import com.readmates.session.application.model.ReplaceQuestionsResult
 import com.readmates.session.application.model.RsvpResult
@@ -15,465 +15,289 @@ import com.readmates.session.application.model.SaveLongReviewCommand
 import com.readmates.session.application.model.SaveOneLineReviewCommand
 import com.readmates.session.application.model.SaveQuestionCommand
 import com.readmates.session.application.model.UpdateRsvpCommand
+import com.readmates.session.application.model.revise
+import com.readmates.session.application.port.out.RefreshMeetingRoundPort
 import com.readmates.session.application.port.out.SessionParticipationWritePort
 import com.readmates.shared.db.dbString
+import com.readmates.shared.db.uuid
 import com.readmates.shared.security.AccessDeniedException
 import com.readmates.shared.security.CurrentMember
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
+import java.sql.ResultSet
+import java.time.LocalDateTime
 import java.util.UUID
 
-private data class CurrentQuestionTarget(
-    val sessionId: String,
-    val clubId: String,
-    val membershipId: String,
+private data class WritingTarget(
+    val club: String,
+    val session: String,
+    val membership: String,
+    val submissionVersion: Long,
+    val draftVersion: Long,
+)
+
+private data class SavedQuestion(
+    val revision: QuestionRevision,
+    val createdAt: LocalDateTime,
+    val updatedAt: LocalDateTime,
 )
 
 @Repository
 class JdbcSessionParticipationWriteAdapter(
     private val jdbcTemplate: JdbcTemplate,
+    private val rounds: RefreshMeetingRoundPort,
 ) : SessionParticipationWritePort {
+    // SessionMemberWriteService owns the transaction. Lock the latest open
+    // session and its exact participant before validating either version.
+    private fun target(
+        member: CurrentMember,
+        expectedSessionId: UUID?,
+        editingQuestions: Boolean = false,
+    ): WritingTarget {
+        if (!member.isActive) throw AccessDeniedException("Approved active membership is required")
+        val lock = if (editingQuestions) "for update of s, p for share of c, m" else "for update of p for share of c, s, m"
+        val target =
+            jdbcTemplate
+                .query(
+                    """
+                    select s.id, p.participation_status, p.question_submission_version, p.question_draft_version
+                    from sessions s
+                    join clubs c on c.id = s.club_id and c.status = 'ACTIVE'
+                    join memberships m on m.club_id = c.id and m.id = ? and m.user_id = ? and m.status = 'ACTIVE'
+                    left join session_participants p on p.session_id = s.id and p.club_id = s.club_id and p.membership_id = m.id
+                    where s.club_id = ? and s.state = 'OPEN'
+                    order by s.number desc
+                    limit 1 $lock
+                    """.trimIndent(),
+                    { row, _ -> row.writingTarget(member) },
+                    member.membershipId.dbString(),
+                    member.userId.dbString(),
+                    member.clubId.dbString(),
+                ).singleOrNull() ?: throw CurrentSessionNotOpenException()
+        if (expectedSessionId != null && expectedSessionId.dbString() != target.session) throw CurrentSessionNotOpenException()
+        return target
+    }
+
+    private fun ResultSet.writingTarget(member: CurrentMember): WritingTarget {
+        val participation = getString("participation_status")
+        if (participation == "REMOVED") throw AccessDeniedException("Current session participation is required")
+        if (participation != "ACTIVE") throw CurrentSessionNotOpenException()
+        return WritingTarget(
+            member.clubId.dbString(),
+            getString("id"),
+            member.membershipId.dbString(),
+            getLong("question_submission_version"),
+            getLong("question_draft_version"),
+        )
+    }
+
     override fun updateRsvp(command: UpdateRsvpCommand): RsvpResult {
-        val result = updateMemberRsvp(command.member, command.status)
-        return RsvpResult(status = result.getValue("status"))
+        val target = target(command.member, command.sessionId)
+        jdbcTemplate.update(
+            """
+            update session_participants set rsvp_status = ?, updated_at = utc_timestamp(6)
+            where club_id = ? and session_id = ? and membership_id = ?
+            """.trimIndent(),
+            command.status,
+            target.club,
+            target.session,
+            target.membership,
+        )
+        return RsvpResult(command.status)
     }
 
     override fun saveCheckin(command: SaveCheckinCommand): CheckinResult {
-        val result = saveMemberCheckin(command.member, command.readingProgress)
-        return CheckinResult(readingProgress = result.getValue("readingProgress") as Int)
+        val target = target(command.member, command.sessionId)
+        jdbcTemplate.update(
+            """
+            insert into reading_checkins (id, club_id, session_id, membership_id, reading_progress)
+            values (?, ?, ?, ?, ?)
+            on duplicate key update reading_progress = values(reading_progress), updated_at = utc_timestamp(6)
+            """.trimIndent(),
+            UUID.randomUUID().dbString(),
+            target.club,
+            target.session,
+            target.membership,
+            command.readingProgress,
+        )
+        return CheckinResult(command.readingProgress)
     }
 
     override fun saveQuestion(command: SaveQuestionCommand): QuestionResult {
-        val result = saveMemberQuestion(command.member, command.priority, command.text, command.draftThought)
-        return QuestionResult(
-            priority = result.getValue("priority") as Int,
-            text = result.getValue("text") as String,
-            draftThought = result["draftThought"] as String?,
+        val target = target(command.member, command.sessionId, editingQuestions = true)
+        val existing = savedQuestions(target)
+        val previous = existing.values.find { it.revision.priority == command.priority }?.revision
+        // This legacy endpoint addresses a slot, not an ID. A different text
+        // replaces the slot instead of moving an old link to an unrelated text.
+        val question =
+            if (previous != null && previous.text == command.text) {
+                previous.edit(command.priority, command.text, command.draftThought ?: previous.thought)
+            } else {
+                QuestionRevision(UUID.randomUUID(), command.priority, command.text, command.draftThought, 1)
+            }
+        val retained = existing.values.map { it.revision }.filterNot { it.priority == command.priority }
+        persistQuestions(target, existing, retained + question, false)
+        return question.result()
+    }
+
+    override fun replaceQuestions(command: ReplaceQuestionsCommand): ReplaceQuestionsResult {
+        val target = target(command.member, command.sessionId, editingQuestions = true)
+        if (
+            (command.submissionVersion != null && command.submissionVersion != target.submissionVersion) ||
+            (command.draftVersion != null && command.draftVersion != target.draftVersion)
+        ) {
+            throw PreparationConflictException()
+        }
+
+        if (command.draftVersion != null && expiredDraft(target)) throw PreparationConflictException()
+        val existing = savedQuestions(target)
+        val questions = command.revise(existing.values.map { it.revision })
+        val consumeDraft = command.draftVersion != null
+        persistQuestions(target, existing, questions, consumeDraft)
+        return ReplaceQuestionsResult(
+            questions.map { it.result() },
+            target.submissionVersion + 1,
+            if (consumeDraft) target.draftVersion + 1 else null,
         )
     }
 
-    @Transactional
-    override fun replaceQuestions(command: ReplaceQuestionsCommand): ReplaceQuestionsResult {
-        val result = replaceMemberQuestions(command.member, command.questions)
+    private fun expiredDraft(target: WritingTarget): Boolean =
+        jdbcTemplate
+            .queryForList(
+                """
+                select 1 from preparation_drafts
+                where club_id = ? and session_id = ? and membership_id = ?
+                  and updated_at <= utc_timestamp(6) - interval 30 day
+                for update
+                """.trimIndent(),
+                target.club,
+                target.session,
+                target.membership,
+            ).isNotEmpty()
 
-        @Suppress("UNCHECKED_CAST")
-        val questions = result.getValue("questions") as List<Map<String, Any?>>
-        return ReplaceQuestionsResult(
-            questions =
-                questions.map { question ->
-                    QuestionResult(
-                        priority = question.getValue("priority") as Int,
-                        text = question.getValue("text") as String,
-                        draftThought = question["draftThought"] as String?,
+    private fun savedQuestions(target: WritingTarget): Map<UUID, SavedQuestion> =
+        jdbcTemplate
+            .query(
+                """
+                select id, priority, text, draft_thought, question_version, created_at, updated_at
+                from questions where club_id = ? and session_id = ? and membership_id = ? for update
+                """.trimIndent(),
+                { row, _ ->
+                    SavedQuestion(
+                        QuestionRevision(
+                            row.uuid("id"),
+                            row.getInt("priority"),
+                            row.getString("text"),
+                            row.getString("draft_thought"),
+                            row.getLong("question_version"),
+                        ),
+                        row.getObject("created_at", LocalDateTime::class.java),
+                        row.getObject("updated_at", LocalDateTime::class.java),
                     )
                 },
+                target.club,
+                target.session,
+                target.membership,
+            ).associateBy { it.revision.id }
+
+    private fun persistQuestions(
+        target: WritingTarget,
+        existing: Map<UUID, SavedQuestion>,
+        questions: List<QuestionRevision>,
+        consumeDraft: Boolean,
+    ) {
+        // Priorities are unique and bounded to 1..5. Rebuild the locked set in
+        // one transaction so swapping two full slots preserves IDs and dates.
+        jdbcTemplate.update(
+            "delete from questions where club_id = ? and session_id = ? and membership_id = ?",
+            target.club,
+            target.session,
+            target.membership,
         )
+        questions.forEach { item ->
+            val previous = existing[item.id]
+            jdbcTemplate.update(
+                """
+                insert into questions (
+                  id, club_id, session_id, membership_id, priority, text,
+                  draft_thought, question_version, created_at, updated_at
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, coalesce(?, utc_timestamp(6)), coalesce(?, utc_timestamp(6)))
+                """.trimIndent(),
+                item.id.dbString(),
+                target.club,
+                target.session,
+                target.membership,
+                item.priority,
+                item.text,
+                item.thought,
+                item.version,
+                previous?.createdAt,
+                previous?.takeIf { it.revision == item }?.updatedAt,
+            )
+        }
+        if (consumeDraft) {
+            jdbcTemplate.update(
+                "delete from preparation_drafts where club_id = ? and session_id = ? and membership_id = ?",
+                target.club,
+                target.session,
+                target.membership,
+            )
+        }
+        jdbcTemplate.update(
+            """
+            update session_participants
+            set question_submission_version = question_submission_version + 1,
+                question_draft_version = question_draft_version + ?
+            where club_id = ? and session_id = ? and membership_id = ?
+            """.trimIndent(),
+            if (consumeDraft) 1 else 0,
+            target.club,
+            target.session,
+            target.membership,
+        )
+        rounds.refresh(UUID.fromString(target.club))
     }
 
     override fun saveOneLineReview(command: SaveOneLineReviewCommand): OneLineReviewResult {
-        val result = saveMemberOneLineReview(command.member, command.text, command.sessionId)
-        return OneLineReviewResult(text = result.getValue("text"))
+        val target = target(command.member, command.sessionId)
+        jdbcTemplate.update(
+            """
+            insert into one_line_reviews (id, club_id, session_id, membership_id, text, visibility)
+            values (?, ?, ?, ?, ?, 'PUBLIC')
+            on duplicate key update text = values(text), visibility = values(visibility), updated_at = utc_timestamp(6)
+            """.trimIndent(),
+            UUID.randomUUID().dbString(),
+            target.club,
+            target.session,
+            target.membership,
+            command.text,
+        )
+        return OneLineReviewResult(command.text)
     }
 
     override fun saveLongReview(command: SaveLongReviewCommand): LongReviewResult {
-        val result = saveMemberLongReview(command.member, command.body)
-        return LongReviewResult(body = result.getValue("body"))
-    }
-
-    private fun updateMemberRsvp(
-        member: CurrentMember,
-        status: String,
-    ): Map<String, String> {
-        requireWritableMember(member)
-        val updated =
+        val target = target(command.member, command.sessionId)
+        if (command.body.isBlank()) {
             jdbcTemplate.update(
-                """
-                update session_participants
-                set rsvp_status = ?,
-                    updated_at = utc_timestamp(6)
-                where session_id = (
-                    select sessions.id
-                    from sessions
-                    where sessions.club_id = ?
-                      and sessions.state = 'OPEN'
-                    order by sessions.number desc
-                    limit 1
-                  )
-                  and membership_id = ?
-                  and club_id = ?
-                  and participation_status = 'ACTIVE'
-                """.trimIndent(),
-                status,
-                member.clubId.dbString(),
-                member.membershipId.dbString(),
-                member.clubId.dbString(),
+                "delete from long_reviews where club_id = ? and session_id = ? and membership_id = ?",
+                target.club,
+                target.session,
+                target.membership,
             )
-        if (updated == 0) {
-            throwCurrentSessionWriteException(jdbcTemplate, member)
+            return LongReviewResult("")
         }
-
-        return mapOf("status" to status)
-    }
-
-    private fun saveMemberCheckin(
-        member: CurrentMember,
-        readingProgress: Int,
-    ): Map<String, Any> {
-        requireWritableMember(member)
-        val updated =
-            jdbcTemplate.update(
-                """
-                insert into reading_checkins (
-                  id,
-                  club_id,
-                  session_id,
-                  membership_id,
-                  reading_progress
-                )
-                select
-                  ?,
-                  current_session.club_id,
-                  current_session.id,
-                  session_participants.membership_id,
-                  ?
-                from (
-                  select id, club_id
-                  from sessions
-                  where club_id = ?
-                    and state = 'OPEN'
-                  order by number desc
-                  limit 1
-                ) current_session
-                join session_participants on session_participants.session_id = current_session.id
-                  and session_participants.club_id = current_session.club_id
-                  and session_participants.membership_id = ?
-                  and session_participants.participation_status = 'ACTIVE'
-                on duplicate key update
-                  reading_progress = values(reading_progress),
-                  updated_at = utc_timestamp(6)
-                """.trimIndent(),
-                UUID.randomUUID().dbString(),
-                readingProgress,
-                member.clubId.dbString(),
-                member.membershipId.dbString(),
-            )
-        if (updated == 0) {
-            throwCurrentSessionWriteException(jdbcTemplate, member)
-        }
-
-        return mapOf("readingProgress" to readingProgress)
-    }
-
-    private fun saveMemberQuestion(
-        member: CurrentMember,
-        priority: Int,
-        text: String,
-        draftThought: String?,
-    ): Map<String, Any?> {
-        requireWritableMember(member)
-        val updated =
-            jdbcTemplate.update(
-                """
-                insert into questions (
-                  id,
-                  club_id,
-                  session_id,
-                  membership_id,
-                  priority,
-                  text,
-                  draft_thought
-                )
-                select
-                  ?,
-                  current_session.club_id,
-                  current_session.id,
-                  session_participants.membership_id,
-                  ?,
-                  ?,
-                  ?
-                from (
-                  select id, club_id
-                  from sessions
-                  where club_id = ?
-                    and state = 'OPEN'
-                  order by number desc
-                  limit 1
-                ) current_session
-                join session_participants on session_participants.session_id = current_session.id
-                  and session_participants.club_id = current_session.club_id
-                  and session_participants.membership_id = ?
-                  and session_participants.participation_status = 'ACTIVE'
-                on duplicate key update
-                  text = values(text),
-                  draft_thought = values(draft_thought),
-                  updated_at = utc_timestamp(6)
-                """.trimIndent(),
-                UUID.randomUUID().dbString(),
-                priority,
-                text,
-                draftThought,
-                member.clubId.dbString(),
-                member.membershipId.dbString(),
-            )
-        if (updated == 0) {
-            throwCurrentSessionWriteException(jdbcTemplate, member)
-        }
-
-        return mapOf("priority" to priority, "text" to text, "draftThought" to draftThought)
-    }
-
-    @Transactional
-    private fun replaceMemberQuestions(
-        member: CurrentMember,
-        replacements: List<ReplaceQuestionCommandItem>,
-    ): Map<String, Any> {
-        requireWritableMember(member)
-        val questions = replacements.map { it.copy(text = it.text.trim()) }
-        if (
-            questions.size > 5 ||
-            questions.any { it.priority !in 1..5 || it.text.isEmpty() } ||
-            questions.map { it.priority }.distinct().size != questions.size
-        ) {
-            throw InvalidQuestionSetException()
-        }
-
-        val target =
-            jdbcTemplate
-                .query(
-                    """
-                    select
-                      current_session.id as session_id,
-                      current_session.club_id as club_id,
-                      session_participants.membership_id as membership_id
-                    from (
-                      select id, club_id
-                      from sessions
-                      where club_id = ?
-                        and state = 'OPEN'
-                      order by number desc
-                      limit 1
-                    ) current_session
-                    join session_participants on session_participants.session_id = current_session.id
-                      and session_participants.club_id = current_session.club_id
-                      and session_participants.membership_id = ?
-                      and session_participants.participation_status = 'ACTIVE'
-                    """.trimIndent(),
-                    { resultSet, _ ->
-                        CurrentQuestionTarget(
-                            sessionId = resultSet.getString("session_id"),
-                            clubId = resultSet.getString("club_id"),
-                            membershipId = resultSet.getString("membership_id"),
-                        )
-                    },
-                    member.clubId.dbString(),
-                    member.membershipId.dbString(),
-                ).firstOrNull() ?: throwCurrentSessionWriteException(jdbcTemplate, member)
-
         jdbcTemplate.update(
             """
-            delete from questions
-            where club_id = ?
-              and session_id = ?
-              and membership_id = ?
+            insert into long_reviews (id, club_id, session_id, membership_id, body, visibility)
+            values (?, ?, ?, ?, ?, 'PUBLIC')
+            on duplicate key update body = values(body), visibility = values(visibility), updated_at = utc_timestamp(6)
             """.trimIndent(),
-            target.clubId,
-            target.sessionId,
-            target.membershipId,
+            UUID.randomUUID().dbString(),
+            target.club,
+            target.session,
+            target.membership,
+            command.body,
         )
-
-        questions.sortedBy { it.priority }.forEach { question ->
-            jdbcTemplate.update(
-                """
-                insert into questions (
-                  id,
-                  club_id,
-                  session_id,
-                  membership_id,
-                  priority,
-                  text,
-                  draft_thought
-                )
-                values (?, ?, ?, ?, ?, ?, null)
-                """.trimIndent(),
-                UUID.randomUUID().dbString(),
-                target.clubId,
-                target.sessionId,
-                target.membershipId,
-                question.priority,
-                question.text,
-            )
-        }
-
-        return mapOf(
-            "questions" to
-                questions.sortedBy { it.priority }.map { question ->
-                    mapOf(
-                        "priority" to question.priority,
-                        "text" to question.text,
-                        "draftThought" to null,
-                    )
-                },
-        )
+        return LongReviewResult(command.body)
     }
-
-    private fun saveMemberOneLineReview(
-        member: CurrentMember,
-        text: String,
-        expectedSessionId: UUID?,
-    ): Map<String, String> {
-        requireWritableMember(member)
-        val updated =
-            jdbcTemplate.update(
-                """
-                insert into one_line_reviews (id, club_id, session_id, membership_id, text, visibility)
-                select ?, current_session.club_id, current_session.id, session_participants.membership_id, ?, 'PUBLIC'
-                from (
-                  select id, club_id
-                  from sessions
-                  where club_id = ?
-                    and state = 'OPEN'
-                  order by number desc
-                  limit 1
-                ) current_session
-                join session_participants on session_participants.session_id = current_session.id
-                  and session_participants.club_id = current_session.club_id
-                  and session_participants.membership_id = ?
-                  and session_participants.participation_status = 'ACTIVE'
-                where current_session.id = coalesce(?, current_session.id)
-                on duplicate key update
-                  text = values(text),
-                  visibility = values(visibility),
-                  updated_at = utc_timestamp(6)
-                """.trimIndent(),
-                UUID.randomUUID().dbString(),
-                text,
-                member.clubId.dbString(),
-                member.membershipId.dbString(),
-                expectedSessionId?.dbString(),
-            )
-        if (updated == 0) {
-            throwCurrentSessionWriteException(jdbcTemplate, member)
-        }
-
-        return mapOf("text" to text)
-    }
-
-    private fun saveMemberLongReview(
-        member: CurrentMember,
-        body: String,
-    ): Map<String, String> {
-        requireWritableMember(member)
-        val target =
-            jdbcTemplate
-                .query(
-                    """
-                    select
-                      current_session.id as session_id,
-                      current_session.club_id as club_id,
-                      session_participants.membership_id as membership_id
-                    from (
-                      select id, club_id
-                      from sessions
-                      where club_id = ?
-                        and state = 'OPEN'
-                      order by number desc
-                      limit 1
-                    ) current_session
-                    join session_participants on session_participants.session_id = current_session.id
-                      and session_participants.club_id = current_session.club_id
-                      and session_participants.membership_id = ?
-                      and session_participants.participation_status = 'ACTIVE'
-                    """.trimIndent(),
-                    { resultSet, _ ->
-                        CurrentQuestionTarget(
-                            sessionId = resultSet.getString("session_id"),
-                            clubId = resultSet.getString("club_id"),
-                            membershipId = resultSet.getString("membership_id"),
-                        )
-                    },
-                    member.clubId.dbString(),
-                    member.membershipId.dbString(),
-                ).firstOrNull() ?: throwCurrentSessionWriteException(jdbcTemplate, member)
-
-        if (body.isBlank()) {
-            jdbcTemplate.update(
-                """
-                delete from long_reviews
-                where club_id = ?
-                  and session_id = ?
-                  and membership_id = ?
-                """.trimIndent(),
-                target.clubId,
-                target.sessionId,
-                target.membershipId,
-            )
-            return mapOf("body" to "")
-        }
-
-        val updated =
-            jdbcTemplate.update(
-                """
-                insert into long_reviews (id, club_id, session_id, membership_id, body, visibility)
-                values (?, ?, ?, ?, ?, 'PUBLIC')
-                on duplicate key update
-                  body = values(body),
-                  visibility = values(visibility),
-                  updated_at = utc_timestamp(6)
-                """.trimIndent(),
-                UUID.randomUUID().dbString(),
-                target.clubId,
-                target.sessionId,
-                target.membershipId,
-                body,
-            )
-        if (updated == 0) {
-            throwCurrentSessionWriteException(jdbcTemplate, member)
-        }
-
-        return mapOf("body" to body)
-    }
-
-    private fun requireWritableMember(member: CurrentMember) {
-        if (!member.isActive) {
-            throw AccessDeniedException("Approved active membership is required")
-        }
-    }
-
-    private fun throwCurrentSessionWriteException(
-        jdbcTemplate: JdbcTemplate,
-        member: CurrentMember,
-    ): Nothing {
-        if (isRemovedFromCurrentOpenSession(jdbcTemplate, member)) {
-            throw AccessDeniedException("Current session participation is required")
-        }
-        throw CurrentSessionNotOpenException()
-    }
-
-    private fun isRemovedFromCurrentOpenSession(
-        jdbcTemplate: JdbcTemplate,
-        member: CurrentMember,
-    ): Boolean =
-        jdbcTemplate
-            .queryForObject(
-                """
-                select count(*)
-                from session_participants
-                where session_participants.session_id = (
-                    select sessions.id
-                    from sessions
-                    where sessions.club_id = ?
-                      and sessions.state = 'OPEN'
-                    order by sessions.number desc
-                    limit 1
-                  )
-                  and session_participants.club_id = ?
-                  and session_participants.membership_id = ?
-                  and session_participants.participation_status = 'REMOVED'
-                """.trimIndent(),
-                Int::class.java,
-                member.clubId.dbString(),
-                member.clubId.dbString(),
-                member.membershipId.dbString(),
-            )?.let { it > 0 } ?: false
 }

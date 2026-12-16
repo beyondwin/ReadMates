@@ -49,7 +49,7 @@ test("bare login member action issues a reading-sai join intent before OAuth", a
   });
 
   await page.goto("/login");
-  await page.getByRole("link", { name: "멤버로 시작" }).click();
+  await page.getByRole("link", { name: "Google로 로그인" }).click();
 
   await expect.poll(() => issuedIntentRequests).toBe(1);
   expect(issuedIntentBody).toEqual({
@@ -72,7 +72,7 @@ test("public to Google fixture login to host smoke flow", async ({ page }) => {
     "href",
     "/clubs/reading-sai/app",
   );
-  await expect(page.getByRole("link", { name: "멤버로 시작" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Google로 로그인" })).toHaveAttribute(
     "href",
     "/login?returnTo=%2Fclubs%2Freading-sai%2Fapp",
   );
@@ -162,9 +162,10 @@ test("host activates viewer into full member", async ({ page }) => {
     ),
   ).toBe(true);
 
+  await page.getByRole("button", { name: "참석 의사", exact: true }).click();
   const rsvpResponse = page.waitForResponse(
     (response) => response.url().includes("/api/bff/api/sessions/current/rsvp") && response.status() === 200,
   );
-  await page.getByRole("button", { name: "참석" }).click();
+  await page.getByRole("button", { name: "참석", exact: true }).click();
   await rsvpResponse;
 });

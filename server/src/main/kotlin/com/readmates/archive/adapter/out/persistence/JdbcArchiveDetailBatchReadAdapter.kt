@@ -26,7 +26,7 @@ class JdbcArchiveDetailBatchReadAdapter(
         sessionNumber: Int,
         myAttendanceStatus: String?,
     ): ArchiveDetailFragments {
-        val publicRows = loadPublicBatch(currentMember.clubId, sessionId)
+        val publicRows = loadPublicBatch(currentMember, sessionId)
         val personalRows = loadPersonalBatch(currentMember, sessionId)
         val feedbackDocument = loadFeedbackDocument(currentMember, sessionId, sessionNumber)
 
@@ -48,6 +48,7 @@ class JdbcArchiveDetailBatchReadAdapter(
                 .filter { it.section == "CLUB_QUESTION" }
                 .map { row ->
                     MemberArchiveQuestionResult(
+                        questionId = row.questionId,
                         priority = row.priority ?: 0,
                         text = row.text ?: "",
                         draftThought = row.draftThought,
@@ -86,6 +87,7 @@ class JdbcArchiveDetailBatchReadAdapter(
                 .filter { it.section == "MY_QUESTION" }
                 .map { row ->
                     MemberArchiveQuestionResult(
+                        questionId = row.questionId,
                         priority = row.priority ?: 0,
                         text = row.text ?: "",
                         draftThought = row.draftThought,
@@ -127,6 +129,7 @@ class JdbcArchiveDetailBatchReadAdapter(
     }
 
     private data class PublicBatchRow(
+        val questionId: String?,
         val section: String,
         val sortOrder: Int?,
         val priority: Int?,
@@ -138,6 +141,7 @@ class JdbcArchiveDetailBatchReadAdapter(
     )
 
     private data class PersonalBatchRow(
+        val questionId: String?,
         val section: String,
         val priority: Int?,
         val text: String?,
@@ -150,12 +154,13 @@ class JdbcArchiveDetailBatchReadAdapter(
     )
 
     private fun loadPublicBatch(
-        clubId: UUID,
+        currentMember: CurrentMember,
         sessionId: UUID,
     ): List<PublicBatchRow> =
         jdbcTemplate.query(
             """
             select 'HIGHLIGHT' as section,
+              null as question_id,
               highlights.sort_order,
               null as priority,
               highlights.text,
@@ -180,6 +185,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'CLUB_QUESTION' as section,
+              case when memberships.status = 'ACTIVE' and memberships.id = ? then questions.id end as question_id,
               null as sort_order,
               questions.priority,
               questions.text,
@@ -201,6 +207,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'CLUB_ONE_LINER' as section,
+              null as question_id,
               null as sort_order,
               null as priority,
               one_line_reviews.text,
@@ -223,6 +230,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'PUBLIC_ONE_LINER' as section,
+              null as question_id,
               null as sort_order,
               null as priority,
               one_line_reviews.text,
@@ -244,6 +252,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             """.trimIndent(),
             { rs, _ ->
                 PublicBatchRow(
+                    questionId = rs.getString("question_id"),
                     section = rs.getString("section"),
                     sortOrder = rs.getObject("sort_order") as Int?,
                     priority = rs.getObject("priority") as Int?,
@@ -254,13 +263,14 @@ class JdbcArchiveDetailBatchReadAdapter(
                     avatarKey = rs.getString("avatar_key"),
                 )
             },
-            clubId.dbString(),
+            currentMember.clubId.dbString(),
             sessionId.dbString(),
-            clubId.dbString(),
+            currentMember.membershipId.takeIf { currentMember.isActive }?.dbString(),
+            currentMember.clubId.dbString(),
             sessionId.dbString(),
-            clubId.dbString(),
+            currentMember.clubId.dbString(),
             sessionId.dbString(),
-            clubId.dbString(),
+            currentMember.clubId.dbString(),
             sessionId.dbString(),
         )
 
@@ -271,6 +281,7 @@ class JdbcArchiveDetailBatchReadAdapter(
         jdbcTemplate.query(
             """
             select 'MY_QUESTION' as section,
+              case when memberships.status = 'ACTIVE' then questions.id end as question_id,
               questions.priority,
               questions.text,
               questions.draft_thought,
@@ -294,6 +305,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'MY_CHECKIN' as section,
+              null as question_id,
               null as priority,
               null as text,
               null as draft_thought,
@@ -314,6 +326,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'MY_ONE_LINE_REVIEW' as section,
+              null as question_id,
               null as priority,
               one_line_reviews.text,
               null as draft_thought,
@@ -341,6 +354,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             UNION ALL
 
             select 'MY_LONG_REVIEW' as section,
+              null as question_id,
               null as priority,
               null as text,
               null as draft_thought,
@@ -364,6 +378,7 @@ class JdbcArchiveDetailBatchReadAdapter(
             """.trimIndent(),
             { rs, _ ->
                 PersonalBatchRow(
+                    questionId = rs.getString("question_id")?.takeIf { currentMember.isActive },
                     section = rs.getString("section"),
                     priority = rs.getObject("priority") as Int?,
                     text = rs.getString("text"),

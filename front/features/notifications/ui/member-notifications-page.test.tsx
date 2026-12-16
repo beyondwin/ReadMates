@@ -34,9 +34,9 @@ describe("MemberNotificationsPage", () => {
     expect(screen.getByText("새 알림 1개")).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "현재 위치" })).toBeNull();
     expect(screen.queryByText("읽는사이 · 알림")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "알림" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "받은 알림" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "수신 설정" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { level: 1, name: "받은 알림" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "최근 소식" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute(
       "href",
       "/app/notifications/settings",
     );

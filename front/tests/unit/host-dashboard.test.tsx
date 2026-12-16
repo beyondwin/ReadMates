@@ -488,7 +488,7 @@ describe("HostDashboard", () => {
 
     expect(desktop.getByText("운영 준비")).toBeInTheDocument();
     expect(
-      desktop.getByText("호스트가 모임 정보, 멤버 상태, 공개 범위, 운영 대기 항목을 먼저 닫아야 합니다."),
+      desktop.getByText("모임 정보와 멤버, 공개 범위를 확인해 주세요."),
     ).toBeInTheDocument();
   });
 
@@ -836,7 +836,7 @@ describe("HostDashboard", () => {
     expect(within(desktopUpcomingRow as HTMLElement).getByRole("button", { name: /게스트 공개/ })).toHaveTextContent("게스트 공개");
     expect(desktop.getByRole("button", { name: /현재로 시작/ })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
+    expect(mobile.getByText(/전체 운영 일정/)).toBeInTheDocument();
     expect(mobile.getByText("다음 책")).toBeInTheDocument();
     const mobileUpcomingCard = mobile.getByText("다음 책").closest(".m-card-quiet");
     expect(mobileUpcomingCard).not.toBeNull();
@@ -1231,7 +1231,7 @@ describe("HostDashboard", () => {
     expect(mobile.queryByText("책, 일정, 장소를 등록하면 멤버의 참석 의사와 질문 작성 흐름이 열립니다.")).not.toBeInTheDocument();
     expect(desktop.getByRole("heading", { name: "다음 모임과 운영 흐름" })).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
+    expect(mobile.getByText(/전체 운영 일정/)).toBeInTheDocument();
   });
 
   it("keeps host dashboard CTAs inside the scoped app route", () => {
@@ -1287,7 +1287,7 @@ describe("HostDashboard", () => {
     expect(mobile.getByRole("heading", { name: "지금 할 일" })).toBeInTheDocument();
     expect(mobile.getByText("확인할 운영 항목")).toBeInTheDocument();
     expect(mobile.getByRole("heading", { name: "예정 모임" })).toBeInTheDocument();
-    expect(mobile.getByRole("heading", { name: "운영 흐름" })).toBeInTheDocument();
+    expect(mobile.getByText(/전체 운영 일정/)).toBeInTheDocument();
     expect(mobile.getByText("운영 도구")).toBeInTheDocument();
     expect(desktop.getByText("참석 의사 미응답")).toBeInTheDocument();
     expect(desktop.getByText("참석 의사 미응답")).not.toHaveClass("ledger-number");
@@ -1481,7 +1481,7 @@ describe("HostDashboard", () => {
       "지금 할 일",
       "확인할 운영 항목",
       "예정 모임",
-      "운영 흐름",
+      "전체 운영 일정",
       "운영 도구",
     ];
     const html = container.querySelector(".rm-host-dashboard-mobile")?.textContent ?? "";

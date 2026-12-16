@@ -12,7 +12,7 @@ import {
   type RsvpStatus,
 } from "@/features/current-session/api/current-session-contracts";
 
-type QuestionListItem = Pick<CreateQuestionRequest, "priority" | "text">;
+type QuestionListItem = Pick<CreateQuestionRequest, "priority" | "text"> & { questionId?: string };
 
 function jsonRequest(init: Omit<RequestInit, "headers" | "body">, body: unknown): RequestInit {
   return {
@@ -31,10 +31,10 @@ export async function getCurrentSession(
   );
 }
 
-export async function updateCurrentSessionRsvp(status: RsvpStatus, context?: ReadmatesApiContext) {
+export async function updateCurrentSessionRsvp(status: RsvpStatus, context?: ReadmatesApiContext, sessionId?: string) {
   return readmatesFetchResponse(
     "/api/sessions/current/rsvp",
-    jsonRequest({ method: "PATCH" }, { status }),
+    jsonRequest({ method: "PATCH" }, { status, sessionId }),
     context,
     RECOVER_WRITE_SESSION_EXPIRY,
   );
@@ -43,10 +43,11 @@ export async function updateCurrentSessionRsvp(status: RsvpStatus, context?: Rea
 export async function saveCurrentSessionCheckin(
   readingProgress: CheckinRequest["readingProgress"],
   context?: ReadmatesApiContext,
+  sessionId?: string,
 ) {
   return readmatesFetchResponse(
     "/api/sessions/current/checkin",
-    jsonRequest({ method: "PUT" }, { readingProgress }),
+    jsonRequest({ method: "PUT" }, { readingProgress, sessionId }),
     context,
     RECOVER_WRITE_SESSION_EXPIRY,
   );
@@ -65,10 +66,12 @@ export async function saveCurrentSessionQuestion(
   );
 }
 
-export async function saveCurrentSessionQuestions(questions: QuestionListItem[], context?: ReadmatesApiContext) {
+export async function saveCurrentSessionQuestions(questions: QuestionListItem[], context?: ReadmatesApiContext,
+  scope?: { sessionId: string; submissionVersion?: number; draftVersion?: number },
+) {
   return readmatesFetchResponse(
     "/api/sessions/current/questions",
-    jsonRequest({ method: "PUT" }, { questions }),
+    jsonRequest({ method: "PUT" }, { questions, ...scope }),
     context,
     RECOVER_WRITE_SESSION_EXPIRY,
   );
@@ -83,10 +86,10 @@ export async function saveCurrentSessionOneLineReview(text: string, context?: Re
   );
 }
 
-export async function saveCurrentSessionLongReview(body: string, context?: ReadmatesApiContext) {
+export async function saveCurrentSessionLongReview(body: string, context?: ReadmatesApiContext, sessionId?: string) {
   return readmatesFetchResponse(
     "/api/sessions/current/reviews",
-    jsonRequest({ method: "POST" }, { body }),
+    jsonRequest({ method: "POST" }, { body, sessionId }),
     context,
     RECOVER_WRITE_SESSION_EXPIRY,
   );

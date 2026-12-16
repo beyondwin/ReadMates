@@ -2947,13 +2947,19 @@ a.rm-recent-record__destination:hover {
 
 .rm-route-loading__inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 
 .rm-route-loading__header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   max-width: 620px;
+}
+
+.rm-route-loading__header .rm-skeleton-line {
+  max-width: 100%;
 }
 
 .rm-host-dashboard-desktop__summary {

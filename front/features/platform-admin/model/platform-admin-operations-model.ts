@@ -61,6 +61,17 @@ const SUMMARY_LABELS: Record<AdminOperationSummaryCode, AdminOperationSummaryLab
   },
 };
 
+const RESOLVED_TITLES: Record<AdminOperationSummaryCode, string> = {
+  CLUB_SETUP_REQUIRED: "클럽 설정 이력",
+  CLUB_DOMAIN_ACTION_REQUIRED: "도메인 확인 이력",
+  CLUB_READY_TO_PUBLISH: "클럽 공개 준비 이력",
+  NOTIFICATION_DELIVERY_FAILURE: "알림 전달 실패 이력",
+  NOTIFICATION_PLATFORM_BACKLOG: "알림 처리 지연 이력",
+  AI_JOB_FAILED: "AI 작업 실패 이력",
+  AI_JOB_STALE: "AI 작업 지연 이력",
+  SESSION_CLOSING_BLOCKED: "회차 마감 이력",
+};
+
 const UNKNOWN_SUMMARY_LABEL: AdminOperationSummaryLabel = {
   title: "운영 상태 확인 필요",
   description: "안전한 운영 상세에서 상태를 확인하세요.",
@@ -116,6 +127,7 @@ export type AdminOperationCaseView = AdminOperationCase & {
   severityLabel: string;
   stateLabel: string;
   sourceLabel: string;
+  closingLabel?: string;
   impactLabel: string;
   ageLabel: string;
 };
@@ -194,16 +206,15 @@ export function adminOperationSummaryLabel(code: string): AdminOperationSummaryL
 }
 
 export function hasSourceIssue(sources: AdminOperationSourceFreshnessView[]) {
-  return !sources.length || sources.some(source => source.status !== "AVAILABLE" && source.status !== "DISABLED");
+  return sources.every((source) => source.status === "DISABLED") ||
+    sources.some((source) => source.status !== "AVAILABLE" && source.status !== "DISABLED");
 }
 
 function summarizeSources(sources: AdminOperationSourceFreshnessView[]) {
-  if (!sources.length) return "운영 신호 없음";
-  if (hasSourceIssue(sources)) {
-    return "일부 신호 확인 불가";
-  }
-  const disabled = sources.filter(source => source.status === "DISABLED");
+  if (!sources.length) return "운영 정보 수집 상태 확인 불가";
+  const disabled = sources.filter((source) => source.status === "DISABLED");
   if (disabled.length === sources.length) return "전체 신호 비활성";
+  if (hasSourceIssue(sources)) return "일부 신호 확인 불가";
   if (!disabled.length) return "전체 신호 정상";
   return disabled.map(source => source.sourceLabel).join("·") + " 비활성";
 }
@@ -211,7 +222,7 @@ function summarizeSources(sources: AdminOperationSourceFreshnessView[]) {
 export function buildAdminOperationsView(
   response: AdminOperationCasesResponse,
   requestedCaseId: string | null,
-  now: Date = new Date(),
+  now: Date = new Date(response.generatedAt),
 ): AdminOperationsView {
   const items = response.items
     .map((item) => buildCaseView(item, now))
@@ -241,7 +252,11 @@ export function buildAdminOperationsView(
 function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseView {
   return {
     ...item,
-    summary: adminOperationSummaryLabel(item.summaryCode),
+    source: observedSource(item.source),
+    summary: item.state === "RESOLVED" ? {
+      title: Object.hasOwn(RESOLVED_TITLES, item.summaryCode) ? RESOLVED_TITLES[item.summaryCode] : "운영 처리 이력",
+      description: "처리 이력에서 해결 시점과 사유를 확인하세요.",
+    } : adminOperationSummaryLabel(item.summaryCode),
     severityLabel: SEVERITY_LABELS[item.severity] ?? "상태 확인",
     stateLabel: STATE_LABELS[item.state] ?? "상태 확인",
     sourceLabel: SOURCE_LABELS[item.sourceType] ?? "운영 신호",
@@ -250,30 +265,40 @@ function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseV
   };
 }
 
-function buildSourceFreshnessView(
-  source: AdminOperationSourceFreshness,
-): AdminOperationSourceFreshnessView {
-  const statusLabel = SOURCE_STATUS_LABELS[source.status] ?? "상태 확인 필요";
-  let message = statusLabel;
-  if (source.status === "AVAILABLE") {
-    message = `${statusLabel} · ${formatOperationTime(source.generatedAt)} 기준`;
-  } else if (source.status === "PARTIAL" || source.status === "UNAVAILABLE") {
-    message = source.lastSuccessfulAt
-      ? `${statusLabel} · 마지막 정상 ${formatOperationTime(source.lastSuccessfulAt)}`
-      : `${statusLabel} · 정상 확인 기록 없음`;
+function observedSource(source: AdminOperationSourceFreshness): AdminOperationSourceFreshness {
+  if (source.status === "AVAILABLE" && (!source.authoritative || !source.lastSuccessfulAt ||
+      !Number.isFinite(Date.parse(source.lastSuccessfulAt)) || !Number.isFinite(Date.parse(source.generatedAt)))) {
+    return { ...source, status: "PARTIAL" };
   }
+  return source;
+}
 
+// A partial batch also updates lastSuccessfulAt. It does not prove a complete recovery.
+export function sourceObservation(source: AdminOperationSourceFreshness, format = formatObservationTime) {
+  const {status, generatedAt, lastSuccessfulAt} = observedSource(source);
+  const label = SOURCE_STATUS_LABELS[status] ?? "상태 확인 필요";
+  if (status === "AVAILABLE") return label + " · " + format(generatedAt) + " 기준";
+  if (status === "DISABLED") return label;
+  return lastSuccessfulAt && Number.isFinite(Date.parse(lastSuccessfulAt))
+    ? label + " · 최근 수집 " + format(lastSuccessfulAt)
+    : label + " · 수집 시각 확인 불가";
+}
+
+function buildSourceFreshnessView(
+  raw: AdminOperationSourceFreshness,
+): AdminOperationSourceFreshnessView {
+  const source = observedSource(raw);
   return {
     ...source,
     sourceLabel: SOURCE_LABELS[source.sourceType] ?? "운영 신호",
-    statusLabel,
-    message,
+    statusLabel: SOURCE_STATUS_LABELS[source.status] ?? "상태 확인 필요",
+    message: sourceObservation(source, formatOperationTime),
     canRetry: source.status === "UNAVAILABLE",
   };
 }
 
 function buildMobileSummary(response: AdminOperationCasesResponse): AdminOperationMobileSummary {
-  const open = `활성 ${response.counts.open}건`;
+  const open = `미해결 ${response.counts.open}건`;
   const critical = `긴급 ${response.counts.critical}건`;
   const assignedToMe = `내 담당 ${response.counts.assignedToMe}건`;
   const snoozed = `보류 ${response.counts.snoozed}건`;
@@ -288,6 +313,7 @@ function buildMobileSummary(response: AdminOperationCasesResponse): AdminOperati
 
 function compareOperationCases(a: AdminOperationCaseView, b: AdminOperationCaseView): number {
   return (
+    Number(a.state === "RESOLVED") - Number(b.state === "RESOLVED") ||
     SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) ||
     timestamp(a.firstObservedAt) - timestamp(b.firstObservedAt) ||
     a.id.localeCompare(b.id)
@@ -296,14 +322,26 @@ function compareOperationCases(a: AdminOperationCaseView, b: AdminOperationCaseV
 
 function formatAge(value: string, now: Date): string {
   const observedAt = timestamp(value);
-  if (!Number.isFinite(observedAt)) return "시간 확인 필요";
-  const elapsedMilliseconds = Math.max(0, now.getTime() - observedAt);
+  const elapsedMilliseconds = now.getTime() - observedAt;
+  if (!Number.isFinite(elapsedMilliseconds) || elapsedMilliseconds < 0) return "시간 확인 필요";
   const minutes = Math.floor(elapsedMilliseconds / 60_000);
   if (minutes < 1) return "방금";
   if (minutes < 60) return `${minutes}분 전`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}시간 전`;
   return `${Math.floor(hours / 24)}일 전`;
+}
+
+const OBSERVATION_TIME = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  dateStyle: "medium",
+  timeStyle: "short",
+  hourCycle: "h23",
+});
+
+export function formatObservationTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "시각 확인 필요" : OBSERVATION_TIME.format(date);
 }
 
 export function formatOperationTime(value: string): string {
@@ -338,4 +376,69 @@ function setListParam(params: URLSearchParams, key: string, values: readonly str
 function nonBlank(value: string | null): string | null {
   const normalized = value?.trim();
   return normalized ? normalized : null;
+}
+
+export type OperationHistoryEvent = {
+  fromState: string | null;
+  toState: string;
+  action: string | null;
+  reasonCode: string;
+  occurredAt: string;
+  caseVersion: number;
+};
+
+// Detail contains only recent events. Trace a continuous path back from the displayed version.
+// SIGNAL_REOPENED also marks an expired snooze, which continues the same incident.
+export function episodeElapsed(view: AdminOperationsView, history: readonly OperationHistoryEvent[]) {
+  const item = view.selectedCase;
+  if (!item || item.state === "RESOLVED" || item.resolvedAt || item.source.status !== "AVAILABLE") return null;
+  const collected = view.sources.find((source) => source.sourceType === item.sourceType);
+  if (collected?.status !== "AVAILABLE" || !collected.authoritative || !item.source.authoritative) return null;
+  if (new Set(history.map((event) => event.caseVersion)).size !== history.length) return null;
+
+  const snapshot = Date.parse(view.generatedAt);
+  const first = Date.parse(item.firstObservedAt);
+  if (!Number.isFinite(snapshot) || !Number.isFinite(first)) return null;
+  let until = snapshot;
+  let version = item.version;
+  let state: string = item.state;
+  for (const event of [...history].sort((a, b) => b.caseVersion - a.caseVersion)) {
+    const at = Date.parse(event.occurredAt);
+    if (event.caseVersion !== version || event.toState !== state || !Number.isFinite(at)) return null;
+    if (at < first || at > until) return null;
+    const { fromState, reasonCode } = event;
+    if (state === "OPEN" && event.action === null && reasonCode === "SIGNAL_OPENED" && fromState === null) {
+      return version === 0 && item.reopenCount === 0 ? formatElapsed(snapshot - at) : null;
+    }
+    if (state === "OPEN" && event.action === null && reasonCode === "SIGNAL_REOPENED" && fromState === "RESOLVED") {
+      return version >= 2 && item.reopenCount > 0 ? formatElapsed(snapshot - at) : null;
+    }
+    if (!fromState || !continuesEpisode(event)) return null;
+    state = fromState;
+    until = at;
+    version -= 1;
+  }
+  return null;
+}
+
+function continuesEpisode({ fromState, toState, reasonCode, action }: OperationHistoryEvent) {
+  switch (reasonCode) {
+    case "SIGNAL_REOPENED":
+      return action === null && toState === "OPEN" && fromState === "SNOOZED";
+    case "OPERATOR_SNOOZED":
+      return action === "SNOOZE" && toState === "SNOOZED" && (fromState === "OPEN" || fromState === "ACKNOWLEDGED");
+    case "OPERATOR_ACKNOWLEDGED":
+      return action === "ACKNOWLEDGE" && toState === "ACKNOWLEDGED" && (fromState === "OPEN" || fromState === "SNOOZED");
+    default:
+      return false;
+  }
+}
+
+function formatElapsed(milliseconds: number) {
+  const minutes = Math.floor(milliseconds / 60_000);
+  if (!minutes) return "1분 미만";
+  if (minutes < 60) return minutes + "분";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + "시간" + (minutes % 60 ? " " + minutes % 60 + "분" : "");
+  return Math.floor(hours / 24) + "일" + (hours % 24 ? " " + hours % 24 + "시간" : "");
 }

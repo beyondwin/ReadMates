@@ -93,13 +93,13 @@ function publicSessionFixture() {
       {
         text: "세상을 보는 관점을 데이터로 다시 점검했습니다.",
         sortOrder: 1,
-        authorName: "김호스트",
+        authorName: "김서우",
         authorShortName: "김",
       },
     ],
     oneLiners: [
       {
-        authorName: "안멤버1",
+        authorName: "안도윤",
         authorShortName: "안",
         text: "익숙한 판단을 의심하게 만든 책이었습니다.",
       },

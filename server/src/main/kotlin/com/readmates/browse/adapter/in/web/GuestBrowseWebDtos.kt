@@ -2,6 +2,7 @@
 
 package com.readmates.browse.adapter.`in`.web
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.readmates.browse.application.model.GuestArchiveDetailResult
 import com.readmates.browse.application.model.GuestArchiveSessionResult
 import com.readmates.browse.application.model.GuestAttendeeResult
@@ -141,6 +142,8 @@ data class GuestArchiveSessionResponse(
     val attendance: Int,
     val total: Int,
     val state: String,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val summaryExcerpt: String?,
 )
 
 data class GuestHighlightResponse(
@@ -290,10 +293,11 @@ private fun GuestNoteFeedResult.toResponse() =
         text,
     )
 
-internal fun GuestCursorPage<GuestArchiveSessionResult>.toArchiveResponse() =
-    GuestCursorPageResponse(items.map(GuestArchiveSessionResult::toResponse), nextCursor)
+// Older guest clients reject unknown keys in their strict archive schema.
+internal fun GuestCursorPage<GuestArchiveSessionResult>.toArchiveResponse(includeExcerpt: Boolean) =
+    GuestCursorPageResponse(items.map { it.toResponse(includeExcerpt) }, nextCursor)
 
-private fun GuestArchiveSessionResult.toResponse() =
+private fun GuestArchiveSessionResult.toResponse(includeExcerpt: Boolean) =
     GuestArchiveSessionResponse(
         sessionId,
         sessionNumber,
@@ -305,6 +309,7 @@ private fun GuestArchiveSessionResult.toResponse() =
         attendance,
         total,
         state,
+        if (includeExcerpt) summaryExcerpt else null,
     )
 
 internal fun GuestArchiveDetailResult.toResponse() =

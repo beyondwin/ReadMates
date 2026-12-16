@@ -171,6 +171,7 @@ export type HostNotificationSummary = {
 export type ManualNotificationAudience =
   | "ALL_ACTIVE_MEMBERS"
   | "SESSION_PARTICIPANTS"
+  | "RSVP_PENDING"
   | "CONFIRMED_ATTENDEES"
   | "SELECTED_MEMBERS";
 export type ManualNotificationRequestedChannels = "IN_APP" | "EMAIL" | "BOTH";

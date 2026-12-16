@@ -143,7 +143,7 @@ test("preserves the approved desktop composition at 1487 by 1058", async ({ moun
     JSON.stringify(geometry.shelfOccupants),
   ).toBe(true);
   expect(geometry.shelfOccupants[3]?.className).toBe("lap-shelf__featured");
-  expect(geometry.traceGeometry).toHaveLength(model.readerTraces.length);
+  expect(geometry.traceGeometry).toHaveLength(model.readerTraces.length - 1);
   for (const trace of geometry.traceGeometry) {
     expect(trace.copyFits).toBe(true);
     for (const bounds of [trace.copy, trace.portrait]) {
@@ -253,9 +253,9 @@ for (const viewport of [
         };
       }),
     );
-    expect(traceSemantics).toHaveLength(model.readerTraces.length);
+    expect(traceSemantics).toHaveLength(model.readerTraces.length - 1);
     expect(traceSemantics).toEqual(
-      model.readerTraces.map((trace) => expect.objectContaining({
+      model.readerTraces.slice(1).map((trace) => expect.objectContaining({
         author: trace.authorName,
         fullSentenceVisible: true,
         imageAlt: `${trace.authorName} 초상`,
@@ -301,6 +301,8 @@ for (const viewport of [
     await page.screenshot({ path: testInfo.outputPath(`living-archive-${viewport.name}.png`), fullPage: true });
 
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Tab");
+    await expect(component.getByRole("link", { name: "ReadMates" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(component.getByRole("link", { name: "공개 기록 보기" }).first()).toBeFocused();
     await page.keyboard.press("Tab");

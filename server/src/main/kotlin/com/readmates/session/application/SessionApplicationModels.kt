@@ -1,5 +1,6 @@
 package com.readmates.session.application
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.readmates.session.domain.PublicSiteVisibility
 import com.readmates.session.domain.SessionAccessScope
 import com.readmates.session.domain.SessionParticipationStatus
@@ -35,6 +36,8 @@ data class CurrentSessionDetail(
     val myOneLineReview: CurrentSessionOneLineReview?,
     val myLongReview: CurrentSessionLongReview?,
     val board: CurrentSessionBoard,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val questionSubmissionVersion: Long? = null,
 )
 
 data class SessionAttendee(
@@ -59,6 +62,10 @@ data class CurrentSessionQuestion(
     val authorName: String,
     val authorShortName: String,
     val avatarKey: String,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val questionId: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val questionVersion: Long? = null,
 )
 
 data class CurrentSessionOneLineReview(

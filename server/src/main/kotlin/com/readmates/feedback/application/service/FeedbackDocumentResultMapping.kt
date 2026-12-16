@@ -20,8 +20,9 @@ import com.readmates.feedback.application.model.FeedbackSpeakingShareResult
 import com.readmates.feedback.application.model.FeedbackTrendPhaseResult
 import com.readmates.feedback.application.model.FeedbackTrendResult
 
-internal fun FeedbackParticipant.toResult(): FeedbackParticipantResult =
+internal fun FeedbackParticipant.toResult(blockKey: String): FeedbackParticipantResult =
     FeedbackParticipantResult(
+        blockKey = blockKey,
         number = number,
         name = name,
         role = role,

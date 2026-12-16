@@ -112,6 +112,42 @@ function renderWorkbench(overrides: Partial<WorkbenchProps> = {}) {
 }
 
 describe("ManualNotificationWorkbench", () => {
+  it("keeps an unanswered reminder scoped even if the current session changes", async () => {
+    const user = userEvent.setup();
+    const onPreview = vi.fn();
+    const { unmount } = renderWorkbench({
+      pendingSessionId: "session-9",
+      onPreview,
+      options: { ...options, templates: [{ ...options.templates[0], allowedAudiences: ["ALL_ACTIVE_MEMBERS","RSVP_PENDING"] }] },
+    });
+    expect(screen.getByRole("region", { name: "선택한 공지 요약" })).toHaveTextContent("아직 답하지 않은 멤버");
+    expect(screen.queryByText(/전날 리마인더/)).toBeNull();
+    expect(screen.getByRole("button", { name: "새 알림 발송" })).toHaveTextContent("발송 채널 변경");
+    expect(screen.queryByRole("radio", { name: /전체 활성 멤버/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "발송 문안 확인" }));
+    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ audience: "RSVP_PENDING", selectedMembershipIds: [] }));
+    unmount();
+    renderWorkbench({ pendingSessionId: "another-session" });
+    expect(screen.queryByRole("button", { name: "발송 문안 확인" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("미응답자");
+  });
+
+  it("opens the audience controls from a ready summary without sending anything", async () => {
+    const user = userEvent.setup();
+    const onPreview = vi.fn();
+    const onConfirm = vi.fn();
+    renderWorkbench({ initialEventType: null, onPreview, onConfirm });
+    const toggle = screen.getByRole("button", { name: "새 알림 발송" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "발송 문안 확인" })).toBeEnabled();
+    await user.click(toggle);
+    expect(screen.getByRole("radio", { name: "모임 전날 리마인더" })).toBeChecked();
+    await user.click(toggle);
+    expect(screen.queryByRole("radio", { name: "모임 전날 리마인더" })).toBeNull();
+    expect(onPreview).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("renders the safe guided-ledger hierarchy without raw enums", () => {
     renderWorkbench();
 

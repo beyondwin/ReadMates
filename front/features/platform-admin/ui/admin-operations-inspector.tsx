@@ -1,20 +1,17 @@
 import { AdminClubNames } from "./admin-club-names";
 import { useContext, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
-
-type SafeHistoryEvent = {
-  fromState: string | null;
-  toState: string;
-  action: string | null;
-  reasonCode: string;
-  occurredAt: string;
-  caseVersion: number;
-};
+import {
+  formatObservationTime,
+  sourceObservation,
+  type AdminOperationCaseView,
+  type OperationHistoryEvent,
+} from "@/features/platform-admin/model/platform-admin-operations-model";
 
 type Props = {
   selectedCase: AdminOperationCaseView | null;
-  history: readonly SafeHistoryEvent[];
+  history: readonly OperationHistoryEvent[];
+  elapsed?: string | null;
   lifecycleControls: ReactNode;
   detailLoading?: boolean;
   detailUnavailable?: boolean;
@@ -24,10 +21,10 @@ type Props = {
 const HISTORY_LABELS: Record<string, string> = {
   OPERATOR_ACKNOWLEDGED: "운영자가 확인함",
   OPERATOR_SNOOZED: "운영자가 보류함",
-  OPERATOR_RESOLVED: "운영자가 해결 확인함",
+  OPERATOR_RESOLVED: "운영자가 해결로 표시",
   SIGNAL_OPENED: "신호가 처음 감지됨",
-  SIGNAL_REOPENED: "신호 재감지로 다시 열림",
-  SIGNAL_CLEARED: "신호가 해소됨",
+  SIGNAL_REOPENED: "문제 신호 다시 발생",
+  SIGNAL_CLEARED: "문제 신호 사라짐",
 };
 
 const SOURCE_DETAIL_LABELS: Record<string, string> = {
@@ -37,13 +34,6 @@ const SOURCE_DETAIL_LABELS: Record<string, string> = {
   CLOSING_RISK: "마감 운영에서 확인",
 };
 
-const SOURCE_STATUS_LABELS: Record<string, string> = {
-  AVAILABLE: "정상",
-  PARTIAL: "일부 확인 불가",
-  UNAVAILABLE: "확인 불가",
-  DISABLED: "비활성",
-};
-
 const CASE_STATE_LABELS: Record<string, string> = {
   OPEN: "미확인",
   ACKNOWLEDGED: "확인됨",
@@ -51,15 +41,10 @@ const CASE_STATE_LABELS: Record<string, string> = {
   RESOLVED: "해결됨",
 };
 
-const KOREAN_TIME = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Seoul",
-});
-
 export function AdminOperationsInspector({
   selectedCase,
   history,
+  elapsed,
   lifecycleControls,
   detailLoading = false,
   detailUnavailable = false,
@@ -74,21 +59,13 @@ export function AdminOperationsInspector({
     );
   }
 
-  const sourceStatus = SOURCE_STATUS_LABELS[selectedCase.source.status] ?? "상태 확인 필요";
-  const freshness = sourceFreshnessLabel(
-    selectedCase.source.status,
-    sourceStatus,
-    selectedCase.source.generatedAt,
-    selectedCase.source.lastSuccessfulAt,
-  );
-
   return (
     <section className="admin-operations-inspector" aria-label="처리할 일 상세">
       <header className="admin-operations-inspector__header">
         <div className="admin-operations-inspector__state-line">
           <span>심각도 · {selectedCase.severityLabel}</span>
           <span>현재 상태 · {selectedCase.stateLabel}</span>
-          {selectedCase.reopenCount > 0 ? <span>해결 후 재개방 {selectedCase.reopenCount}회</span> : null}
+          {selectedCase.reopenCount > 0 ? <span>다시 발생 {selectedCase.reopenCount}회</span> : null}
         </div>
         <h2 className="h2 admin-operation-wrap">{selectedCase.summary.title}</h2>
         <p className="admin-operation-wrap">{selectedCase.summary.description}</p>
@@ -108,12 +85,22 @@ export function AdminOperationsInspector({
           <dd>{selectedCase.sourceLabel}</dd>
         </div>
         <div>
-          <dt>마지막 확인</dt>
-          <dd>{freshness}</dd>
+          <dt>처음 발견</dt>
+          <dd><time dateTime={selectedCase.firstObservedAt}>{formatObservationTime(selectedCase.firstObservedAt)}</time></dd>
+        </div>
+        {elapsed && !detailLoading && !detailUnavailable && !permissionDenied && (
+          <div>
+            <dt>이번 발생 후 경과</dt>
+            <dd>{elapsed} · 미룬 시간 포함</dd>
+          </div>
+        )}
+        <div>
+          <dt>최근 확인</dt>
+          <dd><time dateTime={selectedCase.lastObservedAt}>{formatObservationTime(selectedCase.lastObservedAt)}</time></dd>
         </div>
         <div>
-          <dt>최초 관측</dt>
-          <dd>{selectedCase.ageLabel}</dd>
+          <dt>정보 수집 상태</dt>
+          <dd>{sourceObservation(selectedCase.source)}</dd>
         </div>
         <div>
           <dt>관리 번호</dt>
@@ -137,7 +124,9 @@ export function AdminOperationsInspector({
           </p>
         ) : lifecycleControls ?? (
           <p className="admin-operations-inspector__permission">
-            현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다.
+            {selectedCase.state === "RESOLVED"
+              ? "해결로 분류된 업무입니다."
+              : "현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다."}
           </p>
         )}
       </div>
@@ -145,14 +134,18 @@ export function AdminOperationsInspector({
       <div className="admin-operations-inspector__history">
         <h3 className="h3">처리 이력</h3>
         {history.length === 0 ? (
-          <p className="admin-operations-inspector__empty">표시할 상태 변경 이력이 없습니다.</p>
+          !detailLoading && !detailUnavailable && !permissionDenied && (
+            <p className="admin-operations-inspector__empty">표시할 상태 변경 이력이 없습니다.</p>
+          )
         ) : (
           <ol>
             {history.map((event) => (
               <li key={`${event.caseVersion}:${event.occurredAt}`}>
-                <strong>{HISTORY_LABELS[event.reasonCode] ?? "상태 변경 기록"}</strong>
+                <strong>{event.reasonCode === "SIGNAL_REOPENED" && event.fromState === "SNOOZED"
+                  ? "보류 기간이 끝나 다시 열림"
+                  : HISTORY_LABELS[event.reasonCode] ?? "상태 변경 기록"}</strong>
                 <span>
-                  {CASE_STATE_LABELS[event.toState] ?? "상태 확인"} · {formatTime(event.occurredAt)}
+                  {CASE_STATE_LABELS[event.toState] ?? "상태 확인"} · {formatObservationTime(event.occurredAt)}
                 </span>
               </li>
             ))}
@@ -161,24 +154,4 @@ export function AdminOperationsInspector({
       </div>
     </section>
   );
-}
-
-function formatTime(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "시각 확인 필요" : KOREAN_TIME.format(date);
-}
-
-function sourceFreshnessLabel(
-  status: string,
-  statusLabel: string,
-  generatedAt: string,
-  lastSuccessfulAt: string | null,
-): string {
-  if (status === "AVAILABLE") return `${statusLabel} · ${formatTime(generatedAt)} 기준`;
-  if (status === "PARTIAL" || status === "UNAVAILABLE") {
-    return lastSuccessfulAt
-      ? `${statusLabel} · 마지막 정상 ${formatTime(lastSuccessfulAt)}`
-      : `${statusLabel} · 정상 확인 기록 없음`;
-  }
-  return statusLabel;
 }

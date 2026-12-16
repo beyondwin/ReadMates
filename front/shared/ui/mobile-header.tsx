@@ -1,3 +1,4 @@
+import { readerSection } from "@/shared/routing/reader-section";
 import { ReaderIcon } from "@readmates/design-system";
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
@@ -206,7 +207,8 @@ function publicTitle(pathname: string, publicBasePath = "") {
 }
 
 function appTitle(variant: Exclude<MobileHeaderVariant, "guest">, pathname: string) {
-  if (variant === "host" && pathname === "/app/host/sessions") {
+  if (variant === "host" && pathname === "/app/host/sessions") return "회차 관리";
+  if (variant === "host" && /^\/app\/host\/sessions\/[^/]+\/(closing|feedback-document)$/.test(pathname)) {
     return "마감·기록";
   }
 
@@ -501,7 +503,7 @@ function AppMobileHeader({
 }) {
   const location = useLocation();
   const pathname = location.pathname;
-  const appPath = appPathname(pathname);
+  const appPath = readerSection(appPathname(pathname));
 
   return (
     <HeaderShell

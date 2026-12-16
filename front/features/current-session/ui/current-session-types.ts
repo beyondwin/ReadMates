@@ -32,6 +32,8 @@ export type SaveState = "idle" | "saving" | "saved" | "error";
 
 export type CurrentSessionInternalLinkProps = {
   href: string;
+  state?: { questionSource: string };
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;

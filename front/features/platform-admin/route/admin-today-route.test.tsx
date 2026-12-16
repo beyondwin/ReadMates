@@ -377,3 +377,21 @@ describe("AdminTodayRoute", () => {
     expect(screen.queryByRole("button", { name: "확인 처리" })).not.toBeInTheDocument();
   });
 });
+
+it("shows the current incident age from the server list and matching detail only", async () => {
+  const item = operationCase({ reopenCount: 1, version: 2 });
+  const detail: AdminOperationCaseDetailResponse = {
+    ...detailResponse(item),
+    history: [{
+      fromState: "RESOLVED", toState: "OPEN", action: null, reasonCode: "SIGNAL_REOPENED",
+      occurredAt: "2026-08-04T09:45:00Z", caseVersion: 2,
+    }],
+  };
+  const client = seededClient([item]);
+  client.setQueryData(platformAdminOperationCaseQuery(item.id).queryKey, detail);
+  operationsApi.fetchDetail.mockResolvedValue(detail);
+  operationsApi.fetchList.mockResolvedValue(listResponse([item]));
+  renderRoute(client, "/admin/today?case=case-notification");
+  expect(await screen.findByText("이번 발생 후 경과")).toBeVisible();
+  expect(screen.getByText("15분 · 미룬 시간 포함")).toBeVisible();
+});

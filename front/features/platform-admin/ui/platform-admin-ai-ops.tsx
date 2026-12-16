@@ -1,3 +1,4 @@
+import { ReaderIcon } from "@readmates/design-system";
 import type { ReactNode } from "react";
 
 export type PlatformAdminAiOpsRole = "OWNER" | "OPERATOR" | "SUPPORT";
@@ -75,15 +76,16 @@ export function PlatformAdminAiOps({
   onSelectWindow,
 }: PlatformAdminAiOpsProps) {
   const canAct = role === "OWNER" || role === "OPERATOR";
+  const historyQuery = new URLSearchParams({actionCategory: "AI_OPS"});
+  if (activeFilter?.clubId) historyQuery.set("clubId", activeFilter.clubId);
   const filterActive = Boolean(activeFilter?.errorCode || activeFilter?.clubId);
 
   return (
     <section className="platform-admin-ai-ops" aria-labelledby="platform-admin-ai-ops-title">
       <div className="platform-admin-ai-ops__header">
         <div>
-          <p className="eyebrow">전체 클럽 집계</p>
           <h2 id="platform-admin-ai-ops-title" className="h3 editorial">
-            생성과 비용
+            피드백 초안
           </h2>
         </div>
         {loading ? <span className="platform-admin-domain-status">동기화 중</span> : null}
@@ -95,6 +97,79 @@ export function PlatformAdminAiOps({
         </p>
       ) : null}
 
+      {scope}
+      {activeFilter?.errorCode ? (
+        <div className="platform-admin-ai-ops__filter-banner" role="status">
+          <span className="tiny muted">
+            필터: {activeFilter?.errorCode ?? activeFilter?.clubId}
+          </span>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => onClearFilter?.()}>
+            오류 필터 해제
+          </button>
+        </div>
+      ) : null}
+
+      <div className="platform-admin-ai-ops__jobs">
+        {jobsFailed || loading ? null : jobs.length > 0 ? (
+          jobs.map((job) => (
+            <article key={job.jobId} className="platform-admin-ai-ops__job">
+              <div className="platform-admin-ai-ops__job-main">
+                <p className="platform-admin-ai-ops__job-title">
+                  {job.club.name ?? job.club.slug ?? job.club.clubId} ·{" "}
+                  {job.session.bookTitle ?? job.session.sessionId}
+                </p>
+                <div className="platform-admin-ai-ops__badges">
+                  <span className="platform-admin-domain-status">{jobLabels[job.status] ?? job.status}</span>
+                  {job.stage ? <span className="platform-admin-domain-status">{jobLabels[job.stage] ?? job.stage}</span> : null}
+                  {job.staleCandidate ? <span className="platform-admin-domain-status">지연 의심</span> : null}
+                </div>
+                <p className="tiny muted">
+                  {job.provider} / {job.model} · ${job.costEstimateUsd} · {formatTimestamp(job.lastUpdatedAt)}
+                </p>
+                {job.staleCandidate && job.availableActions.includes("FORCE_CANCEL") && canAct && (
+                  <p className="nr-job-warning">취소하면 지금까지 생성한 결과를 이어서 사용할 수 없어요. 호스트가 새로 요청해야 해요.</p>
+                )}
+                {job.revision != null ? (
+                  <p className="tiny muted">
+                    버전 {job.revision} · {job.cleanupPending ? "정리 대기" : "정리 완료"}
+                  </p>
+                ) : null}
+                {job.errorCode ? (
+                  <p className="platform-admin-ai-ops__job-error">
+                    {job.errorCode}: {job.safeErrorMessage ?? "오류 내용 없음"}
+                  </p>
+                ) : null}
+              </div>
+              {canAct && decision === job.jobId && confirmation ? confirmation : canAct ? (
+                <div className="platform-admin-ai-ops__job-actions">
+                  {job.availableActions.includes("FORCE_CANCEL") ? (
+                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onForceCancel?.(job.jobId)}>
+                      강제 취소
+                    </button>
+                  ) : null}
+                  {job.availableActions.includes("RETRY_COMMIT") ? (
+                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onRetryCommit?.(job.jobId)}>
+                      저장 재시도
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </article>
+          ))
+        ) : (
+          <p className="muted platform-admin-domain-empty">
+            {filterActive ? "이 필터에 해당하는 AI 작업이 없습니다." : "표시할 AI 작업이 없습니다."}
+          </p>
+        )}
+      </div>
+      <div className="nr-admin-priorities nr-job-history">
+        <header>
+          <h2>처리 이력</h2>
+          <a href={`/admin/audit?${historyQuery}`}>감사 기록 <ReaderIcon name="next" size={16} /></a>
+        </header>
+      </div>
+      {summary && <h2 className="h3 editorial">생성과 비용</h2>}
+      {summary && <p className="eyebrow">전체 클럽 집계</p>}
       {summary && <>
       <div className="platform-admin-ai-ops__metrics">
         <Metric label="진행 중" value={String(summary?.activeJobCount ?? 0)} />
@@ -142,68 +217,6 @@ export function PlatformAdminAiOps({
       </div>
 
       </>}
-      {scope}
-      {activeFilter?.errorCode ? (
-        <div className="platform-admin-ai-ops__filter-banner" role="status">
-          <span className="tiny muted">
-            필터: {activeFilter?.errorCode ?? activeFilter?.clubId}
-          </span>
-          <button type="button" className="btn btn-quiet btn-sm" onClick={() => onClearFilter?.()}>
-            오류 필터 해제
-          </button>
-        </div>
-      ) : null}
-
-      <div className="platform-admin-ai-ops__jobs">
-        {jobsFailed || loading ? null : jobs.length > 0 ? (
-          jobs.map((job) => (
-            <article key={job.jobId} className="platform-admin-ai-ops__job">
-              <div className="platform-admin-ai-ops__job-main">
-                <div className="platform-admin-ai-ops__badges">
-                  <span className="platform-admin-domain-status">{jobLabels[job.status] ?? job.status}</span>
-                  {job.stage ? <span className="platform-admin-domain-status">{jobLabels[job.stage] ?? job.stage}</span> : null}
-                  {job.staleCandidate ? <span className="platform-admin-domain-status">지연 의심</span> : null}
-                </div>
-                <p className="platform-admin-ai-ops__job-title">
-                  {job.club.name ?? job.club.slug ?? job.club.clubId} ·{" "}
-                  {job.session.bookTitle ?? job.session.sessionId}
-                </p>
-                <p className="tiny muted">
-                  {job.provider} / {job.model} · ${job.costEstimateUsd} · {formatTimestamp(job.lastUpdatedAt)}
-                </p>
-                {job.revision != null ? (
-                  <p className="tiny muted">
-                    버전 {job.revision} · {job.cleanupPending ? "정리 대기" : "정리 완료"}
-                  </p>
-                ) : null}
-                {job.errorCode ? (
-                  <p className="platform-admin-ai-ops__job-error">
-                    {job.errorCode}: {job.safeErrorMessage ?? "오류 내용 없음"}
-                  </p>
-                ) : null}
-              </div>
-              {canAct && decision === job.jobId && confirmation ? confirmation : canAct ? (
-                <div className="platform-admin-ai-ops__job-actions">
-                  {job.availableActions.includes("FORCE_CANCEL") ? (
-                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onForceCancel?.(job.jobId)}>
-                      강제 취소
-                    </button>
-                  ) : null}
-                  {job.availableActions.includes("RETRY_COMMIT") ? (
-                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => onRetryCommit?.(job.jobId)}>
-                      저장 재시도
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </article>
-          ))
-        ) : (
-          <p className="muted platform-admin-domain-empty">
-            {filterActive ? "이 필터에 해당하는 AI 작업이 없습니다." : "표시할 AI 작업이 없습니다."}
-          </p>
-        )}
-      </div>
     </section>
   );
 }

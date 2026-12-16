@@ -120,6 +120,8 @@ describe("AdminAnalyticsOverviewView", () => {
     render(<AdminAnalyticsOverviewView overview={{ ...overview, attendance: [
       { bucketStart: "2026-05-01", count: 0 },
     ] }} window="30d" loading={false} error={null} onWindowChange={vi.fn()} />);
+    expect(screen.getByText("5월 30일 (토) · 09:00 기준")).toHaveAttribute("datetime", overview.generatedAt);
+    expect(screen.getByRole("listitem", { name: "2026-05-01부터 0명" })).toBeVisible();
     expect(screen.getByRole("region", { name: "모임 참여 연인원" })).toHaveTextContent(
       "최근 30일 동안 확정된 출석 기록이 없어요.",
     );

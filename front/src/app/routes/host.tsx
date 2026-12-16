@@ -1,3 +1,4 @@
+import { Link } from "@/src/app/router-link";
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { type LoaderFunction, type RouteObject } from "react-router";
@@ -47,6 +48,15 @@ function scopedHostRoute({
       </Suspense>
     ),
   };
+}
+
+
+async function loadRoundRoute() {
+  const [{ RoundRoute }, { currentSessionLoader }] = await Promise.all([
+    import("@/features/meeting-round/route/round-route"),
+    import("@/features/current-session/route/current-session-data"),
+  ]);
+  return { Component: () => <RoundRoute Link={Link} host={true} />, loader: currentSessionLoader };
 }
 
 function scopedHostAppRoutes(queryClient: QueryClient): RouteObject[] {
@@ -116,6 +126,12 @@ function scopedHostAppRoutes(queryClient: QueryClient): RouteObject[] {
       errorElement: <HostRouteError />,
       fallback: <ReadmatesRouteLoading label="모임 편집 화면을 불러오는 중" variant="host" />,
       load: async () => ({ Component: (await import("@/src/app/host-routes/new-session-route-element")).NewHostSessionRouteElement }),
+    }),
+    scopedHostRoute({
+      path: "sessions/:sessionId/round",
+      errorElement: <HostRouteError />,
+      fallback: <ReadmatesRouteLoading label="모임 진행을 불러오는 중" variant="host" />,
+      load: loadRoundRoute,
     }),
     scopedHostRoute({
       path: "sessions/:sessionId/closing",
@@ -242,6 +258,12 @@ function hostAppRoutes(queryClient: QueryClient, scoped = false): RouteObject[] 
         const { NewHostSessionRouteElement } = await import("@/src/app/host-routes/new-session-route-element");
         return { Component: NewHostSessionRouteElement };
       },
+    },
+    {
+      path: "sessions/:sessionId/round",
+      errorElement: <HostRouteError />,
+      hydrateFallbackElement: <ReadmatesRouteLoading label="모임 진행을 불러오는 중" variant="host" />,
+      lazy: loadRoundRoute,
     },
     {
       path: "sessions/:sessionId/closing",

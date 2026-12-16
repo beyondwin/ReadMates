@@ -41,6 +41,7 @@ export type ArchiveSessionItemLike = {
   attendance: number;
   total: number;
   published: boolean;
+  summaryExcerpt?: string | null;
   state: SessionState;
   feedbackDocument?: ArchiveFeedbackDocumentStatus;
 };
@@ -55,6 +56,7 @@ export type ArchiveSessionRecord = {
   attendance: number;
   total: number;
   published: boolean;
+  summaryExcerpt?: string | null;
   feedbackDocument: ArchiveFeedbackDocumentStatus;
   state: SessionState;
 };
@@ -268,6 +270,18 @@ export function feedbackDocumentCopy(status: ArchiveFeedbackDocumentStatus): Arc
   };
 }
 
+export function archiveSearchKey(value: string) {
+  return value.normalize("NFC").replace(/\s+/gu, "").toLocaleLowerCase();
+}
+
+export function archiveExcerpt(summary?: string | null) {
+  const sentence = summary?.trim().split(/(?<=[.!?。！？])\s|[\r\n]/u, 1)[0]?.trim();
+  if (!sentence) return null;
+  // The list query returns one extra Unicode character to signal a truncated sentence.
+  const characters = Array.from(sentence);
+  return characters.length > 240 ? characters.slice(0, 240).join("").trimEnd() + "…" : sentence;
+}
+
 export function toArchiveSessionRecord(
   session: ArchiveSessionItemLike,
   fallbackReadableReportAvailable: boolean,
@@ -282,6 +296,7 @@ export function toArchiveSessionRecord(
     attendance: session.attendance,
     total: session.total,
     published: session.published,
+    summaryExcerpt: archiveExcerpt(session.summaryExcerpt),
     feedbackDocument: feedbackDocumentStatusFromList(session, fallbackReadableReportAvailable),
     state: session.state,
   };

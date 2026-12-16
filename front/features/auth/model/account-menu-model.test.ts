@@ -9,7 +9,7 @@ describe("accountMembershipLabel", () => {
     ["INVITED", "초대 대기"],
     ["LEFT", "탈퇴"],
     ["INACTIVE", "비활성"],
-    [null, "멤버"],
+    [null, "클럽 소속 없음"],
   ] as const)("maps %s to %s", (status, label) => {
     expect(accountMembershipLabel(status)).toBe(label);
   });

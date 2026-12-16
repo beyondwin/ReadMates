@@ -1,3 +1,4 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { AdminClubFilter } from "../ui/admin-club-filter";
 import type { PlatformAdminAiOpsJob } from "../model/platform-admin-domain-types";
 import { useMemo, useState } from "react";
@@ -32,7 +33,7 @@ export function AdminAiOpsRoute() {
     const disabled = access.isSuccess && access.data?.enabled === false;
     return (
       <section className="admin-ai-ops">
-        <h1 className="h1 editorial">AI 작업</h1>
+        <AdminPageHeading id="admin-ai-ops-title" title="AI 작업" />
         <div className="nr-admin-check" role="status">
           <h2>{loading ? "AI 설정 확인 중" : disabled ? "AI 생성이 꺼져 있습니다" : "AI 설정을 확인할 수 없습니다"}</h2>
           {!loading && (
@@ -155,7 +156,7 @@ function JobsWorkspace() {
   if (unavailable && jobsQuery.isError) {
     return (
       <section className="admin-ai-ops">
-        <h1 className="h1 editorial">AI 작업</h1>
+        <AdminPageHeading id="admin-ai-ops-title" title="AI 작업" />
         <div className="nr-admin-check">
           <h2>AI 서비스를 이용할 수 없습니다</h2>
           <p>작업 목록과 비용을 확인할 수 없습니다. 잠시 뒤 다시 시도하세요.</p>
@@ -176,9 +177,7 @@ function JobsWorkspace() {
 
   return (
     <section className="admin-ai-ops" aria-labelledby="admin-ai-ops-title">
-      <h1 id="admin-ai-ops-title" className="h1 editorial">
-        AI 작업
-      </h1>
+      <AdminPageHeading id="admin-ai-ops-title" title="AI 작업" />
       {summaryQuery.isError && (
         <p role="alert">
           {unavailable ? "현재 AI 서비스를 이용할 수 없습니다." : "전체 클럽 집계를 불러오지 못했습니다."}

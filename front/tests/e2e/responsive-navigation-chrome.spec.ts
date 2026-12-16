@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { loginWithGoogleFixture, resetSeedGoogleLogins } from "./readmates-e2e-db";
+import { cleanupGeneratedSessions, createOpenSessionFixture, loginWithGoogleFixture, resetSeedGoogleLogins } from "./readmates-e2e-db";
 import {
   mockMemberParticipationProfile,
   mockMyReadingShelfJourney,
@@ -115,7 +115,7 @@ test("desktop public and host pages show the expected top navigation", async ({ 
   await firstPublicRecord.click();
   await expect(page).toHaveURL(/\/sessions\//);
   await expect(page.getByRole("heading", { name: firstPublicRecordTitle })).toBeVisible();
-  await expect(page.getByText(/공개 기록 · No\./)).toBeVisible();
+  await expect(page.getByText(/번째 모임\s*\//)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "앱 탭" })).toHaveCount(0);
 
   await loginWithGoogleFixture(page, "host@example.com");
@@ -144,6 +144,7 @@ test("desktop public and host pages show the expected top navigation", async ({ 
   await expect(page.locator(".mobile-only .rm-account-menu__trigger")).toBeHidden();
   const hostEntry = page.getByRole("banner").getByRole("link", { name: "호스트 화면" });
   await expect(hostEntry).toHaveAttribute("href", baselineClubHostPath);
+  await expect(page.getByRole("banner").getByRole("link", { name: "이번 모임 일정" })).toHaveCount(0);
 
   await hostEntry.click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}$`));
@@ -194,6 +195,7 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveAttribute("href", baselineClubHostPath);
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveText("");
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveClass(/m-hdr-link--icon/);
+  await expect(mobileHeader.getByRole("link", { name: "이번 모임 일정" })).toHaveCount(0);
   await expectPracticalTapTarget(mobileHeader.getByRole("link", { name: "호스트 화면" }));
   const accountMenu = page.getByRole("button", { name: /계정 메뉴$/ });
   await expect(accountMenu).toHaveCount(1);
@@ -214,10 +216,10 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}/me$`));
   await page
     .getByRole("region", { name: "내 공간 관리" })
-    .getByRole("link", { name: /알림.*받은 알림과 수신 설정/ })
+    .getByRole("link", { name: /알림.*수신 설정/ })
     .click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}/notifications$`));
-  await expect(page.getByRole("heading", { name: "알림" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "받은 알림" })).toBeVisible();
   await expect(page.getByText("아직 받은 알림이 없습니다.")).toBeVisible();
   await expect(memberTabs.getByRole("link", { name: "내 공간" })).toHaveAttribute("aria-current", "page");
   await page.goto(baselineClubAppPath);
@@ -239,9 +241,14 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveAttribute("href", baselineClubHostPath);
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveText("");
   await expect(mobileHeader.getByRole("link", { name: "호스트 화면" })).toHaveClass(/m-hdr-link--icon/);
+  await expect(mobileHeader.getByRole("link", { name: "이번 모임 일정" })).toHaveCount(0);
   await expect(memberTabs.getByRole("link")).toHaveText(memberMobileTabs);
   await expect(memberTabs.getByRole("link", { name: "모임 기록" })).toHaveAttribute("aria-current", "page");
 
+  // No meeting is open. The host can still start one and browse earlier records.
+  await page.route("**/api/bff/api/sessions/current?clubSlug=reading-sai", (route) =>
+    route.fulfill({ json: { currentSession: null } }),
+  );
   await page.goto(`${baselineClubHostPath}/sessions/new`);
   await expect(mobileHeader).toBeVisible();
   await expect(mobileHeader).toContainText("회차");
@@ -255,7 +262,7 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole("link")).toHaveText(hostMobileTabs);
   await expect(tabs.getByRole("link", { name: "모임 운영" })).toHaveAttribute("href", baselineClubHostPath);
-  await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("href", /\/app\/host\/sessions\/(.+\/edit|new)$/);
+  await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("href", `${baselineClubHostPath}/sessions/new`);
   await expect(tabs.getByRole("link", { name: "멤버" })).toHaveAttribute("href", `${baselineClubHostPath}/members`);
   await expect(tabs.getByRole("link", { name: "마감·기록" })).toHaveAttribute("href", `${baselineClubHostPath}/sessions`);
   await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
@@ -287,22 +294,44 @@ test("mobile public pages hide app tabs and host app pages show mobile chrome", 
 
   await tabs.getByRole("link", { name: "마감·기록" }).click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}/sessions$`));
-  await expect(mobileHeader).toContainText("마감·기록");
-  await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveAttribute("href", baselineClubAppPath);
-  await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveText("");
-  await expect(mobileHeader.getByRole("link", { name: "멤버 화면으로" })).toHaveClass(/m-hdr-link--icon/);
-  await expect(tabs.getByRole("link")).toHaveText(hostMobileTabs);
+  await expect(page.getByRole("heading", { name: "회차 관리" })).toBeVisible();
+  await expect(mobileHeader).toContainText("회차 관리");
   await expect(tabs.getByRole("link", { name: "마감·기록" })).toHaveAttribute("aria-current", "page");
 
-  const editHref = await tabs.getByRole("link", { name: "회차" }).getAttribute("href");
-  expect(editHref).toBeTruthy();
-
-  await page.goto(editHref!);
+  await tabs.getByRole("link", { name: "회차" }).click();
+  await expect(page).toHaveURL(new RegExp(`${baselineClubHostPath}/sessions/new$`));
   await expect(mobileHeader).toContainText("회차");
   await expect(tabs.getByRole("link", { name: "회차" })).toHaveAttribute("aria-current", "page");
 });
 
-test("mobile public record detail returns to the public records index without duplicate header returns", async ({ page }) => {
+test("host tabs open the current closing board and return to the session ledger", async ({ page }) => {
+  cleanupGeneratedSessions();
+  try {
+    const sessionId = createOpenSessionFixture();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginWithGoogleFixture(page, "host@example.com");
+    const ledger = `${baselineClubHostPath}/sessions`;
+    await page.goto(ledger);
+    const tabs = page.getByRole("navigation", { name: "앱 탭" });
+    const records = tabs.getByRole("link", { name: "마감·기록" });
+    const sessions = tabs.getByRole("link", { name: "회차" });
+    await expect(sessions).toHaveAttribute("aria-current", "page");
+    await expect(records).toHaveAttribute("href", `${ledger}/${sessionId}/closing`);
+    await records.click();
+    await expect(page).toHaveURL(new RegExp(`${ledger}/${sessionId}/closing$`));
+    await expect(page.getByRole("banner")).toContainText("마감·기록");
+    await expect(page.getByText(/마감해도 기록이 자동으로 공개되지 않아요/)).toBeVisible();
+    await expect(records).toHaveAttribute("aria-current", "page");
+    await sessions.click();
+    await expect(page).toHaveURL(new RegExp(`${ledger}$`));
+    await expect(page.getByRole("heading", { name: "회차 관리" })).toBeVisible();
+    await expect(sessions).toHaveAttribute("aria-current", "page");
+  } finally {
+    cleanupGeneratedSessions();
+  }
+});
+
+test("mobile public record detail returns to the public records index without duplicating the return in the story", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
 
   await page.goto("/records");
@@ -315,9 +344,7 @@ test("mobile public record detail returns to the public records index without du
   await expect(page).toHaveURL(/\/sessions\//);
   await expect(page.getByRole("heading", { name: firstPublicRecordTitle })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/records");
-  await expect(
-    page.locator(".public-session-record__header").getByRole("link", { name: /공개 기록/ }),
-  ).toHaveCount(0);
+  await expect(page.locator(".public-session-document > .nr-record-return").first()).toBeHidden();
 
   await page.getByRole("banner").getByRole("link", { name: "뒤로" }).click();
   await expect(page).toHaveURL(/\/records$/);
@@ -353,7 +380,7 @@ test("mobile app route continuity returns to archive tabs and host dashboard sou
   await expect(page).toHaveURL(/\/app\/archive\?view=report$/);
   await expect(page.getByRole("button", { name: "피드백 문서" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".nr-index").getByText("팩트풀니스")).toBeVisible();
-  await expect(page.locator(".nr-index").getByText("1회 · 2025년 11월 26일")).toBeVisible();
+  await expect(feedbackLink.getByText(/등록$/)).toBeVisible();
 
   await page.goto("/app/host");
   await expect(page).toHaveURL(/\/app\/host$/);
@@ -381,11 +408,12 @@ test("member space preserves a profile-first layout from desktop to narrow mobil
     await page.goto("/app/me");
 
     const shelf = page.locator(".rm-member-space");
+    await shelf.getByText("누적 독서 활동").click();
     const editProfile = shelf.getByRole("button", { name: "프로필 편집" });
-    await expect(shelf.getByRole("heading", { level: 1, name: "호스트" })).toHaveCount(1);
+    await expect(shelf.getByRole("heading", { level: 1, name: "김서우" })).toHaveCount(1);
     await expect(shelf.getByRole("heading", { level: 2, name: "읽고, 묻고, 기록해 온 시간" })).toHaveCount(1);
     await expectDomOrder(
-      shelf.getByRole("heading", { level: 1, name: "호스트" }),
+      shelf.getByRole("heading", { level: 1, name: "김서우" }),
       editProfile,
       shelf.getByRole("heading", { level: 2, name: "읽고, 묻고, 기록해 온 시간" }),
       shelf.locator(".rm-reading-achievement__journey"),
@@ -408,6 +436,12 @@ test("dedicated records and account settings stay reachable above mobile navigat
   await expect(page.getByRole("banner").locator(".m-hdr-title")).toHaveText("내 공간");
   await expect(page.locator(".rm-my-records-page .rm-my-shelf-kicker")).toBeHidden();
 
+  await expect(page.locator(".rm-my-records-page")).toBeVisible();
+  const historyToggle = page.getByText("책별 기록과 피드백");
+  if (await historyToggle.isVisible()) {
+    await historyToggle.click();
+    await expect(page.locator(".nr-my-history")).toHaveAttribute("open", "");
+  }
   await page.getByRole("button", { name: "기록 더 보기" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "기록을 더 불러오지 못했습니다." })).toBeVisible();
   await expectPracticalTapTarget(page.getByRole("button", { name: "다시 시도" }).first());
@@ -434,7 +468,7 @@ test("dedicated records and account settings stay reachable above mobile navigat
   await expect(settings.locator(".rm-my-shelf-kicker")).toBeHidden();
   await expect(settings.getByRole("heading", { level: 1, name: "계정 설정" })).toBeVisible();
   await expect(settings.getByRole("button", { name: "클럽 탈퇴…" })).toBeVisible();
-  await expect(settings.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+  await expect(settings.getByRole("button", { name: "로그아웃" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await settingsBack.click();
   await expect(page).toHaveURL(new RegExp(`${baselineClubAppPath}/me$`));

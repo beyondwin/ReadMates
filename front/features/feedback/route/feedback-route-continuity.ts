@@ -1,5 +1,6 @@
 import {
   archiveReportReturnTarget,
+  readReflectionRounds,
   readmatesReturnState,
   type ReadmatesReturnTarget,
 } from "@/features/feedback/model/feedback-document-model";
@@ -41,10 +42,12 @@ function readReturnTargetFromState(state: unknown): ReadmatesReturnTarget | null
     return null;
   }
 
+  const rounds = href === "/app/me/reflections" ? readReflectionRounds(state) : undefined;
   const nestedTarget = readReturnTargetFromState(routeState.readmatesReturnState);
 
   return {
     href,
+    ...(rounds ? { reflectionRounds: rounds } : {}),
     label: typeof routeState.readmatesReturnLabel === "string" ? routeState.readmatesReturnLabel : "",
     ...(nestedTarget ? { state: readmatesReturnState(nestedTarget) } : {}),
   };

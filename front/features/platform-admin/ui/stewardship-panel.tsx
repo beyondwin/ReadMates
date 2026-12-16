@@ -21,14 +21,11 @@ export function StewardshipPanel(props: Props) {
   const [message, setMessage] = useState("");
   const options: ClubAction[] = props.suspended ? ["RESTORE"] : ["TRANSFER", "SUSPEND"];
   return (
-    <section className="nr-host-status" aria-label="운영 권한과 클럽 상태">
+    <section className="nr-host-status nr-stewardship" aria-label="운영 권한과 클럽 상태">
       <div>
         <strong>운영 권한과 클럽 상태</strong>
         <p role="status">
-          {message ||
-            (props.suspended
-              ? "클럽 접근이 중단되었습니다."
-              : "소유자만 변경할 수 있습니다. 조치 내역은 감사 기록에 남습니다.")}
+          {message || (props.suspended ? "클럽 접근이 중단되었습니다." : "변경 내역은 감사 기록에 남습니다.")}
         </p>
       </div>
       <div className="nr-host-actions">

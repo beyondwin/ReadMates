@@ -4,6 +4,7 @@ import type { SessionClosingBoardView } from "@/features/host/model/session-clos
 import { SessionClosingBoard } from "./session-closing-board";
 
 const view: SessionClosingBoardView = {
+  sessionState: "PUBLISHED",
   title: "No.07 · E2E Book",
   subtitle: "2026-06-18 · Public",
   statusLabel: "Ready",
@@ -83,6 +84,8 @@ describe("SessionClosingBoard", () => {
     expect(screen.getByRole("link", { name: "호스트 문서 확인" })).toHaveAttribute("href", "/app/host/sessions/s1/edit");
     expect(screen.getByRole("link", { name: "멤버 회고 확인" })).toHaveAttribute("href", "/clubs/club-a/app/sessions/s1");
     expect(screen.getByRole("link", { name: "공개 기록 확인" })).toHaveAttribute("href", "/clubs/club-a/sessions/s1");
+    expect(screen.getByText("최근 멤버 알림")).not.toBeVisible();
+    screen.getByText("마감 내역").click();
     expect(screen.getByText("최근 멤버 알림")).toBeVisible();
   });
 
@@ -120,4 +123,18 @@ describe("SessionClosingBoard", () => {
     expect(screen.queryByText("ADMIN_ROUTE")).toBeNull();
     expect(screen.queryByText("{\"")).toBeNull();
   });
+});
+
+it("presents feedback and public review first without making a private page public", () => {
+  const item = { ...view.checklist[0], id: "FEEDBACK_DOCUMENT_READY", href: "/app/host/sessions/s1/edit?section=records" };
+  render(<SessionClosingBoard view={{
+    ...view,
+    sessionNumber: 7,
+    checklist: [item, { ...item, id: "PUBLIC_SHOWCASE_READY", href: null, state: "NOT_APPLICABLE" }],
+  }} />);
+  expect(screen.getByRole("heading", { name: "7번째 모임" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: view.title })).toBeVisible();
+  expect(screen.getByRole("link", { name: /AI 피드백 검토/ })).toHaveAttribute("href", item.href);
+  expect(screen.getByText("공개 원고 검토")).toBeVisible();
+  expect(screen.queryByRole("link", { name: /공개 원고 검토/ })).toBeNull();
 });

@@ -83,7 +83,7 @@ export function HostSessionLedgerRoute({ LinkComponent }: { LinkComponent?: Host
   };
 
   return (
-    <main style={{ minWidth: 0 }}>
+    <main className="nr-host-ledger" style={{ minWidth: 0 }}>
       <section className="page-header-compact">
         <div className="container">
           <div className="eyebrow">호스트</div>

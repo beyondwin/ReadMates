@@ -217,7 +217,7 @@ test("session closing flywheel links host member and public surfaces", async ({ 
   );
   await expect(page.getByText("공개 사이트에서 제목과 발췌문, 작성자 표기를 확인해 주세요.")).toBeVisible();
   await expect(page.getByText("마감 단계")).toBeVisible();
-  await expect(page.getByText("호스트 문서 / 멤버 회고 / 공개 기록")).toBeVisible();
+  await expect(page.getByText("누가 읽을 수 있나요?")).toBeVisible();
   await expect(page.getByRole("heading", { name: "호스트 문서" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "멤버 회고" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공개 기록" })).toBeVisible();
@@ -229,6 +229,7 @@ test("session closing flywheel links host member and public surfaces", async ({ 
   await expect(surfaceStatus.getByRole("link", { name: "멤버 회고 확인" })).toHaveAttribute("href", `/clubs/${CLUB_SLUG}/app/sessions/${SESSION_ID}`);
   await expect(surfaceStatus.getByRole("link", { name: "공개 기록 확인" })).toHaveAttribute("href", `/clubs/${CLUB_SLUG}/sessions/${SESSION_ID}`);
   await expect(page.getByText("마감 내역")).toBeVisible();
+  await page.getByText("마감 내역", { exact: true }).click();
   await expect(page.getByText("최근 멤버 알림")).toBeVisible();
   await expect(page.getByText("member1@example.com")).toHaveCount(0);
   await expect(page.getByText("ADMIN_ROUTE")).toHaveCount(0);

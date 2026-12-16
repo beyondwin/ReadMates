@@ -72,6 +72,26 @@ describe("MemberNotificationSettingsRoute", () => {
 
   afterEach(cleanup);
 
+  it("shows effective delivery, restores saved choices, and skips unchanged saves", async () => {
+    const user = userEvent.setup();
+    renderRoute();
+    const save = screen.getByRole("button", { name: "알림 설정 저장" });
+    const all = screen.getByRole("switch", { name: "이메일 알림" });
+    const book = screen.getByRole("switch", { name: "다음 책 공개" });
+    expect(save).toBeDisabled();
+    expect(book).toBeChecked();
+    await user.click(all);
+    expect(book).not.toBeChecked();
+    expect(book).toBeDisabled();
+    expect(save).toBeEnabled();
+    await user.click(all);
+    expect(book).toBeChecked();
+    expect(book).toBeEnabled();
+    expect(screen.getByRole("switch", { name: "다른 멤버의 서평 공개" })).not.toBeChecked();
+    expect(save).toBeDisabled();
+    expect(api.saveNotificationPreferences).not.toHaveBeenCalled();
+  });
+
   it("saves once, blocks pending controls, and synchronizes the returned server state", async () => {
     const user = userEvent.setup();
     const save = deferred<NotificationPreferences>();
@@ -104,6 +124,7 @@ describe("MemberNotificationSettingsRoute", () => {
       expect(screen.getByRole("switch", { name: "이메일 알림" })).toBeChecked();
     });
     expect(screen.getByRole("switch", { name: "다른 멤버의 서평 공개" })).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent("알림 설정을 저장했어요.");
   });
 
   it("preserves a rejected draft and allows an explicit retry", async () => {
@@ -163,7 +184,7 @@ describe("MemberNotificationSettingsRoute", () => {
       await router.navigate("/clubs/reading-gathering/app/notifications/settings");
     });
 
-    expect(screen.getByRole("button", { name: "알림 설정 저장" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "알림 설정 저장" })).toBeDisabled();
     await user.click(screen.getByRole("switch", { name: "다른 멤버의 서평 공개" }));
     await user.click(screen.getByRole("button", { name: "알림 설정 저장" }));
     await waitFor(() => {
@@ -198,6 +219,6 @@ describe("MemberNotificationSettingsRoute", () => {
     await waitFor(() => {
       expect(screen.getByRole("switch", { name: "이메일 알림" })).not.toBeChecked();
     });
-    expect(screen.getByRole("button", { name: "알림 설정 저장" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "알림 설정 저장" })).toBeDisabled();
   });
 });

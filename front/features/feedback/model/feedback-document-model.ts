@@ -4,6 +4,7 @@ import type {
 } from "@/features/feedback/api/feedback-contracts";
 
 export type FeedbackDocumentView = FeedbackDocumentV2Fields & {
+  documentVersion?: string;
   sessionId: string;
   sessionNumber: number;
   title: string;
@@ -18,6 +19,7 @@ export type FeedbackDocumentView = FeedbackDocumentV2Fields & {
   }>;
   observerNotes: string[];
   participants: Array<FeedbackParticipantV2Fields & {
+    blockKey?: string;
     number: number;
     name: string;
     role: string;
@@ -40,13 +42,24 @@ export type FeedbackDocumentView = FeedbackDocumentV2Fields & {
 
 export type FeedbackUnavailableReason = "forbidden" | "missing";
 
+export type ReflectionRounds = [number, number];
+
+export function readReflectionRounds(state: unknown): ReflectionRounds | undefined {
+  if (!state || typeof state !== "object" || !("reflectionRounds" in state)) return;
+  const rounds = state.reflectionRounds;
+  if (!Array.isArray(rounds) || rounds.length !== 2 || rounds[0] === rounds[1]) return;
+  if (rounds.every((n) => Number.isSafeInteger(n) && n > 0)) return [rounds[0], rounds[1]];
+}
+
 export type ReadmatesReturnState = {
+  reflectionRounds?: ReflectionRounds;
   readmatesReturnTo: string;
   readmatesReturnLabel: string;
   readmatesReturnState?: ReadmatesReturnState;
 };
 
 export type ReadmatesReturnTarget = {
+  reflectionRounds?: ReflectionRounds;
   href: string;
   label: string;
   state?: ReadmatesReturnState;
@@ -67,6 +80,7 @@ export function readmatesReturnState(target: ReadmatesReturnTarget): ReadmatesRe
     readmatesReturnLabel: target.label,
   };
 
+  if (target.reflectionRounds) state.reflectionRounds = target.reflectionRounds;
   if (target.state) {
     state.readmatesReturnState = target.state;
   }

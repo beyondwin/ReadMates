@@ -1,3 +1,4 @@
+import { BookCover } from "@/shared/ui/book-cover";
 import { MeetingHeading } from "./dashboard/meeting-heading";
 import { MeetingActions } from "./dashboard/meeting-actions";
 import { useState } from "react";
@@ -26,7 +27,6 @@ import {
 } from "@/features/host/model/host-dashboard-model";
 import type { HostSessionAttentionData } from "@/features/host/model/host-session-ledger-model";
 import { deriveHostPrepPace, hostPrepPaceInputFrom } from "@/features/host/model/host-prep-pace";
-import { BookCover } from "@/shared/ui/book-cover";
 import { readmatesReturnState as defaultReadmatesReturnState } from "@/shared/routing/readmates-route-state";
 import type { ReadmatesReturnState, ReadmatesReturnTarget } from "@/shared/routing/readmates-route-state";
 import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
@@ -134,6 +134,8 @@ export default function HostDashboard({
 }) {
   const hostName = auth?.displayName ?? "호스트";
   const session = current?.currentSession ?? null;
+  const participates = Boolean(session?.attendees.some((member) =>
+    member.membershipId === auth?.membershipId && (member.participationStatus ?? "ACTIVE") === "ACTIVE"));
   const [appendedHostSessions, setAppendedHostSessions] = useState<null | {
     base: HostSessionListPage;
     items: HostSessionListItem[];
@@ -311,68 +313,71 @@ export default function HostDashboard({
           <HostTodayBoard
             mobile={false}
             currentSession={
-              <article className="rm-host-current" aria-labelledby="host-current-session-title">
-                <header className="rm-host-current__header">
-                  <div>
-                    <h2 id="host-current-session-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
-                  </div>
-                  <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
-                </header>
-                {session ? (
-                  <div className="rm-host-current__body">
-                    <BookCover
-                      title={session.bookTitle}
-                      author={session.bookAuthor}
-                      imageUrl={session.bookImageUrl}
-                      width={76}
-                    />
-                    <div className="rm-host-current__copy">
-                      <SessionTimingIdentity
-                        sessionNumber={session.sessionNumber}
-                        date={session.date}
-                        phaseLabel="이번 모임"
-                      />
-                      <h3 className="editorial">{session.bookTitle}</h3>
-                      <p>
-                        {formatDateOnlyLabel(session.date)} {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
-                      </p>
-                      <dl className="rm-host-current__metrics">
-                        {getHostDashboardSessionMetrics(session).map(([label, value]) => (
-                          <div key={label}>
-                            <dt className="tiny">{label}</dt>
-                            <dd className="ledger-number">{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
+              <>
+                <article className="rm-host-current" data-open={Boolean(session)} aria-labelledby="host-current-session-title">
+                  <header className="rm-host-current__header">
+                    <div>
+                      <h2 id="host-current-session-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
                     </div>
+                    <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
+                  </header>
+                  {session ? (
+                    <div className="rm-host-current__body">
+                      {session.bookImageUrl && (
+                        <BookCover title={session.bookTitle} author={session.bookAuthor} imageUrl={session.bookImageUrl} width={56} />
+                      )}
+                      <div className="rm-host-current__copy">
+                        <div className="rm-sr-only">
+                          <h3>{session.bookTitle}</h3>
+                          <SessionTimingIdentity
+                            sessionNumber={session.sessionNumber}
+                            date={session.date}
+                            phaseLabel="이번 모임"
+                          />
+                        </div>
+                        <p className="nr-host-when">
+                          {formatDateOnlyLabel(session.date)} {session.startTime.slice(0,5)}–{session.endTime.slice(0,5)}
+                        </p>
+                        <dl className="rm-host-current__metrics">
+                          {getHostDashboardSessionMetrics(session).map(([label, value]) => (
+                            <div key={label}>
+                              <dt className="tiny">{label}</dt>
+                              <dd className="ledger-number">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rm-host-current__empty">
+                      <h3>열린 모임이 없습니다</h3>
+                      <p>{phase.helper}</p>
+                    </div>
+                  )}
+                  <div className="rm-host-current__footer">
+                    <span>
+                      {session ? (
+                        <>
+                          참석 <span className="ledger-number">{goingCount}</span>명 · 미응답{" "}
+                          <span className="ledger-number">{noResponseCount}</span>명
+                        </>
+                      ) : null}
+                    </span>
+                    <LinkComponent to={sessionEditHref} state={sessionEditState} className={session ? "nr-current-edit" : "btn btn-primary btn-sm"}>
+                      {session ? "모임 편집" : "새 모임 만들기"}
+                    </LinkComponent>
                   </div>
-                ) : (
-                  <div className="rm-host-current__empty">
-                    <h3>열린 모임이 없습니다</h3>
-                    <p>{phase.helper}</p>
-                  </div>
-                )}
-                <div className="rm-host-current__footer">
-                  <span>
-                    {session ? (
-                      <>
-                        참석 <span className="ledger-number">{goingCount}</span>명 · 미응답{" "}
-                        <span className="ledger-number">{noResponseCount}</span>명
-                      </>
-                    ) : null}
-                  </span>
-                  <LinkComponent to={sessionEditHref} state={sessionEditState} className="btn btn-primary btn-sm">
-                    {session ? "모임 편집" : "새 모임 만들기"}
-                  </LinkComponent>
-                </div>
+                </article>
                 {session && (
                   <MeetingActions
+                    participates={participates}
+                    pendingCount={noResponseCount}
                     sessionId={session.sessionId}
                     state={sessionEditState}
                     LinkComponent={LinkComponent}
                   />
                 )}
-              </article>
+              </>
             }
             priorityBoard={
               <section className="rm-host-priority" aria-labelledby="host-priority-title">
@@ -564,7 +569,7 @@ export default function HostDashboard({
         phase={phase}
         nextAction={nextAction}
         prepPace={prepPace}
-        currentMembershipId={auth?.membershipId}
+        participates={participates}
         hasCurrentSession={hasCurrentSession}
         upcomingSessions={upcomingSessions}
         recordAttention={recordAttention}

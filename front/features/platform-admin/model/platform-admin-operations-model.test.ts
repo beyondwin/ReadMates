@@ -7,6 +7,8 @@ import type {
 import {
   adminOperationSummaryLabel,
   buildAdminOperationsView,
+  episodeElapsed,
+  hasSourceIssue,
   parseAdminOperationsSearch,
   serializeAdminOperationsSearch,
 } from "./platform-admin-operations-model";
@@ -171,6 +173,15 @@ describe("platform admin operations model", () => {
     expect(JSON.stringify(unknown)).not.toContain("PROVIDER_RAW_FAILURE");
   });
 
+  it("keeps resolved cases below open work even if they were critical", () => {
+    const view = buildAdminOperationsView(response({ items: [
+      operationCase({ id: "resolved", state: "RESOLVED", severity: "CRITICAL" }),
+      operationCase({ id: "open" }),
+    ] }), null);
+    expect(view.items.map(({ id }) => id)).toEqual(["open", "resolved"]);
+    expect(view.items[1].summary.title).toBe("알림 전달 실패 이력");
+  });
+
   it("sorts critical before warning before ready before info and then by age", () => {
     const items = [
       operationCase({ id: "info-old", severity: "INFO", firstObservedAt: "2026-08-01T00:00:00Z" }),
@@ -235,15 +246,15 @@ describe("platform admin operations model", () => {
     );
 
     expect(view.mobileSummary).toEqual({
-      open: "활성 2건",
+      open: "미해결 2건",
       critical: "긴급 1건",
       assignedToMe: "내 담당 1건",
       snoozed: "보류 1건",
-      label: "활성 2건 · 긴급 1건 · 내 담당 1건 · 보류 1건",
+      label: "미해결 2건 · 긴급 1건 · 내 담당 1건 · 보류 1건",
     });
     expect(view.sources.map(({ sourceType, message, canRetry }) => ({ sourceType, message, canRetry }))).toEqual([
       { sourceType: "NOTIFICATION", message: "정상 · 19:00 기준", canRetry: false },
-      { sourceType: "AI_JOB", message: "확인 불가 · 마지막 정상 18:30", canRetry: true },
+      { sourceType: "AI_JOB", message: "확인 불가 · 최근 수집 18:30", canRetry: true },
       { sourceType: "CLOSING_RISK", message: "비활성", canRetry: false },
     ]);
   });
@@ -256,6 +267,91 @@ it("distinguishes disabled collection from failed and missing sources", () => {
     buildAdminOperationsView(response({sources}),null).sourceStatusLabel;
   expect(status([available,disabled])).toBe("AI 작업 비활성");
   expect(status([disabled])).toBe("전체 신호 비활성");
-  expect(status([])).toBe("운영 신호 없음");
+  const incomplete = (sources: AdminOperationCasesResponse["sources"]) =>
+    hasSourceIssue(buildAdminOperationsView(response({ sources }), null).sources);
+  expect(incomplete([disabled])).toBe(true);
+  expect(incomplete([])).toBe(true);
+  expect(incomplete([available, disabled])).toBe(false);
+  expect(status([])).toBe("운영 정보 수집 상태 확인 불가");
   expect(status([disabled,{...available,status:"PARTIAL"}])).toBe("일부 신호 확인 불가");
+});
+
+it("does not report an incomplete or undated observation as a healthy collection", () => {
+  const source = operationCase().source;
+  for (const missing of [{authoritative:false}, {lastSuccessfulAt:null}, {generatedAt:"not a time"}]) {
+    const view = buildAdminOperationsView(response({sources:[{...source, ...missing}]}), null);
+    expect(view.allSourcesAvailable).toBe(false);
+    expect(view.sourceStatusLabel).toBe("일부 신호 확인 불가");
+    expect(view.sources[0].message).not.toContain("정상 ·");
+  }
+  const view = buildAdminOperationsView(response({sources:[{...source,status:"PARTIAL",authoritative:false}]}), null);
+  expect(view.sources[0].message).toContain("최근 수집");
+  expect(view.sources[0].message).not.toContain("마지막 정상");
+});
+
+it("uses the server snapshot and never translates an invalid or future observation into 방금", () => {
+  const list = buildAdminOperationsView(response(), null);
+  expect(list.items[0].ageLabel).toBe("2시간 전");
+  const invalid = buildAdminOperationsView(response({generatedAt:"invalid"}),null);
+  expect(invalid.items[0].ageLabel).toBe("시간 확인 필요");
+  const future = buildAdminOperationsView(response({items:[operationCase({firstObservedAt:"2027-01-01"})]}),null);
+  expect(future.items[0].ageLabel).toBe("시간 확인 필요");
+});
+
+describe("current operation episode", () => {
+  const opened = {
+    fromState: null, toState: "OPEN", reasonCode: "SIGNAL_OPENED", action: null,
+    occurredAt: "2026-08-04T08:00:00Z", caseVersion: 0,
+  };
+  const snoozed = {
+    fromState: "OPEN", toState: "SNOOZED", reasonCode: "OPERATOR_SNOOZED", action: "SNOOZE",
+    occurredAt: "2026-08-04T08:15:00Z", caseVersion: 1,
+  };
+  const reopened = {
+    fromState: "RESOLVED", toState: "OPEN", reasonCode: "SIGNAL_REOPENED", action: null,
+    occurredAt: "2026-08-04T09:45:00Z", caseVersion: 2,
+  };
+  const acknowledged = {
+    fromState: "OPEN", toState: "ACKNOWLEDGED", reasonCode: "OPERATOR_ACKNOWLEDGED", action: "ACKNOWLEDGE",
+    occurredAt: "2026-08-04T09:50:00Z", caseVersion: 3,
+  };
+  const active = { state: "ACKNOWLEDGED" as const, reopenCount: 1, version: 3 };
+  const view = (overrides: Partial<AdminOperationCase> = {}, snapshot: Partial<AdminOperationCasesResponse> = {}) =>
+    buildAdminOperationsView(response({ items: [operationCase({ version: 0, ...overrides })], ...snapshot }), "case-notification");
+
+  it("uses the latest confirmed recurrence and includes time spent snoozed", () => {
+    expect(episodeElapsed(view(), [opened])).toBe("2시간");
+    expect(episodeElapsed(view(active), [acknowledged, reopened, opened])).toBe("15분");
+    const expired = { ...reopened, fromState: "SNOOZED" };
+    const afterExpiry = view({ version: 2 });
+    expect(episodeElapsed(afterExpiry, [snoozed, opened, expired])).toBe("2시간");
+    expect(episodeElapsed(afterExpiry, [expired, snoozed])).toBeNull();
+    expect(episodeElapsed(view({ version: 1, state: "SNOOZED" }), [snoozed, opened])).toBe("2시간");
+  });
+
+  it("uses only server times and reports whole days, hours or minutes", () => {
+    const elapsed = (at: string) => episodeElapsed(view({}, { generatedAt: at }), [opened]);
+    expect(elapsed("2026-08-04T08:00:58Z")).toBe("1분 미만");
+    expect(elapsed("2026-08-04T11:02:00Z")).toBe("3시간 2분");
+    expect(elapsed("2026-08-05T08:00:00Z")).toBe("1일");
+    expect(elapsed("2026-08-06T11:00:00Z")).toBe("2일 3시간");
+  });
+
+  it("omits a duration if the sequence is missing, ambiguous, stale or inconsistent", () => {
+    for (const history of [
+      [], [acknowledged], [reopened], [acknowledged, reopened, reopened],
+      [acknowledged, opened], [acknowledged, { ...reopened, occurredAt: "invalid" }],
+      [acknowledged, { ...reopened, occurredAt: "2026-08-04T09:59:00Z" }],
+      [acknowledged, { ...reopened, toState: "RESOLVED" }],
+      [acknowledged, { ...reopened, reasonCode: "UNKNOWN" }],
+      [acknowledged, { ...reopened, action: "SNOOZE" }],
+      [acknowledged, { ...reopened, occurredAt: "2026-08-03T09:59:00Z" }],
+      [{ ...acknowledged, occurredAt: "2026-08-04T10:00:01Z" }, reopened],
+    ]) expect(episodeElapsed(view(active), history)).toBeNull();
+    expect(episodeElapsed(view({ reopenCount: 1 }), [opened])).toBeNull();
+    expect(episodeElapsed(view({ state: "RESOLVED" }), [opened])).toBeNull();
+    expect(episodeElapsed(view({}, { generatedAt: "invalid" }), [opened])).toBeNull();
+    expect(episodeElapsed(view({}, { sources: [] }), [opened])).toBeNull();
+    expect(episodeElapsed(view({ source: { ...operationCase().source, status: "PARTIAL" } }), [opened])).toBeNull();
+  });
 });

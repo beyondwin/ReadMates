@@ -9,6 +9,8 @@ internal fun requireHost(member: CurrentMember) {
     }
 }
 
+class PreparationConflictException : RuntimeException("Preparation has changed")
+
 class CurrentSessionNotOpenException : RuntimeException("No open current session")
 
 class OpenSessionAlreadyExistsException : RuntimeException("Open session already exists")

@@ -1,7 +1,12 @@
+import { AdminPageHeading } from "../ui/admin-page-heading";
 import { AdminClubFilter } from "./admin-club-filter";
-import { useState } from "react";
+import { AdminClubNames } from "./admin-club-names";
+import { useContext, useState } from "react";
 import { Link } from "react-router";
 import {
+  adminAuditTitle,
+  auditMetadataText,
+  labelAdminAuditActorRole,
   buildAdminAuditOperationSummary,
   labelAdminAuditOutcome,
   labelAdminAuditSourceSlice,
@@ -10,6 +15,11 @@ import {
   type AdminAuditLedgerItem,
   type AdminAuditLedgerPage,
 } from "@/features/platform-admin/model/platform-admin-audit-model";
+
+const categoryLabel = {
+  NOTIFICATION: "알림 발송", SUPPORT: "지원 권한", CLUB_LIFECYCLE: "클럽 운영",
+  AI_OPS: "AI 작업", AUTH_SECURITY: "계정 보안", PLATFORM_ADMIN: "플랫폼 관리",
+};
 
 export type AdminAuditLedgerProps = {
   page: AdminAuditLedgerPage | null;
@@ -29,25 +39,30 @@ export function AdminAuditLedger({
   onFilterChange,
   retry, onLoadMore,
 }: AdminAuditLedgerProps) {
+  const clubs = useContext(AdminClubNames);
+  const partial = Boolean(page && page.summary.sourceUnavailableCount > 0);
+  const inheritedFilters = [
+    filters.actorRole && `처리자 ${labelAdminAuditActorRole(filters.actorRole)}`,
+    filters.actionCategory && `업무 ${categoryLabel[filters.actionCategory]}`,
+    filters.sourceSlice && `출처 ${labelAdminAuditSourceSlice(filters.sourceSlice)}`,
+    filters.from && `시작 ${formatTimestamp(filters.from)}`,
+    filters.to && `종료 ${formatTimestamp(filters.to)}`,
+  ].filter(Boolean).join(" · ");
   const [selectedId, setSelectedId] = useState<string | null>(page?.items[0]?.id ?? null);
   const selected = page?.items.find((item) => item.id === selectedId) ?? page?.items[0] ?? null;
 
   return (
     <section className="admin-audit" aria-labelledby="admin-audit-title">
+      <AdminPageHeading id="admin-audit-title" title="감사 기록" generatedAt={page?.generatedAt} />
       <header className="admin-audit__header">
-        <div>
-          <p className="eyebrow">관리자 작업 이력</p>
-          <h1 id="admin-audit-title" className="h1 editorial">
-            감사 기록
-          </h1>
-        </div>
+        <h2>변경 이력</h2>
         <p className="admin-audit__timestamp">
-          {page && `현재 페이지 ${page.items.length}건`}
+          {page && !error && !loading && (!partial || page.items.length > 0) && `${page.items.length}건 · 최근 순`}
         </p>
       </header>
 
       <div className="admin-audit__filters" aria-label="감사 필터">
-        <AdminClubFilter label="조회할 클럽" clubId={filters.clubId} onChange={clubId => onFilterChange({...filters, clubId: clubId || null})} />
+        <AdminClubFilter label="조회할 클럽" clubId={filters.clubId} onChange={clubId => onFilterChange({...filters, clubId: clubId || null, cursor: null})} />
         <label className="nr-admin-scope">결과
           <select className="input" value={filters.outcome ?? ""} onChange={e => onFilterChange({...filters, outcome: (e.currentTarget.value || null) as AdminAuditFilters["outcome"]})}>
             <option value="">전체 결과</option>
@@ -55,11 +70,18 @@ export function AdminAuditLedger({
             <option value="SUCCESS">성공</option><option value="PREPARED">준비</option>
           </select>
         </label>
+        {inheritedFilters && <span className="admin-audit__slice">{inheritedFilters}</span>}
+        {(filters.clubId || filters.outcome || inheritedFilters || filters.range !== "7d") && (
+          <button type="button" className="nr-audit-period" onClick={() => onFilterChange({ range: "7d" })}>
+            조건 초기화
+          </button>
+        )}
         {(["24h", "7d", "30d", "90d"] as const).map((range) => (
           <button
             key={range}
             type="button"
-            className={filters.range === range ? "btn btn-primary btn-sm" : "btn btn-quiet btn-sm"}
+            aria-pressed={!filters.from && !filters.to && filters.range === range}
+            className="nr-audit-period"
             onClick={() => onFilterChange({ ...filters, range, cursor: null, from: null, to: null })}
           >
             {range.replace("d", "일").replace("h", "시간")}
@@ -72,9 +94,10 @@ export function AdminAuditLedger({
           {error} <button className="btn" onClick={retry}>다시 시도</button>
         </p>
       ) : null}
-      {page && page.summary.sourceUnavailableCount > 0 ? (
+      {!loading && !error && partial ? (
         <p className="admin-audit__partial" role="status">
-          일부 감사 기록을 불러오지 못했습니다. {page.summary.unavailableSources.join(", ")}
+          일부 감사 기록을 불러오지 못했습니다.{" "}
+          {retry && <button type="button" className="nr-audit-period" onClick={retry}>다시 시도</button>}
         </p>
       ) : null}
       {loading ? <p className="admin-audit__loading">감사 기록을 불러오는 중입니다.</p> : null}
@@ -91,15 +114,18 @@ export function AdminAuditLedger({
                 onClick={() => setSelectedId(item.id)}
               >
                 <span className="admin-audit__row-time">{formatTimestamp(item.occurredAt)}</span>
-                <span className="admin-audit__row-main">{item.summary}</span>
-                <span className="platform-admin-domain-status">{labelAdminAuditOutcome(item.outcome)}</span>
-                <span className="admin-audit__slice">{labelAdminAuditSourceSlice(item.sourceSlice)}</span>
+                <span className="admin-audit__row-main">{adminAuditTitle(item)}</span>
+                <span className="admin-audit__result" data-outcome={item.outcome}>{labelAdminAuditOutcome(item.outcome)}</span>
+                <span className="admin-audit__slice">
+                  {item.target.clubId && clubs.has(item.target.clubId) && <>{clubs.get(item.target.clubId)} · </>}
+                  {labelAdminAuditActorRole(item.actor.role)} · {labelAdminAuditSourceSlice(item.sourceSlice)}
+                </span>
               </button>
             ))
-          ) : (
-            <p className="muted">선택한 조건에 해당하는 감사 이벤트가 없습니다.</p>
+          ) : partial ? null : (
+            <p className="muted">선택한 조건에 맞는 변경 이력이 없습니다.</p>
           )}
-          {filters.cursor && <button className="btn btn-quiet" onClick={() => onFilterChange(filters)}>처음으로</button>}
+          {filters.cursor && <button className="btn btn-quiet" onClick={() => onFilterChange({ ...filters, cursor: null })}>처음으로</button>}
           {page?.nextCursor ? (
             <button type="button" className="btn btn-quiet btn-sm" onClick={onLoadMore}>
               다음 기록 보기
@@ -124,7 +150,7 @@ function AuditDetail({ item }: { item: AdminAuditLedgerItem | null }) {
   const operationSummary = buildAdminAuditOperationSummary(item);
   return (
     <aside className="admin-audit__detail" aria-label="감사 이벤트 상세" role="region">
-      <h2 className="h3 editorial">{item.summary}</h2>
+      <h2 className="h3 editorial">{adminAuditTitle(item)}</h2>
       <p className="tiny muted">
         {formatTimestamp(item.occurredAt)} · {labelAdminAuditSourceSlice(item.sourceSlice)} · {labelAdminAuditOutcome(item.outcome)}
       </p>
@@ -140,9 +166,9 @@ function AuditDetail({ item }: { item: AdminAuditLedgerItem | null }) {
       </div>
       {safeMetadata.length > 0 ? (
         <dl className="admin-audit__metadata">
-          {safeMetadata.map((entry) => (
-            <div key={`${entry.label}-${entry.value}`}>
-              <dt>{entry.label}</dt>
+          {safeMetadata.map(auditMetadataText).map((entry) => (
+            <div key={`${entry.title}-${entry.value}`}>
+              <dt>{entry.title}</dt>
               <dd>{entry.value}</dd>
             </div>
           ))}

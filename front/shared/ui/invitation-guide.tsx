@@ -14,7 +14,7 @@ export function InvitationGuide({ children, guest = false }: { children: ReactNo
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
-        {guest ? <>초대장 보기 <i className="nr-icon nr-next" aria-hidden="true" /></>
+        {guest ? <>받은 초대장 여는 법 <i className="nr-icon nr-next" aria-hidden="true" /></>
           : <><i className="nr-icon" aria-hidden="true" />받은 초대장 열기</>}
       </button>
       <dialog
