@@ -28,7 +28,7 @@ CI에서 자주 실패하는 게이트를 로컬에서 먼저 묶어 확인할 �
 ./scripts/pre-push-check.sh
 ```
 
-기본 모드는 agent guidance·deploy workflow contract 검사, `git diff --check`, frontend lint·typecheck·coverage unit test·build, Zod fixture freshness, `./scripts/server-ci-check.sh`, production AI config 검증을 실행합니다. `.github/`, `deploy/`, `docs/`, `scripts/`, `AGENTS.md`, `README.md`, `.env.example`, `.gitleaks.toml`이 바뀌면 공개 후보 build와 scanner도 실행합니다.
+기본 모드는 agent guidance·deploy workflow contract 검사, `git diff --check`, frontend lint·typecheck·coverage unit test·build, Zod fixture freshness, `./scripts/server-ci-check.sh`, production AI config 검증을 실행합니다. `.github/`, `deploy/`, `design/`, `docs/`, `ops/`, `scripts/`, `AGENTS.md`, `PRODUCT.md`, `README.md`, `compose.yml`, `.env.example`, `.gitleaks.toml`이 바뀌면 공개 후보 build와 scanner도 실행합니다.
 
 릴리즈나 태그 배포 직전에는 integration, E2E, observability 설정 검증까지 포함합니다.
 

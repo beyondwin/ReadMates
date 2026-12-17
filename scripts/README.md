@@ -159,7 +159,7 @@ READMATES_SERVER_CI_CHECK_DRY_RUN=true ./scripts/server-ci-check.sh
 
 frontend 명령은 `corepack pnpm ...`으로 실행하고, `corepack`이 PATH에 없으면 `npx --yes corepack@0.35.0 pnpm ...`을 씁니다. 전역 설치된 다른 버전 pnpm으로 우회하지 않습니다.
 
-공개 릴리즈 검사(9)는 `.github/`, `deploy/`, `docs/`, `scripts/`, 루트 안내 파일, `README.md`, `.env.example`, `.gitleaks.toml`이 바뀌었을 때 자동으로 돕니다. `--release`는 항상, `--no-release`는 건너뜁니다.
+공개 릴리즈 검사(9)는 `.github/`, `deploy/`, `design/`, `docs/`, `ops/`, `scripts/`, 루트 안내 파일, `PRODUCT.md`, `README.md`, `compose.yml`, `.env.example`, `.gitleaks.toml`이 바뀌었을 때 자동으로 돕니다. `--release`는 항상, `--no-release`는 건너뜁니다.
 
 `--full`은 추가로 `./server/gradlew -p server integrationTest`, `pnpm --dir front test:e2e`(Corepack 경유), 관측 설정 검증(Prometheus rules/config, Tempo, Grafana dashboard, Alertmanager)을 실행합니다. Docker, MySQL client, Playwright browser가 필요하므로 보통 릴리즈 직전에 수동으로 씁니다.
 

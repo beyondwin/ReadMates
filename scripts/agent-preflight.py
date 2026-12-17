@@ -54,6 +54,7 @@ class PathRule:
 DOCUMENTATION_PATHS = {
     "README.md",
     "PRODUCT.md",
+    ".impeccable.md",
     "design/README.md",
     "scripts/README.md",
     "CLAUDE.md",
@@ -119,7 +120,40 @@ OPS_CHECKS = {
     "ops/observability/local/compose.yml": ("bash scripts/validate-tempo-config.sh",),
 }
 
+PUBLIC_RELEASE_CHECKS = (
+    "./scripts/build-public-release-candidate.sh",
+    "./scripts/public-release-check.sh .tmp/public-release-candidate",
+)
+
 PATH_RULES = (
+    PathRule(
+        ("design/next-reader/",),
+        ("design-prototype",),
+        ("docs/agents/execution.md", "docs/agents/design.md", "PRODUCT.md", "design/README.md"),
+        ("prototype-source-of-truth", "responsive-ui"),
+        ("node design/next-reader/build.cjs", "node --test design/next-reader/review.test.cjs"),
+    ),
+    PathRule(
+        ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".node-version"),
+        ("workspace",),
+        ("docs/agents/execution.md", "docs/agents/front.md", "design/README.md"),
+        ("toolchain-drift", "dependency-change"),
+        ("pnpm install --frozen-lockfile", "pnpm design:check", *FRONT_CHECKS),
+    ),
+    PathRule(
+        ("compose.yml", ".env.example"),
+        ("local-runtime",),
+        ("docs/agents/execution.md", "docs/development/local-setup.md"),
+        ("local-service-isolation", "public-safety"),
+        ("docker compose config --quiet", *PUBLIC_RELEASE_CHECKS),
+    ),
+    PathRule(
+        (".gitleaks.toml", ".gitignore"),
+        ("public-safety",),
+        ("docs/agents/execution.md", "docs/agents/docs.md", "docs/deploy/security-public-repo.md"),
+        ("scanner-fail-closed", "generated-artifacts"),
+        ("./scripts/verify-public-release-fixtures.sh", *PUBLIC_RELEASE_CHECKS),
+    ),
     PathRule(
         ("design/system/", "design/docs/"),
         ("design-system",),
@@ -310,6 +344,31 @@ class AgentPreflightTests(unittest.TestCase):
                 self.assertIn("pnpm design:check", result.recommended_checks)
                 self.assertIn("pnpm --dir front build", result.recommended_checks)
                 self.assertNotIn("pnpm --dir front test:e2e", result.recommended_checks)
+
+    def test_prototype_selects_its_own_build_and_review_checks(self) -> None:
+        result = classify_paths(("design/next-reader/app.cjs",), "change")
+        self.assertEqual(("design-prototype",), result.surfaces)
+        self.assertIn("docs/agents/design.md", result.required_guides)
+        self.assertIn("node design/next-reader/build.cjs", result.recommended_checks)
+
+    def test_root_configuration_is_classified_path_by_path(self) -> None:
+        expected = {
+            "compose.yml": "local-runtime",
+            ".env.example": "local-runtime",
+            "package.json": "workspace",
+            "pnpm-lock.yaml": "workspace",
+            "pnpm-workspace.yaml": "workspace",
+            ".node-version": "workspace",
+            ".gitleaks.toml": "public-safety",
+            ".gitignore": "public-safety",
+            ".impeccable.md": "documentation",
+        }
+        # One path at a time: a combined call would hide an unclassified path.
+        for path, surface in expected.items():
+            with self.subTest(path=path):
+                self.assertEqual((surface,), classify_paths((path,), "change").surfaces)
+        self.assertIn("pnpm --dir front build", classify_paths(("pnpm-lock.yaml",), "change").recommended_checks)
+        self.assertIn("pnpm design:check", classify_paths(("package.json",), "change").recommended_checks)
 
     def test_route_and_visual_checks_are_additive(self) -> None:
         result = classify_paths(("front/src/app/routes/member.tsx", "front/features/host/ui/example.ct.tsx"), "change")
