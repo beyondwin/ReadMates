@@ -112,7 +112,7 @@ deploy/cloudflare/.deploy-hook.env
 - 현재 tree 모드: `git ls-files` 기준으로 tracked 금지 경로와 symlink를 봅니다.
 - 후보 모드: `find`로 후보 전체의 금지 경로와 symlink를 봅니다.
 - 두 모드 모두 private key, OCI OCID, GitHub token, API key 형태 token, 실제처럼 보이는 DB/BFF/OAuth secret 할당, Gmail 주소, private club domain, 로컬 workstation 경로를 찾습니다.
-- `gitleaks`가 있으면 `.gitleaks.toml`로 `gitleaks dir`을 실행합니다(구버전은 `gitleaks detect --source`로 대체). 없으면 fallback path/content 검사만 하며, 이것은 완전한 secret scan이 아닙니다.
+- `gitleaks`가 있으면 `.gitleaks.toml`로 `gitleaks dir`을 실행합니다(구버전은 `gitleaks detect --source`로 대체). 없으면 로컬에서는 fallback path/content 검사만 하며, 이것은 완전한 secret scan이 아닙니다. CI에서는 고정 버전을 설치하고, 없으면 실패합니다.
 
 ignored 로컬 파일(운영 백업, agent 상태)을 검사 범위에서 빼야 할 때는 current-tree 모드를 pass/fail 기준으로 쓰지 않습니다. 대신 clean 후보와 tracked archive를 검사합니다.
 

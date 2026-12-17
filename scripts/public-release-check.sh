@@ -32,6 +32,15 @@ else
   source_abs="$(cd "$input_path" && pwd -P)" || fail "could not resolve scan path: $input_path"
 fi
 
+# CI must not silently fall back to the targeted checks. GitHub Actions sets
+# CI=true; READMATES_REQUIRE_GITLEAKS overrides it in either direction.
+require_gitleaks="${READMATES_REQUIRE_GITLEAKS:-${CI:-false}}"
+case "$require_gitleaks" in
+  true|1) require_gitleaks="true" ;;
+  false|0) require_gitleaks="false" ;;
+  *) fail "READMATES_REQUIRE_GITLEAKS (or CI) must be true, false, 1, or 0" ;;
+esac
+
 mode="candidate"
 if [[ "$source_abs" == "$repo_root" ]] && git -C "$repo_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   mode="private-tree"
@@ -504,6 +513,8 @@ run_gitleaks_or_fallback_notice() {
         record_finding "gitleaks detect reported findings or failed"
       fi
     fi
+  elif [[ "$require_gitleaks" == "true" ]]; then
+    record_finding "gitleaks is required but not installed"
   else
     info "gitleaks is not installed; running fallback path/content checks only."
     info "Fallback scanning is not a professional or complete secret scan. It blocks obvious mistakes before local iteration, but install gitleaks before publishing."
