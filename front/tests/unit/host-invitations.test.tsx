@@ -673,6 +673,12 @@ describe("HostInvitations", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(expected);
     expect(screen.queryAllByDisplayValue("http://localhost:3000/invite/new-token")).toHaveLength(confirm ? 0 : 1);
+    if (confirm) return;
+
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await user.click(screen.getByRole("button", { name: "초대 링크 복사" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("초대 링크를 복사했습니다.");
+    expect(screen.getByRole("alert")).toHaveTextContent(expected);
   });
 
   it("keeps the newest reload when an older one finishes last", async () => {
