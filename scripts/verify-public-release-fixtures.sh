@@ -251,6 +251,8 @@ if command -v gitleaks >/dev/null 2>&1; then
     fail "gitleaks should reject a token that the targeted checks do not cover"
   fi
   assert_file_contains "$gitleaks_fixture-detected.err" "reported findings or failed"
+  # The scanner also exits non-zero when it breaks, so require an actual finding.
+  assert_file_contains "$gitleaks_fixture-detected.err" "leaks found: 1"
   if [[ "$(grep -c '^  ' "$gitleaks_fixture-detected.err")" -ne 1 ]]; then
     sed 's/^/  /' "$gitleaks_fixture-detected.err" >&2
     fail "gitleaks detection fixture failed for an additional reason"
