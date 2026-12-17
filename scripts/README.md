@@ -294,7 +294,8 @@ key, transcript, 응답 전문, 운영 domain은 Git에 남기지 않습니다. 
 - 후보 모드: `find`로 후보 전체의 금지 경로와 symlink. 후보의 shipped 안내가 빠진 contributor 전용 경로를 요구하는지도 봅니다.
 - Oleo Script 저작권 고지에 포함된 저작자 연락처는 `front/public/licenses/oleoscript.LICENSE`와 `design/next-reader/assets/oleoscript.LICENSE`의 첫 줄에서만 허용합니다. 파일 전체의 SHA-256이 원본과 일치해야 하며 다른 경로나 변경한 사본은 검사 대상입니다.
 - 차단 항목: private key, OCI OCID, GitHub token, API key 형태 token, 실제처럼 보이는 DB/BFF/OAuth secret 할당, Gmail 주소, private club domain, 로컬 workstation 경로, 금지 경로.
-- `gitleaks`가 있으면 `.gitleaks.toml`로 `gitleaks dir <path>`를 실행합니다(구버전은 `gitleaks detect --source <path>`로 대체하고 그 사실을 출력). 없으면 targeted 검사만 하며, 이것은 완전한 secret scan이 아닙니다.
+- `gitleaks`가 있으면 `.gitleaks.toml`로 `gitleaks dir <path>`를 실행합니다(구버전은 `gitleaks detect --source <path>`로 대체하고 그 사실을 출력). 없으면 로컬에서는 targeted 검사만 하며, 이것은 완전한 secret scan이 아닙니다.
+- CI(`CI=true`)에서는 `gitleaks`가 없으면 실패합니다. `READMATES_REQUIRE_GITLEAKS=true|false`로 강제 여부를 직접 정할 수 있습니다. CI가 설치하는 버전과 SHA-256은 `.github/workflows/ci.yml` 상단의 `env`에서 함께 바꿉니다.
 
 current-tree 모드는 ignored 파일까지 `gitleaks dir .`로 읽을 수 있습니다. `.server-config/`, `.wrangler/`, `.gstack/`, `.tmp/`, `.claude/`, `.orchestrator/` 같은 ignored 로컬 파일을 범위에서 빼야 하면 current-tree 모드를 pass/fail 기준으로 쓰지 말고 후보와 tracked archive를 검사합니다.
 

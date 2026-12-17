@@ -206,6 +206,59 @@ if ! ./scripts/public-release-check.sh "$fixture_root/placeholders" > "$fixture_
   fail "documented placeholder fixture unexpectedly failed"
 fi
 
+# gitleaks contract: missing + required fails, missing + optional falls back,
+# installed passes clean input, and installed rejects a secret that the targeted
+# checks do not cover. Both values of the requirement are set explicitly because
+# this script also runs inside CI.
+path_without_gitleaks=""
+IFS=':' read -r -a path_entries <<< "$PATH"
+for path_entry in "${path_entries[@]}"; do
+  [[ -n "$path_entry" && ! -e "$path_entry/gitleaks" ]] || continue
+  path_without_gitleaks="${path_without_gitleaks:+$path_without_gitleaks:}$path_entry"
+done
+if PATH="$path_without_gitleaks" command -v gitleaks >/dev/null 2>&1; then
+  fail "could not hide gitleaks for the missing-tool fixtures"
+fi
+
+gitleaks_fixture="$fixture_root/gitleaks"
+if PATH="$path_without_gitleaks" READMATES_REQUIRE_GITLEAKS=true \
+  ./scripts/public-release-check.sh "$fixture_root/placeholders" \
+  > "$gitleaks_fixture-required.out" 2> "$gitleaks_fixture-required.err"
+then
+  fail "public release check should fail when gitleaks is required but missing"
+fi
+assert_file_contains "$gitleaks_fixture-required.err" "gitleaks is required but not installed"
+
+if ! PATH="$path_without_gitleaks" READMATES_REQUIRE_GITLEAKS=false \
+  ./scripts/public-release-check.sh "$fixture_root/placeholders" \
+  > "$gitleaks_fixture-optional.out" 2> "$gitleaks_fixture-optional.err"
+then
+  sed 's/^/  /' "$gitleaks_fixture-optional.err" >&2
+  fail "public release check should keep the local fallback when gitleaks is optional"
+fi
+assert_file_contains "$gitleaks_fixture-optional.out" "gitleaks is not installed; running fallback path/content checks only."
+
+if command -v gitleaks >/dev/null 2>&1; then
+  assert_file_contains "$fixture_root/placeholders.out" "Running gitleaks"
+
+  mkdir -p "$gitleaks_fixture-detected"
+  cp -R "$fixture_root/placeholders/." "$gitleaks_fixture-detected"
+  # Assembled at runtime so this script does not contain a token-shaped value.
+  printf 'aws_access_key_id = "%s%s"\n' "AKIA" "Q3EGRTZ7WKXNB5VD" > "$gitleaks_fixture-detected/settings.txt"
+  if ./scripts/public-release-check.sh "$gitleaks_fixture-detected" \
+    > "$gitleaks_fixture-detected.out" 2> "$gitleaks_fixture-detected.err"
+  then
+    fail "gitleaks should reject a token that the targeted checks do not cover"
+  fi
+  assert_file_contains "$gitleaks_fixture-detected.err" "reported findings or failed"
+  if [[ "$(grep -c '^  ' "$gitleaks_fixture-detected.err")" -ne 1 ]]; then
+    sed 's/^/  /' "$gitleaks_fixture-detected.err" >&2
+    fail "gitleaks detection fixture failed for an additional reason"
+  fi
+else
+  printf 'NOTICE: gitleaks is not installed; skipped the clean and detection fixtures.\n'
+fi
+
 artifact_fixture="$fixture_root/artifact-paths"
 mkdir -p "$artifact_fixture/front/test-results"
 printf '{}\n' > "$artifact_fixture/front/test-results/.last-run.json"
