@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
 
 private const val MAX_DURATION_MS = 60_000L
-private val uuidLikeValue = Regex("[0-9a-f]{8}-[0-9a-f-]{27}", RegexOption.IGNORE_CASE)
-private const val ADMIN_CLUB_DETAIL_PATTERN = "/admin/clubs/:clubId"
-private val rawClubSlugPath = Regex("/clubs/(?!:slug(?:/|$))[^/]+")
 
 @RestController
 @RequestMapping("/api/observability/frontend-events")
@@ -164,12 +161,4 @@ private val allowedApiGroups =
 
 private fun isSafeCode(value: String): Boolean = Regex("^[A-Z][A-Z0-9_]{1,63}$").matches(value)
 
-private fun isSafeRoutePattern(value: String): Boolean =
-    value == "unknown" ||
-        (
-            value.startsWith("/") &&
-                !value.contains("?") &&
-                !value.contains("#") &&
-                !uuidLikeValue.containsMatchIn(value) &&
-                (value == ADMIN_CLUB_DETAIL_PATTERN || !rawClubSlugPath.containsMatchIn(value))
-        )
+private fun isSafeRoutePattern(value: String): Boolean = value in frontendRoutePatterns
