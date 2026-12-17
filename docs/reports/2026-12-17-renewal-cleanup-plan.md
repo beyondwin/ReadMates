@@ -19,7 +19,7 @@
 
 | 영역 | 핵심 문제 | 근거 |
 | --- | --- | --- |
-| 결함 | 초대 목록이 첫 생성·취소 뒤 갱신되지 않는다. 숨김 클래스와 글자색 변수가 정의되지 않았다. 출시 후 이전 이미지로만 되돌리면 일부 화면이 실패한다. | D1~D5 |
+| 결함 | 초대 목록이 첫 생성·취소 뒤 갱신되지 않는다. 숨김 클래스와 글자색 변수가 정의되지 않았다. 출시 후 이전 이미지로만 되돌리면 일부 화면이 실패한다. | D1~D6 |
 | CSS | 옛 스타일 약 11,850줄 위에 새 스타일 약 6,400줄을 덮었다. 옛 파일은 리뉴얼에서 거의 바뀌지 않았다. | C1~C4 |
 | 프런트엔드 | 이전 관리자 화면과 공개 셸, 실행되지 않는 라우트 분기가 남았다. | F1~F7 |
 | 서버·DB | 공개 범위 컬럼이 이중으로 쓰이고, 호출되지 않는 알림 결정 게이트와 구 쓰기 API가 있다. | S1~S7 |
@@ -41,9 +41,13 @@
 | P1-2 정의 없는 스타일 | 수정. 92개 화면의 전후 비교 | 사람이 화면을 확인 |
 | P1-3 라우트 관측 | 빠진 패턴 22개와 관리자 클럽 상세를 수정하고, 등록된 모든 라우트를 검사 | 없음 |
 | P1-4 릴리즈 설명 | CHANGELOG `Unreleased`에 추가 | 버전을 정할 때 정식 항목으로 정리 |
-| 출시 게이트 | V48→V59 업그레이드와 v2.5.1 복귀를 로컬에서 실행 | `v2.5.1..HEAD` 전체 검토, 운영 크기에서의 마이그레이션 시간, 배포 승인 |
+| 출시 게이트 | V48→V59 업그레이드와 v2.5.1 복귀를 로컬에서 실행 | D6 처리, `v2.5.1..HEAD` 전체 검토, 운영 크기에서의 마이그레이션 시간, 배포 승인 |
 
-복귀 예행은 Kafka 없이 실행했다. 대기 중인 `RSVP_PENDING` 알림을 v2.5.1이 실제로 처리할 때의 동작은 확인하지 않았다.
+**출시 전에 결정할 것 (D6):** 예행 중에 알림 발행 작업자가 등록되지 않는 문제를 찾았다. `NotificationEventRelayScheduler`의 `@ConditionalOnBean(Worker)`가 `Worker` Bean보다 먼저 평가된다. 알림과 Kafka를 모두 켜고 운영 이미지와 같은 배치로 실행해도, 현재 코드와 v2.5.1 모두 대기열의 알림을 발행하지 않았다. 이 조건은 v2.4.0부터 있었다. 임시 사본에서 조건만 빼면 작업자가 동작했다. 실제 환경의 대기열은 확인하지 않았다. 고치면 대기 중이던 알림이 발송될 수 있으므로, 대기열을 먼저 확인하고 별도 변경으로 처리한다.
+
+그 사본으로 v2.5.1을 실행하자, 대기 중인 `RSVP_PENDING` 알림이 섞인 배치는 전체가 실패해 정상 알림도 함께 멈췄다.
+
+독립 코드 리뷰의 지적 13건 중 11건을 반영했다. 목록 재조회 중 세션이 만료되면 로그인 화면으로 이동하는 동작은 앱 전체의 공통 처리이고 새 링크를 다시 발급할 수 있어 유지한다. 모바일 헤더 기준에 다중 클럽 상태를 추가하는 일은 P4-1에서 처리한다.
 
 ## 원칙
 
@@ -297,6 +301,7 @@ P0 ─ P1 ─ 리뉴얼 출시 ─┬─ P2 ─ P4 ─┐
 | D2 | `sr-only` 규칙이 없어 숨길 제목과 설명이 보일 수 있음 | `front/features/host/ui/notifications/host-notification-composer-dialog.tsx:124` | 확인, 화면은 미확인 | P1 |
 | D3 | `--muted` 22곳과 `--ink`, `--shadow-lg`에 정의가 없음 | `front/src/styles/globals.css:274`, `:1115` | 확인 | P1 |
 | D4 | 새 화면의 관측 패턴이 없고, 관리자 클럽 상세 이벤트는 안전 검사에서 버려짐 | `front/shared/observability/route-patterns.ts:86`, `frontend-observability-contracts.ts:88` `safeRoutePattern`, `FrontendObservabilityController.kt:20` | 확인 | P1 |
+| D6 | 알림과 Kafka를 켜도 발행 작업자가 등록되지 않음 | `NotificationEventRelayScheduler.kt:15`, `NotificationBacklogRefreshScheduler.kt:13`, `NotificationWorkerConfiguration.kt:14` | 재현 | 출시 게이트 |
 | D5 | v2.5.1 이미지는 `RSVP_PENDING`을 읽지 못하고, 마감 때 비공개 초안을 지우지 않음 | `V56__unanswered_reminders.sql`, v2.5.1의 `ManualNotificationDispatchRows.kt:90`, `HostSessionLifecycleWriteOperations.kt:66` | 재현 | 출시 게이트 |
 | C1 | 새 테마가 옛 스타일을 덮어쓰는 구조 | `front/src/main.tsx:6`, `front/src/styles/reader*.css` | 확인 | P4 |
 | C2 | 참조 없는 클래스 후보 약 179개, 약 1,800줄. 규모 추정치이며 삭제 명단이 아님 | `globals.css`, `mobile.css`, `tokens.css` | 조사 | P2-H |
