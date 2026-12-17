@@ -144,7 +144,7 @@ describe("HostInvitations", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { client } = createTestQueryWrapper();
 
-    await createHostInvitationsActions(client).listInvitations({ limit: 50, cursor: "cursor-1" });
+    await createHostInvitationsActions(client, {}).listInvitations({ limit: 50, cursor: "cursor-1" });
 
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/bff/api/host/invitations?limit=50&cursor=cursor-1",
@@ -630,5 +630,73 @@ describe("HostInvitations", () => {
       "/api/bff/api/host/invitations",
       expect.objectContaining({ cache: "no-store" }),
     );
+  });
+
+  it("shows the created link before the list reload finishes", async () => {
+    const reload = deferred<HostInvitationListPage>();
+    const created = { ...invitations[0], invitationId: "invite-new", acceptUrl: "http://localhost:3000/invite/new-token" };
+    const actions = {
+      ...hostInvitationsTestActions,
+      createInvitation: vi.fn(async () => new Response(JSON.stringify(created), { status: 201 })),
+      refreshInvitations: vi.fn(() => reload.promise),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={[]} actions={actions} />);
+    await user.type(screen.getByLabelText("이름"), "새멤버");
+    await user.type(screen.getByLabelText("초대 이메일"), "new@example.com");
+    await user.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
+
+    expect(await screen.findByDisplayValue("http://localhost:3000/invite/new-token")).toBeVisible();
+    expect(screen.getByRole("button", { name: "초대 링크 복사" })).toBeEnabled();
+    reload.resolve({ items: [invitations[0]], nextCursor: null });
+    expect(await screen.findByText("대기 멤버")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["creating", "pending@example.com 새 링크 발급", /초대 링크는 만들었지만 목록을/],
+    ["revoking", "pending@example.com 초대 취소", /초대는 취소했지만 목록을/],
+  ])("does not report %s as failed when only the list reload fails", async (_label, buttonName, expected) => {
+    const result = { ...invitations[0], acceptUrl: "http://localhost:3000/invite/new-token" };
+    const actions = {
+      ...hostInvitationsTestActions,
+      createInvitation: vi.fn(async () => new Response(JSON.stringify(result), { status: 201 })),
+      revokeInvitation: vi.fn(async () => new Response(JSON.stringify(result), { status: 200 })),
+      refreshInvitations: vi.fn(async () => { throw new Error("offline"); }),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={[invitations[0]]} actions={actions} />);
+    await user.click(screen.getByRole("button", { name: buttonName }));
+    const confirm = screen.queryByRole("button", { name: "변경 확인" });
+    if (confirm) await user.click(confirm);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(expected);
+    expect(screen.queryAllByDisplayValue("http://localhost:3000/invite/new-token")).toHaveLength(confirm ? 0 : 1);
+  });
+
+  it("keeps the newest reload when an older one finishes last", async () => {
+    const older = deferred<HostInvitationListPage>();
+    const newer = deferred<HostInvitationListPage>();
+    const actions = {
+      ...hostInvitationsTestActions,
+      createInvitation: vi.fn(async () =>
+        new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/new-token" }), { status: 201 })),
+      refreshInvitations: vi.fn().mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={[invitations[0]]} actions={actions} />);
+    const reissueButton = screen.getByRole("button", { name: "pending@example.com 새 링크 발급" });
+    await user.click(reissueButton);
+    await waitFor(() => expect(actions.refreshInvitations).toHaveBeenCalledTimes(1));
+    await user.click(reissueButton);
+    await waitFor(() => expect(actions.refreshInvitations).toHaveBeenCalledTimes(2));
+
+    newer.resolve({ items: [{ ...invitations[0], name: "최신 목록" }], nextCursor: null });
+    expect(await screen.findByText("최신 목록")).toBeInTheDocument();
+    older.resolve({ items: [{ ...invitations[0], name: "이전 목록" }], nextCursor: null });
+    await waitFor(() => expect(screen.queryByText("이전 목록")).not.toBeInTheDocument());
+    expect(screen.getByText("최신 목록")).toBeInTheDocument();
   });
 });

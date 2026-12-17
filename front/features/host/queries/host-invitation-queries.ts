@@ -1,34 +1,41 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
-import type {
-  CreateHostInvitationRequest,
-  HostInvitationListPage,
-} from "@/features/host/api/host-contracts";
+import type { CreateHostInvitationRequest } from "@/features/host/api/host-contracts";
 import {
   createHostInvitation,
-  listHostInvitationsResponse,
-  parseHostInvitationListResponse,
+  fetchHostInvitations,
   parseHostInvitationResponse,
   revokeHostInvitation,
 } from "@/features/host/api/host-api";
+import type { ReadmatesApiContext } from "@/shared/api/client";
 import type { PageRequest } from "@/shared/model/paging";
 
 export const hostInvitationKeys = {
   all: ["host", "invitations"] as const,
-  list: (page?: PageRequest) =>
-    [...hostInvitationKeys.all, "list", page ?? {}] as const,
+  list: (context: ReadmatesApiContext, page?: PageRequest) =>
+    [...hostInvitationKeys.all, "list", context.clubSlug ?? null, page ?? {}] as const,
 } as const;
 
-async function fetchHostInvitationList(page?: PageRequest): Promise<HostInvitationListPage> {
-  const response = await listHostInvitationsResponse(undefined, page);
-  return parseHostInvitationListResponse(response);
+export function hostInvitationListQuery(context: ReadmatesApiContext, page?: PageRequest) {
+  return queryOptions({
+    queryKey: hostInvitationKeys.list(context, page),
+    queryFn: () => fetchHostInvitations(context, page),
+  });
 }
 
-export function hostInvitationListQuery(page?: PageRequest) {
-  return queryOptions({
-    queryKey: hostInvitationKeys.list(page),
-    queryFn: () => fetchHostInvitationList(page),
-  });
+/**
+ * Reads the list after a write. The loader primes this key, so a cached page is
+ * still fresh, and a request that began before the write would be reused.
+ */
+export async function refetchHostInvitationList(
+  client: QueryClient,
+  context: ReadmatesApiContext,
+  page?: PageRequest,
+) {
+  const query = hostInvitationListQuery(context, page);
+  await client.cancelQueries({ queryKey: query.queryKey, exact: true });
+  await invalidateHostInvitations(client);
+  return client.fetchQuery({ ...query, staleTime: 0 });
 }
 
 export function invalidateHostInvitations(client: QueryClient) {

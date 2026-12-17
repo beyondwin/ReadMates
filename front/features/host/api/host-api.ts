@@ -410,18 +410,18 @@ export function listHostInvitationsResponse(context?: ReadmatesApiContext, page?
   }>;
 }
 
-export function createHostInvitation(request: CreateHostInvitationRequest) {
+export function createHostInvitation(request: CreateHostInvitationRequest, context?: ReadmatesApiContext) {
   return readmatesFetchResponse("/api/host/invitations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
-  }) as Promise<Response & { json(): Promise<HostInvitationResponse> }>;
+  }, context) as Promise<Response & { json(): Promise<HostInvitationResponse> }>;
 }
 
-export function revokeHostInvitation(invitationId: string) {
+export function revokeHostInvitation(invitationId: string, context?: ReadmatesApiContext) {
   return readmatesFetchResponse(`/api/host/invitations/${encodeURIComponent(invitationId)}/revoke`, {
     method: "POST",
-  });
+  }, context);
 }
 
 export async function parseHostInvitationResponse(response: Response): Promise<HostInvitationResponse> {

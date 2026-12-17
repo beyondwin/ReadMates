@@ -25,6 +25,9 @@ const statusDetailLabels: Record<InvitationStatus, string> = {
   REVOKED: "취소된 링크입니다. 더 이상 사용할 수 없습니다.",
 };
 
+const CREATED_BUT_NOT_REFRESHED =
+  "초대 링크는 만들었지만 목록을 새로 불러오지 못했습니다. 링크를 먼저 복사한 뒤 페이지를 새로고침해 주세요.";
+
 type HostMessage = {
   kind: "alert" | "status";
   text: string;
@@ -104,18 +107,13 @@ export default function HostInvitations({
       error.status = response.status;
       throw error;
     }
-    const created = await actions.parseInvitation(response);
-    const refreshed = await actions.refreshInvitations({ limit: 50 });
-    return { created, refreshed };
+    return actions.parseInvitation(response);
   };
   const revokeInvitation = async (invitationId: string) => {
     const response = await actions.revokeInvitation(invitationId);
     if (!response.ok) {
       throw new Error("revoke-failed");
     }
-    const revoked = await actions.parseInvitation(response);
-    const refreshed = await actions.refreshInvitations({ limit: 50 });
-    return { revoked, refreshed };
   };
   const invitations = appendedInvitations.length > 0 ? [...queryItems, ...appendedInvitations] : queryItems;
   const [lastCreated, setLastCreated] = useState<HostInvitationResponse | null>(null);
@@ -126,6 +124,7 @@ export default function HostInvitations({
   const [copyPending, setCopyPending] = useState(false);
   const [pendingRows, setPendingRows] = useState<Record<string, PendingRowAction>>({});
   const lastCreatedRequestRef = useRef(0);
+  const lastRefreshRequestRef = useRef(0);
 
   const hasPendingRow = Object.keys(pendingRows).length > 0;
   const disableCreate = isCreating || hasPendingRow;
@@ -162,6 +161,21 @@ export default function HostInvitations({
       }
       return next;
     });
+  };
+
+  // The write already succeeded here, so a failed reload must not report it as failed.
+  const refreshAfterChange = async (failureText: string) => {
+    const requestId = ++lastRefreshRequestRef.current;
+    try {
+      const page = await actions.refreshInvitations({ limit: 50 });
+      if (requestId === lastRefreshRequestRef.current) {
+        resetPagination(page);
+      }
+    } catch {
+      if (requestId === lastRefreshRequestRef.current) {
+        showAlert(failureText);
+      }
+    }
   };
 
   const loadMoreInvitations = async () => {
@@ -215,14 +229,13 @@ export default function HostInvitations({
     setIsCreating(true);
 
     try {
-      const { created, refreshed } = await createInvitation({
+      const created = await createInvitation({
         email: trimmedEmail,
         name: trimmedName,
         applyToCurrentSession,
       });
       if (requestId === lastCreatedRequestRef.current) {
         setLastCreated(created);
-        resetPagination(refreshed);
         setName("");
         setEmail("");
         setNameTouched(false);
@@ -234,9 +247,11 @@ export default function HostInvitations({
           ? "이미 활성 멤버인 이메일입니다. 멤버 목록에서 상태를 확인해 주세요."
           : "초대 생성에 실패했습니다. 이메일과 이름을 확인한 뒤 다시 시도해 주세요.",
       );
+      return;
     } finally {
       setIsCreating(false);
     }
+    await refreshAfterChange(CREATED_BUT_NOT_REFRESHED);
   };
 
   const handleNameInvalid = (event: InvalidEvent<HTMLInputElement>) => {
@@ -270,9 +285,9 @@ export default function HostInvitations({
     setMessage(null);
     setRowPending(invitation.invitationId, "revoke");
     try {
-      const { refreshed } = await revokeInvitation(invitation.invitationId);
+      await revokeInvitation(invitation.invitationId);
       setLastCreated((current) => (current?.invitationId === invitation.invitationId ? null : current));
-      resetPagination(refreshed);
+      await refreshAfterChange("초대는 취소했지만 목록을 새로 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
     } catch {
       showAlert("초대 취소에 실패했습니다. 목록을 새로고침한 뒤 다시 시도해 주세요.");
     } finally {
@@ -294,20 +309,21 @@ export default function HostInvitations({
     const requestId = ++lastCreatedRequestRef.current;
 
     try {
-      const { created, refreshed } = await createInvitation({
+      const created = await createInvitation({
         email: invitation.email,
         name: invitation.name,
         applyToCurrentSession: invitation.applyToCurrentSession,
       });
       if (requestId === lastCreatedRequestRef.current) {
         setLastCreated(created);
-        resetPagination(refreshed);
       }
     } catch {
       showAlert("새 링크 발급에 실패했습니다. 대상 이메일을 확인한 뒤 다시 시도해 주세요.");
+      return;
     } finally {
       setRowPending(invitation.invitationId, null);
     }
+    await refreshAfterChange(CREATED_BUT_NOT_REFRESHED);
   };
 
   return (
