@@ -104,15 +104,16 @@ run_step() {
   "$@"
 }
 
+# Without quotePath=false git quotes non-ASCII paths, and they miss every ^prefix rule.
 changed_paths() {
   if git rev-parse --verify --quiet "$base_ref" >/dev/null; then
-    git diff --name-only "$base_ref"...HEAD
+    git -c core.quotePath=false diff --name-only "$base_ref"...HEAD
   else
     printf 'warning: base ref %s not found; using working tree paths for release check\n' "$base_ref" >&2
   fi
 
-  git diff --name-only
-  git diff --name-only --cached
+  git -c core.quotePath=false diff --name-only
+  git -c core.quotePath=false diff --name-only --cached
 }
 
 check_whitespace() {

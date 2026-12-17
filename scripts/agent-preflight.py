@@ -8,6 +8,7 @@ import json
 import shlex
 import subprocess
 import sys
+import tempfile
 import unittest
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -583,10 +584,20 @@ class AgentPreflightTests(unittest.TestCase):
         self.assertIn("documentation", rendered)
         self.assertIn("recommended_checks:", rendered)
 
+    def test_non_ascii_paths_stay_unquoted(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git_lines(root, "init", "--quiet")
+            (root / "docs").mkdir()
+            (root / "docs" / "\uc0c8\ubb38\uc11c.md").write_text("x", encoding="utf-8")
+            _, paths = git_lines(root, "ls-files", "--others")
+        self.assertEqual(("docs/\uc0c8\ubb38\uc11c.md",), paths)
+
 
 def git_lines(root: Path, *args: str) -> tuple[int, tuple[str, ...]]:
     result = subprocess.run(
-        ["git", *args],
+        # Git otherwise quotes non-ASCII paths, and they miss every prefix rule.
+        ["git", "-c", "core.quotePath=false", *args],
         cwd=root,
         text=True,
         stdout=subprocess.PIPE,
