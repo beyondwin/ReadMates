@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostInvitationsActions } from "@/features/host/model/host-invitation-actions";
@@ -698,5 +698,69 @@ describe("HostInvitations", () => {
     older.resolve({ items: [{ ...invitations[0], name: "이전 목록" }], nextCursor: null });
     await waitFor(() => expect(screen.queryByText("이전 목록")).not.toBeInTheDocument());
     expect(screen.getByText("최신 목록")).toBeInTheDocument();
+  });
+
+  it("drops a further page that was requested before the list was reloaded", async () => {
+    const olderPage = deferred<Response>();
+    const actions = {
+      ...hostInvitationsTestActions,
+      listInvitations: vi.fn(() => olderPage.promise),
+      createInvitation: vi.fn(async () =>
+        new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/new-token" }), { status: 201 })),
+      refreshInvitations: vi.fn(async () => ({ items: [{ ...invitations[0], name: "새 첫 행" }], nextCursor: "new-cursor" })),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={{ items: [invitations[0]], nextCursor: "old-cursor" }} actions={actions} />);
+    await user.click(screen.getByRole("button", { name: "더 보기" }));
+    await user.click(screen.getByRole("button", { name: "pending@example.com 새 링크 발급" }));
+    expect(await screen.findByText("새 첫 행")).toBeInTheDocument();
+    olderPage.resolve(new Response(JSON.stringify({ items: [{ ...invitations[1], name: "옛 다음 행" }], nextCursor: null })));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "더 보기" })).toBeEnabled());
+    expect(screen.queryByText("옛 다음 행")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "더 보기" }));
+    expect(actions.listInvitations).toHaveBeenLastCalledWith({ limit: 50, cursor: "new-cursor" });
+  });
+
+  it("issues one link at a time so an issued link is never discarded", async () => {
+    const first = deferred<Response>();
+    const other = { ...invitations[0], invitationId: "invite-9", email: "other@example.com", name: "다른 멤버" };
+    const actions = {
+      ...hostInvitationsTestActions,
+      createInvitation: vi.fn(() => first.promise),
+      refreshInvitations: vi.fn(async () => ({ items: [invitations[0], other], nextCursor: null })),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={[invitations[0], other]} actions={actions} />);
+    await user.click(screen.getByRole("button", { name: "pending@example.com 새 링크 발급" }));
+    expect(screen.getByRole("button", { name: "other@example.com 새 링크 발급" })).toBeDisabled();
+    first.resolve(new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/first" }), { status: 201 }));
+
+    expect(await screen.findByDisplayValue("http://localhost:3000/invite/first")).toBeVisible();
+    expect(screen.getByRole("button", { name: "other@example.com 새 링크 발급" })).toBeEnabled();
+  });
+
+  it("keeps a newer failure visible when an older list reload fails later", async () => {
+    const reload = deferred<HostInvitationListPage>();
+    const actions = {
+      ...hostInvitationsTestActions,
+      createInvitation: vi.fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/a" }), { status: 201 }))
+        .mockResolvedValueOnce(new Response("{}", { status: 409 })),
+      refreshInvitations: vi.fn(() => reload.promise),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={[]} actions={actions} />);
+    for (const email of ["a@example.com", "b@example.com"]) {
+      await user.type(screen.getByLabelText("이름"), "새멤버");
+      await user.type(screen.getByLabelText("초대 이메일"), email);
+      await user.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
+    }
+    expect(await screen.findByRole("alert")).toHaveTextContent(/이미 활성 멤버/);
+    await act(async () => reload.reject(new Error("offline")));
+    expect(screen.getByRole("alert")).toHaveTextContent(/이미 활성 멤버/);
   });
 });

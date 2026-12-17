@@ -83,6 +83,7 @@ export default function HostInvitations({
   });
   const [revoking, setRevoking] = useState<HostInvitationListItem | null>(null);
   const club = useContext(HostClubName);
+  const listVersionRef = useRef(0);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [applyToCurrentSession, setApplyToCurrentSession] = useState(true);
@@ -93,6 +94,7 @@ export default function HostInvitations({
   const nextCursor = visibleListState.nextCursor;
   const resetPagination = (page?: HostInvitationListPage | HostInvitationListItem[] | null) => {
     const nextPage = page ? normalizeInvitationPage(page) : visibleListState.basePage;
+    listVersionRef.current += 1;
     setListState({
       source: initialPageItems,
       basePage: nextPage,
@@ -118,6 +120,7 @@ export default function HostInvitations({
   const invitations = appendedInvitations.length > 0 ? [...queryItems, ...appendedInvitations] : queryItems;
   const [lastCreated, setLastCreated] = useState<HostInvitationResponse | null>(null);
   const [message, setMessage] = useState<HostMessage | null>(null);
+  const [reloadFailure, setReloadFailure] = useState<string | null>(null);
   const [nameTouched, setNameTouched] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -148,6 +151,9 @@ export default function HostInvitations({
       )}`
     : null;
 
+  // A stale list stays reported until a reload succeeds, but never hides a failed action.
+  const shownMessage: HostMessage | null =
+    reloadFailure && message?.kind !== "alert" ? { kind: "alert", text: reloadFailure } : message;
   const showAlert = (text: string) => setMessage({ kind: "alert", text });
   const showStatus = (text: string) => setMessage({ kind: "status", text });
 
@@ -170,10 +176,11 @@ export default function HostInvitations({
       const page = await actions.refreshInvitations({ limit: 50 });
       if (requestId === lastRefreshRequestRef.current) {
         resetPagination(page);
+        setReloadFailure(null);
       }
     } catch {
       if (requestId === lastRefreshRequestRef.current) {
-        showAlert(failureText);
+        setReloadFailure(failureText);
       }
     }
   };
@@ -183,6 +190,7 @@ export default function HostInvitations({
       return;
     }
 
+    const listVersion = listVersionRef.current;
     setIsLoadingMore(true);
     setMessage(null);
     try {
@@ -192,6 +200,8 @@ export default function HostInvitations({
         return;
       }
       const page = normalizeInvitationPage(await actions.parseInvitationList(response));
+      // A reload replaced the first page, so this page no longer follows it.
+      if (listVersion !== listVersionRef.current) return;
       setListState((current) => {
         const activeState = current.source === initialPageItems ? current : initialListState();
 
@@ -296,7 +306,8 @@ export default function HostInvitations({
   };
 
   const reissue = async (invitation: HostInvitationListItem) => {
-    if (pendingRows[invitation.invitationId] || isCreating) {
+    // Only one new link can be shown, and it cannot be read again later.
+    if (disableCreate) {
       return;
     }
 
@@ -478,13 +489,13 @@ export default function HostInvitations({
                 ) : null}
               </div>
             ) : null}
-            {message ? (
+            {shownMessage ? (
               <p
                 className="small"
-                role={message.kind}
-                style={{ margin: "12px 0 0", color: message.kind === "alert" ? "var(--danger)" : undefined }}
+                role={shownMessage.kind}
+                style={{ margin: "12px 0 0", color: shownMessage.kind === "alert" ? "var(--danger)" : undefined }}
               >
-                {message.text}
+                {shownMessage.text}
               </p>
             ) : null}
           {invitations.length > 0 && (
@@ -597,7 +608,7 @@ export default function HostInvitations({
                           aria-label={`${invitation.email} 새 링크 발급`}
                           className="btn btn-ghost btn-sm"
                           type="button"
-                          disabled={isCreating || Boolean(pendingRows[invitation.invitationId])}
+                          disabled={disableCreate}
                           onClick={() => void reissue(invitation)}
                         >
                           {pendingRows[invitation.invitationId] === "reissue" ? "새 링크 발급 중" : "새 링크 발급"}
