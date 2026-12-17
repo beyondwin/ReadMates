@@ -121,7 +121,7 @@ export function HostNotificationComposerDialog({
         ].filter(Boolean).join(" ")}
         onKeyDown={handleKeyDown}
       >
-        <div className="sr-only">
+        <div className="rm-sr-only">
           <h2 id="host-notification-composer-dialog-title">{title}</h2>
           <p id="host-notification-composer-dialog-description">{description}</p>
         </div>

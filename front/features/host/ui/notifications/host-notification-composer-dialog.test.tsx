@@ -96,5 +96,7 @@ describe("HostNotificationComposerDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "발송 전 확인" }))
       .toHaveClass("host-notification-composer-dialog--side-sheet");
+    // The composer shows its own heading; this one only names the dialog.
+    expect(screen.getByRole("heading", { name: "발송 전 확인" }).parentElement).toHaveClass("rm-sr-only");
   });
 });

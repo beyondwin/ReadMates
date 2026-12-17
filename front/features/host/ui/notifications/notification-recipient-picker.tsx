@@ -130,7 +130,7 @@ export function NotificationRecipientPicker({
       </form>
 
       {members.length === 0 ? (
-        <p className="small muted rm-notification-recipient-picker__empty">
+        <p className="small rm-notification-recipient-picker__empty">
           표시할 멤버가 없습니다.
         </p>
       ) : (
@@ -150,7 +150,7 @@ export function NotificationRecipientPicker({
                 />
                 <span>
                   <strong>{member.displayName}</strong>
-                  <span className="tiny muted">
+                  <span className="tiny">
                     {member.maskedEmail}
                   </span>
                 </span>

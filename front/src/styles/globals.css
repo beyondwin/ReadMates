@@ -271,7 +271,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: color-mix(in srgb, var(--ink) 48%, transparent);
+  background: color-mix(in srgb, var(--text) 48%, transparent);
 }
 
 .rm-guest-lock-dialog {
@@ -1112,7 +1112,7 @@ a.rm-recent-record__destination:hover {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   padding: 14px;
 }
 
@@ -1385,7 +1385,7 @@ a.rm-recent-record__destination:hover {
 .platform-admin-domain-row__action {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .platform-admin-domain-row__check {
@@ -1544,7 +1544,7 @@ a.rm-recent-record__destination:hover {
 .platform-admin-ai-ops__small-list ul {
   margin: 8px 0 0;
   padding-left: 18px;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -2133,7 +2133,7 @@ a.rm-recent-record__destination:hover {
 
 .admin-health-grid__timestamp {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -2290,7 +2290,7 @@ a.rm-recent-record__destination:hover {
 .admin-health-card__metric-label,
 .admin-health-card__thresholds,
 .admin-health-card__time {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -2327,7 +2327,7 @@ a.rm-recent-record__destination:hover {
 
 .admin-health-deploy-strip__empty {
   margin: 0;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .admin-health-deploy-strip__item {
@@ -2378,7 +2378,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-health-deploy-strip__time {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -2399,7 +2399,7 @@ a.rm-recent-record__destination:hover {
 
 .admin-notifications__timestamp,
 .admin-notifications__safe-code {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2481,7 +2481,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-notifications__cluster-list em {
-  color: var(--muted);
+  color: var(--text-3);
   font-style: normal;
   font-size: 13px;
 }
@@ -2499,7 +2499,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-notifications__reason span {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2529,7 +2529,7 @@ a.rm-recent-record__destination:hover {
 .admin-audit__timestamp,
 .admin-audit__slice,
 .admin-audit__row-time {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2620,7 +2620,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-audit__metadata dt {
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .admin-audit__metadata dd {
@@ -2717,7 +2717,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-club-operations__stat span {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2870,7 +2870,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-support-workbench__results em {
-  color: var(--muted);
+  color: var(--text-3);
   font-style: normal;
   font-size: 13px;
 }
@@ -6164,7 +6164,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-analytics__kpi-label {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -6175,7 +6175,7 @@ a.rm-recent-record__destination:hover {
 
 .admin-analytics__kpi-delta {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .admin-shell__role-badge,
@@ -6369,7 +6369,7 @@ a.rm-recent-record__destination:hover {
 
 .rm-member-notifications-header__summary {
   margin: 8px 0 0;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: var(--type-size-supporting);
 }
 
@@ -6385,7 +6385,7 @@ a.rm-recent-record__destination:hover {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -6424,7 +6424,7 @@ a.rm-recent-record__destination:hover {
 
 .rm-member-notifications-header__read-all:disabled,
 .rm-member-notifications-page__load-more:disabled {
-  color: var(--muted);
+  color: var(--text-3);
   cursor: not-allowed;
 }
 
@@ -6499,7 +6499,7 @@ a.rm-recent-record__destination:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 10px;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: var(--type-size-supporting);
 }
 
@@ -6523,7 +6523,7 @@ a.rm-recent-record__destination:hover {
 .rm-member-notifications-list__copy {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: var(--type-size-supporting);
   line-height: var(--type-leading-supporting);
   overflow-wrap: anywhere;
@@ -6532,7 +6532,7 @@ a.rm-recent-record__destination:hover {
 }
 
 .rm-member-notifications-list__arrow {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 22px;
 }
 
@@ -6547,7 +6547,7 @@ a.rm-recent-record__destination:hover {
 
 .rm-member-notifications-list__empty-copy {
   margin: 8px 0 0;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: var(--type-size-supporting);
 }
 

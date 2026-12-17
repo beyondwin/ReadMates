@@ -125,7 +125,7 @@ export function HostNotificationComposer({
           </h2>
           {options.session ? (
             <p
-              className="small muted"
+              className="small"
               style={{ margin: "6px 0 0", overflowWrap: "anywhere" }}
             >
               {options.session.sessionNumber}회차 · {options.session.bookTitle}
@@ -145,7 +145,7 @@ export function HostNotificationComposer({
         <legend className="label">
           알림 대상
           {isWorkbench && draft.recipientMode === "SELECTED_MEMBERS" ? (
-            <span className="tiny muted">직접 선택 · {draft.selectedMembershipIds.length}명</span>
+            <span className="tiny">직접 선택 · {draft.selectedMembershipIds.length}명</span>
           ) : null}
         </legend>
         {isWorkbench ? (
@@ -197,7 +197,7 @@ export function HostNotificationComposer({
                   />{" "}
                   {label}
                   {mode === "RECOMMENDED" ? (
-                    <> <span className="tiny muted">{recommendedRecipientLabel}</span></>
+                    <> <span className="tiny">{recommendedRecipientLabel}</span></>
                   ) : null}
                 </label>
               );
@@ -272,7 +272,7 @@ export function HostNotificationComposer({
           </div>
           <div className="rm-notification-workbench__actions">
             {directSelectionEmpty ? (
-              <p className="small muted">
+              <p className="small">
                 한 명 이상 선택해 주세요.
               </p>
             ) : null}
