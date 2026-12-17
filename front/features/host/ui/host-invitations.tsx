@@ -28,6 +28,8 @@ const statusDetailLabels: Record<InvitationStatus, string> = {
 const CREATED_BUT_NOT_REFRESHED =
   "초대 링크는 만들었지만 목록을 새로 불러오지 못했습니다. 링크를 먼저 복사한 뒤 페이지를 새로고침해 주세요.";
 
+const LIST_NOT_REFRESHED = "목록을 새로 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
+
 type HostMessage = {
   kind: "alert" | "status";
   text: string;
@@ -152,8 +154,10 @@ export default function HostInvitations({
     : null;
 
   // A stale list stays reported until a reload succeeds, but never hides a failed action.
+  const staleListText =
+    reloadFailure === CREATED_BUT_NOT_REFRESHED && !lastCreated ? LIST_NOT_REFRESHED : reloadFailure;
   const shownMessages: HostMessage[] = [
-    ...(reloadFailure && message?.kind !== "alert" ? [{ kind: "alert" as const, text: reloadFailure }] : []),
+    ...(staleListText && message?.kind !== "alert" ? [{ kind: "alert" as const, text: staleListText }] : []),
     ...(message ? [message] : []),
   ];
   const showAlert = (text: string) => setMessage({ kind: "alert", text });
@@ -187,6 +191,12 @@ export default function HostInvitations({
     }
   };
 
+  // The message was cleared when this request began, so an alert shown now is newer.
+  const showLoadMoreFailure = () =>
+    setMessage((current) =>
+      current?.kind === "alert" ? current : { kind: "alert", text: "초대 목록을 더 불러오지 못했습니다." },
+    );
+
   const loadMoreInvitations = async () => {
     if (!nextCursor || isLoadingMore) {
       return;
@@ -198,7 +208,7 @@ export default function HostInvitations({
     try {
       const response = await actions.listInvitations({ limit: 50, cursor: nextCursor });
       if (!response.ok) {
-        showAlert("초대 목록을 더 불러오지 못했습니다.");
+        showLoadMoreFailure();
         return;
       }
       const page = normalizeInvitationPage(await actions.parseInvitationList(response));
@@ -214,7 +224,7 @@ export default function HostInvitations({
         };
       });
     } catch {
-      showAlert("초대 목록을 더 불러오지 못했습니다.");
+      showLoadMoreFailure();
     } finally {
       setIsLoadingMore(false);
     }
