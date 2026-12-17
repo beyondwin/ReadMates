@@ -710,7 +710,9 @@ describe("HostInvitations", () => {
     const olderPage = deferred<Response>();
     const actions = {
       ...hostInvitationsTestActions,
-      listInvitations: vi.fn(() => olderPage.promise),
+      listInvitations: vi.fn()
+        .mockReturnValueOnce(olderPage.promise)
+        .mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ ...invitations[1], name: "새 다음 행" }], nextCursor: null }))),
       createInvitation: vi.fn(async () =>
         new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/new-token" }), { status: 201 })),
       refreshInvitations: vi.fn(async () => ({ items: [{ ...invitations[0], name: "새 첫 행" }], nextCursor: "new-cursor" })),
@@ -727,6 +729,7 @@ describe("HostInvitations", () => {
     expect(screen.queryByText("옛 다음 행")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "더 보기" }));
     expect(actions.listInvitations).toHaveBeenLastCalledWith({ limit: 50, cursor: "new-cursor" });
+    expect(await screen.findByText("새 다음 행")).toBeInTheDocument();
   });
 
   it("issues one link at a time so an issued link is never discarded", async () => {
@@ -746,6 +749,33 @@ describe("HostInvitations", () => {
 
     expect(await screen.findByDisplayValue("http://localhost:3000/invite/first")).toBeVisible();
     expect(screen.getByRole("button", { name: "other@example.com 새 링크 발급" })).toBeEnabled();
+  });
+
+  it("does not ask to copy a link that is no longer shown", async () => {
+    const olderPage = deferred<Response>();
+    const actions = {
+      ...hostInvitationsTestActions,
+      listInvitations: vi.fn(() => olderPage.promise),
+      createInvitation: vi.fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ ...invitations[0], acceptUrl: "http://localhost:3000/invite/a" }), { status: 201 }))
+        .mockResolvedValue(new Response("{}", { status: 500 })),
+      refreshInvitations: vi.fn(async () => { throw new Error("offline"); }),
+    } satisfies HostInvitationsActions;
+    const user = userEvent.setup();
+
+    render(<HostInvitationsForTest initialInvitations={{ items: [invitations[0]], nextCursor: "next" }} actions={actions} />);
+    const reissue = screen.getByRole("button", { name: "pending@example.com 새 링크 발급" });
+    await user.click(reissue);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/링크를 먼저 복사/);
+    await user.click(reissue);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/새 링크 발급에 실패/));
+
+    await user.click(screen.getByRole("button", { name: "더 보기" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/^목록을 새로 불러오지 못했습니다/);
+    await user.click(reissue);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/새 링크 발급에 실패/));
+    await act(async () => olderPage.reject(new Error("offline")));
+    expect(screen.getByRole("alert")).toHaveTextContent(/새 링크 발급에 실패/);
   });
 
   it("keeps a newer failure visible when an older list reload fails later", async () => {
