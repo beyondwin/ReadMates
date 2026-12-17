@@ -264,6 +264,11 @@
   justify-self: start;
 }
 
+/* Secondary copy. No specificity, so a size class such as .tiny keeps its own color. */
+:where(.muted) {
+  color: var(--text-3);
+}
+
 .rm-guest-lock-dialog-backdrop {
   position: fixed;
   inset: 0;
