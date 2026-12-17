@@ -34,7 +34,7 @@ src/app -> src/pages -> features -> shared
 - `shared`: reusable primitives; do not import feature/page/app code.
 - `functions`: Cloudflare Pages Functions for same-origin BFF and OAuth proxy routes; never expose BFF secrets through `VITE_*`.
 
-Do not add new imports from removed `shared/api/readmates`. Use feature-owned API modules or `shared/api` primitives.
+Call APIs through feature-owned API modules or `shared/api` primitives.
 
 Do not add Next/React Server Component directives such as `"use client"` to Vite source files.
 
@@ -48,7 +48,7 @@ Server state는 TanStack Query v5로 관리합니다. 앱 루트(`front/src/main
 
 When validating club slugs in browser proxy or Pages Functions code, reuse `front/shared/security/club-slug.ts` so local Vite and Cloudflare behavior stay aligned.
 
-Place new feature code in `api`, `queries`, `model`, `route`, or `ui`; do not reintroduce a feature-level `components` directory.
+Place new feature code in `api`, `queries`, `model`, `route`, or `ui`. `front/tests/unit/frontend-boundaries.test.ts` rejects files in a feature-level `components` directory.
 
 Read another guide when the frontend task crosses surfaces:
 
