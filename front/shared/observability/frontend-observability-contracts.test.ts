@@ -75,6 +75,29 @@ describe("frontend observability event contracts", () => {
     });
   });
 
+  it("accepts the admin club detail pattern but no concrete club slug or id", () => {
+    const routeLoad = (routePattern: string) =>
+      sanitizeFrontendObservabilityEvent({
+        type: "ROUTE_LOAD",
+        routePattern,
+        durationMs: 1,
+        navigationType: "PUSH",
+        result: "success",
+      });
+
+    expect(routeLoad("/admin/clubs/:clubId")).not.toBeNull();
+    for (const unsafe of [
+      "/admin/clubs/reading-sai",
+      "/admin/clubs/123e4567-e89b-12d3-a456-426614174000",
+      "/admin/clubs/:clubId/reading-sai",
+      "/admin/clubs/:clubIdreading-sai",
+      "/clubs/reading-sai/admin/clubs/:clubId",
+      "/clubs/:clubId",
+    ]) {
+      expect(routeLoad(unsafe), unsafe).toBeNull();
+    }
+  });
+
   it("limits batches to twenty valid events", () => {
     const events = Array.from({ length: FRONTEND_OBSERVABILITY_MAX_EVENTS + 3 }, () => ({
       type: "ROUTE_LOAD",

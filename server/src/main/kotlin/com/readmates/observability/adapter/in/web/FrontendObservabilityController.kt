@@ -17,6 +17,7 @@ import java.time.Duration
 
 private const val MAX_DURATION_MS = 60_000L
 private val uuidLikeValue = Regex("[0-9a-f]{8}-[0-9a-f-]{27}", RegexOption.IGNORE_CASE)
+private const val ADMIN_CLUB_DETAIL_PATTERN = "/admin/clubs/:clubId"
 private val rawClubSlugPath = Regex("/clubs/(?!:slug(?:/|$))[^/]+")
 
 @RestController
@@ -170,5 +171,5 @@ private fun isSafeRoutePattern(value: String): Boolean =
                 !value.contains("?") &&
                 !value.contains("#") &&
                 !uuidLikeValue.containsMatchIn(value) &&
-                !rawClubSlugPath.containsMatchIn(value)
+                (value == ADMIN_CLUB_DETAIL_PATTERN || !rawClubSlugPath.containsMatchIn(value))
         )

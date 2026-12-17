@@ -85,7 +85,8 @@ function safeRoutePattern(value: unknown): FrontendRoutePattern | null {
   if (!value.startsWith("/")) return null;
   if (/[?#]/.test(value)) return null;
   if (!value.includes(":") && /[0-9a-f]{8}-[0-9a-f-]{27}/i.test(value)) return null;
-  if (/\/clubs\/(?!:slug(?:\/|$))[^/]+/.test(value)) return null;
+  // Only the literal parameter names may follow /clubs/; a real slug or id never does.
+  if (value !== "/admin/clubs/:clubId" && /\/clubs\/(?!:slug(?:\/|$))[^/]+/.test(value)) return null;
   return value;
 }
 
