@@ -101,9 +101,12 @@ class FrontendObservabilityControllerTest {
             "/admin/clubs/:clubIdreading-sai",
             "/clubs/reading-sai/admin/clubs/:clubId",
             "/clubs/:clubId",
+            "/invite/raw-token-value",
+            "/invite/member@example.com",
+            "/not-a-registered-page",
         ],
     )
-    fun `rejects concrete club values around the admin club pattern`(routePattern: String) {
+    fun `rejects concrete values and unregistered pages`(routePattern: String) {
         postRouteLoad(routePattern).andExpect {
             jsonPath("$.accepted") { value(0) }
             jsonPath("$.dropped") { value(1) }
