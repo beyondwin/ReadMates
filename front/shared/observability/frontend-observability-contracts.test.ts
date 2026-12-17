@@ -48,6 +48,24 @@ describe("frontend observability event contracts", () => {
     });
   });
 
+  it.each([
+    "/invite/raw-token-value",
+    "/reset-password/raw-token-value",
+    "/invite/member@example.com",
+    "/clubs/:slug/app/sessions/123e4567-e89b-12d3-a456-426614174000",
+    "/not-a-registered-page",
+  ])("drops %s because only registered patterns may become a label", (routePattern) => {
+    expect(
+      sanitizeFrontendObservabilityEvent({
+        type: "ROUTE_LOAD",
+        routePattern,
+        durationMs: 1,
+        navigationType: "LOAD",
+        result: "success",
+      }),
+    ).toBeNull();
+  });
+
   it("drops invalid or high-cardinality values", () => {
     expect(
       sanitizeFrontendObservabilityEvent({

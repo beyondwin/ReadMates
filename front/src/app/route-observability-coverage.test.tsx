@@ -5,18 +5,19 @@ import { sanitizeFrontendObservabilityEvent } from "@/shared/observability/front
 import { normalizeFrontendRoutePattern } from "@/shared/observability/route-patterns";
 
 /** Full paths of every route that can be the final match, without catch-alls. */
-function leafPaths(nodes: RouteObject[], parent = ""): string[] {
+function matchablePaths(nodes: RouteObject[], parent = ""): string[] {
   return nodes.flatMap((route) => {
     if (route.path === "*") return [];
     const path = route.path?.startsWith("/")
       ? route.path
       : [parent.replace(/\/$/, ""), route.path].filter(Boolean).join("/");
-    const own = route.index || (route.path !== undefined && !route.children) ? [path || "/"] : [];
-    return [...own, ...leafPaths(route.children ?? [], path)];
+    // A layout with a path also matches its own URL, even without an index child.
+    const own = route.index || route.path !== undefined ? [path || "/"] : [];
+    return [...own, ...matchablePaths(route.children ?? [], path)];
   });
 }
 
-const registeredPaths = [...new Set(leafPaths(routes))].sort();
+const registeredPaths = [...new Set(matchablePaths(routes))].sort();
 
 describe("route observability coverage", () => {
   it("finds the registered routes", () => {

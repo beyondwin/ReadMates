@@ -121,6 +121,12 @@ const routeRules: PatternRule[] = [
   { pattern: "/admin/analytics", regex: /^\/admin\/analytics\/?$/ },
 ];
 
+const registeredPatterns = new Set(routeRules.map((rule) => rule.pattern));
+
+export function isRegisteredFrontendRoutePattern(value: string): boolean {
+  return value === "unknown" || registeredPatterns.has(value);
+}
+
 export function normalizeFrontendRoutePattern(pathname: string): FrontendRoutePattern {
   if (!pathname.startsWith("/")) return "unknown";
   const pathOnly = pathname.split(/[?#]/, 1)[0] || "/";
