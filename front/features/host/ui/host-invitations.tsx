@@ -152,8 +152,10 @@ export default function HostInvitations({
     : null;
 
   // A stale list stays reported until a reload succeeds, but never hides a failed action.
-  const shownMessage: HostMessage | null =
-    reloadFailure && message?.kind !== "alert" ? { kind: "alert", text: reloadFailure } : message;
+  const shownMessages: HostMessage[] = [
+    ...(reloadFailure && message?.kind !== "alert" ? [{ kind: "alert" as const, text: reloadFailure }] : []),
+    ...(message ? [message] : []),
+  ];
   const showAlert = (text: string) => setMessage({ kind: "alert", text });
   const showStatus = (text: string) => setMessage({ kind: "status", text });
 
@@ -489,15 +491,16 @@ export default function HostInvitations({
                 ) : null}
               </div>
             ) : null}
-            {shownMessage ? (
+            {shownMessages.map((shownMessage) => (
               <p
+                key={shownMessage.kind}
                 className="small"
                 role={shownMessage.kind}
                 style={{ margin: "12px 0 0", color: shownMessage.kind === "alert" ? "var(--danger)" : undefined }}
               >
                 {shownMessage.text}
               </p>
-            ) : null}
+            ))}
           {invitations.length > 0 && (
           <details className="nr-host-extra">
             <summary>
