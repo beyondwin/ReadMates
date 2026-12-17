@@ -17,23 +17,26 @@ const fontMetrics = async (locator: Locator) =>
 
 test("MobileHeader keeps host workspace switching and the explicit account trigger distinct at 320px", async ({ mount, page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
-  const header = await mount(
-    <MemoryRouter initialEntries={["/app/host"]}>
-      <MobileHeader
-        variant="host"
-        accountControl={
-          <button type="button" className="rm-account-menu__trigger" aria-label="아주 긴 호스트 이름 계정 메뉴">
-            <span className="rm-account-menu__trigger-avatar" aria-hidden="true">
-              <AvatarChip avatarKey="banana-green-book" label="" name="아주 긴 호스트 이름" sizeRole="navigation" />
-            </span>
-            <span className="rm-account-menu__trigger-name">아주 긴 호스트 이름</span>
-            <span className="rm-account-menu__trigger-mobile-label">계정</span>
-            <span className="rm-account-menu__chevron" aria-hidden="true">▾</span>
-          </button>
-        }
-      />
-    </MemoryRouter>,
+  const theme = await mount(
+    <div className="app-shell nr-reader nr-host">
+      <MemoryRouter initialEntries={["/app/host"]}>
+        <MobileHeader
+          variant="host"
+          accountControl={
+            <button type="button" className="rm-account-menu__trigger" aria-label="아주 긴 호스트 이름 계정 메뉴">
+              <span className="rm-account-menu__trigger-avatar" aria-hidden="true">
+                <AvatarChip avatarKey="banana-green-book" label="" name="아주 긴 호스트 이름" sizeRole="navigation" />
+              </span>
+              <span className="rm-account-menu__trigger-name">아주 긴 호스트 이름</span>
+              <span className="rm-account-menu__trigger-mobile-label">계정</span>
+              <span className="rm-account-menu__chevron" aria-hidden="true">▾</span>
+            </button>
+          }
+        />
+      </MemoryRouter>
+    </div>,
   );
+  const header = theme.locator(":scope > *");
 
   const account = header.getByRole("button", { name: "아주 긴 호스트 이름 계정 메뉴" });
   await expect(account).toContainText("계정");
@@ -51,23 +54,26 @@ test("MobileHeader keeps host workspace switching and the explicit account trigg
 
 test("MobileHeader keeps the member account label visible without reserving a host switch at 390px", async ({ mount, page }) => {
   await page.setViewportSize({ width: 390, height: 480 });
-  const header = await mount(
-    <MemoryRouter initialEntries={["/app"]}>
-      <MobileHeader
-        variant="member"
-        accountControl={
-          <button type="button" className="rm-account-menu__trigger" aria-label="멤버1 계정 메뉴">
-            <span className="rm-account-menu__trigger-avatar" aria-hidden="true">
-              <AvatarChip avatarKey="banana-green-book" label="" name="멤버1" sizeRole="navigation" />
-            </span>
-            <span className="rm-account-menu__trigger-name">멤버1</span>
-            <span className="rm-account-menu__trigger-mobile-label">계정</span>
-            <span className="rm-account-menu__chevron" aria-hidden="true">▾</span>
-          </button>
-        }
-      />
-    </MemoryRouter>,
+  const theme = await mount(
+    <div className="app-shell nr-reader nr-member">
+      <MemoryRouter initialEntries={["/app"]}>
+        <MobileHeader
+          variant="member"
+          accountControl={
+            <button type="button" className="rm-account-menu__trigger" aria-label="멤버1 계정 메뉴">
+              <span className="rm-account-menu__trigger-avatar" aria-hidden="true">
+                <AvatarChip avatarKey="banana-green-book" label="" name="멤버1" sizeRole="navigation" />
+              </span>
+              <span className="rm-account-menu__trigger-name">멤버1</span>
+              <span className="rm-account-menu__trigger-mobile-label">계정</span>
+              <span className="rm-account-menu__chevron" aria-hidden="true">▾</span>
+            </button>
+          }
+        />
+      </MemoryRouter>
+    </div>,
   );
+  const header = theme.locator(":scope > *");
 
   const account = header.getByRole("button", { name: "멤버1 계정 메뉴" });
   await expect(account).toContainText("계정");
