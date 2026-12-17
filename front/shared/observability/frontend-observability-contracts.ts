@@ -1,4 +1,4 @@
-import type { FrontendApiGroup, FrontendRoutePattern } from "./route-patterns";
+import { isRegisteredFrontendRoutePattern, type FrontendApiGroup, type FrontendRoutePattern } from "./route-patterns";
 
 export const FRONTEND_OBSERVABILITY_MAX_EVENTS = 20;
 
@@ -80,14 +80,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function safeRoutePattern(value: unknown): FrontendRoutePattern | null {
-  if (typeof value !== "string") return null;
-  if (value === "unknown") return value;
-  if (!value.startsWith("/")) return null;
-  if (/[?#]/.test(value)) return null;
-  if (!value.includes(":") && /[0-9a-f]{8}-[0-9a-f-]{27}/i.test(value)) return null;
-  // Only the literal parameter names may follow /clubs/; a real slug or id never does.
-  if (value !== "/admin/clubs/:clubId" && /\/clubs\/(?!:slug(?:\/|$))[^/]+/.test(value)) return null;
-  return value;
+  // This also guards the BFF, where the caller is not our client: only known patterns
+  // may become a metric label, so a slug, id, token or email can never get through.
+  return typeof value === "string" && isRegisteredFrontendRoutePattern(value) ? value : null;
 }
 
 function dropReason(event: unknown): FrontendObservabilityDropReason {
