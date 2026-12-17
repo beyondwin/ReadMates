@@ -153,6 +153,8 @@ test("host invites a new member and invite page uses Google acceptance", async (
   await page.getByLabel("초대 이메일").fill(invitedEmail);
   await page.getByRole("button", { name: "초대 링크 만들기" }).click();
   const inviteUrl = await page.getByLabel("생성된 초대 링크").inputValue();
+  // The list must show the new invitation without a page reload.
+  await expect(page.getByText(`${invitedEmail} · 만료`)).toBeVisible();
 
   await page.evaluate(async () => {
     const response = await fetch("/api/bff/api/auth/logout", { method: "POST" });
