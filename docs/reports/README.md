@@ -17,6 +17,7 @@
 
 | 작성일 | 파일 | 내용 |
 | --- | --- | --- |
+| 2026-12-17 | [`2026-12-17-renewal-cleanup-plan.md`](2026-12-17-renewal-cleanup-plan.md) | 리뉴얼 잔재 정리와 재발 방지 계획; 진행 중이며 완료되면 삭제 |
 | 2026-08-17 | [`2026-08-17-release-readiness-v2.4.1.md`](2026-08-17-release-readiness-v2.4.1.md) | v2.3.0–v2.4.1 릴리스 검토·배포 증거 snapshot |
 | 2026-08-15 | [`2026-08-15-backend-quality-phase-0-2-closeout.md`](2026-08-15-backend-quality-phase-0-2-closeout.md) | Backend quality Phase 0–2 저장소·로컬 검증 snapshot; 배포 증거와 구분 |
 | 2026-08-09 | [`2026-08-09-release-readiness-v2.3.0.md`](2026-08-09-release-readiness-v2.3.0.md) | v2.2.0–v2.3.0 릴리스 검토·배포 증거 snapshot |
