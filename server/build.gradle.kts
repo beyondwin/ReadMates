@@ -1,7 +1,7 @@
 plugins {
     kotlin("jvm") version "2.4.0"
     kotlin("plugin.spring") version "2.4.0"
-    id("org.springframework.boot") version "4.0.7"
+    id("org.springframework.boot") version "4.0.11"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.flywaydb.flyway") version "11.7.2"
     id("org.jlleitschuh.gradle.ktlint") version "12.1.1"
@@ -12,9 +12,9 @@ plugins {
 group = "com.readmates"
 version = "0.0.1-SNAPSHOT"
 
-extra["netty.version"] = "4.2.18.Final"
-extra["spring-kafka.version"] = "4.0.6"
-extra["tomcat.version"] = "11.0.26"
+extra["netty.version"] = "4.2.22.Final"
+extra["spring-kafka.version"] = "4.0.10"
+extra["tomcat.version"] = "11.0.30"
 
 java {
     toolchain {

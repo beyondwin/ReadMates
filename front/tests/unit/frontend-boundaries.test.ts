@@ -605,6 +605,7 @@ describe("frontend architecture boundaries", () => {
     expect(isFeatureQueriesBoundaryImport(sourceFile, apiImport.projectPath)).toBe(false);
   });
 
+  // Whole-tree import scan: about 5s alone, slower when the full suite runs in parallel.
   it("keeps shared, feature route, feature model, and feature UI dependencies inside their allowed boundaries", () => {
     assertLegacyBoundaryExceptionsAreUnique();
 
@@ -742,7 +743,7 @@ describe("frontend architecture boundaries", () => {
         false,
       );
     }
-  });
+  }, 60_000);
 
   it("keeps host route TSX modules render-only for Fast Refresh", () => {
     const hostRouteComponents = [
