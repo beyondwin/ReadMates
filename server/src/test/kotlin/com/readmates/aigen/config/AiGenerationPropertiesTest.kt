@@ -179,7 +179,7 @@ class AiGenerationPropertiesTest {
         )
         assertEquals(
             0,
-            BigDecimal("18.75").compareTo(pricing.getValue("claude-opus-4-7").cacheWriteInputPerMTokenUsd!!),
+            BigDecimal("6.25").compareTo(pricing.getValue("claude-opus-4-7").cacheWriteInputPerMTokenUsd!!),
         )
     }
 
