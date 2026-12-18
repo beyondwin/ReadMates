@@ -28,6 +28,7 @@ ReadMates는 Git tag와 GitHub Releases를 함께 사용합니다. 이 파일은
 - 정의되지 않은 색상 변수 때문에 본문과 같은 색으로 보이던 시각·보조 문구를 보조 글자색으로 되돌리고, 게스트 안내 창의 어두운 배경과 알림 작성 창의 숨김 제목을 바로잡았습니다.
 - 개편으로 추가된 화면 20여 개와 관리자 클럽 상세의 로딩·오류 지표가 `unknown`으로 묶이거나 버려지던 문제를 고쳤습니다. BFF와 서버는 등록된 화면 패턴만 받아 실제 클럽 주소, 식별자, 초대 토큰이 지표에 남지 않습니다.
 - 알림 작성 창이 알림 정보를 불러오는 동안 Escape와 바깥 클릭으로 닫히지 않던 문제를 고쳤습니다. 발송·미리보기 요청 중에는 계속 닫히지 않습니다.
+- 초대장을 다시 불러온 뒤 결과 제목으로 옮기는 초점이 화면 갱신보다 늦게 적용될 수 있던 문제를 고쳤습니다.
 
 ### Maintenance
 
@@ -44,7 +45,9 @@ ReadMates는 Git tag와 GitHub Releases를 함께 사용합니다. 이 파일은
 
 ### Security
 
-- **Frontend·design 의존성 보안 업데이트:** 열린 Dependabot 알림을 닫기 위해 Vite `8.1.7`, React Router `8.5.5`, Zod `4.6.7`, Vitest `4.1.12`, ESLint `10.17.0`, typescript-eslint `8.76.0`, Lighthouse `13.9.0`으로 올렸습니다. 간접 의존성(ws, cross-spawn, semver, brace-expansion, source-map-js, Playwright CT의 Vite 6)은 workspace override로 패치 버전에 고정했습니다. Lighthouse 13.9에서 Sentry 의존성이 빠져 기존 `@sentry/node` override와 해당 런타임 검사를 Lighthouse 런타임 로드 검사로 바꿨습니다. `pnpm audit`에서 알려진 취약점이 0건입니다.
+- **Frontend·design 의존성 보안 업데이트:** 열린 Dependabot 알림을 닫기 위해 React Router `8.5.5`, Zod `4.6.7`, ESLint `10.17.0`, typescript-eslint `8.76.0`, Lighthouse `13.9.0`으로 올렸습니다. 간접 의존성(ws, cross-spawn, semver, brace-expansion, source-map-js)은 workspace override로 패치 버전에 고정했습니다. Lighthouse 13.9에서 Sentry 의존성이 빠져 기존 `@sentry/node` override와 해당 런타임 검사를 Lighthouse 런타임 로드 검사로 바꿨습니다. `pnpm audit`에서 알려진 취약점이 0건입니다.
+- **개발 도구 최신화:** React `19.3.1`, Vite `8.4.4`, Vitest `5.1.2`, Testing Library jest-dom `8.0.0`, TanStack Query `5.108.7`, Playwright `1.62.1`(CT Docker 이미지 `v1.62.1-jammy`)로 올렸습니다. Playwright CT 1.62가 Vite 8을 쓰므로 CT 전용 Vite 6·React plugin override를 지웠습니다. TypeScript 7은 typescript-eslint가 아직 `<6.1.0`만 지원해 6.0.3을 유지하고, jsdom 31은 CSS 변수 inline style 검증 26건이 실패해 26.1.0을 유지합니다.
+- **서버 패치 업데이트:** Spring Boot `4.0.11`, Gradle wrapper `9.9.4`로 올리고 보안 override를 Tomcat `11.0.30`, Netty `4.2.22.Final`, Spring Kafka `4.0.10`으로 맞췄습니다. Kotlin은 Detekt 2.0.0-alpha.5가 정확히 2.4.0을 요구하고 ktlint 내장 컴파일러도 2.4.21과 충돌해 2.4.0을 유지합니다.
 
 ### Documentation
 

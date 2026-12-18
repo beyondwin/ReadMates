@@ -239,7 +239,7 @@ pnpm --dir front test:ct:update:docker
 - `test:ct`는 host renderer 차이를 만들지 않도록 `test:ct:docker`에 위임합니다. snapshot update flag를 사용하지 않습니다.
 - `test:ct:docker`는 macOS/renderer drift 회피용 검증 명령입니다. `front/scripts/run-ct-docker.ts`가 루트 `package.json`의 `packageManager`를 읽고 Docker 컨테이너 안에서 Corepack으로 같은 pnpm을 활성화한 뒤 Playwright CT를 실행합니다. 이 명령은 snapshot을 갱신하지 않습니다.
 - `test:ct:update`는 실수로 host renderer baseline을 만들지 않도록 `test:ct:update:docker`에 위임합니다.
-- `test:ct:update:docker`가 baseline 생성의 **유일한 정규 경로**입니다. 같은 helper에 `--update`를 넘겨 `mcr.microsoft.com/playwright:v1.61.1-jammy` 이미지 안에서 실행합니다.
+- `test:ct:update:docker`가 baseline 생성의 **유일한 정규 경로**입니다. 같은 helper에 `--update`를 넘겨 `mcr.microsoft.com/playwright:v1.62.1-jammy` 이미지 안에서 실행합니다.
 - 앱은 Pretendard 가변 웹폰트를 자체 번들링합니다. CT는 production `body` class의 computed family와 실제 `Pretendard Variable` face 로드를 함께 검증해 macOS/Linux system font fallback 차이를 차단합니다. 배포 폰트에 동반되는 SIL OFL 1.1 사본은 `front/public/licenses/Pretendard-OFL-1.1.txt`에 있으며 production build에도 그대로 복사됩니다.
 
 Docker CT는 repository를 `/work`에 mount하되 root `node_modules`, `front/node_modules`, pnpm store를 Docker named volume으로 분리합니다. 그래서 Linux optional dependency install이 host `node_modules`를 덮어쓰는 일을 피합니다. Docker volume이 오래되어 의존성 상태가 의심되면 다음처럼 CT 전용 volume만 지웁니다.
