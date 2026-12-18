@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "@/features/auth/ui/auth-link";
 import type { InvitationPreviewView } from "@/features/auth/model/auth-model";
 import { googleInviteHref } from "@/features/auth/model/invite-oauth";
@@ -32,7 +32,8 @@ export default function InviteAcceptanceCard({
   const isLoading = !isCurrentPreview || previewState.isLoading;
   const result = useRef<HTMLHeadingElement>(null);
   const retrying = useRef(false);
-  useEffect(() => {
+  // Layout effect: focus moves with the commit that shows the result, before paint.
+  useLayoutEffect(() => {
     if (!retrying.current || isLoading) return;
     retrying.current = false;
     if (document.activeElement === document.body) result.current?.focus();
