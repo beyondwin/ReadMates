@@ -1298,7 +1298,8 @@ describe("HostSessionEditor", () => {
     const location = { href: "" };
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("location", location);
-    const user = userEvent.setup();
+    // Long field values: skip the per-key timer so typing stays well inside the timeout under parallel load.
+    const user = userEvent.setup({ delay: null });
 
     render(
       <HostSessionEditorForTest
