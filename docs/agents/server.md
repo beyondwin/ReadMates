@@ -78,7 +78,7 @@ Docker/Testcontainers 기반 MySQL, Flyway, API contract, query budget evidence�
 For API, auth, BFF, or user-flow changes, also run:
 
 ```bash
-pnpm --dir front test:e2e
+corepack pnpm --dir front test:e2e
 ```
 
 Done when the changed slice respects the adapter/service/port boundary, relevant tests are run or explicitly reported as skipped, and any API contract change is reflected in the matching frontend or documentation surface.
