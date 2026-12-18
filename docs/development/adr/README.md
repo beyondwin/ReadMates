@@ -49,6 +49,7 @@ ReadMates의 주요 기술 의사결정을 기록한다. 새 결정을 내릴 �
 | [0090](0090-book-suggestions.md) | 열린 투표에 책 추천 | Accepted | 2026-12-17 | session, front |
 | [0091](0091-private-reflections.md) | 두 모임의 발언과 개인 회고 | Accepted | 2026-12-17 | feedback, front |
 | [0092](0092-local-reflection-insight.md) | 두 발언의 요청형 AI 해석 | Accepted | 2026-12-17 | feedback, front |
+| [0093](0093-manual-ci-dispatch.md) | CI는 수동 실행, 일상 게이트는 pre-push | Accepted | 2026-12-18 | ci, scripts |
 
 ADR 본문의 경로·명령·검증 결과는 결정 당시 기록입니다. 현재 실행 명령은 [테스트 가이드](../test-guide.md)를 따릅니다. 특히 서버의 기본 `test` task는 비활성화되어 있으므로 `unitTest`, `integrationTest`, `architectureTest` 중 맞는 lane을 선택합니다.
 

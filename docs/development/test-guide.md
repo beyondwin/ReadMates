@@ -252,7 +252,7 @@ docker volume rm readmates-ct-root-node-modules readmates-ct-front-node-modules 
 
 **flake 정책:** 화면 크기는 각 테스트의 `page.setViewportSize` 또는 Playwright 프로젝트 설정을 따릅니다. 스냅샷 비교 시 애니메이션과 caret을 숨기고 `maxDiffPixelRatio: 0.02`를 적용합니다. baseline update는 package script가 Docker renderer로만 연결합니다.
 
-**CI gate:** `.github/workflows/ci.yml`의 `frontend-visual-regression` job은 pull request와 `main` push에서 `pnpm test:ct:docker`를 실행합니다. 이 job은 baseline을 갱신하지 않고 drift만 검증하며, 실패 시 `front/test-results`와 `front/playwright-report`를 artifact로 업로드합니다. 의도한 UI 변경이면 먼저 product diff를 리뷰한 뒤 Docker update command로 PNG baseline을 갱신하고, 의도하지 않은 diff면 UI/fixture를 고칩니다.
+**CI gate:** `.github/workflows/ci.yml`의 `frontend-visual-regression` job은 CI를 수동 실행할 때 `pnpm test:ct:docker`를 실행합니다([ADR-0093](adr/0093-manual-ci-dispatch.md)). 이 job은 baseline을 갱신하지 않고 drift만 검증하며, 실패 시 `front/test-results`와 `front/playwright-report`를 artifact로 업로드합니다. 의도한 UI 변경이면 먼저 product diff를 리뷰한 뒤 Docker update command로 PNG baseline을 갱신하고, 의도하지 않은 diff면 UI/fixture를 고칩니다.
 
 **Public release safety:** `front/__screenshots__`는 repo에 커밋되는 regression baseline이지만 clean public release candidate에는 포함하지 않습니다. CT baseline 경로, release candidate copy rule, public scanner rule을 바꾸면 아래 명령으로 screenshot exclusion이 유지되는지 확인합니다.
 
@@ -337,7 +337,7 @@ python3 -B scripts/check-flyway-migration-immutability.py \
   --base-ref <trusted-base-ref>
 ```
 
-CI의 scripts job만 `fetch-depth: 0`을 사용합니다. Pull request는 `github.event.pull_request.base.sha`, `main` push는 `github.event.before`를 immutable base로 선택합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
+`pre-push-check.sh`는 `READMATES_PRE_PUSH_BASE`(기본 `origin/main`)를 기준으로 이 비교를 실행합니다. CI는 수동 실행만 하며([ADR-0093](adr/0093-manual-ci-dispatch.md)) scripts job만 `fetch-depth: 0`을 사용합니다. 수동 실행은 기본값 없는 필수 input `flyway_base_ref`를 기준으로 삼습니다. 브랜치에서는 `origin/main`, `main`에서는 직전 release tag를 넘깁니다. 기준이 checkout한 commit과 같거나 ref 이름 형식이 아니면 실패합니다. Workflow는 pull request의 `github.event.pull_request.base.sha`와 push의 `github.event.before` 분기도 유지합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
 
 Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 52개 production migration(`V1`, `V9`~`V59`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
 

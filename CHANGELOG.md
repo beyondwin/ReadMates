@@ -32,6 +32,7 @@ ReadMates는 Git tag와 GitHub Releases를 함께 사용합니다. 이 파일은
 
 ### Maintenance
 
+- `CI` workflow를 수동 실행(`workflow_dispatch`)으로 바꿨습니다. push와 pull request에서는 더 이상 자동 실행하지 않습니다([ADR-0093](docs/development/adr/0093-manual-ci-dispatch.md)). CI에만 있던 Flyway migration 이력 비교, aigen PII 검사, `design:check`를 `pre-push-check.sh` 기본 실행에 추가했습니다. 수동 CI의 Flyway 비교 기준은 기본값 없는 필수 input `flyway_base_ref`입니다. 브랜치에서는 `origin/main`, `main`에서는 직전 release tag를 넘깁니다.
 - 공개 안전 검사를 실행하는 CI job 두 곳에 고정 버전 gitleaks를 설치하고, 설치되지 않으면 실패하게 했습니다. 이전에는 간이 검사만 실행하고 통과했습니다.
 - 시각 회귀 기준 이미지 7개를 새 테마 안에서 다시 만들었습니다. 이전 기준은 개편 전 모습을 검사했습니다.
 - MySQL V59에 두 발언 연결이 모두 유효한 동안 보관하는 개인 회고를 추가했습니다.
