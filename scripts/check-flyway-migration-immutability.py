@@ -28,7 +28,6 @@ on:
     inputs:
       flyway_base_ref:
         required: true
-        default: origin/main
         type: string
 permissions:
   contents: read

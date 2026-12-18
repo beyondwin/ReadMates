@@ -7,19 +7,19 @@
 
 ## 컨텍스트
 
-`CI` workflow는 모든 pull request와 `main` push마다 10개 job(scripts, 공개 안전, frontend, 시각 회귀, design system, backend, backend integration, E2E 3 shard)을 실행했다. 2026년 8~12월 `main` push 실행의 상당수가 코드 결함이 아닌 이유로 실패했다. runner image에서 `rg`가 빠진 경우, Gradle plugin portal 조회 실패, E2E 타이밍 경쟁이 그 예다. 저장소는 단독 운영이고 `main` branch protection에 필수 status check가 없어, 실패 알림이 merge를 막지 않으면서 소음만 남겼다.
+`CI` workflow는 모든 pull request와 `main` push마다 10개 job(scripts, 공개 안전, frontend, 시각 회귀, design system, backend, backend integration, E2E 3 shard)을 실행했다. 2026년 8~12월 `main` push 실행이 자주 실패해 저장소 운영자가 자동 실행 중단을 결정했다. 확인한 최근 실패 원인은 공개 안전 검사 script가 의존하던 `rg`가 runner에 설치되지 않은 것(`b85c42c28`에서 수정), Gradle plugin portal 조회 실패 1회, 알림 작성 창 Escape E2E의 간헐 실패였다. 8~10월 실패는 개별 원인을 확인하지 않았다. 결정 시점에 최근 3회 실행은 통과했다. 저장소는 단독 운영이고 `main` branch protection에 필수 status check가 없어, 실패가 merge를 막지 않았다.
 
 같은 검사는 대부분 `scripts/pre-push-check.sh`가 push 전에 로컬에서 실행한다. 다만 Flyway migration 이력 비교, aigen PII 검사, design system 검사는 CI에만 있었다.
 
 ## 결정
 
-`CI` workflow의 `push`·`pull_request` trigger를 제거하고 `workflow_dispatch`로만 실행한다. 일상 게이트는 pre-push hook으로 두고, CI에만 있던 Flyway migration 이력 비교(`--base-ref origin/main`), aigen PII 검사, `design:check`를 pre-push 기본 실행에 추가한다. 수동 CI의 Flyway 이력 비교는 required input `flyway_base_ref`(기본 `origin/main`)를 기준으로 삼는다. 기준이 checkout한 commit과 같으면 비교가 형식적으로만 통과하므로 실패한다. `main`에서 실행할 때는 직전 release tag를 넘긴다.
+`CI` workflow의 `push`·`pull_request` trigger를 제거하고 `workflow_dispatch`로만 실행한다. 일상 게이트는 pre-push hook으로 두고, CI에만 있던 Flyway migration 이력 비교(`--base-ref origin/main`), aigen PII 검사, `design:check`를 pre-push 기본 실행에 추가한다. 수동 CI의 Flyway 이력 비교는 기본값 없는 required input `flyway_base_ref`를 기준으로 삼는다. 브랜치에서는 `origin/main`, `main`에서는 직전 release tag를 넘긴다. 기준이 checkout한 commit과 같으면 비교가 형식적으로만 통과하므로 실패한다. 기본값을 두지 않는 이유는 `origin/main` 기본값이 `main` 실행에서 항상 실패하기 때문이다.
 
 `Deploy Server Image`(tag push), `Deploy Front`, `sync-config`는 이 결정과 무관하게 기존 trigger를 유지한다.
 
 ## 근거
 
-- 자동 실행의 실패 대부분이 외부 환경 요인이었고, 필수 check가 없어 merge 차단 효과가 없었다.
+- 저장소 운영자가 실패 알림 소음보다 수동 검증을 택했다. 필수 check가 없어 자동 실행에 merge 차단 효과도 없었다.
 - pre-push는 push 직전 같은 commit에서 같은 script를 실행하므로 대부분의 회귀를 같은 시점에 잡는다.
 - 무거운 검사(통합 테스트, E2E, Docker 시각 회귀, 관측 설정)는 `pre-push-check.sh --full` 또는 수동 CI로 release 전에 실행한다.
 
@@ -34,7 +34,7 @@
 ## 결과
 
 긍정적:
-- 외부 요인으로 인한 CI 실패 알림이 사라진다.
+- 자동 CI 실패 알림이 사라진다.
 - CI에만 있던 Flyway 이력 비교와 aigen PII, design 검사가 push 전에 실행된다.
 
 부정적/감수한 비용:
