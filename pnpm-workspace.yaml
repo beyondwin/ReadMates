@@ -6,17 +6,19 @@ packages:
 allowBuilds:
   esbuild: true
 
-minimumReleaseAgeExclude:
-  - vite@8.1.5
-
 overrides:
   "@babel/core@<=7.29.0": 7.29.6
   "@opentelemetry/core@<2.8.0": 2.8.0
   "@playwright/experimental-ct-react@1.61.1>@vitejs/plugin-react": 6.0.3
-  "lighthouse>@sentry/node": 10.65.0
   "esbuild@>=0.27.3 <0.28.1": 0.28.1
-  "brace-expansion@>=3.0.0 <5.0.9": 5.0.9
+  "brace-expansion@>=3.0.0 <5.0.12": 5.0.12
   "nanoid@>=3.0.0 <3.3.18": 3.3.18
   "postcss@<=8.5.17": 8.5.25
   "js-yaml@<=4.1.1": 4.2.0
-  "ws@>=8.0.0 <8.21.0": 8.21.0
+  "ws@>=7.0.0 <7.5.14": 7.5.15
+  "ws@>=8.0.0 <8.23.0": 8.23.0
+  "@playwright/experimental-ct-core@1.61.1>vite": 6.4.6
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
+  "semver@>=6.0.0 <6.3.2": 6.3.2
+  "semver@>=7.0.0 <7.8.6": 7.8.6
+  "source-map-js@>=1.0.0 <1.2.2": 1.2.2
