@@ -337,7 +337,7 @@ python3 -B scripts/check-flyway-migration-immutability.py \
   --base-ref <trusted-base-ref>
 ```
 
-`pre-push-check.sh`는 `READMATES_PRE_PUSH_BASE`(기본 `origin/main`)를 기준으로 이 비교를 실행합니다. CI는 수동 실행만 하며([ADR-0093](adr/0093-manual-ci-dispatch.md)) scripts job만 `fetch-depth: 0`을 사용합니다. 수동 실행은 input `flyway_base_ref`(기본 `origin/main`)를 기준으로 삼고, 기준이 checkout한 commit과 같으면 실패하므로 `main`에서는 직전 release tag를 넘깁니다. Workflow는 pull request의 `github.event.pull_request.base.sha`와 push의 `github.event.before` 분기도 유지합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
+`pre-push-check.sh`는 `READMATES_PRE_PUSH_BASE`(기본 `origin/main`)를 기준으로 이 비교를 실행합니다. CI는 수동 실행만 하며([ADR-0093](adr/0093-manual-ci-dispatch.md)) scripts job만 `fetch-depth: 0`을 사용합니다. 수동 실행은 기본값 없는 필수 input `flyway_base_ref`를 기준으로 삼습니다. 브랜치에서는 `origin/main`, `main`에서는 직전 release tag를 넘깁니다. 기준이 checkout한 commit과 같거나 ref 이름 형식이 아니면 실패합니다. Workflow는 pull request의 `github.event.pull_request.base.sha`와 push의 `github.event.before` 분기도 유지합니다. Push before가 all-zero이면 local `HEAD^`가 실제로 resolve될 때만 fallback하고, 빈 값·unresolved base·missing merge base·shallow history는 검사 생략이 아니라 실패입니다. 실패 증거는 violation category, repository-relative path, exact merge-base와 다음 허용 version으로 제한하며 SQL 본문과 로컬 절대 경로는 출력하지 않습니다.
 
 Runtime evidence는 `integrationTest` lane에서 봅니다. `MySqlFlywayMigrationTest`는 52개 production migration(`V1`, `V9`~`V59`)의 clean install과 populated V42/V44 schema의 upgrade를 검증합니다.
 

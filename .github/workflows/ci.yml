@@ -7,9 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       flyway_base_ref:
-        description: Flyway history comparison base. On main, pass the previous release tag.
+        description: "Flyway history comparison base: origin/main from a branch, the previous release tag (vX.Y.Z) from main."
         required: true
-        default: origin/main
         type: string
 
 permissions:
