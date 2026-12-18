@@ -27,6 +27,8 @@ ReadMates는 Git tag와 GitHub Releases를 함께 사용합니다. 이 파일은
 - 호스트 초대 화면에서 초대를 만들거나 취소한 직후 이전 목록이 남던 문제를 고쳤습니다. 목록을 다시 불러오지 못해도 초대 생성·취소 자체를 실패로 표시하지 않으며, 발급된 링크는 목록 갱신을 기다리지 않고 보여 줍니다. 갱신 중 세션이 만료되면 로그인 화면으로 이동하므로, 다시 로그인한 뒤 새 링크를 발급해야 합니다. 클럽을 옮겨도 다른 클럽의 초대 목록이 섞이지 않습니다. 새 링크는 한 번에 하나씩 발급해 먼저 만든 링크를 놓치지 않습니다.
 - 정의되지 않은 색상 변수 때문에 본문과 같은 색으로 보이던 시각·보조 문구를 보조 글자색으로 되돌리고, 게스트 안내 창의 어두운 배경과 알림 작성 창의 숨김 제목을 바로잡았습니다.
 - 개편으로 추가된 화면 20여 개와 관리자 클럽 상세의 로딩·오류 지표가 `unknown`으로 묶이거나 버려지던 문제를 고쳤습니다. BFF와 서버는 등록된 화면 패턴만 받아 실제 클럽 주소, 식별자, 초대 토큰이 지표에 남지 않습니다.
+- 알림 작성 창이 알림 정보를 불러오는 동안 Escape와 바깥 클릭으로 닫히지 않던 문제를 고쳤습니다. 발송·미리보기 요청 중에는 계속 닫히지 않습니다.
+- 초대장을 다시 불러온 뒤 결과 제목으로 옮기는 초점이 화면 갱신보다 늦게 적용될 수 있던 문제를 고쳤습니다.
 
 ### Maintenance
 
@@ -40,6 +42,12 @@ ReadMates는 Git tag와 GitHub Releases를 함께 사용합니다. 이 파일은
 - 프로필 편집에서 club slug가 없는 초기 상태의 null 접근 오류를 고치고, 알 수 없는 API 오류도 기존 복구 메시지로 안내하도록 정리했습니다.
 - Docker CT 설치를 `--frozen-lockfile`로 고정해 검증 중 lockfile 변경을 막고, Playwright CT가 제공하는 React plugin의 중복 설정을 제거했습니다.
 - E2E의 모바일 카드 높이 측정을 애니메이션 좌표에서 실제 레이아웃 크기로 바꾸고, 기록 화면은 필수 API 응답 완료 후 활성 상태를 검증합니다. 지연된 마지막 응답을 재현하는 회귀 테스트를 추가했습니다.
+
+### Security
+
+- **Frontend·design 의존성 보안 업데이트:** 열린 Dependabot 알림을 닫기 위해 React Router `8.5.5`, Zod `4.6.7`, ESLint `10.17.0`, typescript-eslint `8.76.0`, Lighthouse `13.9.0`으로 올렸습니다. 간접 의존성(ws, cross-spawn, semver, brace-expansion, source-map-js)은 workspace override로 패치 버전에 고정했습니다. Lighthouse 13.9에서 Sentry 의존성이 빠져 기존 `@sentry/node` override와 해당 런타임 검사를 Lighthouse 런타임 로드 검사로 바꿨습니다. `pnpm audit`에서 알려진 취약점이 0건입니다.
+- **개발 도구 최신화:** React `19.3.1`, Vite `8.4.4`, Vitest `5.1.2`, Testing Library jest-dom `8.0.0`, TanStack Query `5.108.7`, Playwright `1.62.1`(CT Docker 이미지 `v1.62.1-jammy`)로 올렸습니다. Playwright CT 1.62가 Vite 8을 쓰므로 CT 전용 Vite 6·React plugin override를 지웠습니다. TypeScript 7은 typescript-eslint가 아직 `<6.1.0`만 지원해 6.0.3을 유지하고, jsdom 31은 CSS 변수 inline style 검증 26건이 실패해 26.1.0을 유지합니다.
+- **서버 패치 업데이트:** Spring Boot `4.0.11`, Gradle wrapper `9.9.4`로 올리고 보안 override를 Tomcat `11.0.30`, Netty `4.2.22.Final`, Spring Kafka `4.0.10`으로 맞췄습니다. Kotlin은 Detekt 2.0.0-alpha.5가 정확히 2.4.0을 요구하고 ktlint 내장 컴파일러도 2.4.21과 충돌해 2.4.0을 유지합니다.
 
 ### Documentation
 

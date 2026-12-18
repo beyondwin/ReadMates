@@ -493,7 +493,7 @@ describe("frontend architecture boundaries", () => {
     const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
     };
-    expect(packageJson.dependencies?.[routerPackage]).toBe("8.3.0");
+    expect(packageJson.dependencies?.[routerPackage]).toBe("8.5.5");
     expect(packageJson.dependencies).not.toHaveProperty(legacyRouterPackage);
 
     const violations = collectRouterContractFiles()
@@ -605,6 +605,7 @@ describe("frontend architecture boundaries", () => {
     expect(isFeatureQueriesBoundaryImport(sourceFile, apiImport.projectPath)).toBe(false);
   });
 
+  // Whole-tree import scan: about 5s alone, slower when the full suite runs in parallel.
   it("keeps shared, feature route, feature model, and feature UI dependencies inside their allowed boundaries", () => {
     assertLegacyBoundaryExceptionsAreUnique();
 
@@ -719,7 +720,7 @@ describe("frontend architecture boundaries", () => {
     addUnusedLegacyExceptionViolations(violations, consumedLegacyExceptions);
 
     expect(violations, violations.join("\n")).toEqual([]);
-  }, 15_000);
+  }, 60_000);
 
   it("keeps host presentation components free of API-backed defaults", () => {
     const hostPresentationComponents = [
