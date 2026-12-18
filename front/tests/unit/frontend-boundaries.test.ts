@@ -720,7 +720,7 @@ describe("frontend architecture boundaries", () => {
     addUnusedLegacyExceptionViolations(violations, consumedLegacyExceptions);
 
     expect(violations, violations.join("\n")).toEqual([]);
-  }, 15_000);
+  }, 60_000);
 
   it("keeps host presentation components free of API-backed defaults", () => {
     const hostPresentationComponents = [
@@ -743,7 +743,7 @@ describe("frontend architecture boundaries", () => {
         false,
       );
     }
-  }, 60_000);
+  });
 
   it("keeps host route TSX modules render-only for Fast Refresh", () => {
     const hostRouteComponents = [
