@@ -493,7 +493,7 @@ describe("frontend architecture boundaries", () => {
     const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
     };
-    expect(packageJson.dependencies?.[routerPackage]).toBe("8.3.0");
+    expect(packageJson.dependencies?.[routerPackage]).toBe("8.5.5");
     expect(packageJson.dependencies).not.toHaveProperty(legacyRouterPackage);
 
     const violations = collectRouterContractFiles()
