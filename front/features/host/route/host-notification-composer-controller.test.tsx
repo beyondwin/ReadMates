@@ -397,6 +397,19 @@ describe("HostNotificationComposerController", () => {
     expect(confirmManualNotification).not.toHaveBeenCalled();
   });
 
+  it("closes with Escape while notification options are still loading", async () => {
+    vi.mocked(fetchManualNotificationOptions).mockReturnValue(new Promise(() => {}));
+    const onClose = vi.fn();
+    renderController({ onClose });
+
+    expect(await screen.findByRole("status")).toHaveTextContent("알림을 준비하고 있습니다.");
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(previewManualNotification).not.toHaveBeenCalled();
+    expect(confirmManualNotification).not.toHaveBeenCalled();
+  });
+
   it("resets draft state when the same request is closed and reopened", async () => {
     function Harness() {
       const [open, setOpen] = useState(true);

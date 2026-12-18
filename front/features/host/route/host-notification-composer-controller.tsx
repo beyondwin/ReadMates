@@ -128,7 +128,8 @@ function OpenComposerController({
   return (
     <HostNotificationComposerDialog
       open
-      busy={optionsQuery.isFetching}
+      // Loading options is a read: closing cannot interrupt a send, so Escape stays available.
+      busy={false}
       onClose={onClose}
     >
       {unavailable ? (
