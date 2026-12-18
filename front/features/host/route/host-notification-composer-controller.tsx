@@ -151,7 +151,6 @@ function OpenComposerController({
             <button
               type="button"
               className="btn btn-quiet btn-sm"
-              disabled={optionsQuery.isFetching}
               onClick={onClose}
             >
               나중에 발송

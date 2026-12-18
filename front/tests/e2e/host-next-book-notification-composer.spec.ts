@@ -68,6 +68,26 @@ test("closing the first-publication composer with Escape never confirms", async 
   expect(await readNotificationEventCount(sessionId, "NEXT_BOOK_PUBLISHED")).toBe(0);
 });
 
+test("Escape closes the composer while notification options are still loading", async ({ page }) => {
+  let releaseOptions: () => void = () => {};
+  const optionsHeld = new Promise<void>((resolve) => {
+    releaseOptions = resolve;
+  });
+  await page.route("**/host/notifications/manual/options**", async (route) => {
+    await optionsHeld;
+    await route.continue();
+  });
+  const sessionId = await createDraftAndPublishNextBook(page, "EscapeLoading");
+  await expect(page.getByText("알림을 준비하고 있습니다.")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+
+  await expect(page.getByRole("dialog", { name: "알림 보내기" })).toBeHidden();
+  releaseOptions();
+  expect(countManualNotificationEventsForSession(sessionId, "NEXT_BOOK_PUBLISHED")).toBe(0);
+  expect(await readNotificationEventCount(sessionId, "NEXT_BOOK_PUBLISHED")).toBe(0);
+});
+
 test("skipping the first-publication composer never confirms", async ({ page }) => {
   const sessionId = await createDraftAndPublishNextBook(page, "Skip");
 
