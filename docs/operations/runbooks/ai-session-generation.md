@@ -420,7 +420,7 @@ API -> Kafka -> worker -> Spring AI -> provider trace에는 `traceparent`가 이
 
 ## <a id="pii-regression"></a> PII regression check (scripts/aigen-pii-check.sh)
 
-CI는 모든 PR에서 `scripts/aigen-pii-check.sh`를 실행합니다. Fail 시 PR이 차단됩니다. 검사는 Redis 네 payload key/attempt ledger 경계, Kafka routing metadata와 trace header, V38/audit, observation/log/span/baggage allowlist, multiline Spring AI content-observation 설정, request/response/raw error logging 금지를 검증합니다.
+`scripts/pre-push-check.sh`와 수동 실행 CI가 `scripts/aigen-pii-check.sh`를 실행합니다. Fail 시 push가 차단됩니다. 검사는 Redis 네 payload key/attempt ledger 경계, Kafka routing metadata와 trace header, V38/audit, observation/log/span/baggage allowlist, multiline Spring AI content-observation 설정, request/response/raw error logging 금지를 검증합니다.
 
 ### 실패 진단
 

@@ -3,7 +3,7 @@
 # Architecture: docs/development/spring-ai-2-provider-architecture.md
 # Runbook: docs/operations/runbooks/ai-session-generation.md#pii-regression
 #
-# Run by CI on every PR (.github/workflows/ci.yml :: scripts job).
+# Run by scripts/pre-push-check.sh and the manually dispatched CI scripts job (ADR-0093).
 # Operators can also run manually: `bash scripts/aigen-pii-check.sh`.
 #
 # Invariants enforced (current Redis handoff and durable-data boundaries):

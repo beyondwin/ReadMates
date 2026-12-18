@@ -23,7 +23,13 @@ MAX_PATH_DISPLAY = 240
 MAX_REPORTED_VIOLATIONS = 100
 
 VALID_WORKFLOW_FIXTURE = r'''name: CI
-on: [pull_request, push]
+on:
+  workflow_dispatch:
+    inputs:
+      flyway_base_ref:
+        required: true
+        default: origin/main
+        type: string
 permissions:
   contents: read
 jobs:
@@ -44,6 +50,7 @@ jobs:
           READMATES_FLYWAY_EVENT_NAME: ${{ github.event_name }}
           READMATES_FLYWAY_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           READMATES_FLYWAY_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          READMATES_FLYWAY_DISPATCH_BASE_REF: ${{ inputs.flyway_base_ref }}
         shell: bash
         run: |
           base_sha=""
@@ -60,6 +67,13 @@ jobs:
                 fi
               fi
               ;;
+            workflow_dispatch)
+              base_sha="${READMATES_FLYWAY_DISPATCH_BASE_REF}"
+              if [[ ! "$base_sha" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+                echo "Flyway comparison base ref must be a plain ref name." >&2
+                exit 1
+              fi
+              ;;
             *)
               echo "Unsupported Flyway comparison event." >&2
               exit 1
@@ -71,6 +85,10 @@ jobs:
           fi
           if ! base_sha="$(git rev-parse --verify --quiet "${base_sha}^{commit}")"; then
             echo "Flyway comparison base cannot be resolved locally." >&2
+            exit 1
+          fi
+          if [[ "$base_sha" == "$(git rev-parse --verify --quiet 'HEAD^{commit}')" ]]; then
+            echo "Flyway comparison base must differ from the checked-out commit; pass an earlier release tag." >&2
             exit 1
           fi
           python3 -B scripts/check-flyway-migration-immutability.py --base-ref "$base_sha"
@@ -90,6 +108,13 @@ case "${READMATES_FLYWAY_EVENT_NAME}" in
       fi
     fi
     ;;
+  workflow_dispatch)
+    base_sha="${READMATES_FLYWAY_DISPATCH_BASE_REF}"
+    if [[ ! "$base_sha" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+      echo "Flyway comparison base ref must be a plain ref name." >&2
+      exit 1
+    fi
+    ;;
   *)
     echo "Unsupported Flyway comparison event." >&2
     exit 1
@@ -101,6 +126,10 @@ if [[ -z "$base_sha" ]]; then
 fi
 if ! base_sha="$(git rev-parse --verify --quiet "${base_sha}^{commit}")"; then
   echo "Flyway comparison base cannot be resolved locally." >&2
+  exit 1
+fi
+if [[ "$base_sha" == "$(git rev-parse --verify --quiet 'HEAD^{commit}')" ]]; then
+  echo "Flyway comparison base must differ from the checked-out commit; pass an earlier release tag." >&2
   exit 1
 fi
 python3 -B scripts/check-flyway-migration-immutability.py --base-ref "$base_sha"
@@ -343,6 +372,7 @@ def validate_ci_workflow(source: str) -> list[WorkflowViolation]:
         "          READMATES_FLYWAY_EVENT_NAME: ${{ github.event_name }}",
         "          READMATES_FLYWAY_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
         "          READMATES_FLYWAY_PUSH_BEFORE_SHA: ${{ github.event.before }}",
+        "          READMATES_FLYWAY_DISPATCH_BASE_REF: ${{ inputs.flyway_base_ref }}",
         "        shell: bash",
         "        run: |",
     )

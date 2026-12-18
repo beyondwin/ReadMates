@@ -132,6 +132,15 @@ check_whitespace() {
   git diff --cached --check -- "${pathspecs[@]}"
 }
 
+# CI no longer runs on push (ADR-0093), so the push itself carries the Flyway history gate.
+check_flyway_history() {
+  if git rev-parse --verify --quiet "${base_ref}^{commit}" >/dev/null; then
+    python3 -B scripts/check-flyway-migration-immutability.py --base-ref "$base_ref"
+  else
+    printf 'warning: base ref %s not found; skipping Flyway migration history comparison\n' "$base_ref" >&2
+  fi
+}
+
 extract_unreleased_section() {
   local path="$1"
   awk '
@@ -228,13 +237,16 @@ fi
 run_step "Deploy workflow contract" python3 -B scripts/check-deploy-workflow-contract.py
 run_step "Activate repo package manager" activate_repo_pnpm
 run_step "Git whitespace check" check_whitespace
+run_step "Flyway migration history immutability" check_flyway_history
 run_step "Frontend lint" "${pnpm_cmd[@]}" --dir front lint
 run_step "Frontend typecheck" "${pnpm_cmd[@]}" --dir front typecheck
 run_step "Frontend unit tests with coverage" "${pnpm_cmd[@]}" --dir front test:coverage
 run_step "Frontend build" "${pnpm_cmd[@]}" --dir front build
 run_step "Export Zod fixtures" "${pnpm_cmd[@]}" --dir front zod:export-fixtures
 run_step "Check Zod fixtures are committed" git diff --exit-code front/tests/unit/__fixtures__/zod-schemas/
+run_step "Design system build and tests" "${pnpm_cmd[@]}" design:check
 run_step "Backend CI quality gate" ./scripts/server-ci-check.sh
+run_step "AI PII regression check" bash scripts/aigen-pii-check.sh
 run_step "Validate production AI config" bash ./scripts/validate-production-ai-config.sh
 run_step "Verify production AI config fixtures" bash ./scripts/verify-production-ai-config-fixtures.sh
 
