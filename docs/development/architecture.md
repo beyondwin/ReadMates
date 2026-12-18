@@ -542,7 +542,7 @@ Readable response for active full member or host
 
 ## 세션 기록 JSON 가져오기
 
-호스트는 앱 밖에서 정리한 세션 기록 JSON을 `/app/host/sessions/:sessionId/edit`의 `기록 작업대`에서 `초안 만들기` → `외부 JSON`으로 불러올 수 있습니다. 이 기능은 production 앱에서 AI API를 호출하지 않습니다. 앱은 최종 JSON만 preview/commit API로 전달하고, commit 뒤에는 공통 작업 중 초안에서 직접 작성·AI 결과와 같은 방식으로 검토합니다.
+호스트는 앱 밖에서 정리한 세션 기록 JSON을 `/app/host/sessions/:sessionId/edit`의 `기록 편집`에서 `초안 만들기` → `외부 JSON`으로 불러올 수 있습니다. 이 기능은 production 앱에서 AI API를 호출하지 않습니다. 앱은 최종 JSON만 preview/commit API로 전달하고, commit 뒤에는 공통 작업 중 초안에서 직접 작성·AI 결과와 같은 방식으로 검토합니다.
 
 ```text
 External transcript/AI workflow

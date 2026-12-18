@@ -46,8 +46,8 @@ Use this checklist when a change crosses frontend, BFF, server API, auth, persis
 
 - Server boundary change: run `./server/gradlew -p server architectureTest`.
 - Server behavior change: run the focused test in its lane (`./server/gradlew -p server unitTest --tests ...` or `integrationTest --tests ...`). The plain `test` task is disabled and runs nothing.
-- Frontend boundary change: run `pnpm --dir front exec vitest run tests/unit/frontend-boundaries.test.ts`.
+- Frontend boundary change: run `corepack pnpm --dir front exec vitest run tests/unit/frontend-boundaries.test.ts`.
 - Frontend behavior change: run the focused Vitest file and the smallest relevant route/component test.
 - 공용 UI·갤러리는 `corepack pnpm design:check`와 [소비 앱 검사](../../design/README.md)를 실행합니다. 시각 회귀 대상은 `corepack pnpm --dir front test:ct:docker`로 확인합니다.
-- API, auth, BFF, or user-flow change: run `pnpm --dir front test:e2e`.
+- API, auth, BFF, or user-flow change: run `corepack pnpm --dir front test:e2e`.
 - Public release change: run `./scripts/build-public-release-candidate.sh` and `./scripts/public-release-check.sh .tmp/public-release-candidate`.
