@@ -137,7 +137,7 @@ READMATES_SERVER_CI_CHECK_DRY_RUN=true ./scripts/server-ci-check.sh
 
 ## `pre-push-check.sh`
 
-푸시 전에 CI에서 자주 실패하던 게이트를 로컬에서 먼저 돌립니다.
+푸시 전에 게이트를 로컬에서 돌립니다. CI는 자동 실행되지 않으므로([ADR-0093](../docs/development/adr/0093-manual-ci-dispatch.md)) 이 hook이 일상 게이트입니다.
 
 ```bash
 ./scripts/pre-push-check.sh
@@ -152,14 +152,15 @@ READMATES_SERVER_CI_CHECK_DRY_RUN=true ./scripts/server-ci-check.sh
 3. 배포 workflow 계약 검사 (`check-deploy-workflow-contract.py`)
 4. 루트 `packageManager`의 pnpm을 Corepack으로 활성화
 5. `git diff --check` (기준: `READMATES_PRE_PUSH_BASE`, 기본 `origin/main`. `docs/superpowers/`는 제외)
-6. frontend `lint` → `typecheck` → `test:coverage` → `build` → `zod:export-fixtures` → Zod fixture 변경 없음 확인
-7. `./scripts/server-ci-check.sh`
-8. `validate-production-ai-config.sh`, `verify-production-ai-config-fixtures.sh`
-9. 공개 릴리즈 검사: `verify-public-release-fixtures.sh` + `public-release-check.sh .tmp/public-release-candidate`
+6. Flyway migration 이력 비교 (`check-flyway-migration-immutability.py --base-ref`, 같은 기준. 기준 ref가 없으면 경고 후 건너뜀)
+7. frontend `lint` → `typecheck` → `test:coverage` → `build` → `zod:export-fixtures` → Zod fixture 변경 없음 확인 → `design:check`
+8. `./scripts/server-ci-check.sh`, `aigen-pii-check.sh`
+9. `validate-production-ai-config.sh`, `verify-production-ai-config-fixtures.sh`
+10. 공개 릴리즈 검사: `verify-public-release-fixtures.sh` + `public-release-check.sh .tmp/public-release-candidate`
 
 frontend 명령은 `corepack pnpm ...`으로 실행하고, `corepack`이 PATH에 없으면 `npx --yes corepack@0.35.0 pnpm ...`을 씁니다. 전역 설치된 다른 버전 pnpm으로 우회하지 않습니다.
 
-공개 릴리즈 검사(9)는 `.github/`, `deploy/`, `design/`, `docs/`, `ops/`, `scripts/`, 루트 안내 파일, `PRODUCT.md`, `README.md`, `compose.yml`, `.env.example`, `.gitleaks.toml`이 바뀌었을 때 자동으로 돕니다. `--release`는 항상, `--no-release`는 건너뜁니다.
+공개 릴리즈 검사(10)는 `.github/`, `deploy/`, `design/`, `docs/`, `ops/`, `scripts/`, 루트 안내 파일, `PRODUCT.md`, `README.md`, `compose.yml`, `.env.example`, `.gitleaks.toml`이 바뀌었을 때 자동으로 돕니다. `--release`는 항상, `--no-release`는 건너뜁니다.
 
 `--full`은 추가로 `./server/gradlew -p server integrationTest`, `pnpm --dir front test:e2e`(Corepack 경유), 관측 설정 검증(Prometheus rules/config, Tempo, Grafana dashboard, Alertmanager)을 실행합니다. Docker, MySQL client, Playwright browser가 필요하므로 보통 릴리즈 직전에 수동으로 씁니다.
 
@@ -246,7 +247,7 @@ python3 scripts/generate-slo-report.py \
 bash scripts/aigen-pii-check.sh
 ```
 
-CI `scripts` job이 PR마다 실행합니다. 실패하면 출력의 `checkN` 메시지와 [AI session generation runbook](../docs/operations/runbooks/ai-session-generation.md#pii-regression)으로 어떤 invariant가 깨졌는지 봅니다.
+`pre-push-check.sh`와 수동 실행 CI의 `scripts` job이 실행합니다. 실패하면 출력의 `checkN` 메시지와 [AI session generation runbook](../docs/operations/runbooks/ai-session-generation.md#pii-regression)으로 어떤 invariant가 깨졌는지 봅니다.
 
 ## `aigen-smoke-{claude,openai,gemini}.sh`
 

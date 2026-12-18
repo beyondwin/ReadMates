@@ -283,7 +283,7 @@ lazy 및 scheduled trigger는 CAS로 설치한 정확히 하나의 in-flight fut
 
 V52와 V53은 질문 식별과 비공개 초안, V54는 모임 진행, V55는 책 투표, V56은 미응답자 공지, V57은 피드백 발언 연결을 추가한다. V58은 발행 대기·실패 상태를 하나의 조건으로 묶어 다음 시도 시각 순으로 조회하는 인덱스를 추가한다. 알림 릴레이는 `READ COMMITTED`에서 발행할 건수만큼 잠그고 다른 작업자가 점유한 행은 건너뛴다.
 
-과거 migration은 두 개의 보완 통제로 보호한다. `scripts/check-flyway-migration-immutability.py`는 명시한 trusted base ref의 merge base에 존재하던 migration을 현재 index와 worktree까지 비교해 수정·삭제·rename·이동을 merge 전에 차단한다. CI는 pull request의 base SHA와 `main` push의 before SHA를 사용하고, 비교 job에 complete Git history를 제공한다. Flyway는 적용된 database의 `flyway_schema_history` checksum을 startup에 검증해 repository gate 이후의 runtime drift를 다시 차단한다.
+과거 migration은 두 개의 보완 통제로 보호한다. `scripts/check-flyway-migration-immutability.py`는 명시한 trusted base ref의 merge base에 존재하던 migration을 현재 index와 worktree까지 비교해 수정·삭제·rename·이동을 merge 전에 차단한다. pre-push hook은 `origin/main`을 기준으로 비교한다. 수동 실행 CI는 입력한 기준 ref(기본 `origin/main`, `main`에서는 직전 release tag)를 쓰고, 비교 job에 complete Git history를 제공한다([ADR-0093](adr/0093-manual-ci-dispatch.md)). Flyway는 적용된 database의 `flyway_schema_history` checksum을 startup에 검증해 repository gate 이후의 runtime drift를 다시 차단한다.
 
 위반을 `flyway repair`, baseline 증가, 과거 파일 복원 없는 삭제·rename, 낮거나 재사용한 version으로 우회하지 않는다. checker가 보고한 base 최고 version보다 큰 새 `V{N}__{lower_snake_case_description}.sql` forward-only migration으로 보정한다. Testcontainers는 clean install과 populated V42/V44 schema에서 V59까지의 upgrade를 유지하고, 합성 checksum fixture는 변조 거부와 정상 successor 적용을 검증한다.
 

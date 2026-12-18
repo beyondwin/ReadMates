@@ -1,10 +1,16 @@
 name: CI
 
+# Automatic push and pull_request runs are off (ADR-0093). Run this workflow
+# manually from the Actions tab or with `gh workflow run CI`; the local
+# pre-push hook is the routine gate.
 on:
-  pull_request:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      flyway_base_ref:
+        description: Flyway history comparison base. On main, pass the previous release tag.
+        required: true
+        default: origin/main
+        type: string
 
 permissions:
   contents: read
@@ -92,6 +98,7 @@ jobs:
           READMATES_FLYWAY_EVENT_NAME: ${{ github.event_name }}
           READMATES_FLYWAY_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           READMATES_FLYWAY_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          READMATES_FLYWAY_DISPATCH_BASE_REF: ${{ inputs.flyway_base_ref }}
         shell: bash
         run: |
           base_sha=""
@@ -108,6 +115,13 @@ jobs:
                 fi
               fi
               ;;
+            workflow_dispatch)
+              base_sha="${READMATES_FLYWAY_DISPATCH_BASE_REF}"
+              if [[ ! "$base_sha" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+                echo "Flyway comparison base ref must be a plain ref name." >&2
+                exit 1
+              fi
+              ;;
             *)
               echo "Unsupported Flyway comparison event." >&2
               exit 1
@@ -119,6 +133,10 @@ jobs:
           fi
           if ! base_sha="$(git rev-parse --verify --quiet "${base_sha}^{commit}")"; then
             echo "Flyway comparison base cannot be resolved locally." >&2
+            exit 1
+          fi
+          if [[ "$base_sha" == "$(git rev-parse --verify --quiet 'HEAD^{commit}')" ]]; then
+            echo "Flyway comparison base must differ from the checked-out commit; pass an earlier release tag." >&2
             exit 1
           fi
           python3 -B scripts/check-flyway-migration-immutability.py --base-ref "$base_sha"

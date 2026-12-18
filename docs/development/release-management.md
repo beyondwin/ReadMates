@@ -130,7 +130,7 @@ ReadMates는 `vMAJOR.MINOR.PATCH` 형식의 semantic version을 사용합니다.
    git push origin vX.Y.Z
    ```
 
-   - `main` push는 CI만 실행합니다. production 배포는 시작하지 않습니다.
+   - `main` push는 CI도 production 배포도 시작하지 않습니다. CI는 수동 실행입니다([ADR-0093](adr/0093-manual-ci-dispatch.md)). release 전에 `gh workflow run CI --ref main -f flyway_base_ref=<직전 release tag>`로 실행하고 성공을 확인합니다.
    - `v*` tag push는 `Deploy Server Image`(GHCR image scan/promote)만 시작합니다. Trivy가 scan한 digest를 같은 tag로 promote했는지 확인합니다. 수동 실행 시 release tag/ref에서 실행하고 input `image_tag`에도 같은 tag를 넣습니다.
    - Cloudflare Pages 배포는 backend promotion과 health 확인 뒤 같은 tag로 수동 실행합니다. 새 frontend가 구 backend를 먼저 호출하지 않게 하기 위해서입니다.
    - 발행과 배포를 한 번에 할 때는 [새 버전 발행과 운영 배포 Runbook](../deploy/release-publish-runbook.md)을 따릅니다.
@@ -188,7 +188,7 @@ ReadMates `main` branch는 GitHub branch protection 적용을 목표 정책으�
 
 ### 기본 원칙
 
-- `main`의 필수 CI status check를 설정·유지하는 것이 목표이며, 실제 설정이 없으면 release PR의 merge/tag SHA에서 CI 성공을 수동으로 확인합니다.
+- CI는 자동 실행되지 않으므로([ADR-0093](adr/0093-manual-ci-dispatch.md)) 필수 CI status check를 두지 않습니다. release PR의 merge/tag SHA에서 CI를 수동 실행해 성공을 확인합니다.
 - solo-admin release PR은 명시적인 release-readiness 증거를 남기면 유효한 review artifact로 봅니다.
 - branch protection은 실제 non-author reviewer가 없을 때 불가능한 code-owner self-review를 정상 경로로 요구하지 않습니다.
 - `.github/workflows/**`, deploy scripts, auth/permission, secret/session/token handling, branch protection 정책 변경은 external-review preferred 표면으로 분류합니다.
