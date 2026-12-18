@@ -1298,8 +1298,15 @@ describe("HostSessionEditor", () => {
     const location = { href: "" };
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("location", location);
-    // Long field values: skip the per-key timer so typing stays well inside the timeout under parallel load.
-    const user = userEvent.setup({ delay: null });
+    // Paste whole values: this checks the posted fields, and per-key typing of ~200 characters
+    // can exceed the timeout when the full suite runs under load.
+    const user = userEvent.setup();
+    const fill = async (label: string, value: string) => {
+      const field = screen.getByLabelText(label);
+      await user.clear(field);
+      await user.click(field);
+      await user.paste(value);
+    };
 
     render(
       <HostSessionEditorForTest
@@ -1307,19 +1314,15 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    await user.clear(screen.getByLabelText("모임 제목"));
-    await user.type(screen.getByLabelText("모임 제목"), "7회차 모임 · 커스텀 책");
-    await user.type(screen.getByLabelText("책 제목"), "커스텀 책");
-    await user.type(screen.getByLabelText("저자"), "커스텀 저자");
-    await user.clear(screen.getByLabelText("책 링크"));
-    await user.type(screen.getByLabelText("책 링크"), "https://example.com/books/custom-book");
-    await user.type(screen.getByLabelText("책 이미지 URL"), "https://example.com/covers/custom-book.jpg");
-    await user.clear(screen.getByLabelText("모임 날짜"));
-    await user.type(screen.getByLabelText("모임 날짜"), "2026-05-20");
-    await user.clear(screen.getByLabelText("장소"));
-    await user.type(screen.getByLabelText("장소"), "성수 스터디룸");
-    await user.type(screen.getByLabelText("미팅 URL"), "https://meet.google.com/readmates-custom");
-    await user.type(screen.getByLabelText("입장 번호 · 선택"), "custom");
+    await fill("모임 제목", "7회차 모임 · 커스텀 책");
+    await fill("책 제목", "커스텀 책");
+    await fill("저자", "커스텀 저자");
+    await fill("책 링크", "https://example.com/books/custom-book");
+    await fill("책 이미지 URL", "https://example.com/covers/custom-book.jpg");
+    await fill("모임 날짜", "2026-05-20");
+    await fill("장소", "성수 스터디룸");
+    await fill("미팅 URL", "https://meet.google.com/readmates-custom");
+    await fill("입장 번호 · 선택", "custom");
     await user.click(screen.getByRole("button", { name: "모임 정보 저장" }));
 
     await waitFor(() =>
