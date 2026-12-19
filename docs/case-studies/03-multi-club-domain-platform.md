@@ -177,9 +177,9 @@ git log 실측치:
 
 | 시각 (KST) | commit | 내용 |
 |---|---|---|
-| 2026-05-11 11:48 | `0a72ed3` | docs: spec and plan current-session refresh club context fix |
-| 2026-05-11 11:51 | `422a117` | fix(current-session): forward useParams to refresh handler |
-| 2026-05-11 11:54 | `63e166e` | test(current-session): regression test for clubSlug in route refresh |
+| 2026-05-11 11:48 | (이력 정리로 제거된 commit) | docs: spec and plan current-session refresh club context fix |
+| 2026-05-11 11:51 | `b90be72` | fix(current-session): forward useParams to refresh handler |
+| 2026-05-11 11:54 | `4076601` | test(current-session): regression test for clubSlug in route refresh |
 
 spec 작성부터 구현·테스트 완료까지 약 6분. 재현 조건 확정(dev vs prod 분기 추적)이 분석 시간의 대부분을 차지했습니다.
 

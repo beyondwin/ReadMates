@@ -2,7 +2,7 @@
 
 - 발생일시: 2026-05-11 (추정: 09:00 무렵 부터 영향 잠재, KST)
 - 탐지일시: 2026-05-11 (추정: 11:00 이전, 본인 시연 중, KST)
-- 완화일시: 2026-05-11 11:51 KST (commit `422a117` merge)
+- 완화일시: 2026-05-11 11:51 KST (commit `b90be72` merge)
 - 영구 수정일시: 2026-05-11 (추정: 12:00 무렵 production 배포 완료, KST)
 - Severity: SEV2
 - 영향 범위: production 사이트(`readmates.pages.dev`)의 모든 클럽에서 멤버가 current session route에서 mutation을 수행한 직후 페이지가 빈 상태로 collapse. 데이터는 안전. 우회: 페이지 새로 진입.
@@ -11,8 +11,8 @@
 - 관련:
   - Spec: `docs/superpowers/specs/2026-05-11-current-session-refresh-club-context-design.md`
   - Plan: `docs/superpowers/plans/2026-05-11-current-session-refresh-club-context-implementation-plan.md`
-  - Fix commit: `422a117 fix(current-session): forward useParams to refresh handler`
-  - Regression test commit: `63e166e test(current-session): regression test for clubSlug in route refresh`
+  - Fix commit: `b90be72 fix(current-session): forward useParams to refresh handler`
+  - Regression test commit: `4076601 test(current-session): regression test for clubSlug in route refresh`
   - Case study (예정): `docs/case-studies/03-multi-club-domain-platform.md`
   - ADR: `docs/development/adr/0013-bff-host-header-policy.md` (BFF host 헤더 정책)
 
@@ -35,9 +35,9 @@ Production에서만 current session route의 silent background refresh가 `clubS
 | 추정: ~11:15 | 재현 절차 확립. dev 환경에서 미재현 확인 |
 | 추정: ~11:30 | Network panel + server log 확인 → `/api/auth/me` 요청에 `clubSlug` 누락 확인 |
 | 추정: ~11:40 | BFF 호스트 헤더 정책과 server `ClubContextResolver` 동작 추적 → root cause 식별 |
-| 11:48 | Spec + plan 작성 완료 (commit `0a72ed3`) |
-| 11:51 | 수정 PR(fix) merge (commit `422a117`) |
-| 11:54 | 회귀 테스트 추가 (commit `63e166e`) |
+| 11:48 | Spec + plan 작성 완료 (이력 정리로 제거된 commit) |
+| 11:51 | 수정 PR(fix) merge (commit `b90be72`) |
+| 11:54 | 회귀 테스트 추가 (commit `4076601`) |
 | 추정: ~12:00 | Production(Cloudflare Pages) 배포 완료 |
 | 추정: ~12:10 | Manual repro로 빈 상태 미발생 확인 → Closed |
 
@@ -77,7 +77,7 @@ production BFF (`front/functions/api/bff/[[path]].ts`)는 `X-Readmates-Club-Host
 
 - `front/tests/unit/current-session.test.tsx` — club-scoped path에서 mount → refresh dispatch → 모든 `/api/sessions/current` 요청이 `clubSlug=reading-sai`를 포함하는지 검증.
 
-상세 변경은 spec/plan 참조 (commits `422a117`, `63e166e`).
+상세 변경은 spec/plan 참조 (commits `b90be72`, `4076601`).
 
 ## 검증
 

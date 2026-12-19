@@ -7,7 +7,7 @@
 
 ## 컨텍스트
 
-`CI` workflow는 모든 pull request와 `main` push마다 10개 job(scripts, 공개 안전, frontend, 시각 회귀, design system, backend, backend integration, E2E 3 shard)을 실행했다. 2026년 8~12월 `main` push 실행이 자주 실패해 저장소 운영자가 자동 실행 중단을 결정했다. 확인한 최근 실패 원인은 공개 안전 검사 script가 의존하던 `rg`가 runner에 설치되지 않은 것(`b85c42c28`에서 수정), Gradle plugin portal 조회 실패 1회, 알림 작성 창 Escape E2E의 간헐 실패였다. 8~10월 실패는 개별 원인을 확인하지 않았다. 결정 시점에 최근 3회 실행은 통과했다. 저장소는 단독 운영이고 `main` branch protection에 필수 status check가 없어, 실패가 merge를 막지 않았다.
+`CI` workflow는 모든 pull request와 `main` push마다 10개 job(scripts, 공개 안전, frontend, 시각 회귀, design system, backend, backend integration, E2E 3 shard)을 실행했다. 2026년 8~12월 `main` push 실행이 자주 실패해 저장소 운영자가 자동 실행 중단을 결정했다. 확인한 최근 실패 원인은 공개 안전 검사 script가 의존하던 `rg`가 runner에 설치되지 않은 것(`8a5de62b4`에서 수정), Gradle plugin portal 조회 실패 1회, 알림 작성 창 Escape E2E의 간헐 실패였다. 8~10월 실패는 개별 원인을 확인하지 않았다. 결정 시점에 최근 3회 실행은 통과했다. 저장소는 단독 운영이고 `main` branch protection에 필수 status check가 없어, 실패가 merge를 막지 않았다.
 
 같은 검사는 대부분 `scripts/pre-push-check.sh`가 push 전에 로컬에서 실행한다. 다만 Flyway migration 이력 비교, aigen PII 검사, design system 검사는 CI에만 있었다.
 
