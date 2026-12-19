@@ -205,6 +205,7 @@ jobs:
   public-release:
     name: Public release safety
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -233,6 +234,7 @@ jobs:
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: front
@@ -311,6 +313,7 @@ jobs:
   frontend-visual-regression:
     name: Frontend visual regression
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: front
@@ -366,6 +369,7 @@ jobs:
   design-system:
     name: Design system
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -402,6 +406,7 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       # ubuntu-latest is 4 vCPU; matches the build.gradle.kts default of
       # availableProcessors()/2. Set explicitly so the value is auditable
@@ -451,8 +456,12 @@ jobs:
   backend-integration:
     name: Backend Integration
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     # Testcontainers tests run separately from the backend unit/architecture
     # gate. Both lanes remain part of CI; see docs/development/test-guide.md.
+    env:
+      # Each fork starts its own containers, so two forks fit the 4 vCPU runner.
+      READMATES_INTEGRATION_TEST_FORKS: "2"
     steps:
       - name: Configure Git defaults
         run: git config --global init.defaultBranch main
@@ -468,6 +477,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e # v6.1.0
+        with:
+          # The Backend job resolves the same dependencies and owns the cache write.
+          cache-read-only: true
 
       - name: Integration tests (Testcontainers; Docker required)
         working-directory: server
@@ -486,6 +498,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       READMATES_CI_MYSQL_ROOT_PASSWORD: ${{ secrets.READMATES_CI_MYSQL_ROOT_PASSWORD }}
       READMATES_CI_MYSQL_USER: ${{ secrets.READMATES_CI_MYSQL_USER }}
@@ -508,12 +521,14 @@ jobs:
     strategy:
       matrix:
         include:
-          - shard: "1/3"
-            artifact_shard: "1-of-3"
-          - shard: "2/3"
-            artifact_shard: "2-of-3"
-          - shard: "3/3"
-            artifact_shard: "3-of-3"
+          - shard: "1/4"
+            artifact_shard: "1-of-4"
+          - shard: "2/4"
+            artifact_shard: "2-of-4"
+          - shard: "3/4"
+            artifact_shard: "3-of-4"
+          - shard: "4/4"
+            artifact_shard: "4-of-4"
     steps:
       - name: Configure Git defaults
         run: git config --global init.defaultBranch main
@@ -552,6 +567,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e # v6.1.0
+        with:
+          # The Backend job resolves the same dependencies and owns the cache write.
+          cache-read-only: true
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

@@ -52,7 +52,7 @@
 
 | Stage | Result |
 | --- | --- |
-| Release commit and CI | **PASS** — `main`과 annotated `v2.3.0` tag는 `50e0d316b8e5e64a2079e0758a222de79b666f0a`을 가리킵니다. [main CI 31266473480](https://github.com/beyondwin/ReadMates/actions/runs/31266473480)의 backend, frontend, design, scripts, public safety, integration과 E2E shard가 모두 성공했습니다. |
+| Release commit and CI | **PASS** — `main`과 annotated `v2.3.0` tag는 `3a8912d85d86360ab0f0d71545f5a8a2832a9f6f`을 가리킵니다. [main CI 31266473480](https://github.com/beyondwin/ReadMates/actions/runs/31266473480)의 backend, frontend, design, scripts, public safety, integration과 E2E shard가 모두 성공했습니다. |
 | Dependency alerts | **PASS** — tag 전 발견된 HIGH `brace-expansion`과 `nanoid` advisory를 `5.0.9`, `3.3.17`로 forward-fix했고 GitHub open HIGH alert와 `pnpm audit --audit-level high`가 모두 0건입니다. |
 | Server image | **PASS** — [Deploy Server Image 31266723555](https://github.com/beyondwin/ReadMates/actions/runs/31266723555)가 ARM64 scan candidate를 Trivy HIGH/CRITICAL 기준으로 통과시킨 뒤 동일 digest `sha256:bc9bf9fb298b249c8181579f12baf80253ae21782c71b7d206c8c71893474fc4`를 `v2.3.0`에 promote했습니다. |
 | OCI backend | **PASS** — 최근 48시간 DB backup과 active backup timer를 확인한 뒤 promoted digest를 배포했습니다. Running image/tag 일치, restart 0, container health, `/internal/health`, deploy ledger SUCCESS와 Flyway latest `47:1`을 확인했습니다. Runtime config는 변경하지 않았습니다. |

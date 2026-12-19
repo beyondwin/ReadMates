@@ -14,12 +14,14 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.release_tag }}
-  cancel-in-progress: true
+  # A repeated run waits; cancelling could stop a release halfway through publishing.
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy Cloudflare Pages
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: production
       url: https://readmates.pages.dev

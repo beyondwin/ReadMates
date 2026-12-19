@@ -4,8 +4,8 @@
 
 ## 범위와 기준
 
-- 비교 기준은 `origin/main`과 현재 branch의 실제 merge base `2425b9278dba0782310d07438d241da1e02d9591`이며 whole-branch 검토 범위는 `origin/main..HEAD`입니다.
-- Task 6 시작 HEAD는 `3d13d02970df2ede51e298dff857874503a9b4e9`입니다.
+- 비교 기준은 `origin/main`과 현재 branch의 실제 merge base `262f2834114bbe57c034c12e4df69f47a6639395`이며 whole-branch 검토 범위는 `origin/main..HEAD`입니다.
+- Task 6 시작 HEAD는 `eb56be91ae4bc398754719b4942394af61652c1e`입니다.
 - Phase 0은 Kotlin compiler warning, Detekt/ktlint, JaCoCo와 architecture inventory를 no-growth ratchet으로 고정했습니다.
 - Phase 1은 admin health failure containment, Flyway migration immutability, notification runtime/replay atomicity, AI Kafka/Redis recovery를 강화했습니다.
 - Phase 2는 application port, actor/auth–club, session-family ownership/cycle과 다섯 대형 책임 cluster를 정리했습니다.
@@ -65,17 +65,17 @@
 | `origin/main..HEAD` diff check | PASS |
 | Public candidate build/check | PASS — production AI config PASS; gitleaks scanned about 14.52 MB with no leaks |
 | Candidate inventory/byte identity | PASS — 2,260 files, 675 directories, 0 symlinks, 0 unexpected env files; exact top-level fixture; 2,260/2,260 source bytes match |
-| Whole-branch release-readiness review | READY — real base `2425b927..7aff8043`, 155 commits/449 files, C0/I0/M2; Blocker/High/Medium 0 |
-| Independent large-class whole-program review | READY — `85576227..7aff8043`, six axes READY, C0/I0/M2 |
+| Whole-branch release-readiness review | READY — real base `262f2834..d84da06b`, 155 commits/449 files, C0/I0/M2; Blocker/High/Medium 0 |
+| Independent large-class whole-program review | READY — `85576227..d84da06b`, six axes READY, C0/I0/M2 |
 | Final tracked-report factual review | APPROVED — C0/I0/M0; counts, ranges/verdicts, Minor wording, exclusions, and post-commit gate label confirmed |
 | Final-HEAD canonical/persistence/public rerun | MANDATORY AFTER THE EVIDENCE COMMIT — exact post-commit results are retained in the ignored Task 6 final report |
 
 현재 판정:
 
-- Canonical server verdict at pre-report HEAD `7aff8043`: **READY**
-- Public-candidate verdict at pre-report HEAD `7aff8043`: **READY**
-- Whole-branch release-readiness verdict at `7aff8043`: **READY — C0/I0/M2**
-- Large-class whole-program verdict at `7aff8043`: **READY — C0/I0/M2**
+- Canonical server verdict at pre-report HEAD `d84da06b`: **READY**
+- Public-candidate verdict at pre-report HEAD `d84da06b`: **READY**
+- Whole-branch release-readiness verdict at `d84da06b`: **READY — C0/I0/M2**
+- Large-class whole-program verdict at `d84da06b`: **READY — C0/I0/M2**
 
 두 독립 review가 공유한 nonblocking Minor는 다음과 같습니다.
 
@@ -84,7 +84,7 @@
 
 ## 의도적으로 제외한 검증과 실행
 
-- Frontend lint/test/build와 Playwright E2E는 현재 HEAD에서 다시 실행하지 않았습니다. Task 6과 대형 책임 분해 범위에 frontend/BFF/API/auth/user-flow contract 변경이 없고 `4fa0b6b` 이후 `front/`/BFF diff가 없음을 독립 review가 확인했습니다. 이전 whole-branch E2E 149/149 evidence는 유지되지만 이번 server-only final bytes의 새 browser 실행으로 표현하지 않습니다.
+- Frontend lint/test/build와 Playwright E2E는 현재 HEAD에서 다시 실행하지 않았습니다. Task 6과 대형 책임 분해 범위에 frontend/BFF/API/auth/user-flow contract 변경이 없고 `f78226c` 이후 `front/`/BFF diff가 없음을 독립 review가 확인했습니다. 이전 whole-branch E2E 149/149 evidence는 유지되지만 이번 server-only final bytes의 새 browser 실행으로 표현하지 않습니다.
 - Full local integration lane은 Testcontainers MySQL/Redis와 Flyway 적용·호환 경로를 검증하지만 production migration이나 production runtime을 검증하지 않습니다.
 - Production migration/deployment, live external Redis, AI provider, email, production data, tag, PR, push, merge는 실행하지 않습니다.
 

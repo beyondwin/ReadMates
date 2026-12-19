@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jre-jammy AS layers
+# Layer extraction is architecture-independent, so run it natively instead of under QEMU.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jre-jammy AS layers
 
 WORKDIR /layers
 COPY build/libs/readmates-server-0.0.1-SNAPSHOT.jar readmates-server.jar

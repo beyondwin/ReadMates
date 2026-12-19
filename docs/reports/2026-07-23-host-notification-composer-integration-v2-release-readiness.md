@@ -2,7 +2,7 @@
 
 Date: 2026-07-24
 
-Implementation review base: `f5336b78fb21199710e852fc0f0804289a370831` (the fetched `origin/main` merge-base used when the CPE worktree started)
+Implementation review base: `15fe50d8681095ce099b874b74efdfa5e364a737` (the fetched `origin/main` merge-base used when the CPE worktree started)
 
 Reviewed scope: the complete implementation-base-to-HEAD branch, the current `origin/main..HEAD` comparison, and the Task 12 closeout, not only the implementation plan
 
@@ -10,7 +10,7 @@ Reviewed scope: the complete implementation-base-to-HEAD branch, the current `or
 
 The accumulated concrete CHANGELOG body is prepared locally under `v2.0.0 - 2026-07-23`, while `Unreleased` is restored to the documented single-placeholder convention. A major version is required because the old and new frontend/server API pairings are not compatible long-lived deployment states.
 
-This preparation does not publish `v2.0.0`. At prepared commit `dc8f0f7f`, the exact `./scripts/pre-push-check.sh --full --release` command exited 0 without `--no-changelog-check`, closing the prior local `CHECK_FAILURE`. The implementation was subsequently merged into an integration branch based on current local `main` and passed the same full release gate at merge commit `e0f677cf1f78a20ae6318d92b40c16b40161a9d4`. Production migration/deploy smoke still requires operator access after local integration and a separately authorized tag.
+This preparation does not publish `v2.0.0`. At prepared commit `35d60c73`, the exact `./scripts/pre-push-check.sh --full --release` command exited 0 without `--no-changelog-check`, closing the prior local `CHECK_FAILURE`. The implementation was subsequently merged into an integration branch based on current local `main` and passed the same full release gate at merge commit `<dropped in the 2026-12 history cleanup>`. Production migration/deploy smoke still requires operator access after local integration and a separately authorized tag.
 
 The reviewed branch contains two intentional release surfaces:
 
@@ -52,7 +52,7 @@ No unresolved local Blocker remains.
 
 The earlier exact `./scripts/pre-push-check.sh --full --release` run stopped nonzero at `check_changelog_unreleased_guard` before executable gates. Per the release-management policy this is `CHECK_FAILURE`, not an expected success state, and the passing `--full --no-release` run is complementary evidence rather than a substitute.
 
-The concrete entries are now under the local `v2.0.0 - 2026-07-23` release-preparation section and the emergency `--no-changelog-check` override remains unused. The exact command was rerun at `dc8f0f7f` and exited 0, so the `CHECK_FAILURE` is closed with canonical evidence rather than a no-release substitute.
+The concrete entries are now under the local `v2.0.0 - 2026-07-23` release-preparation section and the emergency `--no-changelog-check` override remains unused. The exact command was rerun at `35d60c73` and exited 0, so the `CHECK_FAILURE` is closed with canonical evidence rather than a no-release substitute.
 
 ## High
 
@@ -110,7 +110,7 @@ Tag-triggered `Deploy Front`, tag-triggered `Deploy Server Image`, GHCR image sc
 - Session history reads do not create legacy decision rows.
 - No architecture-test baseline or exception file changed.
 - No deploy workflow trigger or permission widening was found. The CI change fail-closes partial private-guidance source contracts.
-- The implementation diff from `f5336b78` contains 179 paths: 176 added or modified paths plus 3 deletions. The private-data/token/local-path scan covers the 176 paths present at HEAD; deleted paths cannot introduce current-tree values. The broad phrase scan returns one intentional negative assertion for a private-key header, with no delimiter or payload. The precise token-shaped scan returns no findings.
+- The implementation diff from `15fe50d8` contains 179 paths: 176 added or modified paths plus 3 deletions. The private-data/token/local-path scan covers the 176 paths present at HEAD; deleted paths cannot introduce current-tree values. The broad phrase scan returns one intentional negative assertion for a private-key header, with no delimiter or payload. The precise token-shaped scan returns no findings.
 - `readmates.host-action-confirmation.required` controls staged session-record capability exposure only; it does not control dispatch.
 
 ## Migration and API Contract
@@ -149,11 +149,11 @@ Focused evidence:
 
 Canonical local evidence:
 
-- Integration merge `e0f677cf1f78a20ae6318d92b40c16b40161a9d4` combines current local `main` (`6b7792f424a1b3eebf4cf5b1338dca9719c5cf0f`) with the reviewed feature HEAD (`726e692526fa0879e9fa0cd4e8a4aa420069ed76`) without conflicts.
+- Integration merge `<dropped in the 2026-12 history cleanup>` combines current local `main` (`<dropped in the 2026-12 history cleanup>`) with the reviewed feature HEAD (`5ac5600002aa5278bb43848fb0abeb5595d6b888`) without conflicts.
 - `./scripts/pre-push-check.sh --full --release` — exited 0 on that integration merge. It passed frontend lint and 188 files/1,475 coverage tests, frontend build, server CI, Testcontainers integration, production AI configuration, public candidate/gitleaks, 90 Playwright E2E tests, and Prometheus/Tempo/Grafana/Alertmanager checks.
 - Post-integration public-artifact RED: the root candidate had 1,829 files while the clean integration-worktree candidate had 1,805; all 24 extras were under ignored `front/playwright/.cache`, and the initial scanner fixture failed because that path was not forbidden.
 - Post-integration public-artifact GREEN: shell syntax checks, `./scripts/build-public-release-candidate.sh`, `./scripts/verify-public-release-fixtures.sh`, and `./scripts/public-release-check.sh .tmp/public-release-candidate` exited 0. The rebuilt root candidate has 1,805 files, contains no `front/playwright/.cache` path, and gitleaks found no leaks.
-- `./scripts/pre-push-check.sh --full --release` — exited 0 at prepared commit `dc8f0f7f` without any CHANGELOG override. It passed the release guard, agent guidance, frontend lint, 188 files and 1,470 coverage tests (82.5% statements, 78.06% branches, 83.12% functions, 83.2% lines), frontend build, Zod fixture freshness, server quality/integration, production AI config, public candidate/gitleaks, 90 Playwright E2E tests, and Prometheus/Tempo/Grafana/Alertmanager checks.
+- `./scripts/pre-push-check.sh --full --release` — exited 0 at prepared commit `35d60c73` without any CHANGELOG override. It passed the release guard, agent guidance, frontend lint, 188 files and 1,470 coverage tests (82.5% statements, 78.06% branches, 83.12% functions, 83.2% lines), frontend build, Zod fixture freshness, server quality/integration, production AI config, public candidate/gitleaks, 90 Playwright E2E tests, and Prometheus/Tempo/Grafana/Alertmanager checks.
 - `./scripts/server-ci-check.sh` — passed.
 - `./server/gradlew -p server integrationTest --rerun-tasks` — passed from a forced rerun.
 - `corepack pnpm --dir front lint` — passed.
@@ -174,6 +174,6 @@ Canonical local evidence:
 - The implementation-base diff contains 179 paths: the targeted scan inspects all 176 added or modified paths present at HEAD, while 3 deleted paths are counted separately. One broad-pattern match is the negative security assertion described above; the precise private/token/local-path pattern returns no findings.
 - `git tag --list v2.0.0` returned no tag, and the tag-ref digest remained `a8071d68c3691234ecaec50982780ab762582d853aad5d44d16f75c300c45190` before and after release preparation.
 
-While this local program was running, `origin/main` advanced from the implementation merge-base to `e92409ef530df7b5b80125f8a65b8295cb7cd7d4`, and local `main` incorporated that remote commit plus separate test-suite planning work at `6b7792f424a1b3eebf4cf5b1338dca9719c5cf0f`. The reviewed feature was merged into a separate integration branch from that exact local-main commit. The merge was conflict-free and the complete `./scripts/pre-push-check.sh --full --release` gate passed on the resulting commit. This is observed local integration evidence; it is not remote CI, a push, or deployment evidence.
+While this local program was running, `origin/main` advanced from the implementation merge-base to `<dropped in the 2026-12 history cleanup>`, and local `main` incorporated that remote commit plus separate test-suite planning work at `<dropped in the 2026-12 history cleanup>`. The reviewed feature was merged into a separate integration branch from that exact local-main commit. The merge was conflict-free and the complete `./scripts/pre-push-check.sh --full --release` gate passed on the resulting commit. This is observed local integration evidence; it is not remote CI, a push, or deployment evidence.
 
 Residual release-operation risk remains until remote CI passes on an authorized integrated commit, both tag workflows succeed, V42 is observed in production Flyway history before traffic promotion, and sanitized BFF/OAuth/notification smoke succeeds. Passing local tests is evidence for review readiness, not proof that those production steps have completed.
