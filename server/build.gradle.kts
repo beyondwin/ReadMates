@@ -254,6 +254,13 @@ tasks.register<Test>("integrationTest") {
     useJUnitPlatform {
         includeTags("integration", "container")
     }
+    // Forks are separate JVMs, so each one owns its Testcontainers and Spring
+    // contexts. Default stays 1 for memory-constrained local Docker VMs.
+    // Override priority: -PintegrationForks=N > READMATES_INTEGRATION_TEST_FORKS env.
+    maxParallelForks =
+        (project.findProperty("integrationForks") as String?)?.toIntOrNull()
+            ?: System.getenv("READMATES_INTEGRATION_TEST_FORKS")?.toIntOrNull()
+            ?: 1
 }
 
 tasks.register<Test>("architectureTest") {

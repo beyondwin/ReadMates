@@ -13,7 +13,7 @@ ReadMates 테스트는 frontend lint/typecheck/unit/build, Playwright E2E, backe
 | `design-system` | `pnpm design:check` |
 | `backend` | JDK 25로 `./scripts/server-ci-check.sh` (unit, architecture, ktlint, detekt, JaCoCo) |
 | `backend-integration` | `./gradlew integrationTest` (Testcontainers) |
-| E2E | MySQL service + Playwright 3개 shard |
+| E2E | MySQL service + Playwright 4개 shard |
 
 - 검증은 변경 surface와 위험도에 맞춰 고릅니다.
 - 완료 보고에는 실행한 명령, 실패·스킵한 명령과 이유, 남은 리스크를 남깁니다. 실패한 검증을 완료로 적지 않습니다.
@@ -302,6 +302,8 @@ SQL plan, API contract, query budget을 건드리는 release-risk 검토에서�
 ```
 
 `:unitTest`는 JUnit5 클래스 단위 병렬 + Gradle `maxParallelForks=availableProcessors()/2`(최소 1, 기본)로 실행합니다. `-PmaxForks=N`이 `READMATES_TEST_FORKS` env보다 우선합니다. Backend `Test` JVM heap은 기본 `1536m`이며, 로컬/CI 메모리 상황에 따라 `-PtestMaxHeap=2g` 또는 `READMATES_TEST_MAX_HEAP=2g`로 조정할 수 있습니다.
+
+`:integrationTest`는 기본적으로 fork 1개로 실행합니다. `-PintegrationForks=N`이 `READMATES_INTEGRATION_TEST_FORKS` env보다 우선합니다. fork마다 테스트용 컨테이너를 따로 띄우므로 Docker 메모리가 넉넉할 때만 늘립니다. CI는 2개를 사용합니다.
 
 PR-level quality gate는 단일 `check` task로 통합되어 있습니다.
 
