@@ -1,0 +1,671 @@
+/* ───────── 묶음: 부품 몇 개가 늘 같이 다니며 여러 화면에서 같은 일을 한다 ───────── */
+
+/* 첫머리: 지금 상황을 말하는 문장 하나, 할 일 하나, 그림 하나. 그림은 바로 아래 먹선 위에 선다 */
+.app .lead-in {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px;
+  padding-top: 14px;
+}
+.app .lead-in > div {
+  padding-bottom: 40px;
+}
+.app .lead-in > img {
+  height: 210px;
+  margin-right: 24px;
+}
+.app .lead-in.tall > img {
+  height: 300px;
+  margin: -26px 0 0;
+}
+.app .lead-in .lead {
+  margin-top: 18px;
+  max-width: 27em;
+}
+.app .lead-in .btns {
+  margin-top: 26px;
+  gap: 12px 20px;
+  min-height: 52px;
+}
+.app .lead-in .circle {
+  gap: 14px;
+  margin-left: -10px;
+}
+.app .lead-in .circle button {
+  font-size: 21px;
+  padding: 10px 26px;
+}
+.app .lead-in.small {
+  padding-top: 0;
+}
+.app .lead-in.small > div {
+  padding-bottom: 34px;
+}
+.app .lead-in.small .back {
+  margin-bottom: 14px;
+}
+.app .lead-in.small > img {
+  height: 158px;
+  margin-right: 10px;
+}
+.app .on-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-right: 10px;
+}
+.app .on-line .cover {
+  border-radius: 2px 4px 0 0;
+  box-shadow: none;
+}
+.app .on-line img {
+  height: 158px;
+}
+.app .on-line .cover img {
+  height: 100%;
+}
+.app .lead-in.small .lead {
+  margin-top: 12px;
+  max-width: 36em;
+}
+.app .lead-in .btns:empty {
+  display: none;
+}
+@container app (max-width:760px) {
+  .app {
+    .lead-in {
+      display: block;
+      position: relative;
+      padding-top: 6px;
+    }
+    .lead-in > div {
+      padding-bottom: 30px;
+    }
+    .lead-in > img,
+    .lead-in.tall > img {
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      margin: 0;
+      height: 104px;
+    }
+    .lead-in.tall > img {
+      height: 134px;
+      right: -10px;
+    }
+    .lead-in .btns {
+      margin-top: 20px;
+      gap: 8px 16px;
+      min-height: 0;
+    }
+    .lead-in .lead {
+      margin-top: 12px;
+      font-size: 17px;
+    }
+    .lead-in .btns > .meta {
+      max-width: 210px;
+    }
+    .lead-in .btns:last-child {
+      min-height: 86px;
+      align-content: flex-start;
+      padding-right: 112px;
+    }
+    .lead-in .btns:has(.circle) {
+      padding-right: 0;
+    }
+    .lead-in .circle {
+      gap: 4px;
+      margin-left: -8px;
+    }
+    .lead-in .circle button {
+      font-size: 18px;
+      padding: 8px 15px;
+    }
+    .lead-in.small > div {
+      padding-bottom: 22px;
+      min-height: 112px;
+    }
+    .lead-in.small > img {
+      height: 96px;
+    }
+    .lead-in.small .back {
+      margin-bottom: 6px;
+    }
+    .on-line {
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      gap: 4px;
+      margin: 0;
+    }
+    .on-line > img {
+      height: 96px;
+    }
+    .lead-in.small .lead {
+      padding-right: 126px;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .lead-in.small.roomy .lead {
+      padding-right: 146px;
+    }
+  }
+}
+/* 가장 좁은 휴대폰: 그림이 단추와 글을 덮지 않게 줄인다 */
+@container app (max-width:360px) {
+  .app {
+    .lead-in > img {
+      height: 78px;
+    }
+    .lead-in.tall > img {
+      height: 112px;
+    }
+    .lead-in .btns > .meta {
+      max-width: 170px;
+    }
+    .on-line {
+      right: 0;
+    }
+    .on-line > img {
+      display: none;
+    }
+    .lead-in.small:has(.on-line) .lead {
+      padding-right: 84px;
+    }
+  }
+}
+
+/* 쓰는 책상: 왼쪽은 줄공책, 오른쪽은 곁에 두고 보는 것 */
+.app .desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  border-top: 2px solid var(--ink);
+  margin-top: 0 !important;
+}
+.app .desk-main {
+  padding: 10px 64px 0 0;
+  min-width: 0;
+}
+.app .desk-side {
+  border-left: 1px solid var(--hair-2);
+  padding: 30px 0 0 44px;
+  min-width: 0;
+}
+.app .desk-side > * + * {
+  margin-top: 44px;
+}
+.app .desk-side h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 720;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+.app .desk-side .slip {
+  --sf: 40px;
+  gap: 2px 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.app .desk-side .slip:last-child {
+  border: 0;
+}
+.app .desk-side .slip .say {
+  font-size: 17.5px;
+  font-weight: 640;
+}
+.app .ruled .lined {
+  --lh: 58px;
+  font-size: 31px !important;
+  outline-offset: 10px;
+  caret-color: var(--red);
+}
+.app .ruled .lined::placeholder {
+  color: #695d48a8;
+  font-weight: 560;
+}
+@container app (max-width:1100px) {
+  .app {
+    .desk {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+    .desk-main {
+      padding-right: 36px;
+    }
+    .desk-side {
+      padding-left: 30px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .desk {
+      grid-template-columns: 1fr;
+    }
+    .desk-main {
+      padding-right: 0;
+    }
+    .desk-side {
+      border-left: 0;
+      padding: 0;
+      margin-top: 44px;
+    }
+    .desk-side > * + * {
+      margin-top: 36px;
+    }
+    .desk-side h2 {
+      font-size: 22px;
+      font-weight: 750;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 10px;
+      margin: 0;
+    }
+    .ruled .lined {
+      --lh: 46px;
+      font-size: 24px !important;
+    }
+  }
+}
+
+/* 한 장 화면: 잠겼거나, 비었거나, 아직 없는 화면 */
+.app .one-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 60px;
+  align-items: end;
+  border-bottom: 4px solid var(--ink);
+}
+.app .one-page > div {
+  padding: 34px 0 46px;
+}
+.app .one-page .lead {
+  margin-top: 18px;
+  max-width: 27em;
+}
+.app .one-page .btns {
+  margin-top: 28px;
+  gap: 12px 24px;
+}
+.app .one-page > img {
+  width: 100%;
+  max-height: 330px;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+@container app (max-width:1100px) {
+  .app {
+    .one-page {
+      grid-template-columns: minmax(0, 1fr) 240px;
+      gap: 34px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .one-page {
+      grid-template-columns: 1fr;
+      gap: 0;
+      border-width: 3px;
+    }
+    .one-page > div {
+      padding: 0 0 8px;
+    }
+    .one-page .lead {
+      font-size: 17px;
+      margin-top: 14px;
+    }
+    .one-page .btns {
+      margin-top: 22px;
+    }
+    .one-page > img {
+      width: 170px;
+      max-height: 170px;
+      justify-self: end;
+    }
+  }
+}
+
+/* 일어날 일: 창 안에서 바뀌는 것과 그대로인 것을 나눠 적는다 */
+.app .effects {
+  border-top: 1px solid var(--hair);
+}
+.app .effects li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.app .effects .i {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  color: var(--red);
+}
+.app .effects b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.app .effects .meta {
+  display: block;
+  margin-top: 2px;
+}
+.app .effects .keep .i {
+  color: var(--ink);
+}
+.app .effects .keep b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.app .effects + .opt {
+  margin-top: 14px;
+}
+
+/* 편지 책상: 왼쪽에서 고르고, 오른쪽에서 받는 사람이 볼 편지를 읽은 다음 보낸다 */
+.app .mail-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--mail, 480px);
+  grid-template-rows: auto 1fr;
+  gap: 0 76px;
+  align-items: start;
+}
+.app .mail-view {
+  position: sticky;
+  top: 32px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.app .mail-end {
+  grid-column: 1;
+}
+.app .mail-end > .btns {
+  margin-top: 40px;
+}
+.app .mail-end > .alert {
+  margin-top: 28px;
+}
+.app .mail-see {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 12px;
+  gap: 16px;
+}
+.app .mail-view .asleep :is(.letter, .pe-app) {
+  opacity: 0.42;
+}
+@container app (max-width:1100px) {
+  .app {
+    .mail-desk {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      row-gap: 56px;
+    }
+    .mail-view {
+      position: static;
+      grid-area: auto;
+      max-width: 620px;
+    }
+    .mail-end > .btns {
+      margin-top: 0;
+    }
+    .mail-end > .alert {
+      margin: 0 0 22px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mail-desk {
+      row-gap: 44px;
+    }
+  }
+}
+
+/* 해와 회차 고르기: 화면 안의 기간만 바꾼다. 화면을 나누는 것은 분류를 쓴다 */
+.app .years {
+  display: flex;
+  gap: 4px;
+  font-weight: 660;
+  font-size: 16px;
+}
+.app .years button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.app .years [aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 7px;
+  text-decoration-color: var(--red);
+}
+@container app (max-width:760px) {
+  .app {
+    .years {
+      margin-left: -10px;
+      margin-top: 4px;
+    }
+  }
+}
+
+/* 내 것: 여러 사람의 글 사이에서 내 글에만 붙는다 */
+.app .me-tag {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+/* 후보 책장: 표, 책, 이름이 줄마다 같은 높이에 놓인다. 책은 먹선 위에 서고, 고른 책은 조금 뽑혀 나온다 */
+.app .ballot {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  row-gap: 0;
+  overflow-x: clip;
+  margin-left: -16px;
+  padding-left: 16px;
+}
+.app .ballot.n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.app .ballot.n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.app .ballot-b:last-child .ballot-on {
+  position: relative;
+}
+.app .ballot-b:last-child .ballot-on::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  bottom: -4px;
+  width: 1200px;
+  border-bottom: 4px solid var(--ink);
+}
+.app .ballot-b {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  text-align: left;
+  align-content: start;
+  padding-bottom: 36px;
+  min-width: 0;
+}
+.app .ballot.plain .ballot-b {
+  grid-row: span 2;
+}
+.app .ballot-n {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding-bottom: 12px;
+  align-self: end;
+}
+.app .ballot-n .tally svg {
+  width: 44px;
+  height: 44px;
+}
+.app .ballot-n b {
+  font-size: 19px;
+  color: var(--ink-3);
+  font-weight: 700;
+}
+.app[data-live] .ballot-n path.just,
+.app[data-live] .ballot-n .just path {
+  stroke-dasharray: 60;
+  animation: ballot-stroke 0.26s ease-out both;
+}
+@keyframes ballot-stroke {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.app .ballot-on {
+  border-bottom: 4px solid var(--ink);
+  display: flex;
+  align-items: flex-end;
+}
+.app .ballot-on .cover {
+  box-shadow: none;
+  border-radius: 3px 5px 0 0;
+  transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.app button.ballot-b:hover .cover,
+.app .ballot-b:is([aria-checked='true'], [aria-pressed='true']) .cover {
+  translate: 0 -10px;
+}
+.app .ballot-on .cover.blank {
+  --dw: 208px;
+  --mw: 124px;
+  border-bottom: 0;
+}
+.app .ballot-t {
+  display: block;
+  padding: 20px 18px 0 0;
+}
+.app .ballot-t > * {
+  display: block;
+}
+.app .ballot-t > .meta {
+  margin-top: 6px;
+}
+.app .ballot-t .link {
+  display: inline-flex;
+  margin-top: 4px;
+}
+.app .ballot.plain .ballot-b.art {
+  grid-column: span 2;
+}
+.app .ballot-b.art .ballot-on {
+  justify-content: flex-end;
+}
+.app .ballot-b.art img {
+  height: 250px;
+  margin-right: 30px;
+}
+.app .ballot:not(.plain) .ballot-b.art img {
+  height: auto;
+  width: min(230px, 92%);
+  margin: 0 auto;
+}
+.app .ballot-b.slot .t2 {
+  color: var(--ink-2);
+}
+.app .ballot-b[aria-checked='false'] .t2 {
+  color: var(--ink-2);
+}
+.app main > .in > .ballot + * {
+  margin-top: 20px;
+}
+/* 그림이 있는 첫머리 바로 아래에 오면 먹선을 그어 그림이 설 자리를 만든다 */
+.app .lead-in.small:has(> img):has(+ .ballot) {
+  border-bottom: 2px solid var(--ink);
+}
+.app .lead-in + .ballot {
+  margin-top: 22px !important;
+}
+.app .ballot:not(.plain) .ballot-b.art:nth-child(4n + 1) {
+  display: none;
+}
+@container app (max-width:1100px) {
+  .app {
+    .ballot-on .cover,
+    .ballot-on .cover.blank {
+      --w: 146px;
+    }
+    .ballot-t {
+      padding-right: 12px;
+    }
+    .ballot-t .t2 {
+      font-size: 20px;
+    }
+    .ballot:is(.n2, .n3) .ballot-on .cover {
+      --w: 168px;
+    }
+    .ballot.plain .ballot-b.art img {
+      height: 190px;
+      margin-right: 0;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .ballot,
+    .ballot.n3 {
+      grid-template-columns: 1fr 1fr;
+    }
+    .ballot.ballot .ballot-on .cover {
+      --w: 124px;
+    }
+    .ballot-b {
+      padding-bottom: 26px;
+    }
+    .ballot.plain .ballot-b.art {
+      display: none;
+    }
+    .ballot:not(.plain) .ballot-b.art img {
+      width: 118px;
+    }
+    .ballot:not(.plain) .ballot-b.art:nth-child(n) {
+      display: grid;
+    }
+    .ballot:not(.plain) .ballot-b.art:nth-child(2n + 1) {
+      display: none;
+    }
+    .ballot-n {
+      min-height: 48px;
+      padding-bottom: 8px;
+      gap: 9px;
+    }
+    .ballot-n .tally svg {
+      width: 34px;
+      height: 34px;
+    }
+    .ballot-n b {
+      font-size: 17px;
+    }
+    .ballot-t {
+      padding: 14px 10px 0 0;
+    }
+    .ballot-t .t2 {
+      font-size: 19px;
+    }
+    .lead-in + .ballot {
+      margin-top: 14px !important;
+    }
+  }
+}

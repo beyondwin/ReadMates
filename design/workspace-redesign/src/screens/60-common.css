@@ -1,0 +1,164 @@
+.app .wt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 60px;
+  align-items: center;
+  padding-top: 56px;
+}
+.app .wt .lead {
+  margin-top: 18px;
+  max-width: 26em;
+}
+.app .wt .btns {
+  margin-top: 30px;
+  gap: 12px 24px;
+}
+.app .wt > img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+.app .wt-load i {
+  display: block;
+  width: var(--w);
+  height: 0.9em;
+  background: var(--paper-3);
+  border-radius: 3px;
+}
+.app .wt-lines {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  font-size: 66px;
+  min-height: 2.48em;
+  align-content: center;
+}
+.app .wt-load .hb i {
+  font-size: 27px;
+  margin-top: 10px;
+}
+.app .wt-load .by {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.app .wt-seat .pic {
+  border-radius: 50%;
+  background: none;
+}
+.app .wt-seat .pic::after {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  background: var(--ink-3);
+  -webkit-mask: var(--ring) center/100% 100% no-repeat;
+  mask: var(--ring) center/100% 100% no-repeat;
+  opacity: 0.6;
+}
+.app .wt-load i,
+.app .wt-seat .pic::after {
+  animation: wt-breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes wt-breathe {
+  to {
+    opacity: 0.38;
+  }
+}
+.app .wt-write {
+  max-width: 760px;
+}
+.app .wt-write .lined {
+  margin-top: 22px;
+  font-weight: 720;
+}
+.app .wt-write .btns {
+  margin-top: 14px;
+}
+.app .wt-back {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 90px 0 60px;
+}
+.app .wt-back img {
+  width: 210px;
+  margin-bottom: 30px;
+}
+.app .wt-back .body {
+  margin-top: 14px;
+}
+.app .wt-back .btns {
+  margin-top: 26px;
+}
+.app main > .in.wt-back > * + * {
+  margin-top: 0;
+}
+.app main > .in.wt-back > .body {
+  margin-top: 14px;
+}
+.app main > .in.wt-back > .btns {
+  margin-top: 26px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .wt {
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 34px;
+    }
+    .wt-lines {
+      font-size: 50px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .wt {
+      grid-template-columns: 1fr;
+      gap: 26px;
+      padding-top: 10px;
+    }
+    .wt > img {
+      grid-row: 1;
+      width: 190px;
+      justify-self: start;
+      max-height: 190px;
+      object-position: 0 50%;
+    }
+    .wt .lead {
+      font-size: 17px;
+    }
+    .wt .btns {
+      margin-top: 24px;
+    }
+    .wt .btn {
+      width: 100%;
+    }
+    .wt-lines {
+      grid-column: 1/-1;
+      grid-row: 1;
+      font-size: 32px;
+      gap: 14px;
+      min-height: 3.8em;
+    }
+    .wt-load .say-row > span {
+      display: none;
+    }
+    .wt-load .by {
+      margin-top: 0;
+    }
+    .wt-load .hb i {
+      font-size: 20px;
+    }
+    .wt-back {
+      padding: 50px 0 30px;
+    }
+    .wt-back img {
+      width: 160px;
+    }
+    .wt-back .btn {
+      width: 100%;
+    }
+    .wt-back .btns {
+      width: 100%;
+    }
+  }
+}

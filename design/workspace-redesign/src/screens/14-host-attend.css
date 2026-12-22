@@ -1,0 +1,225 @@
+.app .hs-att {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 40px;
+  align-items: end;
+  margin-top: 52px !important;
+}
+.app .hs-att-top .lead {
+  margin-top: 20px;
+}
+.app .hs-att-do {
+  padding-bottom: 4px;
+}
+.app .hs-att > :is(.hs-seats, .hs-att-all, .hs-out, .alert) {
+  grid-column: 1/-1;
+}
+.app .hs-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding-top: 34px;
+  color: var(--ink-2);
+}
+.app .hs-att > .alert {
+  margin-top: 36px;
+}
+.app .hs-att-all {
+  padding-top: 26px;
+}
+/* 큰 초상 여섯과 도장 */
+.app .hs-seats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 40px 0;
+  margin-top: 56px;
+}
+.app .hs-seats .face {
+  --f: min(160px, 12.6cqw);
+  width: 100%;
+  gap: 0;
+  font-size: 19px;
+  grid-template-columns: 100%;
+}
+.app .hs-seats .face .pic {
+  width: 100%;
+  height: calc(var(--f) + 3px);
+  align-items: end;
+  border-bottom: 3px solid var(--hair);
+  transition: border-color 0.2s;
+}
+.app .hs-seats .face .pic img {
+  width: var(--f);
+  height: var(--f);
+  object-position: 50% 100%;
+}
+.app .hs-seats .face[aria-pressed='true'] .pic {
+  border-color: var(--ink);
+}
+.app .hs-seats .face > span:last-child {
+  padding-top: 14px;
+  display: block;
+}
+.app .hs-seats .face small {
+  display: block;
+  font-size: 15px;
+  font-weight: 540;
+  color: var(--ink-3);
+  margin: 2px 0 0;
+}
+.app .hs-seats .face small .mark {
+  font-size: 15px;
+  gap: 5px;
+}
+.app .hs-seats .face small .mark .i {
+  width: 14px;
+  height: 14px;
+}
+.app .hs-seats .stamp {
+  --st: min(76px, 6cqw);
+  width: var(--st);
+  height: var(--st);
+  font-size: calc(var(--st) * 0.31);
+  right: calc(50% - var(--f) * 0.62);
+  bottom: 6px;
+  border-width: 3.5px;
+  box-shadow:
+    inset 0 0 0 3px #fff4d8,
+    inset 0 0 0 4.5px var(--red);
+}
+.app[data-live] .hs-seats .face[aria-pressed='true'] .stamp {
+  animation: hs-land 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.app .hs-seats .face[aria-pressed='false'] .stamp {
+  border: 2px dashed var(--hair-2);
+  color: var(--ink-3);
+  box-shadow: none;
+  background: var(--paper);
+  font-weight: 640;
+  rotate: 0deg;
+}
+.app .hs-seats button.face:hover .stamp {
+  border-color: var(--red);
+  color: var(--red);
+}
+@keyframes hs-land {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+.app .hs-wait {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 34px;
+  align-items: center;
+  border-top: 2px solid var(--ink);
+  padding-top: 30px;
+}
+.app .hs-wait-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 26px;
+}
+.app .hs-wait:has(.face:nth-child(5)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.app .hs-wait:has(.face:nth-child(5)) .hs-wait-who {
+  grid-column: 1/-1;
+}
+.app .hs-wait .body {
+  margin-top: 4px;
+}
+.app .hs-close-who {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .hs-close-odd {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 12px;
+  color: var(--red);
+  font-weight: 660;
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+.app .hs-close-odd .i {
+  width: 18px;
+  height: 18px;
+  margin-top: 5px;
+}
+@container app (max-width:760px) {
+  .app {
+    .hs-att {
+      margin-top: 30px !important;
+      grid-template-columns: 1fr;
+    }
+    .hs-att-top .lead {
+      margin-top: 14px;
+      font-size: 17px;
+    }
+    .hs-att-do {
+      order: 9;
+      padding-top: 30px;
+    }
+    .hs-att-do .btn {
+      width: 100%;
+    }
+    .hs-seats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 26px 0;
+      margin-top: 34px;
+    }
+    .hs-seats .face {
+      --f: min(100px, 26cqw);
+      font-size: 17px;
+    }
+    .hs-seats .stamp {
+      --st: min(52px, 14cqw);
+      bottom: 4px;
+      border-width: 2.8px;
+    }
+    .hs-seats .face small,
+    .hs-seats .face small .mark {
+      font-size: 14px;
+    }
+    .hs-seats .face > span:last-child {
+      padding-top: 9px;
+    }
+    .hs-att-all {
+      padding-top: 16px;
+    }
+    .hs-out {
+      padding-top: 22px;
+      font-size: 16.5px;
+    }
+    .hs-wait {
+      grid-template-columns: auto 1fr;
+      gap: 18px 20px;
+      padding-top: 24px;
+    }
+    .hs-wait .btn {
+      grid-column: 1/-1;
+    }
+    .hs-wait-who {
+      gap: 14px 18px;
+    }
+    .hs-wait .body {
+      font-size: 16.5px;
+    }
+    .hs-wait:has(.face:nth-child(3)),
+    .hs-wait:has(.face:nth-child(5)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hs-close-who {
+      gap: 14px;
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

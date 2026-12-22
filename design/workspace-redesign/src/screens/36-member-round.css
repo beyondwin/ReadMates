@@ -1,0 +1,219 @@
+/* 무대는 책의 천 색으로 화면을 가득 덮는다 */
+.app main:has(> .mt-round) {
+  padding: 0;
+  display: grid;
+}
+.app .mt-round {
+  --paper-hair: #fff4d84d;
+}
+.app .mt-round > .in {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 22px 0 34px;
+  min-height: calc(var(--vh, 880px) - 88px);
+}
+.app .mt-round .link > span {
+  box-shadow: 0 1.5px 0 var(--paper-hair);
+}
+.app .mt-round .link:hover > span {
+  box-shadow: 0 2px 0 var(--paper);
+}
+.app .mt-round .lead {
+  color: var(--paper);
+  margin-top: 20px;
+  font-size: 20px;
+}
+.app .mt-round .disc {
+  --f: var(--rd-d);
+}
+.app .mt-round .btn.red {
+  border-color: var(--red);
+}
+.app .r-say {
+  align-self: center;
+  padding: 30px 0 50px;
+}
+.app .mt-round.calm > .in {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 50px;
+}
+.app .mt-round.calm header {
+  grid-column: 1/-1;
+}
+.app .r-spot {
+  align-self: center;
+  margin-bottom: 20px;
+}
+.app .mt-round .r-spot img {
+  width: 80%;
+  height: 80%;
+}
+.app .r-say .state {
+  font-size: 84px;
+  line-height: 1.1;
+}
+.app .r-say .btns {
+  margin-top: 34px;
+}
+.app .r-q {
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+  padding: 30px 0;
+}
+.app .r-q h1 {
+  font-size: 84px;
+  font-weight: 770;
+  line-height: 1.14;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.app .r-q.wordy h1 {
+  font-size: 54px;
+  line-height: 1.24;
+}
+.app .r-q figcaption {
+  font-size: 21px;
+  font-weight: 680;
+  margin-bottom: 18px;
+  display: flex;
+  gap: 12px;
+}
+.app .r-q figcaption span {
+  font-weight: 520;
+  opacity: 0.86;
+}
+.app .mt-round footer {
+  border-top: 1.5px solid var(--paper-hair);
+  padding-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 30px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.app .mt-round footer p > span {
+  display: block;
+  font-weight: 520;
+  margin-top: 4px;
+}
+.app .r-rec {
+  margin-top: 18px;
+  font-weight: 520;
+}
+.app .r-come {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 104px);
+  gap: 26px 30px;
+  padding-bottom: 40px;
+}
+.app .r-come li {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font-weight: 660;
+}
+.app[data-live] .mt-round .r-q h1 {
+  animation: rm-rise 0.28s ease-out both;
+}
+@container app (max-width:1100px) {
+  .app {
+    .r-q {
+      gap: 40px;
+    }
+    .r-q h1,
+    .r-say .state {
+      font-size: 60px;
+    }
+    .r-q.wordy h1 {
+      font-size: 42px;
+    }
+    .mt-round .disc {
+      --f: calc(var(--rd-d) * 0.7);
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mt-round > .in {
+      padding: 12px 0 24px;
+      min-height: calc(var(--vh, 800px) - 134px);
+    }
+    .mt-round .disc {
+      --f: var(--rd-m);
+    }
+    .mt-round.calm > .in {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+    }
+    .r-spot {
+      order: 1;
+      justify-self: start;
+      margin: 18px 0 0;
+    }
+    .mt-round.calm .r-say {
+      order: 2;
+      align-self: start;
+    }
+    .r-say {
+      padding: 16px 0 26px;
+    }
+    .r-say .state {
+      font-size: 42px;
+    }
+    .mt-round .lead {
+      font-size: 18px;
+      margin-top: 14px;
+    }
+    .r-say .btns {
+      margin-top: 26px;
+    }
+    .r-say .btn {
+      width: 100%;
+    }
+    .r-q {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding: 16px 0 26px;
+    }
+    .r-q h1 {
+      font-size: 42px;
+      line-height: 1.18;
+    }
+    .r-q.wordy h1 {
+      font-size: 30px;
+    }
+    .r-q figcaption {
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+    .r-come {
+      grid-template-columns: repeat(var(--n, 5), 1fr);
+      gap: 16px 8px;
+      padding-bottom: 26px;
+    }
+    .r-come .disc {
+      --f: min(56px, calc((100cqw - 42px) / var(--n, 5) - 8px));
+    }
+    .r-come li {
+      font-size: 14.5px;
+      gap: 7px;
+    }
+    .mt-round footer {
+      padding-top: 16px;
+      font-size: 16px;
+    }
+    .mt-round footer .btns {
+      width: 100%;
+    }
+    .mt-round footer .btn {
+      flex: 1 1 0;
+      padding-inline: 10px;
+    }
+  }
+}

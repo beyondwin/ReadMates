@@ -1,0 +1,111 @@
+/* 기록 화면이 함께 쓰는 것: 사람과 책이 같은 먹선 위에 선다 */
+.app .mrc-sit {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+}
+.app .mrc-sit .face {
+  gap: 0;
+  grid-template-rows: auto 0;
+  justify-self: stretch;
+}
+.app .mrc-sit .face .pic {
+  justify-self: center;
+}
+.app .mrc-sit .face .pic img {
+  object-position: 50% 100%;
+}
+.app .mrc-sit .face > span:last-child {
+  height: 0;
+  padding-top: 16px;
+  white-space: nowrap;
+}
+.app .mrc-gone .pic {
+  border: 1.6px dashed var(--hair-2);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0/60% 60% 0 0;
+  height: calc(var(--f) * 0.86);
+}
+.app .mrc-gone {
+  color: var(--ink-3);
+}
+.app .mrc-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 64px;
+}
+.app .mrc-two > * {
+  border-bottom: 1px solid var(--hair);
+}
+.app :is(.mrc-two, .mrs-lines) .slip {
+  align-content: start;
+}
+.app .slip .mrc-th {
+  grid-column: 2/-1;
+  font-size: 16.5px;
+  line-height: 1.6;
+  margin-top: 2px;
+}
+.app .mrc-end {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  justify-content: space-between;
+}
+.app {
+  --line-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 196 10' preserveAspectRatio='none'%3E%3Cpath fill='%23211D15' d='M1 6Q50 2.6 104 4Q160 5 195 3.4L195 5.4Q150 7 98 6.4Q44 5.6 2 8.4Z'/%3E%3C/svg%3E");
+}
+.app .mrc-line {
+  background: var(--line-ink) 0 100%/100% 0.2em no-repeat;
+  padding-bottom: 0.13em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.app .mrc-line.red {
+  background-image: var(--brush-2);
+  background-size: 100% 0.3em;
+}
+@keyframes mr-draw {
+  from {
+    background-size: 0 0.23em;
+  }
+  to {
+    background-size: 100% 0.23em;
+  }
+}
+@keyframes mr-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes mr-pull {
+  from {
+    translate: 0 46px;
+    opacity: 0.2;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mrc-two {
+      grid-template-columns: 1fr;
+    }
+    .mrc-sit .face {
+      font-size: 14px;
+    }
+    .mrc-sit .face > span:last-child {
+      padding-top: 10px;
+    }
+    .mrc-sit .face small {
+      display: none;
+    }
+  }
+}

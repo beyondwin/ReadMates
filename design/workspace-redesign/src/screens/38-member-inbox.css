@@ -1,0 +1,105 @@
+.app .mails-by-day {
+  border-top: 2px solid var(--ink);
+  margin-top: 0 !important;
+}
+.app .mails-by-day > section {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  border-bottom: 1px solid var(--hair);
+}
+.app .mails-by-day h2 {
+  font-size: 17px;
+  font-weight: 660;
+  color: var(--ink-2);
+  padding-top: 42px;
+}
+.app .mail-1 + .mail-1 {
+  border-top: 1px solid var(--hair);
+}
+.app .mail-1 .mail-go {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  width: 100%;
+  padding: 24px 0;
+  text-align: left;
+}
+.app .mail-1 .grow {
+  flex: 1;
+}
+.app .mail-1 .grow > span {
+  display: block;
+}
+.app .mail-1 .t3 {
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.app .mail-1.sealed .t3 {
+  font-weight: 760;
+  color: var(--ink);
+}
+.app .mail-1 .meta {
+  margin-top: 4px;
+  font-size: 16px;
+}
+.app .mail-1 .mail-go > .i {
+  width: 22px;
+  height: 22px;
+  transition: translate 0.16s;
+}
+.app .mail-1 .mail-go:hover > .i {
+  translate: 4px 0;
+}
+.app .mail-1 .env {
+  width: 104px;
+  transition: rotate 0.18s;
+}
+.app .mail-1 .mail-go:hover .env {
+  rotate: -3deg;
+}
+.app .mail-1 .circle {
+  margin: -8px 0 22px 122px;
+  gap: 12px;
+}
+.app .mail-bad {
+  margin-top: 22px !important;
+}
+.app .mail-bad + .mails-by-day {
+  margin-top: 22px !important;
+}
+.app .older {
+  margin-top: 28px !important;
+  padding-left: 190px;
+}
+@container app (max-width:760px) {
+  .app {
+    .older {
+      padding-left: 0;
+    }
+    .mails-by-day > section {
+      grid-template-columns: 1fr;
+    }
+    .mails-by-day h2 {
+      padding: 20px 0 0;
+      font-size: 16px;
+    }
+    .mail-1 .mail-go {
+      gap: 16px;
+      padding: 14px 0 18px;
+    }
+    .mail-1 .t3 {
+      font-size: 18.5px;
+    }
+    .mail-1 .env {
+      width: 68px;
+    }
+    .mail-1 .meta {
+      font-size: 15px;
+    }
+    .mail-1 .circle {
+      margin: -4px 0 18px;
+      gap: 6px;
+    }
+  }
+}

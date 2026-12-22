@@ -1,0 +1,473 @@
+/* 내가 쓴 글 */
+.app main > .in > :is(.mrw-top, .mrl-top) {
+  margin-top: 8px;
+}
+.app .mrw-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 40px;
+  border-bottom: 4px solid var(--ink);
+}
+.app .mrw-top > div {
+  padding: 20px 0 38px;
+}
+.app .mrw-top > img {
+  height: 220px;
+  margin-right: 20px;
+}
+.app main > .in > .mrw-top + .tabs {
+  margin-top: 10px;
+  border: 0;
+}
+.app main > .in > .mrw-list {
+  margin-top: 14px;
+}
+.app .mrw-book {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 0 56px;
+  padding: 46px 0 50px;
+  border-bottom: 1px solid var(--hair-2);
+}
+.app .mrw-book:last-child {
+  border: 0;
+}
+.app .mrw-cover {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 16px;
+  text-align: left;
+}
+.app .mrw-cover > span:last-child > span {
+  display: block;
+}
+.app .mrw-cover .cover {
+  transition: translate 0.16s;
+}
+.app .mrw-cover:hover .cover {
+  translate: 0 -5px;
+}
+.app .mrw-line {
+  font-size: 42px;
+  font-weight: 760;
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin-bottom: 30px;
+}
+.app .mrw-line.none {
+  color: var(--ink-3);
+  font-weight: 600;
+  font-size: 30px;
+}
+.app .mrw-qs {
+  border-top: 1px solid var(--hair);
+}
+.app .mrw-qs button {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 18px;
+  gap: 14px;
+  width: 100%;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+.app .mrw-at {
+  font-size: 27px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+}
+.app .mrw-at small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-left: 2px;
+  letter-spacing: 0;
+}
+.app .mrw-q {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.46;
+  letter-spacing: -0.035em;
+}
+.app .mrw-q .body {
+  display: block;
+  font-weight: 500;
+  font-size: 16.5px;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.app .mrw-qs .i {
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  transition: translate 0.16s;
+}
+.app .mrw-qs button:hover .i-next {
+  translate: 4px 0;
+}
+.app .now .mrw-qs {
+  border-top: 0;
+}
+.app .now .mrw-qs button {
+  padding: 0 0 22px;
+  grid-template-columns: 96px minmax(0, 1fr) 22px;
+}
+.app .now .mrw-qs li + li button {
+  padding-top: 22px;
+}
+.app .now .mrw-q {
+  font-size: 38px;
+  font-weight: 760;
+  line-height: 1.32;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.app .now .mrw-at {
+  font-size: 38px;
+  letter-spacing: -0.05em;
+}
+.app .mrw-rev {
+  padding-top: 26px;
+}
+.app .mrw-rev .link {
+  margin-top: 10px;
+  font-size: 16px;
+}
+.app .mrw-act {
+  margin-top: 16px;
+  gap: 4px 26px;
+}
+.app .mrw-act .link {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.app .mrw-list.l .mrw-book {
+  align-items: center;
+}
+.app .mrw-list.l .mrw-line {
+  margin: 0;
+}
+.app .mrw-list.r .mrw-rev {
+  padding-top: 0;
+}
+.app .mrw-end {
+  border-top: 1px solid var(--hair-2);
+  padding-top: 18px;
+}
+/* 내 밑줄 */
+.app .mrl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px;
+  padding-top: 20px;
+}
+.app .mrl-only {
+  margin-top: 16px;
+}
+.app main > .in > .mrl-pick {
+  margin-top: 34px;
+}
+.app .mrl-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 17px;
+  font-weight: 660;
+  font-size: 16px;
+}
+.app .mrl-pick button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  white-space: nowrap;
+  color: var(--ink-3);
+  position: relative;
+}
+.app .mrl-pick i {
+  width: 9px;
+  height: 26px;
+  border-radius: 2px 2px 0 0;
+}
+.app .mrl-pick [aria-pressed='true'] {
+  color: var(--ink);
+}
+.app .mrl-pick [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 0;
+  height: 8px;
+  background: var(--brush) center/100% 100% no-repeat;
+}
+.app main > .in > .mrl-note {
+  margin-top: 12px;
+}
+.app .mrl-note {
+  border-top: 2px solid var(--ink);
+  position: relative;
+}
+.app .mrl-note::before {
+  content: '';
+  position: absolute;
+  left: 150px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--hair-2);
+}
+.app .mrl-note h2 {
+  padding-left: 190px;
+}
+.app .mrl-note h2 button {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  padding-top: 26px;
+  color: var(--ink-2);
+}
+.app .mrl-note h2 button:hover {
+  color: var(--red);
+}
+.app .mrl-note section {
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .mrl-note section:last-child {
+  border: 0;
+}
+.app .mrl-1 {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 0 80px;
+  align-items: baseline;
+  padding: 16px 0;
+}
+.app .mrl-pg {
+  font-size: 46px;
+  font-weight: 780;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-align: right;
+}
+.app .mrl-pg small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0;
+  margin-left: 3px;
+}
+.app .mrl-1 > p {
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.62;
+  letter-spacing: -0.04em;
+  text-wrap: pretty;
+}
+.app .mrl-act {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  align-self: center;
+}
+.app .mrl-act .link {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.app .mrl-pen {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.app .mrl-pen:hover {
+  color: var(--ink);
+}
+.app .mrl-pen .i {
+  width: 20px;
+  height: 20px;
+}
+.app .mrl-del {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: -0.035em;
+}
+.app .dialog > footer > .link:first-child {
+  margin-right: auto;
+}
+@container app (max-width:1100px) {
+  .app {
+    .mrw-top > img {
+      height: 160px;
+    }
+    .mrw-book {
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 0 36px;
+    }
+    .mrw-cover .cover {
+      --dw: 128px !important;
+    }
+    .mrw-line {
+      font-size: 31px;
+    }
+    .now .mrw-q,
+    .now .mrw-at {
+      font-size: 29px;
+    }
+    .now .mrw-qs button {
+      grid-template-columns: 78px minmax(0, 1fr) 20px;
+    }
+    .mrl-note::before {
+      left: 104px;
+    }
+    .mrl-note h2 {
+      padding-left: 128px;
+    }
+    .mrl-1 {
+      grid-template-columns: 80px minmax(0, 1fr) auto;
+      gap: 0 48px;
+    }
+    .mrl-pg {
+      font-size: 35px;
+    }
+    .mrl-1 > p {
+      font-size: 25px;
+    }
+    .mrl-act {
+      gap: 4px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mrw-top {
+      border-width: 3px;
+      gap: 10px;
+    }
+    .mrw-top > div {
+      padding: 4px 0 22px;
+    }
+    .mrw-top > img {
+      height: 104px;
+      margin: 0 -4px 0 0;
+    }
+    .mrw-book {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 28px 0 30px;
+    }
+    .mrw-cover {
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      width: 100%;
+    }
+    .mrw-line {
+      font-size: 26px;
+      margin-bottom: 18px;
+    }
+    .mrw-line.none {
+      font-size: 21px;
+    }
+    .mrw-qs button {
+      grid-template-columns: 58px minmax(0, 1fr) 16px;
+      gap: 8px;
+      padding: 15px 0;
+    }
+    .mrw-at {
+      font-size: 21px;
+    }
+    .mrw-q {
+      font-size: 18.5px;
+    }
+    .now .mrw-qs button {
+      grid-template-columns: 62px minmax(0, 1fr) 18px;
+      padding-bottom: 16px;
+    }
+    .now .mrw-q,
+    .now .mrw-at {
+      font-size: 25px;
+    }
+    .mrw-rev {
+      padding-top: 20px;
+    }
+    .mrl-top {
+      display: block;
+      padding-top: 4px;
+    }
+    .mrl-top .btn {
+      width: 100%;
+      margin-top: 20px;
+    }
+    .mrl-only {
+      margin-top: 10px;
+    }
+    .mrl-pick {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .mrl-note::before {
+      left: 58px;
+    }
+    .mrl-note h2 {
+      padding-left: 74px;
+    }
+    .mrl-note h2 button {
+      flex-wrap: wrap;
+      gap: 0 10px;
+      padding-top: 18px;
+      font-size: 16.5px;
+    }
+    .mrl-1 {
+      grid-template-columns: 46px minmax(0, 1fr) 34px;
+      gap: 0 14px;
+      padding: 10px 0;
+    }
+    .mrl-1 > p {
+      padding-left: 14px;
+    }
+    .mrl-pg {
+      font-size: 23px;
+      line-height: 1.7;
+    }
+    .mrl-pg small {
+      display: none;
+    }
+    .mrl-1 > p {
+      font-size: 20.5px;
+      line-height: 1.7;
+    }
+    .mrl-act {
+      display: contents;
+    }
+    .mrl-act .link {
+      grid-column: 2;
+      grid-row: 2;
+      padding-left: 14px;
+      justify-self: start;
+    }
+    .mrl-pen {
+      grid-column: 3;
+      grid-row: 1;
+      margin-right: -10px;
+      width: 44px;
+      align-self: start;
+    }
+    .dialog > footer > .link:first-child {
+      width: 100%;
+      justify-content: center;
+      order: -1;
+    }
+  }
+}

@@ -1,0 +1,58 @@
+.app .poll-note {
+  margin-top: 6px !important;
+}
+.app .chosen-9 {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 72px;
+  align-items: center;
+  margin-top: 26px !important;
+}
+.app .chosen-9 .cover {
+  rotate: -1.6deg;
+}
+.app .chosen-9 .lead {
+  margin-top: 20px;
+}
+.app .chosen-9 .body {
+  margin-top: 14px;
+  max-width: 30em;
+}
+.app .chosen-9 .btns {
+  margin-top: 30px;
+}
+.app .why-9 {
+  margin-top: 26px;
+  max-width: 26em;
+}
+.app .why-9 .meta {
+  margin-top: 8px;
+}
+.app .votes-9 {
+  margin-top: 64px;
+}
+.app .votes-9 .row .num {
+  min-width: 2.4em;
+}
+@container app (max-width:1100px) {
+  .app {
+    .chosen-9 {
+      gap: 44px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .chosen-9 {
+      grid-template-columns: 1fr;
+      gap: 28px;
+      margin-top: 12px !important;
+    }
+    .chosen-9 .cover {
+      justify-self: center;
+    }
+    .chosen-9 .btn {
+      width: 100%;
+    }
+  }
+}

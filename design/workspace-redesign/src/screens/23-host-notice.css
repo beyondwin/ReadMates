@@ -1,0 +1,483 @@
+/* 편지 책상: 세 탭이 같은 틀을 쓴다 */
+.app .pe-top .lead {
+  margin-top: 16px;
+  max-width: 32em;
+}
+.app .pe-top .btns {
+  margin-top: 24px;
+}
+.app main > .in > .pe-top + .tabs {
+  margin-top: 34px;
+}
+.app main > .in > .tabs + * {
+  margin-top: 40px;
+}
+.app .pe-left > * + * {
+  margin-top: 48px;
+}
+.app .pe-left > .alert + * {
+  margin-top: 26px;
+}
+.app .pe-about {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.app .pe-about p {
+  flex: 1;
+}
+.app .pe-about p > * {
+  display: block;
+}
+.app .pe-kinds {
+  padding-top: 10px;
+}
+.app .pe-kinds .opt {
+  padding: 12px 0;
+  align-items: center;
+}
+.app .pe-kinds .opt .t3 {
+  display: block;
+}
+.app .pe-no {
+  padding: 12px 0 12px 40px;
+  min-height: 52px;
+  color: var(--ink-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  align-items: baseline;
+}
+.app .pe-no .t3 {
+  font-weight: 600;
+}
+.app .pe-left .sec > .circle {
+  margin: 16px -16px 0;
+}
+.app .pe-left .circle button {
+  font-size: 17px;
+  padding: 8px 18px;
+}
+.app .pe-choose {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  row-gap: 22px;
+  margin: 24px 0 14px;
+}
+.app .pe-one-of {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  font-weight: 660;
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: center;
+}
+.app .pe-one-of > span {
+  width: 100%;
+  height: 92px;
+  display: grid;
+  place-items: end center;
+  border-bottom: 3px solid var(--ink);
+  position: relative;
+}
+.app .pe-one-of img {
+  width: 84px;
+  height: 88px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  transition:
+    opacity 0.16s,
+    translate 0.16s;
+}
+.app .pe-one-of.off {
+  color: var(--ink-3);
+}
+.app .pe-one-of.off > span {
+  border-bottom: 3px dotted var(--hair-2);
+}
+.app .pe-one-of.off img {
+  opacity: 0.22;
+}
+.app .pe-one-of.off > span::after {
+  content: '';
+  position: absolute;
+  width: 74px;
+  height: 74px;
+  left: 50%;
+  bottom: 9px;
+  translate: -50% 0;
+  background: var(--ink-3);
+  -webkit-mask: var(--ring) center/100% 100% no-repeat;
+  mask: var(--ring) center/100% 100% no-repeat;
+  opacity: 0.6;
+}
+.app .pe-choose .pe-rest {
+  height: 92px;
+  border-bottom: 3px solid var(--ink);
+}
+.app .pe-choose.lock .pe-one-of > span,
+.app .pe-choose.lock .pe-rest {
+  height: 122px;
+}
+.app .pe-choose.lock img {
+  width: 116px;
+  height: 118px;
+  max-width: none;
+}
+.app .pe-mail .t1 {
+  margin: 82px 0 14px;
+}
+.app .pe-mail .from {
+  margin-top: 28px;
+}
+.app .pe-cta-b {
+  margin-top: 24px;
+}
+.app .pe-cta-b .btn {
+  pointer-events: none;
+}
+.app .pe-app {
+  border-top: 2px solid var(--ink);
+}
+.app .pe-app header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .pe-app-row {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 20px;
+  padding: 24px 0 26px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .pe-app .body {
+  margin-top: 8px;
+}
+.app .pe-cta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  margin-top: 14px;
+}
+.app .pe-cta .i {
+  width: 18px;
+  height: 18px;
+}
+.app :is(.pe-tiny, .pe-post) {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 78px;
+  padding: 8px;
+  --d: 6px;
+  -webkit-mask:
+    radial-gradient(circle at 50% 50%, #0000 2px, #000 2.4px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d)
+      var(--d),
+    linear-gradient(#000 0 0) center/calc(100% - 6px) calc(100% - 6px) no-repeat;
+  mask:
+    radial-gradient(circle at 50% 50%, #0000 1.9px, #000 2.3px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d)
+      var(--d),
+    linear-gradient(#000 0 0) center/calc(100% - 6px) calc(100% - 6px) no-repeat;
+}
+.app :is(.pe-tiny, .pe-post) img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.app .pe-crowd {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  row-gap: 16px;
+  padding-bottom: 22px;
+}
+.app .pe-crowd .pe-one-of {
+  font-size: 15px;
+  gap: 7px;
+}
+.app .pe-crowd .pe-one-of > span {
+  height: 70px;
+}
+.app .pe-crowd .pe-one-of img {
+  width: 64px;
+  height: 66px;
+}
+.app .pe-crowd.few .pe-one-of > span {
+  height: 96px;
+}
+.app .pe-crowd.few .pe-one-of img {
+  width: 92px;
+  height: 92px;
+}
+.app .dialog .alert {
+  margin-bottom: 22px;
+}
+.app .pe-pick {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+.app .pe-pick button {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: 2px;
+}
+.app .pe-pick .t3 {
+  margin-top: 12px;
+}
+.app .pe-pick [aria-pressed='true'] .t3 {
+  background: var(--brush) 0 100%/100% 7px no-repeat;
+  padding-bottom: 5px;
+}
+.app .pe-still {
+  border-bottom: 4px solid var(--ink);
+  display: grid;
+  place-items: end center;
+  height: 270px;
+}
+.app .pe-still img {
+  max-height: 200px;
+  max-width: 80%;
+}
+/* 회차가 지나가는 길 */
+.app .pe-way {
+  position: relative;
+}
+.app .pe-way::before {
+  content: '';
+  position: absolute;
+  left: 32px;
+  top: 30px;
+  bottom: 44px;
+  border-left: 3px solid var(--ink);
+}
+.app .pe-way li {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  padding: 14px 0;
+  position: relative;
+}
+.app .pe-way .hand .pe-post {
+  background: var(--paper) !important;
+  -webkit-mask: none;
+  mask: none;
+  border: 1.6px dashed var(--ink-3);
+}
+.app .pe-way .hand img {
+  display: none;
+}
+.app .pe-way .hand .pe-post::after {
+  content: '';
+  width: 26px;
+  height: 26px;
+  background: var(--ink-3);
+  -webkit-mask: var(--pe-pen) center/contain no-repeat;
+  mask: var(--pe-pen) center/contain no-repeat;
+}
+.app {
+  --pe-pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M1.5 22.6L3 16.8L14.8 5L19.4 9.3L7.6 21.1ZM3.6 20.4L6.2 19.8L4.1 17.8ZM16 3.9L18.7 1.4Q19.7.6 21.6 2.7Q23.5 4.6 22.6 5.7L20.4 8.2Z'/%3E%3C/svg%3E");
+}
+.app .pe-way .mute .pe-post {
+  filter: grayscale(1);
+  opacity: 0.5;
+  background: var(--paper-3) !important;
+}
+.app .pe-stop {
+  min-height: 56px;
+  text-align: left;
+}
+.app .pe-stop > * {
+  display: block;
+}
+.app .pe-stop .t3 {
+  display: inline;
+}
+.app .pe-stop[aria-pressed='true'] .t3 {
+  background: var(--brush) 0 100%/100% 7px no-repeat;
+  padding-bottom: 5px;
+}
+.app .pe-stop .meta {
+  margin-top: 6px;
+}
+/* 보낸 편지 */
+.app .pe-sents {
+  border-top: 2px solid var(--ink);
+}
+.app .pe-sent {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hair);
+  min-height: 110px;
+}
+.app .pe-sent .grow {
+  flex: 1;
+  min-width: 0;
+}
+.app .pe-sent .grow > .meta {
+  display: block;
+  margin-top: 6px;
+}
+.app .pe-sent.on .t3 {
+  background: var(--brush) 0 100%/100% 7px no-repeat;
+  padding-bottom: 5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.app .pe-got {
+  margin-top: 26px;
+}
+.app .pe-got .table {
+  --tg: 14px;
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.app .pe-got .face {
+  font-size: 15px;
+}
+.app .pe-got .body {
+  margin-top: 14px;
+  font-size: 17px;
+}
+.app .pe-none {
+  padding-top: 0;
+}
+.app .pe-none img {
+  max-width: 360px;
+  justify-self: end;
+}
+@container app (max-width:760px) {
+  .app {
+    .pe-top .lead {
+      font-size: 17px;
+      margin-top: 12px;
+    }
+    .pe-top .btn {
+      width: 100%;
+    }
+    main > .in > .pe-top + .tabs {
+      margin-top: 24px;
+    }
+    main > .in > .tabs + * {
+      margin-top: 28px;
+    }
+    .pe-left > * + * {
+      margin-top: 40px;
+    }
+    .pe-no {
+      padding-left: 40px;
+      display: block;
+    }
+    .pe-no > * {
+      display: block;
+    }
+    .pe-left .circle {
+      flex-wrap: wrap;
+    }
+    .pe-left .sec > .circle {
+      margin-inline: -10px;
+    }
+    .pe-left .circle button {
+      padding: 8px 13px;
+      font-size: 16.5px;
+    }
+    .pe-choose {
+      grid-template-columns: repeat(var(--few), minmax(0, 1fr));
+    }
+    .pe-choose:not(.lock) .pe-rest {
+      display: none;
+    }
+    .pe-choose.lock .pe-rest {
+      grid-column: span 2 !important;
+    }
+    .pe-crowd {
+      grid-template-columns: repeat(var(--few), minmax(0, 1fr));
+    }
+    .pe-crowd .pe-one-of > span {
+      height: 58px;
+    }
+    .pe-crowd .pe-one-of img {
+      width: 52px;
+      height: 54px;
+      max-width: 100%;
+    }
+    .pe-mail .t1 {
+      font-size: 25px;
+      margin: 58px 0 12px;
+    }
+    .pe-app-row {
+      grid-template-columns: 52px 1fr;
+      gap: 16px;
+    }
+    .pe-tiny {
+      width: 52px;
+      height: 62px;
+    }
+    .pe-way::before {
+      left: 25px;
+    }
+    .pe-way li {
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 2px 16px;
+      padding: 12px 0;
+    }
+    .pe-way .pe-post,
+    .pe-sent .pe-post {
+      width: 52px;
+      height: 62px;
+      align-self: start;
+    }
+    .pe-way .pe-side {
+      grid-column: 2;
+    }
+    .pe-sent {
+      gap: 4px 16px;
+      flex-wrap: wrap;
+      padding: 16px 0;
+      align-items: flex-start;
+    }
+    .pe-sent .grow {
+      flex: 1 1 calc(100% - 70px);
+    }
+    .pe-sent .mark {
+      margin-left: 68px;
+    }
+    .pe-none img {
+      max-width: 180px;
+      justify-self: start;
+    }
+  }
+}
+/* 아주 좁으면 받은 사람도 세 명씩 앉는다 */
+@container app (max-width:380px) {
+  .app {
+    .pe-got .table {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px 0;
+      --tg: 0px;
+    }
+    .pe-got .table .face {
+      --f: 58px;
+      display: grid;
+    }
+    .pe-got .table .face .pic,
+    .pe-got .table .face:first-child .pic {
+      width: 100%;
+      margin-inline: 0;
+      justify-items: center;
+    }
+    .pe-got .table .face:first-child > span:last-child {
+      justify-self: center;
+      width: auto;
+    }
+  }
+}

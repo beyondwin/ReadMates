@@ -1,0 +1,124 @@
+.app .lead-in.small:has(+ .asks) > img {
+  height: 226px;
+  margin: 0;
+}
+.app .asks {
+  border-top: 2px solid var(--ink);
+  margin-top: 0 !important;
+}
+.app .asker {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  padding: 34px 0 26px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .asker:last-child {
+  border: 0;
+}
+.app .asker > .face {
+  justify-self: start;
+  font-size: 17px;
+}
+.app .asker .face small {
+  display: inline;
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--ink-3);
+  margin-left: 5px;
+}
+.app .aq {
+  padding: 4px 0 10px;
+}
+.app .aq + .aq {
+  margin-top: 18px;
+  padding-top: 22px;
+  border-top: 1px dashed var(--hair-2);
+}
+.app .aq-t {
+  display: block;
+  font-size: 34px;
+  font-weight: 740;
+  line-height: 1.34;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.app .aq-m {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.app .aq-m .link {
+  font-size: 16px;
+}
+.app .asker.rest {
+  padding: 26px 0 22px;
+  align-items: center;
+}
+.app .asker.rest.many {
+  align-items: start;
+}
+.app .asker.rest.many .face small {
+  display: block;
+  margin: 0;
+}
+.app .asker.rest > .face {
+  width: 108px;
+}
+.app .aq-end {
+  margin-top: 0 !important;
+  border-top: 2px solid var(--ink);
+  padding-top: 28px;
+  display: grid;
+  gap: 20px;
+}
+@container app (max-width:760px) {
+  .app {
+    .lead-in.small:has(+ .asks) > img {
+      height: 104px;
+      right: 0;
+    }
+    .lead-in.small:has(+ .asks) > div {
+      padding-bottom: 128px;
+    }
+    .lead-in.small .btns .link {
+      min-height: 44px;
+    }
+    .asker {
+      grid-template-columns: 78px minmax(0, 1fr);
+      padding: 24px 0 14px;
+    }
+    .asker > .face {
+      font-size: 15px;
+      gap: 6px;
+    }
+    .asker .face small {
+      display: block;
+      margin: 0;
+      font-size: 14px;
+    }
+    .aq-t {
+      font-size: 22px;
+      line-height: 1.4;
+    }
+    .aq {
+      padding: 0 0 4px;
+    }
+    .aq + .aq {
+      margin-top: 10px;
+      padding-top: 16px;
+    }
+    .asker.rest {
+      padding: 20px 0 14px;
+    }
+    .asker.rest.many {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .asker.rest > .face {
+      width: 60px;
+    }
+  }
+}

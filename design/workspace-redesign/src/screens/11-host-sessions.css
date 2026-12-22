@@ -1,0 +1,235 @@
+.app .head-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px;
+}
+.app .head-line .btn {
+  margin-bottom: 10px;
+}
+.app .soft {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.app .now-s {
+  display: grid;
+  grid-template-columns: 132px auto 1fr auto;
+  gap: 36px;
+  align-items: center;
+  padding: 34px 0 10px;
+}
+.app .big-n {
+  font-size: 176px;
+  font-weight: 800;
+  line-height: 0.76;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+}
+.app .now-s .body {
+  margin-top: 2px;
+}
+.app .now-act {
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+}
+.app .led {
+  display: grid;
+  grid-template-columns: 52px 56px minmax(0, 1fr) 170px 140px 190px 20px;
+  gap: 22px;
+  align-items: center;
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.app .led .n {
+  font-size: 34px;
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.app .led .ti > * {
+  display: block;
+}
+.app .led :is(.day, .came) {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.app .led .who {
+  font-size: 16px;
+  color: var(--ink-3);
+  text-align: right;
+}
+.app .led .i {
+  width: 20px;
+  height: 20px;
+  transition: translate 0.16s;
+}
+.app .led:hover .i:last-child {
+  translate: 4px 0;
+}
+
+.app .finder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -6px;
+}
+.app .finder label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1.5px solid var(--ink);
+  width: 270px;
+}
+.app .finder input {
+  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.app .finder button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.app .finder .i {
+  width: 18px;
+  height: 18px;
+}
+.app .led-year {
+  font-size: 17px;
+  font-weight: 720;
+  color: var(--ink-3);
+  padding: 26px 0 8px;
+  border-bottom: 1px solid var(--hair);
+}
+@container app (max-width:1100px) {
+  .app {
+    .led {
+      grid-template-columns: 42px 56px minmax(0, 1fr) auto 20px;
+    }
+    .led .came {
+      display: none;
+    }
+    .led .who {
+      grid-column: 3;
+      grid-row: 2;
+      text-align: left;
+    }
+    .led .day {
+      grid-row: 1 / span 2;
+      grid-column: 4;
+    }
+    .led > .i {
+      grid-row: 1 / span 2;
+      grid-column: 5;
+    }
+    .led > :is(.n, .cover) {
+      grid-row: 1 / span 2;
+    }
+    .led .ti {
+      grid-row: 1;
+    }
+    .led {
+      row-gap: 2px;
+    }
+    .now-s {
+      grid-template-columns: auto auto 1fr;
+    }
+    .now-act {
+      grid-column: 3;
+      justify-items: start;
+    }
+    .big-n {
+      font-size: 130px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .sec > header:has(.finder) {
+      flex-wrap: wrap;
+    }
+    .finder {
+      width: 100%;
+    }
+    .finder label {
+      flex: 1;
+      width: auto;
+    }
+    .head-line {
+      display: block;
+    }
+    .head-line .btn {
+      margin: 24px 0 0;
+      width: 100%;
+    }
+    .now-s {
+      grid-template-columns: auto 1fr;
+      gap: 16px 20px;
+      padding: 24px 0 0;
+      align-items: start;
+    }
+    .big-n {
+      font-size: 92px;
+      grid-column: 1/-1;
+      position: absolute;
+      right: 21px;
+      opacity: 1;
+    }
+    .now-s {
+      position: relative;
+    }
+    .now-s .big-n {
+      right: 0;
+      top: 30px;
+      font-size: 64px;
+    }
+    .now-s .t1 {
+      font-size: 22px;
+      padding-right: 52px;
+    }
+    .now-s .t3 {
+      margin-top: 10px !important;
+      font-size: 16.5px;
+    }
+    .now-s .body {
+      display: none;
+    }
+    .now-act {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .led {
+      grid-template-columns: 30px 48px minmax(0, 1fr);
+      gap: 2px 14px;
+      padding: 14px 0;
+      align-items: start;
+    }
+    .led .n {
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    .led .cover {
+      --w: 48px;
+    }
+    .led > .i {
+      display: none;
+    }
+    .led :is(.day, .who) {
+      grid-column: 3;
+      grid-row: auto;
+      font-size: 15px;
+      color: var(--ink-3);
+    }
+    .led > :is(.n, .cover) {
+      grid-row: 1 / span 3;
+    }
+  }
+}
