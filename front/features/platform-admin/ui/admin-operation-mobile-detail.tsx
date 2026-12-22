@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   episodeElapsed,
-  hasSourceIssue,
+  queueCoverage,
   type OperationHistoryEvent,
   type AdminOperationsView,
+  type QueueCoverage,
 } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminOperationsInspector } from "./admin-operations-inspector";
 import { AdminOperationsQueue } from "./admin-operations-queue";
@@ -15,8 +16,11 @@ type Props = {
   detailLoading?: boolean;
   detailUnavailable?: boolean;
   permissionDenied?: boolean;
+  coverage?: QueueCoverage;
+  filtered?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
+  loadMoreFailed?: boolean;
   mobileSelection?: { caseId: string | null; onBack: () => void };
   onSelectCase: (caseId: string) => void;
   onLoadMore?: () => void;
@@ -29,8 +33,11 @@ export function AdminOperationMobileDetail({
   detailLoading = false,
   detailUnavailable = false,
   permissionDenied = false,
+  coverage = queueCoverage(view.sources),
+  filtered = false,
   hasNextPage = false,
   loadingMore = false,
+  loadMoreFailed = false,
   mobileSelection,
   onSelectCase,
   onLoadMore,
@@ -39,7 +46,7 @@ export function AdminOperationMobileDetail({
   const listContainerRef = useRef<HTMLDivElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const restoreSelectionRef = useRef(false);
-  const listScrollPositionRef = useRef({ left: 0, top: 0 });
+  const listScrollPositionRef = useRef<{ left: number; top: number } | null>(null);
   const detailCaseId = mobileSelection ? mobileSelection.caseId : localCaseId;
   const showDetail = detailCaseId !== null && view.selectedCase?.id === detailCaseId;
 
@@ -54,11 +61,8 @@ export function AdminOperationMobileDetail({
       ?.querySelector<HTMLElement>('[data-scroll-marker="selected"]');
     (selectedRow ?? listContainerRef.current)?.focus({ preventScroll: true });
     selectedRow?.scrollIntoView?.({ block: "nearest" });
-    window.scrollTo({
-      behavior: "auto",
-      left: listScrollPositionRef.current.left,
-      top: listScrollPositionRef.current.top,
-    });
+    // A detail opened by its address has no earlier list position to restore.
+    if (listScrollPositionRef.current) window.scrollTo({ behavior: "auto", ...listScrollPositionRef.current });
   }, [showDetail]);
 
   if (showDetail && view.selectedCase) {
@@ -93,7 +97,9 @@ export function AdminOperationMobileDetail({
   return (
     <div ref={listContainerRef} tabIndex={-1} className="admin-operation-mobile-detail">
       <AdminOperationsQueue
-        incomplete={hasSourceIssue(view.sources)}
+        coverage={coverage}
+        filtered={filtered}
+        loadMoreFailed={loadMoreFailed}
         items={view.items}
         selectedCaseId={view.selectedCaseId}
         onSelectCase={(caseId) => {

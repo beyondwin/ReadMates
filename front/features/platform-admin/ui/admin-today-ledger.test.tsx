@@ -14,6 +14,7 @@ const emptyView: AdminOperationsView = {
   selectedCaseId: null,
   selectionFellBack: false,
   sources: [],
+  countsUnknown: false,
   mobileSummary: {
     open: "미해결 0건",
     critical: "긴급 0건",

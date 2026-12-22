@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AdminOperationCase,
   AdminOperationCaseDetailResponse,
@@ -14,6 +14,7 @@ import {
   platformAdminOperationCasePagesQuery,
   platformAdminOperationCasesQuery,
 } from "@/features/platform-admin/queries/platform-admin-operations-queries";
+import { ReadMatesSessionExpiredError } from "@/shared/api/client";
 import { findUnnamedInteractiveElements } from "@/shared/testing/accessibility-checks";
 import { AdminTodayRoute } from "./admin-today-route";
 
@@ -486,6 +487,326 @@ describe("AdminTodayRoute", () => {
     );
     expect(screen.queryByRole("button", { name: "확인 처리" })).not.toBeInTheDocument();
   });
+});
+
+describe("when the queue cannot be refreshed", () => {
+  const failure = (status: number) => Object.assign(new Error(), { status });
+  const refresh = (client: QueryClient) =>
+    act(() => client.refetchQueries({ queryKey: adminOperationsKeys.lists() }));
+
+  it("keeps the last confirmed work readable but not writable until the list recovers", async () => {
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    await refresh(client);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/목록을 갱신하지 못했습니다.*19:00 기준/);
+    expect(screen.getByRole("button", { name: /알림 전달 실패/ })).toBeVisible();
+    expect(screen.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+    expect(screen.queryByText(/현재 역할은 상태 변경/)).toBeNull();
+    expect(screen.queryByText("전체 신호 정상")).toBeNull();
+
+    operationsApi.fetchList.mockResolvedValue(listResponse());
+    await userEvent.click(screen.getByRole("button", { name: "목록 다시 확인" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.queryByText(/목록을 갱신하지 못했습니다/)).toBeNull();
+  });
+
+  it("does not turn a stale empty list into a confirmed zero", async () => {
+    const client = freshClient();
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    renderRoute(client);
+    expect(await screen.findByText("미해결 업무가 없습니다.")).toBeVisible();
+
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    await refresh(client);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("목록을 갱신하지 못했습니다");
+    expect(screen.queryByText("미해결 업무가 없습니다.")).toBeNull();
+    expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeVisible();
+  });
+
+  it("hides cached work once access is denied", async () => {
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    operationsApi.fetchList.mockRejectedValue(failure(403));
+    await refresh(client);
+    expect(await screen.findByText(/현재 역할로 처리할 일을 확인할 수 없습니다/)).toBeVisible();
+    expect(screen.queryByRole("region", { name: "처리할 일 목록" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+  });
+
+  const cachedCases = (client: QueryClient) =>
+    client.getQueriesData({ queryKey: adminOperationsKeys.cases() }).filter(([, data]) => data !== undefined);
+  const expectNoCases = (client: QueryClient) => {
+    expect(cachedCases(client)).toEqual([]);
+    expect(screen.queryByRole("region", { name: "처리할 일 목록" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /알림 전달 실패/ })).toBeNull();
+  };
+
+  it.each([
+    ["403", failure(403)],
+    ["401", failure(401)],
+    ["an expired session", new ReadMatesSessionExpiredError()],
+  ])("does not bring revoked work back after %s until a new list is approved", async (_name, denial) => {
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    const detailReads = operationsApi.fetchDetail.mock.calls.length;
+
+    operationsApi.fetchList.mockRejectedValue(denial);
+    await refresh(client);
+    await screen.findByRole("button", { name: "다시 시도" });
+    expectNoCases(client);
+
+    const listError = () => client.getQueryState(adminOperationsKeys.pages())?.error;
+    // A 401 and a 503 share one message, so let the last result render before reading the screen.
+    const rendered = () => act(() => new Promise<void>(resolve => { setTimeout(resolve, 0); }));
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    await refresh(client);
+    expect(listError()).toMatchObject({ status: 503 });
+    await rendered();
+    expect(await screen.findByText(/처리할 일을 불러오지 못했습니다/)).toBeVisible();
+    expectNoCases(client);
+
+    operationsApi.fetchList.mockRejectedValue(new TypeError("Failed to fetch"));
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(listError()).toBeInstanceOf(TypeError));
+    await rendered();
+    expect(await screen.findByText(/처리할 일을 불러오지 못했습니다/)).toBeVisible();
+    expectNoCases(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(detailReads);
+
+    operationsApi.fetchList.mockResolvedValue(listResponse());
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(detailReads + 1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([
+    ["the same filter", "/admin/today?case=case-notification"],
+    ["another cached filter", "/admin/today?case=case-notification&state=open"],
+  ])("keeps revoked work hidden after returning to %s", async (_name, returnTo) => {
+    const client = seededClient();
+    const first = renderRoute(client, "/admin/today?case=case-notification");
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    operationsApi.fetchList.mockRejectedValue(failure(403));
+    await act(() => client.refetchQueries({ queryKey: adminOperationsKeys.pages(), exact: true }));
+    await screen.findByText(/현재 역할로 처리할 일을 확인할 수 없습니다/);
+    first.unmount();
+
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    const second = renderRoute(client, returnTo);
+    expectNoCases(client);
+    expect(await screen.findByText(/처리할 일을 불러오지 못했습니다/)).toBeVisible();
+    expectNoCases(client);
+    second.unmount();
+
+    onlineManager.setOnline(false);
+    try {
+      renderRoute(client, returnTo);
+      expect(await screen.findByText("처리할 일을 불러오는 중입니다.")).toBeVisible();
+      expectNoCases(client);
+      operationsApi.fetchList.mockResolvedValue(listResponse());
+    } finally {
+      act(() => onlineManager.setOnline(true));
+    }
+    expect(await screen.findByRole("region", { name: "처리할 일 상세" })).toBeVisible();
+  });
+
+  it("recovers an unselected list without a leftover permission notice", async () => {
+    const client = freshClient();
+    renderRoute(client);
+    await screen.findByRole("region", { name: "처리할 일 목록" });
+    operationsApi.fetchList.mockRejectedValue(failure(403));
+    await refresh(client);
+    await screen.findByText(/현재 역할로 처리할 일을 확인할 수 없습니다/);
+
+    operationsApi.fetchList.mockResolvedValue(listResponse());
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps loaded rows and actions when only the next page fails", async () => {
+    let failing = true;
+    operationsApi.fetchList.mockImplementation(async (filter: { cursor?: string }) => {
+      if (!filter.cursor) return { ...listResponse(), nextCursor: "next" };
+      if (failing) throw failure(503);
+      return listResponse([operationCase({ id: "case-second" })]);
+    });
+    renderRoute(freshClient(), "/admin/today?case=case-notification");
+    await userEvent.click(await screen.findByRole("button", { name: "처리할 일 더 보기" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("다음 업무를 불러오지 못했습니다.");
+    expect(screen.getByRole("button", { name: /알림 전달 실패/ })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.queryByText(/목록을 갱신하지 못했습니다/)).toBeNull();
+
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /알림 전달 실패/ })).toHaveLength(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not let the next page lift the block on a stale first page", async () => {
+    let failing = false;
+    operationsApi.fetchList.mockImplementation(async (filter: { cursor?: string }) => {
+      if (filter.cursor) return listResponse([operationCase({ id: "case-second" })]);
+      if (failing) throw failure(503);
+      return { ...listResponse(), nextCursor: "next" };
+    });
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "처리할 일 더 보기" })).toBeEnabled();
+
+    failing = true;
+    await refresh(client);
+    expect(await screen.findByText(/목록을 갱신하지 못했습니다/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "처리할 일 더 보기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "목록 다시 확인" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /알림 전달 실패/ })).toHaveLength(2));
+  });
+
+  it("loads another listed case for reading while the list is stale", async () => {
+    const other = operationCase({ id: "case-other" });
+    operationsApi.fetchList.mockResolvedValue(listResponse([operationCase(), other]));
+    operationsApi.fetchDetail.mockImplementation(async (id: string) =>
+      detailResponse(id === other.id ? other : operationCase()));
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    await refresh(client);
+    await screen.findByText(/목록을 갱신하지 못했습니다/);
+
+    await userEvent.click(screen.getByRole("button", { name: /알림 전달 실패/, pressed: false }));
+
+    await waitFor(() => expect(screen.getByRole("region", { name: "처리할 일 상세" }))
+      .toHaveTextContent("신호가 처음 감지됨"));
+    expect(operationsApi.fetchDetail).toHaveBeenLastCalledWith(other.id);
+    expect(screen.queryByText("최신 상태를 확인하고 있습니다.")).toBeNull();
+    expect(screen.getByText("목록을 다시 확인한 뒤 상태를 변경할 수 있습니다.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+
+    operationsApi.fetchList.mockResolvedValue(listResponse([operationCase(), other]));
+    await userEvent.click(screen.getByRole("button", { name: "목록 다시 확인" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+  });
+
+  it.each([
+    [401, /요청한 업무를 열 수 없습니다/],
+    [403, /요청한 업무를 열 수 없습니다/],
+    [404, /요청한 업무를 열 수 없습니다/],
+    [503, /업무를 불러오지 못했습니다/],
+  ])("reports a failed detail (%s) while the list is stale", async (status, message) => {
+    operationsApi.fetchList.mockResolvedValue(listResponse([operationCase(), operationCase({ id: "case-other" })]));
+    operationsApi.fetchDetail.mockImplementation(async (id: string) => {
+      if (id === "case-other") throw failure(status);
+      return detailResponse();
+    });
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    operationsApi.fetchList.mockRejectedValue(failure(503));
+    await refresh(client);
+    await screen.findByText(/목록을 갱신하지 못했습니다/);
+
+    await userEvent.click(screen.getByRole("button", { name: /알림 전달 실패/, pressed: false }));
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+  });
+});
+
+describe("the next step of a single case", () => {
+  const nextStep = "알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.";
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("stays on the selected row after returning from the mobile detail", async () => {
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    renderRoute(freshClient());
+    const row = await screen.findByRole("button", { name: /알림 전달 실패/ });
+    expect(row).toHaveTextContent(nextStep);
+
+    await userEvent.click(row);
+    await userEvent.click(await screen.findByRole("button", { name: "목록으로" }));
+
+    const returned = screen.getByRole("button", { name: /알림 전달 실패/, pressed: true });
+    expect(returned).toHaveFocus();
+    expect(returned).toHaveTextContent(nextStep);
+    expect(screen.getByLabelText("current location")).toHaveTextContent("case=case-notification");
+  });
+
+  it("is not repeated on the desktop row beside the open detail", async () => {
+    renderRoute(freshClient(), "/admin/today?case=case-notification");
+    expect(await screen.findByRole("region", { name: "처리할 일 상세" })).toHaveTextContent(nextStep);
+    expect(screen.getByRole("button", { name: /알림 전달 실패/, pressed: true })).not.toHaveTextContent(nextStep);
+  });
+});
+
+it("does not report a filtered zero as normal when that source is not collected", async () => {
+  const disabled = { ...operationCase().source, sourceType: "CLOSING_RISK" as const, status: "DISABLED" as const, authoritative: false };
+  operationsApi.fetchList.mockResolvedValue({ ...listResponse([]), sources: [operationCase().source, disabled] });
+  renderRoute(freshClient(), "/admin/today?state=open&source=closing_risk");
+  expect(await screen.findByText("정보를 수집하지 못해 처리할 일이 있는지 알 수 없습니다.")).toBeVisible();
+});
+
+it("keeps the global count when only the filtered source is not collected", async () => {
+  const failed = { ...operationCase().source, sourceType: "AI_JOB" as const, status: "UNAVAILABLE" as const, authoritative: false };
+  operationsApi.fetchList.mockResolvedValue({ ...listResponse([]), sources: [operationCase().source, failed] });
+  renderRoute(freshClient(), "/admin/today?state=open&source=ai_job");
+  expect(await screen.findByText("건수 확인 불가")).toBeVisible();
+  const scopes = screen.getByRole("group", { name: "처리할 일 요약" });
+  expect(scopes).toHaveTextContent("확인된 업무 기준");
+  expect(scopes).toHaveTextContent("미해결 0건");
+});
+
+it("keeps the quick filters usable without a count when nothing is collected", async () => {
+  const user = userEvent.setup();
+  operationsApi.fetchList.mockResolvedValue({
+    ...listResponse([]),
+    counts: { open: 0, critical: 0, assignedToMe: 0, snoozed: 0 },
+    sources: [{ ...operationCase().source, status: "UNAVAILABLE", authoritative: false }],
+  });
+  renderRoute(freshClient());
+
+  const scopes = await screen.findByRole("group", { name: "처리할 일 요약" });
+  expect(scopes).toHaveTextContent("건수 확인 불가");
+  expect(scopes).not.toHaveTextContent(/\d건/);
+  expect(screen.getByRole("button", { name: "미해결" })).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["내 담당", "보류", "긴급"]) {
+    await user.click(await screen.findByRole("button", { name }));
+    await waitFor(() => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true"));
+  }
+  expect(operationsApi.fetchList).toHaveBeenLastCalledWith({
+    states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"], severities: ["CRITICAL"],
+  });
+});
+
+it("does not send a platform-wide delivery failure to a club", async () => {
+  renderRoute(freshClient());
+  const row = await screen.findByRole("button", { name: /알림 전달 실패·재처리 확인/ });
+  expect(row).toHaveTextContent("플랫폼");
+  expect(row).toHaveTextContent("알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.");
+  expect(row).not.toHaveTextContent("이 클럽");
 });
 
 it("shows the current incident age from the server list and matching detail only", async () => {

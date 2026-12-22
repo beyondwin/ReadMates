@@ -145,6 +145,51 @@ describe("HostSessionLedger", () => {
     expect(screen.getByRole("link", { name: "29회차 보기·수정" })).toBeInTheDocument();
   });
 
+  it.each([
+    ["the applied conditions", { ...filters, needsAttention: true }, "/app/host/sessions?needsAttention=true"],
+    ["the full list", filters, "/app/host/sessions"],
+  ] as const)("returns from a session to %s in both layouts", (_case, applied, href) => {
+    const states = new Map<string, unknown>();
+    const { container } = render(
+      <HostSessionLedger
+        items={items}
+        filters={applied}
+        nextCursor={null}
+        loadingMore={false}
+        onFiltersChange={vi.fn()}
+        onLoadMore={vi.fn()}
+        LinkComponent={({ to, state, children, ...props }) => {
+          states.set(`${props.className}:${to}`, state);
+          return <a {...props} href={to}>{children}</a>;
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "표로 보기" }));
+
+    const target = "/app/host/sessions/session-28/edit";
+    for (const className of ["nr-ledger-link", "nr-ledger-action"]) {
+      expect(container.querySelector(`.${className}`)).toHaveAttribute("href", target);
+      expect(states.get(`${className}:${target}`)).toEqual({
+        readmatesReturnTo: href,
+        readmatesReturnLabel: "회차 관리로",
+      });
+    }
+  });
+
+  it("does not write the return state into the fallback anchor", () => {
+    render(
+      <HostSessionLedger
+        items={items}
+        filters={filters}
+        nextCursor={null}
+        loadingMore={false}
+        onFiltersChange={vi.fn()}
+        onLoadMore={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "28회차 초안 열기" })).not.toHaveAttribute("state");
+  });
+
   it("loads the next cursor page without replacing the current rows", async () => {
     const user = userEvent.setup();
     const onLoadMore = vi.fn();

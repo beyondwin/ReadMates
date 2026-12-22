@@ -24,6 +24,7 @@ import {
 import {
   currentSessionKeys,
   currentSessionQuery,
+  invalidateChangedCurrentSession,
   invalidateCurrentSession,
   useSaveCurrentSessionCheckinMutation,
   useSaveCurrentSessionLongReviewMutation,
@@ -116,6 +117,26 @@ describe("current session query keys", () => {
     expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
     expect(client.getQueryData(selectedKey)).toEqual({ currentSession: { sessionId: "session-7" } });
     expect(client.getQueryData(otherKey)).toEqual({ currentSession: { sessionId: "session-9" } });
+  });
+
+  it.each([
+    { name: "closed", cached: "session-7", observed: null, invalidated: true },
+    { name: "opened", cached: null, observed: "session-7", invalidated: true },
+    { name: "replaced", cached: "session-7", observed: "session-8", invalidated: true },
+    { name: "unchanged", cached: "session-7", observed: "session-7", invalidated: false },
+    { name: "still absent", cached: null, observed: null, invalidated: false },
+  ])("invalidates only the observed club when its meeting is $name", async ({ cached, observed, invalidated }) => {
+    const meeting = (sessionId: string | null) => ({ currentSession: sessionId ? { sessionId } : null });
+    const { client } = createWrapper();
+    const selectedKey = currentSessionKeys.current({ clubSlug: "reading-sai" });
+    const otherKey = currentSessionKeys.current({ clubSlug: "other-club" });
+    client.setQueryData(selectedKey, meeting(cached));
+    client.setQueryData(otherKey, meeting("session-9"));
+
+    await invalidateChangedCurrentSession(client, meeting(observed), { clubSlug: "reading-sai" });
+
+    expect(client.getQueryState(selectedKey)?.isInvalidated).toBe(invalidated);
+    expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
   });
 });
 

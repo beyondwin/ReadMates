@@ -434,6 +434,164 @@ describe("HostDashboard", () => {
     expect(container.querySelector(".nr-draft-lead")).toBeNull();
   });
 
+  it("links to the started session until its details arrive", async () => {
+    const user = userEvent.setup();
+    const draft = { ...draftHostSessions.items[0], date: "2099-01-01" };
+    const props = {
+      data: dashboard,
+      hostSessions: { items: [draft], nextCursor: null },
+      actions,
+    };
+    const { container, rerender } = render(<HostDashboard {...props} current={{ currentSession: null }} />);
+    const mobile = container.querySelector(".rm-host-dashboard-mobile") as HTMLElement;
+    const desktop = container.querySelector(".rm-host-dashboard-desktop") as HTMLElement;
+
+    await user.click(within(mobile).getByRole("button", { name: "이 모임 시작" }));
+    await waitFor(() => expect(container.querySelector(".nr-draft-lead")).toBeNull());
+
+    const cards = [
+      within(mobile).getByRole("article", { name: "이번 모임 요약" }),
+      within(desktop).getByRole("article", { name: "이번 모임" }),
+    ];
+    for (const card of cards) {
+      expect(await within(card).findByRole("link", { name: "모임 편집" }))
+        .toHaveAttribute("href", "/app/host/sessions/session-next/edit");
+      expect(within(card).queryByRole("link", { name: "새 모임 만들기" })).not.toBeInTheDocument();
+      expect(card).not.toHaveTextContent(/열린 모임(이)? 없/);
+    }
+    for (const view of [mobile, desktop]) {
+      expect(view).not.toHaveTextContent("새 모임을 열어 주세요");
+      expect(view).not.toHaveTextContent("모임 필요");
+    }
+
+    rerender(<HostDashboard {...props} current={{
+      currentSession: { ...currentSession.currentSession, sessionId: "session-next" },
+    }} />);
+    expect(within(mobile).getByRole("link", { name: "모임 정보 열기" }))
+      .toHaveAttribute("href", "/app/host/sessions/session-next/edit");
+    expect(within(mobile).queryByRole("link", { name: "모임 편집" })).not.toBeInTheDocument();
+  });
+
+  describe("after a started session is no longer current", () => {
+    const draft = draftHostSessions.items[0];
+    const drafts = {
+      items: [
+        { ...draft, date: "2099-01-01" },
+        { ...draft, sessionId: "session-after", sessionNumber: 9, date: "2099-04-01", bookTitle: "그 다음 책" },
+      ],
+      nextCursor: null,
+    } satisfies HostDashboardProps["hostSessions"];
+    const none = { currentSession: null };
+    const currentWith = (sessionId: string) => ({
+      currentSession: { ...currentSession.currentSession, sessionId },
+    });
+    const views = (container: HTMLElement) => ({
+      mobile: container.querySelector(".rm-host-dashboard-mobile") as HTMLElement,
+      desktop: container.querySelector(".rm-host-dashboard-desktop") as HTMLElement,
+    });
+
+    function expectNextDraftReady(container: HTMLElement) {
+      const { mobile, desktop } = views(container);
+      for (const card of [
+        within(mobile).getByRole("article", { name: "이번 모임 요약" }),
+        within(desktop).getByRole("article", { name: "이번 모임" }),
+      ]) {
+        expect(card.querySelector(".nr-draft-lead")).toHaveTextContent("그 다음 책");
+        expect(within(card).getByRole("button", { name: "이 모임 시작" })).toBeEnabled();
+        expect(within(card).getByRole("link", { name: "새 모임 만들기" })).toBeInTheDocument();
+        expect(within(card).getByRole("link", { name: "모임 편집" }))
+          .toHaveAttribute("href", "/app/host/sessions/session-after/edit");
+      }
+      expect(container).not.toHaveTextContent("모임이 열렸습니다");
+      expect(container).not.toHaveTextContent("이번 모임을 시작했습니다.");
+      expect(container.querySelector('a[href*="session-next"]')).toBeNull();
+    }
+
+    it.each([
+      ["the started session", "session-next"],
+      ["another session", "session-9"],
+    ])("allows the next start once %s was confirmed and closed elsewhere", async (_case, confirmedId) => {
+      const user = userEvent.setup();
+      const openSession = vi.fn().mockResolvedValue(undefined);
+      const props = { data: dashboard, hostSessions: drafts, actions: { ...actions, openSession } };
+      const { container, rerender } = render(<HostDashboard {...props} current={none} />);
+      const { mobile } = views(container);
+
+      await user.click(within(mobile).getByRole("button", { name: "이 모임 시작" }));
+      await waitFor(() => expect(container.querySelector(".nr-draft-lead")).toBeNull());
+      expect(within(mobile).getByRole("link", { name: "모임 편집" }))
+        .toHaveAttribute("href", "/app/host/sessions/session-next/edit");
+
+      rerender(<HostDashboard {...props} current={currentWith(confirmedId)} />);
+      expect(within(mobile).getByRole("link", { name: "모임 정보 열기" }))
+        .toHaveAttribute("href", `/app/host/sessions/${confirmedId}/edit`);
+
+      rerender(<HostDashboard {...props} current={none} />);
+      expectNextDraftReady(container);
+
+      await user.click(within(mobile).getByRole("button", { name: "이 모임 시작" }));
+      expect(openSession).toHaveBeenLastCalledWith("session-after");
+      await waitFor(() => expect(container.querySelector(".nr-draft-lead")).toBeNull());
+      expect(within(mobile).getByRole("link", { name: "모임 편집" }))
+        .toHaveAttribute("href", "/app/host/sessions/session-after/edit");
+    });
+
+    it("does not revive a session that was confirmed and closed before the start settled", async () => {
+      const user = userEvent.setup();
+      let settle!: () => void;
+      const openSession = vi.fn(() => new Promise<undefined>((resolve) => {
+        settle = () => resolve(undefined);
+      }));
+      const props = { data: dashboard, hostSessions: drafts, actions: { ...actions, openSession } };
+      const { container, rerender } = render(<HostDashboard {...props} current={none} />);
+
+      await user.click(within(views(container).mobile).getByRole("button", { name: "이 모임 시작" }));
+      rerender(<HostDashboard {...props} current={currentWith("session-next")} />);
+      rerender(<HostDashboard {...props} current={none} />);
+      settle();
+
+      await waitFor(() => expectNextDraftReady(container));
+    });
+  });
+
+  it.each([
+    ["before the meeting", "2099-01-01", "UNKNOWN", null],
+    ["after the meeting with attendance left", "2000-01-01", "UNKNOWN", "출석 확인"],
+    ["after attendance is confirmed", "2000-01-01", "ATTENDED", "마감과 공개"],
+  ] as const)("marks one existing step %s", (_case, date, attendanceStatus, expected) => {
+    const session = currentSession.currentSession;
+    const { container } = render(
+      <HostDashboard
+        data={dashboard}
+        current={{ currentSession: {
+          ...session,
+          date,
+          attendees: session.attendees.map((attendee) => ({ ...attendee, attendanceStatus })),
+        } }}
+        hostSessions={hostSessions}
+        actions={actions}
+      />,
+    );
+
+    const navigations = screen.getAllByRole("navigation", { name: "이번 모임 운영" });
+    expect(navigations).toHaveLength(2);
+    for (const navigation of navigations) {
+      const steps = within(navigation);
+      const marked = navigation.querySelectorAll("[aria-current='step']");
+      const headings = steps.getAllByRole("heading").map((heading) => heading.textContent);
+
+      expect(marked).toHaveLength(expected ? 1 : 0);
+      if (expected) expect(marked[0]).toHaveTextContent(expected);
+      expect(headings[0]).toContain(expected ? "진행과 마감" : "모임 전");
+      expect(steps.getAllByRole("link", { name: /출석 확인/ })).toHaveLength(1);
+      expect(steps.getByRole("link", { name: /마감과 공개/ }))
+        .toHaveAttribute("href", "/app/host/sessions/session-9/closing");
+      expect(steps.getByRole("link", { name: /출석 확인/ }))
+        .toHaveAttribute("href", "/app/host/sessions/session-9/edit?section=attendance");
+    }
+    expect(findUnnamedInteractiveElements(container)).toEqual([]);
+  });
+
   it("keeps the previous session state and names the failed start operation", async () => {
     const user = userEvent.setup();
     const failingActions = {

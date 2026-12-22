@@ -1501,13 +1501,15 @@ describe("HostDashboard", () => {
     );
     expect(current.currentSession?.myCheckin).not.toHaveProperty("note");
     expect(current.currentSession?.board).not.toHaveProperty("checkins");
-    expect(mobile.getByText("질문").parentElement).toHaveTextContent("2/10");
-    expect(mobile.getByText("읽기").parentElement).toHaveTextContent("1/2");
+    expect(mobile.getByText("참석 예정").parentElement).toHaveTextContent("1/2");
+    expect(mobile.getByText("출석").parentElement).toHaveTextContent("0/2");
+    expect(mobile.getByText("질문").parentElement?.textContent).toBe("질문2개");
+    expect(mobile.queryByText("읽기")).not.toBeInTheDocument();
     for (const value of container.querySelectorAll(".rm-host-dashboard-mobile__session-metrics dd")) {
       expect(value).toHaveClass("ledger-number");
     }
     const noResponseSummary = Array.from(mobileSessionCard.querySelectorAll("p")).find(
-      (paragraph) => paragraph.textContent === "미응답 1명",
+      (paragraph) => paragraph.textContent === "참석 의사 미응답 1명",
     );
     expect(noResponseSummary).toBeDefined();
     expect(noResponseSummary).not.toHaveTextContent("참석 1명");
@@ -1547,8 +1549,10 @@ describe("HostDashboard", () => {
     expect(desktop.queryByRole("group", { name: /No.07 · 이번 모임 · 준비 중 · D-3/ })).not.toBeInTheDocument();
     expect(desktop.getByRole("heading",{name:"이번 모임 · 온라인"})).toBeInTheDocument();
     expect(desktop.getByText("2026.05.20 20:00–22:00")).toBeInTheDocument();
-    expect(desktop.getByText("질문").parentElement).toHaveTextContent("2/10");
-    expect(desktop.getByText("읽기").parentElement).toHaveTextContent("1/2");
+    expect(desktop.getByText("참석 예정").parentElement).toHaveTextContent("1/2");
+    expect(desktop.getByText("출석").parentElement).toHaveTextContent("0/2");
+    expect(desktop.getByText("질문").parentElement?.textContent).toBe("질문2개");
+    expect(desktop.queryByText("읽기")).not.toBeInTheDocument();
     for (const value of container.querySelectorAll(".rm-host-current__metrics dd")) {
       expect(value).toHaveClass("ledger-number");
     }
@@ -1559,7 +1563,7 @@ describe("HostDashboard", () => {
     const desktopSessionFooter = container.querySelector(
       ".rm-host-dashboard-desktop .rm-host-current__footer",
     );
-    expect(desktopSessionFooter).toHaveTextContent("참석 1명 · 미응답 1명");
+    expect(desktopSessionFooter).toHaveTextContent("참석 예정 1명 · 미응답 1명");
     expect(
       Array.from(desktopSessionFooter!.querySelectorAll(".ledger-number")).map((number) => number.textContent),
     ).toEqual(["1", "1"]);
@@ -1626,6 +1630,36 @@ describe("HostDashboard", () => {
     const desktop = getDesktopView(container);
 
     expect(screen.queryByText("-1명 미작성")).not.toBeInTheDocument();
-    expect(desktop.getByText("읽기").parentElement).toHaveTextContent("1/2");
+    expect(desktop.getByText("진행률 미작성").parentElement).toHaveTextContent("0");
+    expect(desktop.getByText("진행률 미작성").parentElement).not.toHaveTextContent("-1");
+  });
+
+  it("separates confirmed attendance from RSVP and leaves removed members out", () => {
+    const session = current.currentSession!;
+    const [host, member] = session.attendees;
+    const { container } = render(
+      <HostDashboardForTest
+        auth={hostAuth}
+        current={{
+          currentSession: {
+            ...session,
+            attendees: [
+              { ...host, rsvpStatus: "NO_RESPONSE", attendanceStatus: "ATTENDED", participationStatus: "ACTIVE" },
+              { ...member, rsvpStatus: "NO_RESPONSE", attendanceStatus: "UNKNOWN", participationStatus: "REMOVED" },
+            ],
+          },
+        }}
+        data={emptyDashboard}
+      />,
+    );
+
+    for (const view of [getDesktopView(container), getMobileView(container)]) {
+      expect(view.getByText("참석 예정").parentElement).toHaveTextContent("0/1");
+      expect(view.getByText("출석").parentElement).toHaveTextContent("1/1");
+      expect(view.getByRole("link", { name: /참석 의사 미응답자에게 공지/ })).toHaveTextContent("1명");
+      expect(view.getByText(/참석 예정 0명 · 미응답 1명/)).toBeInTheDocument();
+    }
+    expect(container.querySelector(".rm-host-dashboard-mobile__session-note"))
+      .toHaveTextContent("참석 의사 미응답 1명");
   });
 });

@@ -3,7 +3,7 @@ export type AdminCommandStatusProps =
       state: "ready";
       sourceStatusLabel: string;
       degraded?: boolean;
-      openCount: number;
+      openCount: number | null;
       generatedAtLabel: string;
     }
   | { state: "loading" }
@@ -36,7 +36,9 @@ export function AdminCommandStatus(props: AdminCommandStatusProps) {
     >
       <span className="admin-command-status__source">{props.sourceStatusLabel}</span>
       <Separator />
-      <span>{isDegraded ? "확인된" : "전체"} 미해결 {props.openCount}건</span>
+      <span>{props.openCount === null
+        ? "미해결 건수 확인 불가"
+        : `${isDegraded ? "확인된" : "전체"} 미해결 ${props.openCount}건`}</span>
       <Separator />
       <span>{props.generatedAtLabel} 기준</span>
     </div>

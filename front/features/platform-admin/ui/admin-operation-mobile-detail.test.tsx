@@ -60,6 +60,7 @@ function operationsView(
     selectedCaseId: selectedCase?.id ?? null,
     selectionFellBack: false,
     sources: [],
+    countsUnknown: false,
     mobileSummary: {
       open: `활성 ${items.length}건`,
       critical: "긴급 0건",
@@ -169,6 +170,27 @@ describe("AdminOperationMobileDetail", () => {
     expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+});
+
+it("returns to the selected row instead of the page top when the detail was opened by its address", async () => {
+  vi.mocked(window.scrollTo).mockClear();
+  const item = operationCase();
+  function Harness() {
+    const [caseId, setCaseId] = useState<string | null>(item.id);
+    return (
+      <AdminOperationMobileDetail
+        view={operationsView(item)}
+        history={[]}
+        lifecycleControls={null}
+        mobileSelection={{ caseId, onBack: () => setCaseId(null) }}
+        onSelectCase={setCaseId}
+      />
+    );
+  }
+  render(<MemoryRouter><Harness /></MemoryRouter>);
+  await userEvent.click(screen.getByRole("button", { name: "목록으로" }));
+  expect(screen.getByRole("button", { name: /긴 한글 처리할 일 제목/ })).toHaveFocus();
+  expect(window.scrollTo).not.toHaveBeenCalled();
 });
 
 it("keeps the original opening after snooze expiry and shows it only in mobile detail", async () => {

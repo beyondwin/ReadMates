@@ -30,7 +30,10 @@ const session: HostDashboardCurrentSession = {
   myCheckin: {
     readingProgress: 62,
   },
-  attendees: [{ rsvpStatus: "NO_RESPONSE" }, { rsvpStatus: "GOING" }],
+  attendees: [
+    { rsvpStatus: "NO_RESPONSE", attendanceStatus: "ATTENDED" },
+    { rsvpStatus: "GOING", attendanceStatus: "UNKNOWN" },
+  ],
   board: {
     questions: [{ priority: 1 }, { priority: 2 }],
   },
@@ -69,15 +72,17 @@ describe("host dashboard model", () => {
       tone: "accent",
     });
     expect(getHostDashboardSessionMetrics(session)).toEqual([
-      ["참석", "1/2"],
-      ["읽기", "1/2"],
-      ["질문", "2/10"],
+      ["참석 예정", "1/2"],
+      ["출석", "1/2"],
+      ["질문", "2개"],
     ]);
   });
 
-  it("derives the reading metric from myCheckin only", () => {
-    expect(getHostDashboardSessionMetrics({ ...session, myCheckin: null })).toContainEqual(["읽기", "0/2"]);
-    expect(getHostDashboardSessionMetrics(session)).toContainEqual(["읽기", "1/2"]);
+  it("does not present myCheckin as group reading progress", () => {
+    const metrics = getHostDashboardSessionMetrics(session);
+
+    expect(metrics.map(([label]) => label)).not.toContain("읽기");
+    expect(getHostDashboardSessionMetrics({ ...session, myCheckin: null })).toEqual(metrics);
   });
 
   it("changes the draft day at midnight in Seoul", () => {

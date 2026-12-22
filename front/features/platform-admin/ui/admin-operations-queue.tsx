@@ -1,25 +1,47 @@
 import { ReaderIcon } from "@readmates/design-system";
 import { AdminClubNames } from "./admin-club-names";
 import { useContext, useState } from "react";
-import { formatOperationTime, formatObservationTime, type AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import {
+  formatOperationTime,
+  formatObservationTime,
+  type AdminOperationCaseView,
+  type QueueCoverage,
+} from "@/features/platform-admin/model/platform-admin-operations-model";
 
 type Props = {
   items: readonly AdminOperationCaseView[];
   selectedCaseId: string | null;
+  detailOpen?: boolean;
   onSelectCase: (caseId: string) => void;
-  incomplete?: boolean;
+  coverage?: QueueCoverage;
+  filtered?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
+  loadMoreFailed?: boolean;
   onLoadMore?: () => void;
 };
+
+const SOURCE_ISSUE_LABELS: Record<string, string> = {
+  PARTIAL: "일부 확인 불가",
+  DISABLED: "정보 수집 꺼짐",
+};
+
+function emptyMessage(coverage: QueueCoverage, filtered: boolean) {
+  if (coverage === "unknown") return "정보를 수집하지 못해 처리할 일이 있는지 알 수 없습니다.";
+  if (coverage === "partial") return "확인된 범위에서 조건에 맞는 항목이 없습니다.";
+  return filtered ? "현재 조건에 맞는 처리할 일이 없습니다." : "미해결 업무가 없습니다.";
+}
 
 export function AdminOperationsQueue({
   items,
   selectedCaseId,
+  detailOpen = false,
   onSelectCase,
-  incomplete = false,
+  coverage = "complete",
+  filtered = false,
   hasNextPage = false,
   loadingMore = false,
+  loadMoreFailed = false,
   onLoadMore,
 }: Props) {
   const names = useContext(AdminClubNames);
@@ -28,13 +50,17 @@ export function AdminOperationsQueue({
   const excluded = ended.filter((item) => item.outOfScope).length;
   const resolved = ended.length - excluded;
   const shortList = !expanded && !selectedCaseId && items.length > 3;
+  const loadedCount = `${coverage === "complete" ? "" : "확인된 "}${items.length}${hasNextPage ? "+" : ""}건`;
+  // A lone case can be judged from the list. An open detail beside it already shows this text.
+  const nextStep = items.length === 1 && !hasNextPage && !detailOpen && items[0].state !== "RESOLVED"
+    ? items[0].summary.description : null;
   return (
     <section className="admin-operations-queue" aria-label="처리할 일 목록">
       <div className="admin-operations-queue__header" data-history={ended.length > 0}>
         <h2 className="h3">{ended.length ? "처리 현황" : "처리할 일"}</h2>
         <span>{ended.length
           ? `조회 ${items.length}건 · 해결 ${resolved}건${excluded ? " · 대상 제외 " + excluded + "건" : ""}${hasNextPage ? " · 다음 페이지 있음" : ""}`
-          : `${items.length}${hasNextPage ? "+" : ""}건`}</span>
+          : !items.length && coverage === "unknown" ? "건수 확인 불가" : loadedCount}</span>
         {items.length > 3 && !selectedCaseId && (
           <button type="button" className="nr-show-cases" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>
@@ -44,9 +70,7 @@ export function AdminOperationsQueue({
       </div>
 
       {items.length === 0 ? (
-        <p className="admin-operations-queue__empty">
-          {incomplete ? "확인된 범위에서 조건에 맞는 항목이 없습니다." : "현재 조건에 맞는 처리할 일이 없습니다."}
-        </p>
+        <p className="admin-operations-queue__empty">{emptyMessage(coverage, filtered)}</p>
       ) : (
         <div className="admin-operations-queue__list">
           <div className="nr-case-columns" aria-hidden="true"><span>시각</span><span>항목</span><span>대상 클럽</span><span>처리 상태</span></div>
@@ -79,11 +103,13 @@ export function AdminOperationsQueue({
                   <span aria-hidden="true">{formatOperationTime(item.lastObservedAt)}</span>
                 </time>
                 {item.source.status !== "AVAILABLE" && (
-                  <span>{item.source.status === "DISABLED" ? "정보 수집 꺼짐" : "현재 상태 확인 불가"}</span>
+                  <span>{SOURCE_ISSUE_LABELS[item.source.status] ?? "현재 상태 확인 불가"}</span>
                 )}
               </span>
               <span className="nr-case-reason">
-                {item.state === "RESOLVED" ? "처리 이력" : item.closingLabel ?? item.impactLabel}
+                {item.state === "RESOLVED" ? "처리 이력"
+                  : !nextStep?.startsWith(item.closingLabel ?? item.impactLabel) && (item.closingLabel ?? item.impactLabel)}
+                {nextStep && <span className="nr-case-next">{nextStep}</span>}
                 {item.state === "SNOOZED" && item.snoozedUntil && (
                   <time className="nr-case-deadline" dateTime={item.snoozedUntil}>
                     보류 종료 {formatObservationTime(item.snoozedUntil)}
@@ -97,6 +123,9 @@ export function AdminOperationsQueue({
               </span>
             </button>
           ))}
+          {!shortList && loadMoreFailed && !loadingMore && (
+            <p className="nr-case-result" role="alert">다음 업무를 불러오지 못했습니다.</p>
+          )}
           {!shortList && hasNextPage && onLoadMore ? (
             <button
               type="button"

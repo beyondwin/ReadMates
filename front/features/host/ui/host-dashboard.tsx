@@ -20,9 +20,11 @@ import {
   nextDraft,
   getHostDashboardLedgerMetrics,
   getHostDashboardNextOperationAction,
+  getHostDashboardParticipation,
   getHostDashboardPriorityItems,
   getHostDashboardSessionMetrics,
   getHostDashboardSessionPhase,
+  getHostMeetingNextStep,
   getMissingCurrentSessionMembersSummary,
   hostSessionEditHref,
 } from "@/features/host/model/host-dashboard-model";
@@ -154,9 +156,19 @@ export default function HostDashboard({
   // sessions buffer when the base list reference advances").
   const [hostSessionAccessScopeOverrides, setHostSessionAccessScopeOverrides] = useState<Record<string, SessionAccessScope>>({});
   const [locallyOpenedSessionId, setLocallyOpenedSessionId] = useState<string | null>(null);
+  // The start request bridges the gap until current reports any session. It is tracked from
+  // the click because the refetch can confirm the session before openSession settles.
+  const [unconfirmedStart, setUnconfirmedStart] = useState<null | { sessionId: string; succeeded: boolean }>(null);
+  if (session !== null && unconfirmedStart !== null) {
+    setUnconfirmedStart(null);
+  }
   const [pendingUpcomingAction, setPendingUpcomingAction] = useState<string | null>(null);
   const [isLoadingMoreHostSessions, setIsLoadingMoreHostSessions] = useState(false);
-  const [upcomingMessage, setUpcomingMessage] = useState<null | { kind: "alert" | "status"; text: string }>(null);
+  const [storedUpcomingMessage, setUpcomingMessage] = useState<null | {
+    kind: "alert" | "status";
+    text: string;
+    startedSessionId?: string;
+  }>(null);
   const hostSessionPage =
     appendedHostSessions?.base === hostSessions
       ? {
@@ -173,8 +185,15 @@ export default function HostDashboard({
     });
   const upcomingSessions = localHostSessions.filter((item) => item.state === "DRAFT");
   const nextHostSessionsCursor = hostSessionPage.nextCursor;
-  const hasCurrentSession = session !== null || locallyOpenedSessionId !== null;
-  const sessionSpecificEditHref = session ? hostSessionEditHref(session.sessionId) : null;
+  const currentSessionId = session?.sessionId
+    ?? (unconfirmedStart?.succeeded ? unconfirmedStart.sessionId : null);
+  const hasCurrentSession = currentSessionId !== null;
+  const opened = session === null && hasCurrentSession;
+  const upcomingMessage = storedUpcomingMessage?.startedSessionId
+    && storedUpcomingMessage.startedSessionId !== currentSessionId
+    ? null
+    : storedUpcomingMessage;
+  const sessionSpecificEditHref = currentSessionId ? hostSessionEditHref(currentSessionId) : null;
   const sessionEditHref = sessionSpecificEditHref ?? newSessionHref;
   const sessionEditState = readmatesReturnState(hostDashboardReturnTarget);
   const checklist = getHostDashboardChecklist(session, data);
@@ -184,7 +203,9 @@ export default function HostDashboard({
   const [resolvedMissingMemberIdsByKey, setResolvedMissingMemberIdsByKey] = useState<Record<string, string[]>>({});
   const resolvedMissingMemberIds = new Set(resolvedMissingMemberIdsByKey[missingMemberKey] ?? []);
   const missingMembers = getMissingCurrentSessionMembersSummary(data, resolvedMissingMemberIds);
-  const phase = getHostDashboardSessionPhase(session);
+  const sessionPhase = getHostDashboardSessionPhase(session);
+  const phase = opened ? { ...sessionPhase, status: "시작됨" } : sessionPhase;
+  const nextStep = session ? getHostMeetingNextStep(session) : null;
   const nextAction = getHostDashboardNextOperationAction(session, data, missingMembers);
   const prepPace = deriveHostPrepPace(hostPrepPaceInputFrom(session, data));
   const priorityItems = getHostDashboardPriorityItems({
@@ -197,8 +218,7 @@ export default function HostDashboard({
   const ledgerMetrics = getHostDashboardLedgerMetrics(data, recordAttention);
   const checklistView = getHostDashboardChecklistView(checklist);
   const pending = priorityItems.filter((item) => session || item.id !== "current-session");
-  const goingCount = session?.attendees.filter((member) => member.rsvpStatus === "GOING").length ?? 0;
-  const noResponseCount = session?.attendees.filter((member) => member.rsvpStatus === "NO_RESPONSE").length ?? 0;
+  const { participantCount, goingCount, noResponseCount } = getHostDashboardParticipation(session);
 
   const resolveMissingMember = (membershipId: string) => {
     setResolvedMissingMemberIdsByKey((current) => {
@@ -252,13 +272,16 @@ export default function HostDashboard({
     }
 
     setPendingUpcomingAction(key);
+    setUnconfirmedStart({ sessionId, succeeded: false });
     setUpcomingMessage({ kind: "status", text: "모임을 시작하는 중" });
 
     try {
       await actions.openSession(sessionId);
       setLocallyOpenedSessionId(sessionId);
-      setUpcomingMessage({ kind: "status", text: "이번 모임을 시작했습니다." });
+      setUnconfirmedStart((start) => start && { ...start, succeeded: true });
+      setUpcomingMessage({ kind: "status", text: "이번 모임을 시작했습니다.", startedSessionId: sessionId });
     } catch {
+      setUnconfirmedStart(null);
       setUpcomingMessage({
         kind: "alert",
         text: "모임을 시작하지 못했습니다. 기존 모임 상태는 유지됩니다. 다시 시도해 주세요.",
@@ -308,7 +331,7 @@ export default function HostDashboard({
       <main className="desktop-only rm-host-dashboard-desktop">
         <header className="page-header-compact">
           <div className="container rm-host-dashboard-header">
-            <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} />
+            <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} opened={opened} />
           </div>
         </header>
 
@@ -355,21 +378,21 @@ export default function HostDashboard({
                     <DraftLead draft={draft} actions={upcomingActions} LinkComponent={LinkComponent} />
                   ) : (
                     <div className="rm-host-current__empty">
-                      <h3>열린 모임이 없습니다</h3>
-                      <p>{phase.helper}</p>
+                      <h3>{opened ? "모임이 열렸습니다" : "열린 모임이 없습니다"}</h3>
+                      {!opened && <p>{phase.helper}</p>}
                     </div>
                   )}
                   <div className="rm-host-current__footer">
                     <span>
                       {session ? (
                         <>
-                          참석 <span className="ledger-number">{goingCount}</span>명 · 미응답{" "}
+                          참석 예정 <span className="ledger-number">{goingCount}</span>명 · 미응답{" "}
                           <span className="ledger-number">{noResponseCount}</span>명
                         </>
                       ) : null}
                     </span>
                     <LinkComponent to={sessionEditHref} state={sessionEditState} className={draft ? "nr-draft-create" : session ? "nr-current-edit" : "btn btn-primary btn-sm"}>
-                      {session ? "모임 편집" : "새 모임 만들기"}
+                      {hasCurrentSession ? "모임 편집" : "새 모임 만들기"}
                     </LinkComponent>
                   </div>
                 </article>
@@ -378,6 +401,7 @@ export default function HostDashboard({
                   <MeetingActions
                     participates={participates}
                     pendingCount={noResponseCount}
+                    nextStep={nextStep}
                     sessionId={session.sessionId}
                     state={sessionEditState}
                     LinkComponent={LinkComponent}
@@ -456,7 +480,7 @@ export default function HostDashboard({
               <section className="rm-host-upcoming" aria-label="예정 모임">
                 <div className="rm-host-upcoming__header">
                   <h3>앞으로 읽을 모임</h3>
-                  {session && (<LinkComponent to={newSessionHref} className="btn btn-quiet btn-sm">
+                  {hasCurrentSession && (<LinkComponent to={newSessionHref} className="btn btn-quiet btn-sm">
                     새 모임 만들기
                   </LinkComponent>)}
                 </div>
@@ -502,10 +526,10 @@ export default function HostDashboard({
                   <h3>멤버 관리</h3>
                   <p>
                     {session
-                      ? session.attendees.length === 0
+                      ? participantCount === 0
                         ? "참석 현황 준비 중"
-                        : `이번 모임 참석 ${goingCount}명 · 미응답 ${noResponseCount}명`
-                      : "이번 모임을 만들면 참여 현황이 연결됩니다."}
+                        : `이번 모임 참석 예정 ${goingCount}명 · 미응답 ${noResponseCount}명`
+                      : opened ? "참석 현황 준비 중" : "이번 모임을 만들면 참여 현황이 연결됩니다."}
                   </p>
                 </div>
                 <LinkComponent to="/app/host/members" className="btn btn-quiet btn-sm">
@@ -574,6 +598,7 @@ export default function HostDashboard({
         onMissingMemberResolved={resolveMissingMember}
         phase={phase}
         nextAction={nextAction}
+        nextStep={nextStep}
         prepPace={prepPace}
         participates={participates}
         hasCurrentSession={hasCurrentSession}

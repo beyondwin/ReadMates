@@ -193,7 +193,7 @@ function deriveCommandStatus(
     state: "ready",
     sourceStatusLabel: view.sourceStatusLabel,
     degraded: hasSourceIssue(view.sources),
-    openCount: operations.counts.open,
+    openCount: view.countsUnknown ? null : operations.counts.open,
     generatedAtLabel: view.generatedAtLabel,
   };
 }

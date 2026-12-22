@@ -11,6 +11,7 @@ import {
   episodeElapsed,
   hasSourceIssue,
   parseAdminOperationsSearch,
+  queueCoverage,
   serializeAdminOperationsSearch,
 } from "./platform-admin-operations-model";
 
@@ -275,6 +276,74 @@ it("distinguishes disabled collection from failed and missing sources", () => {
   expect(incomplete([available, disabled])).toBe(false);
   expect(status([])).toBe("운영 정보 수집 상태 확인 불가");
   expect(status([disabled,{...available,status:"PARTIAL"}])).toBe("일부 신호 확인 불가");
+});
+
+it("judges an empty queue only by the sources that the current filter depends on", () => {
+  const available = operationCase().source;
+  const ai = { ...available, sourceType: "AI_JOB" as const };
+  const coverage = (sources: AdminOperationCasesResponse["sources"], selected: string[] = []) =>
+    queueCoverage(buildAdminOperationsView(response({ sources }), null).sources, selected);
+  const failed = { ...ai, status: "UNAVAILABLE" as const, authoritative: false };
+  const disabled = { ...ai, status: "DISABLED" as const, authoritative: false };
+
+  expect(coverage([available, ai])).toBe("complete");
+  expect(coverage([available, disabled])).toBe("complete");
+  expect(coverage([available, failed])).toBe("partial");
+  expect(coverage([available, { ...ai, status: "PARTIAL" }])).toBe("partial");
+  expect(coverage([])).toBe("partial");
+  expect(coverage([failed])).toBe("unknown");
+  expect(coverage([disabled])).toBe("unknown");
+
+  expect(coverage([available, failed], ["NOTIFICATION"])).toBe("complete");
+  expect(coverage([available, failed], ["AI_JOB"])).toBe("unknown");
+  expect(coverage([available, disabled], ["AI_JOB"])).toBe("unknown");
+  expect(coverage([available, disabled], ["NOTIFICATION", "AI_JOB"])).toBe("partial");
+  expect(coverage([available], ["CLOSING_RISK"])).toBe("unknown");
+});
+
+it("does not call a complete collection failure a partial one", () => {
+  const available = operationCase().source;
+  const failed = { ...available, status: "UNAVAILABLE" as const, authoritative: false };
+  const disabled = { ...available, sourceType: "AI_JOB" as const, status: "DISABLED" as const, authoritative: false };
+  const status = (sources: AdminOperationCasesResponse["sources"]) =>
+    buildAdminOperationsView(response({ sources }), null).sourceStatusLabel;
+  expect(status([failed, disabled])).toBe("전체 신호 확인 불가");
+  expect(status([failed, { ...available, sourceType: "AI_JOB" }])).toBe("일부 신호 확인 불가");
+});
+
+it("does not present an uncollected total as a confirmed zero", () => {
+  const available = operationCase().source;
+  const ai = { ...available, sourceType: "AI_JOB" as const };
+  const failed = { ...available, status: "UNAVAILABLE" as const, authoritative: false };
+  const disabled = { ...ai, status: "DISABLED" as const, authoritative: false };
+  const zero = { open: 0, critical: 0, assignedToMe: 0, snoozed: 0 };
+  const view = (sources: AdminOperationCasesResponse["sources"], counts = zero) =>
+    buildAdminOperationsView(response({ sources, counts, items: [] }), null);
+
+  for (const sources of [[failed], [failed, { ...failed, sourceType: "AI_JOB" as const }], [failed, disabled], [disabled]]) {
+    expect(view(sources).countsUnknown).toBe(true);
+    expect(view(sources).mobileSummary).toEqual({
+      open: "미해결", critical: "긴급", assignedToMe: "내 담당", snoozed: "보류",
+      label: "미해결 · 긴급 · 내 담당 · 보류",
+    });
+  }
+
+  for (const sources of [[available, ai], [available, disabled], [failed, ai], [{ ...available, status: "PARTIAL" as const }]]) {
+    expect(view(sources).countsUnknown).toBe(false);
+    expect(view(sources).mobileSummary.label).toBe("미해결 0건 · 긴급 0건 · 내 담당 0건 · 보류 0건");
+  }
+
+  const stored = view([failed], { open: 3, critical: 1, assignedToMe: 0, snoozed: 1 });
+  expect(stored.countsUnknown).toBe(false);
+  expect(stored.mobileSummary.label).toBe("미해결 3건 · 긴급 1건 · 내 담당 0건 · 보류 1건");
+});
+
+it("points a delivery failure to a club only when the case belongs to one", () => {
+  const description = (overrides: Partial<AdminOperationCase>) =>
+    buildAdminOperationsView(response({ items: [operationCase(overrides)] }), null).items[0].summary.description;
+  expect(description({ clubId: "club-1" })).toBe("이 클럽의 전달 실패와 전송 지연, 재처리 결과를 확인하세요.");
+  expect(description({ clubId: null })).toBe("알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.");
+  expect(description({ clubId: null, state: "RESOLVED" })).toBe("처리 이력에서 해결 시점과 사유를 확인하세요.");
 });
 
 it("does not report an incomplete or undated observation as a healthy collection", () => {

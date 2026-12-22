@@ -76,15 +76,20 @@ export function AdminOperationsInspector({
       </header>
 
       <dl className="admin-operations-inspector__facts">
-        {selectedCase.clubId && <div>
-          <dt>대상 클럽</dt>
-          <dd><Link to={"/admin/clubs/" + encodeURIComponent(selectedCase.clubId)}>{clubs.get(selectedCase.clubId) ?? "클럽 상세"}</Link></dd>
-        </div>}
+        <div>
+          <dt>{selectedCase.clubId ? "대상 클럽" : "대상"}</dt>
+          <dd>{selectedCase.clubId
+            ? <Link to={"/admin/clubs/" + encodeURIComponent(selectedCase.clubId)}>{clubs.get(selectedCase.clubId) ?? "클럽명 확인 필요"}</Link>
+            : "플랫폼"}</dd>
+        </div>
         <div>
           <dt>{selectedCase.closingNotice ? "업무" : "영향 범위"}</dt>
           <dd>{selectedCase.closingNotice ? "회차 마감" : selectedCase.impactLabel}</dd>
         </div>
-        {selectedCase.assignedToMe && <div><dt>담당</dt><dd>내 담당</dd></div>}
+        {/* The response does not say whether someone else owns the case. */}
+        {(selectedCase.assignedToMe || selectedCase.state !== "RESOLVED") && (
+          <div><dt>담당</dt><dd>{selectedCase.assignedToMe ? "내 담당" : "내 담당 아님"}</dd></div>
+        )}
         {selectedCase.state === "SNOOZED" && selectedCase.snoozedUntil && (
           <div><dt>보류 종료</dt><dd>{formatObservationTime(selectedCase.snoozedUntil)}</dd></div>
         )}

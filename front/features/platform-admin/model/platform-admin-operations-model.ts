@@ -157,6 +157,7 @@ export type AdminOperationsView = {
   selectionFellBack: boolean;
   sources: AdminOperationSourceFreshnessView[];
   mobileSummary: AdminOperationMobileSummary;
+  countsUnknown: boolean;
   allSourcesAvailable: boolean;
   sourceStatusLabel: string;
   nextCursor: string | null;
@@ -232,10 +233,27 @@ export function hasSourceIssue(sources: AdminOperationSourceFreshnessView[]) {
     sources.some((source) => source.status !== "AVAILABLE" && source.status !== "DISABLED");
 }
 
+export type QueueCoverage = "complete" | "partial" | "unknown";
+
+// A disabled source matters only when the filter asks for it, or nothing else is collected.
+export function queueCoverage(
+  sources: readonly AdminOperationSourceFreshnessView[],
+  selected: readonly string[] = [],
+): QueueCoverage {
+  if (!sources.length) return "partial";
+  const relevant = selected.length
+    ? sources.filter((source) => selected.includes(source.sourceType))
+    : sources.filter((source) => source.status !== "DISABLED");
+  if (!relevant.some((source) => source.status === "AVAILABLE" || source.status === "PARTIAL")) return "unknown";
+  return relevant.length >= selected.length && relevant.every((source) => source.status === "AVAILABLE")
+    ? "complete" : "partial";
+}
+
 function summarizeSources(sources: AdminOperationSourceFreshnessView[]) {
   if (!sources.length) return "운영 정보 수집 상태 확인 불가";
   const disabled = sources.filter((source) => source.status === "DISABLED");
   if (disabled.length === sources.length) return "전체 신호 비활성";
+  if (sources.every((source) => source.status === "DISABLED" || source.status === "UNAVAILABLE")) return "전체 신호 확인 불가";
   if (hasSourceIssue(sources)) return "일부 신호 확인 불가";
   if (!disabled.length) return "전체 신호 정상";
   return disabled.map(source => source.sourceLabel).join("·") + " 비활성";
@@ -255,6 +273,8 @@ export function buildAdminOperationsView(
   const selectedCase = requested;
   const sources = response.sources.map(buildSourceFreshnessView);
   const allSourcesAvailable = sources.length > 0 && sources.every(source => source.status === "AVAILABLE");
+  // Counts are global, so the current filter does not matter. Stored open cases remain countable without collection.
+  const countsUnknown = response.counts.open === 0 && queueCoverage(sources) === "unknown";
 
   return {
     generatedAt: response.generatedAt,
@@ -264,7 +284,8 @@ export function buildAdminOperationsView(
     selectedCaseId: selectedCase?.id ?? null,
     selectionFellBack: requestedCaseId !== null && requestedCaseId !== selectedCase?.id,
     sources,
-    mobileSummary: buildMobileSummary(response),
+    mobileSummary: buildMobileSummary(response, countsUnknown),
+    countsUnknown,
     allSourcesAvailable,
     sourceStatusLabel: summarizeSources(sources),
     nextCursor: response.nextCursor,
@@ -300,16 +321,26 @@ function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseV
   return {
     ...item,
     source: observedSource(item.source),
-    summary: item.state === "RESOLVED" ? {
-      title: Object.hasOwn(RESOLVED_TITLES, item.summaryCode) ? RESOLVED_TITLES[item.summaryCode] : "운영 처리 이력",
-      description: "처리 이력에서 해결 시점과 사유를 확인하세요.",
-    } : adminOperationSummaryLabel(item.summaryCode),
+    summary: caseSummary(item),
     severityLabel: SEVERITY_LABELS[item.severity] ?? "상태 확인",
     stateLabel: item.state === "RESOLVED" && item.outOfScope ? "대상 제외" : STATE_LABELS[item.state] ?? "상태 확인",
     sourceLabel: SOURCE_LABELS[item.sourceType] ?? "운영 신호",
     impactLabel: `영향 ${item.impactCount}건`,
     ageLabel: formatAge(item.firstObservedAt, now),
   };
+}
+
+function caseSummary(item: AdminOperationCase): AdminOperationSummaryLabel {
+  if (item.state === "RESOLVED") {
+    return {
+      title: Object.hasOwn(RESOLVED_TITLES, item.summaryCode) ? RESOLVED_TITLES[item.summaryCode] : "운영 처리 이력",
+      description: "처리 이력에서 해결 시점과 사유를 확인하세요.",
+    };
+  }
+  const summary = adminOperationSummaryLabel(item.summaryCode);
+  return !item.clubId && item.summaryCode === "NOTIFICATION_DELIVERY_FAILURE"
+    ? { ...summary, description: "알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요." }
+    : summary;
 }
 
 function observedSource(source: AdminOperationSourceFreshness): AdminOperationSourceFreshness {
@@ -344,11 +375,12 @@ function buildSourceFreshnessView(
   };
 }
 
-function buildMobileSummary(response: AdminOperationCasesResponse): AdminOperationMobileSummary {
-  const open = `미해결 ${response.counts.open}건`;
-  const critical = `긴급 ${response.counts.critical}건`;
-  const assignedToMe = `내 담당 ${response.counts.assignedToMe}건`;
-  const snoozed = `보류 ${response.counts.snoozed}건`;
+function buildMobileSummary({ counts }: AdminOperationCasesResponse, countsUnknown: boolean): AdminOperationMobileSummary {
+  const label = (name: string, count: number) => countsUnknown ? name : `${name} ${count}건`;
+  const open = label("미해결", counts.open);
+  const critical = label("긴급", counts.critical);
+  const assignedToMe = label("내 담당", counts.assignedToMe);
+  const snoozed = label("보류", counts.snoozed);
   return {
     open,
     critical,

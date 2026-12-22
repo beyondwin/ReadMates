@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { InfiniteQueryObserver, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ import {
 } from "@/features/platform-admin/api/platform-admin-operations-api";
 import {
   adminOperationsKeys,
+  platformAdminOperationCasePagesQuery,
   platformAdminOperationCaseQuery,
   platformAdminOperationCasesQuery,
   useAcknowledgeAdminOperationCaseMutation,
@@ -158,6 +159,60 @@ describe("platform admin operations queries", () => {
     expect(detailOptions.queryKey).toEqual(adminOperationsKeys.detail(caseId));
     expect(fetchAdminOperationCases).toHaveBeenCalledWith(filter);
     expect(fetchAdminOperationCase).toHaveBeenCalledWith(caseId);
+  });
+
+  it("does not let a pending next page restore pages after a refresh is denied", async () => {
+    const { client } = createWrapper();
+    const fetchList = vi.mocked(fetchAdminOperationCases);
+    fetchList.mockResolvedValueOnce({ ...listResponse, nextCursor: "next" });
+    const observer = new InfiniteQueryObserver(client, platformAdminOperationCasePagesQuery({ states: ["OPEN"] }));
+    const unsubscribe = observer.subscribe(() => undefined);
+    await vi.waitFor(() => expect(observer.getCurrentResult().isSuccess).toBe(true));
+    const { detailKey, listKey } = seedReadCaches(client, { sources: ["AI_JOB"] });
+
+    let deny!: (error: Error) => void;
+    let finishNextPage!: (response: AdminOperationCasesResponse) => void;
+    fetchList.mockReturnValueOnce(new Promise((_resolve, reject) => { deny = reject; }));
+    fetchList.mockReturnValueOnce(new Promise(resolve => { finishNextPage = resolve; }));
+    fetchList.mockRejectedValueOnce(Object.assign(new Error(), { status: 503 }));
+    const refresh = observer.refetch();
+    const nextPage = observer.fetchNextPage();
+
+    deny(Object.assign(new Error(), { status: 403 }));
+    await vi.waitFor(() => expect(observer.getCurrentResult().error).toMatchObject({ status: 403 }));
+    expect(observer.getCurrentResult().data).toBeUndefined();
+    expect(client.getQueryData(listKey)).toBeUndefined();
+    expect(client.getQueryData(detailKey)).toBeUndefined();
+
+    finishNextPage(listResponse);
+    await Promise.all([refresh, nextPage]);
+    await vi.waitFor(() => expect(observer.getCurrentResult().error).toMatchObject({ status: 503 }));
+    expect(observer.getCurrentResult().data).toBeUndefined();
+    unsubscribe();
+  });
+
+  it("restores the other visible lists once one list is approved again", async () => {
+    const { client } = createWrapper();
+    const fetchList = vi.mocked(fetchAdminOperationCases);
+    fetchList.mockResolvedValue(listResponse);
+    const today = new InfiniteQueryObserver(client, platformAdminOperationCasePagesQuery({ states: ["OPEN"] }));
+    const shell = new InfiniteQueryObserver(client, platformAdminOperationCasePagesQuery());
+    const unsubscribe = [today, shell].map(observer => observer.subscribe(() => undefined));
+    await vi.waitFor(() => {
+      expect(today.getCurrentResult().isSuccess).toBe(true);
+      expect(shell.getCurrentResult().isSuccess).toBe(true);
+    });
+
+    fetchList.mockRejectedValueOnce(Object.assign(new Error(), { status: 403 }));
+    await today.refetch();
+    for (const observer of [today, shell]) {
+      expect(observer.getCurrentResult()).toMatchObject({ status: "error", data: undefined });
+    }
+
+    await today.refetch();
+    await vi.waitFor(() => expect(shell.getCurrentResult().isSuccess).toBe(true));
+    expect(today.getCurrentResult().isSuccess).toBe(true);
+    unsubscribe.forEach(stop => stop());
   });
 
   it("polls only while the consumer is active and the document is visible", () => {

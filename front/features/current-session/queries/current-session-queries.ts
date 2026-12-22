@@ -42,6 +42,18 @@ export function invalidateCurrentSession(client: QueryClient, context?: Readmate
   return client.invalidateQueries({ queryKey: currentSessionKeys.scope(context) });
 }
 
+// Another reader of the same endpoint saw a meeting open, close or change before this cache went stale.
+export async function invalidateChangedCurrentSession(
+  client: QueryClient,
+  observed: { currentSession: { sessionId: string } | null },
+  context?: ReadmatesApiContext,
+) {
+  const cached = client.getQueryData(currentSessionQuery(context).queryKey);
+  if (cached && cached.currentSession?.sessionId !== observed.currentSession?.sessionId) {
+    await invalidateCurrentSession(client, context);
+  }
+}
+
 export function useUpdateCurrentSessionRsvpMutation(context?: ReadmatesApiContext, sessionId?: string) {
   const client = useQueryClient();
   return useMutation({

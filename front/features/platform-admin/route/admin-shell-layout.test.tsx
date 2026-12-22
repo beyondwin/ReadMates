@@ -134,6 +134,20 @@ describe("AdminShellLayout", () => {
     expect(screen.queryByText("도메인 조치")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [0, "전체 신호 확인 불가 · 미해결 건수 확인 불가 · 19:00 기준"],
+    [3, "전체 신호 확인 불가 · 확인된 미해결 3건 · 19:00 기준"],
+  ])("keeps only a positive open count when every source is unavailable (%s)", (open, text) => {
+    const { container } = renderShell("/admin/today", {
+      operations: {
+        ...operations,
+        counts: { open, critical: 0, assignedToMe: 0, snoozed: 0 },
+        sources: operations.sources.map((source) => ({ ...source, status: "UNAVAILABLE", authoritative: false })),
+      },
+    });
+    expect(container.querySelector(".admin-command-status")).toHaveTextContent(text);
+  });
+
   it("preserves the shell and route content when an operations summary is unavailable", async () => {
     vi.mocked(fetchAdminOperationCases).mockRejectedValue(new Error("operations unavailable"));
     const queryClient = new QueryClient({

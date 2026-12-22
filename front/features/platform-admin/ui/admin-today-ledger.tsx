@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   episodeElapsed,
   hasSourceIssue,
+  queueCoverage,
   type OperationHistoryEvent,
   type OperationsScope,
   type AdminOperationsView,
@@ -29,8 +30,10 @@ type Props = {
   detailUnavailable?: boolean;
   permissionDenied?: boolean;
   refreshing?: boolean;
+  stale?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
+  loadMoreFailed?: boolean;
   hasCursor?: boolean;
   onScopeChange?: (scope: OperationsScope) => void;
   onClearFilters?: () => void;
@@ -52,8 +55,10 @@ export function AdminTodayLedger({
   detailUnavailable = false,
   permissionDenied = false,
   refreshing = false,
+  stale = false,
   hasNextPage = false,
   loadingMore = false,
+  loadMoreFailed = false,
   onFilterChange,
   hasCursor = false,
   onScopeChange,
@@ -67,6 +72,11 @@ export function AdminTodayLedger({
   const degraded = hasSourceIssue(view.sources);
   const activeCount = Object.values(filters).filter(value => value && value !== "inbox").length;
   const scope = activeScope(filters);
+  const filtered = scope !== "inbox" || hasCursor;
+  const collected = queueCoverage(view.sources, filters.source ? filters.source.toUpperCase().split(",") : []);
+  // A stale list proves nothing about now, and stored history does not depend on current collection.
+  const coverage = (stale && collected === "complete") || (filters.state === "resolved" && collected === "unknown")
+    ? "partial" : collected;
   const summary = view.mobileSummary;
   const [filtersOpen, setFiltersOpen] = useState(activeCount > 0 || hasCursor);
   const focused = mobileLayout && !!view.selectedCaseId && mobileSelection?.caseId === view.selectedCaseId;
@@ -79,7 +89,7 @@ export function AdminTodayLedger({
         <div className="nr-today-overview">
           {onScopeChange ? (
             <div className="nr-work-scopes" role="group" aria-label="처리할 일 요약">
-              <span>{degraded ? "확인된 업무 기준" : "전체 업무 기준"}</span>
+              <span>{view.countsUnknown ? "건수 확인 불가" : stale ? "마지막 확인 기준" : degraded ? "확인된 업무 기준" : "전체 업무 기준"}</span>
               {([
                 ["inbox", summary.open], ["critical", summary.critical],
                 ["mine", summary.assignedToMe], ["snoozed", summary.snoozed],
@@ -92,7 +102,7 @@ export function AdminTodayLedger({
             </div>
           ) : (
             <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
-              {degraded && "확인된 "}{summary.label}
+              {view.countsUnknown ? "건수 확인 불가" : `${degraded ? "확인된 " : ""}${summary.label}`}
             </p>
           )}
           {priorities && <a href="#today-priorities">일정과 변경 ↓</a>}
@@ -195,7 +205,7 @@ export function AdminTodayLedger({
             <h2 id="admin-operation-sources-title" className="h3">
               운영 정보 수집 상태
             </h2>
-            <p role={degraded ? "status" : undefined}>{view.sourceStatusLabel}</p>
+            <p role={degraded ? "status" : undefined}>{stale ? "현재 상태 확인 불가" : view.sourceStatusLabel}</p>
           </header>
           <ul className="admin-operation-sources__list">
             {view.sources.map((source) => (
@@ -232,16 +242,22 @@ export function AdminTodayLedger({
           detailUnavailable={detailUnavailable}
           permissionDenied={permissionDenied}
           onSelectCase={onSelectCase}
+          coverage={coverage}
+          filtered={filtered}
           hasNextPage={hasNextPage}
           loadingMore={loadingMore}
+          loadMoreFailed={loadMoreFailed}
           onLoadMore={onLoadMore}
         />
       ) : (
         <div className="admin-today-ledger__columns">
           <AdminOperationsQueue
-            incomplete={degraded}
+            coverage={coverage}
+            filtered={filtered}
+            loadMoreFailed={loadMoreFailed}
             items={view.items}
             selectedCaseId={view.selectedCaseId}
+            detailOpen={!!view.selectedCase}
             onSelectCase={onSelectCase}
             hasNextPage={hasNextPage}
             loadingMore={loadingMore}

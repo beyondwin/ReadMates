@@ -136,6 +136,42 @@ it("prioritizes the private draft over attendance and counts only registered que
   expect(screen.getByText("나만 보는 초안")).toBeVisible();
 });
 
+it("puts the attendance response first until the member answers", () => {
+  const { container, rerender } = render(<QuestionTable session={session} onRespond={vi.fn()} />);
+  const end = () => container.querySelector(".nr-table-end");
+  expect(end()).toHaveAttribute("data-respond", "true");
+  expect(screen.getByRole("button", { name: "참석 응답" })).toHaveTextContent("참석 응답");
+  expect(screen.getByRole("link", { name: "질문 쓰기" })).toHaveAttribute("href", "/app/session/current?panel=write");
+  rerender(<QuestionTable session={{ ...session, myRsvpStatus: "GOING", myCheckin: { readingProgress: 40 } }} onRespond={vi.fn()} />);
+  expect(end()).not.toHaveAttribute("data-respond", "true");
+  expect(screen.getByRole("link", { name: "첫 질문 쓰기" })).toBeVisible();
+});
+
+it("shows participants when questions are due and whether that time has passed", () => {
+  const show = (questionDeadlineAt: string, participating = true) => (
+    <QuestionTable session={{ ...session, questionDeadlineAt }} participating={participating} onRespond={vi.fn()} />
+  );
+  const { rerender } = render(show("2999-12-14T14:59:00Z"));
+  expect(screen.getByText("질문 마감 · 12월 14일 오후 11시 59분")).toBeVisible();
+  rerender(show("2020-12-14T14:59:00Z"));
+  expect(screen.getByText("질문 마감 지남 · 12월 14일 오후 11시 59분")).toBeVisible();
+  expect(screen.getByRole("link", { name: "질문 쓰기" })).toBeVisible();
+  rerender(show("invalid"));
+  expect(screen.queryByText(/질문 마감/)).toBeNull();
+  rerender(show("2999-12-14T14:59:00Z", false));
+  expect(screen.queryByText(/질문 마감/)).toBeNull();
+});
+
+it("does not ask a member who declined for the first question", () => {
+  const empty = { ...session, board: { questions: [] } };
+  const { rerender } = render(<QuestionTable session={{ ...empty, myRsvpStatus: "MAYBE" }} onRespond={vi.fn()} />);
+  expect(screen.getByText("이 책의 첫 질문을 남겨 주세요.")).toBeVisible();
+  rerender(<QuestionTable session={{ ...empty, myRsvpStatus: "DECLINED" }} onRespond={vi.fn()} />);
+  expect(screen.queryByText("이 책의 첫 질문을 남겨 주세요.")).toBeNull();
+  expect(screen.getByText("아직 함께 남긴 질문이 없어요.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "모임 질문 읽기" })).toHaveAttribute("href", "/app/session/current?panel=board");
+});
+
 it("does not expose drafts, response controls or personal writing links outside the participant list", () => {
   render(<QuestionTable session={session} participating={false} draftHint={{ kind: "questions" }} onRespond={vi.fn()} />);
   expect(screen.queryByText(/이어 쓰기|질문 쓰기|내 질문/)).toBeNull();

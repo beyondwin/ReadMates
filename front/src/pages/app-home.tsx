@@ -1,9 +1,13 @@
 import { QuestionPosition, useQuestionPosition } from "@/shared/routing/question-position";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ReaderClubName } from "@/shared/ui/reader-club";
 import { useQuestionDraftHint } from "@/features/current-session/queries/question-draft-queries";
 import { QuickLineEditor } from "@/features/current-session/route/quick-line-editor";
-import { useUpdateCurrentSessionRsvpMutation } from "@/features/current-session/queries/current-session-queries";
+import {
+  invalidateChangedCurrentSession,
+  useUpdateCurrentSessionRsvpMutation,
+} from "@/features/current-session/queries/current-session-queries";
 import type { ClubAppAccess } from "@/features/guest-browse/route/club-app-audience-loader";
 import { useRecentFeedbackSession } from "@/features/member-home/queries/recent-feedback";
 import { useHomeWidgets } from "@/features/member-home/route/use-home-widgets";
@@ -24,6 +28,12 @@ export default function AppHomePage() {
   const [search] = useSearchParams();
   const source = useLoaderData() as MemberHomeRouteData;
   const { data, onRetry } = useHomeWidgets(source, clubSlug);
+  const client = useQueryClient();
+  // A failed widget falls back to an empty meeting, which says nothing about whether one is open.
+  const observed = data.widgetErrors?.current ? undefined : data.current;
+  useEffect(() => {
+    if (observed) void invalidateChangedCurrentSession(client, observed, { clubSlug });
+  }, [client, clubSlug, observed]);
 
   const reader = access?.auth ?? (authState.status === "ready" ? authState.auth : null);
   const current = data.current.currentSession;

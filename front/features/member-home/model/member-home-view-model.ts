@@ -288,7 +288,12 @@ export function getMemberHomeNextReadingAction({
   };
 }
 
-export type HomeDraftHint = { kind: "questions"; needsAttention?: boolean };
+// Display only. The deadline does not close the editor or change the next action.
+export function questionDeadlinePassed(deadline: string | null | undefined, now = new Date()): boolean {
+  return Date.parse(deadline ?? "") < now.getTime();
+}
+
+export type HomeDraftHint ={ kind: "questions"; needsAttention?: boolean };
 type HomePreparation = Pick<CurrentSessionReadView, "myRsvpStatus" | "myQuestions"> &
   Partial<Pick<CurrentSessionReadView, "myCheckin">>;
 

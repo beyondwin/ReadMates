@@ -5,7 +5,7 @@ import { DirectorySection } from "./directory-section";
 //   UI consumed by tests has no QueryClientProvider wrapper. Query invalidations
 //   still run via the mutation hooks below for the route-mounted dashboard.
 // - appendedHostSessions: KEPT (transient pagination buffer).
-// - locallyOpenedSessionId: KEPT (transient UX state).
+// - locallyOpenedSessionId / unconfirmedStart: KEPT (transient UX state).
 // - pendingUpcomingAction / upcomingMessage: KEPT (pure UI affordances).
 import { useMemo, useState } from "react";
 import { useLoaderData, useParams } from "react-router";
@@ -39,19 +39,26 @@ function contextFromClubSlug(clubSlug?: string): ReadmatesApiContext {
   return { clubSlug };
 }
 
-export function HostDashboardRoute({
-  auth,
-  LinkComponent,
-  hostDashboardReturnTarget,
-  readmatesReturnState,
-}: {
+type HostDashboardRouteProps = {
   auth?: AuthMeResponse;
   LinkComponent?: HostDashboardLinkComponent;
   hostDashboardReturnTarget?: ReadmatesReturnTarget;
   readmatesReturnState?: (target: ReadmatesReturnTarget) => ReadmatesReturnState;
-}) {
-  const loaderData = useLoaderData() as HostDashboardRouteData;
+};
+
+export function HostDashboardRoute(props: HostDashboardRouteProps) {
   const { clubSlug } = useParams<{ clubSlug: string }>();
+  return <ClubHostDashboard key={clubSlug ?? ""} {...props} clubSlug={clubSlug} />;
+}
+
+function ClubHostDashboard({
+  auth,
+  LinkComponent,
+  hostDashboardReturnTarget,
+  readmatesReturnState,
+  clubSlug,
+}: HostDashboardRouteProps & { clubSlug?: string }) {
+  const loaderData = useLoaderData() as HostDashboardRouteData;
   const context = useMemo(() => contextFromClubSlug(clubSlug), [clubSlug]);
   const queryClient = useQueryClient();
   const currentQuery = useQuery(hostCurrentSessionQuery(context));

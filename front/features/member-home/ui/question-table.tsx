@@ -4,10 +4,10 @@ import { ReaderIcon, ReaderPortrait } from "@readmates/design-system";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CurrentSessionReadView, CurrentSessionQuestion } from "@/shared/model/current-session-read-view";
 import type { RsvpStatus } from "@/shared/model/current-session-contracts";
-import { meetingDate, meetingHour } from "@/shared/ui/meeting-date";
+import { meetingDate, meetingDeadline, meetingHour } from "@/shared/ui/meeting-date";
 import { PlainMemberHomeLink, type MemberHomeLinkComponent } from "./member-home-link";
 import { readQuestionPage } from "@/shared/model/question-page";
-import { homePreparationAction, type HomeDraftHint } from "../model/member-home-view-model";
+import { homePreparationAction, questionDeadlinePassed, type HomeDraftHint } from "../model/member-home-view-model";
 import "./question-table.css";
 
 type ResponseStatus = Exclude<RsvpStatus, "NO_RESPONSE">;
@@ -16,12 +16,13 @@ type Session = Pick<
   "bookTitle" | "date" | "startTime" | "myOneLineReview" | "myQuestions" | "myRsvpStatus"
 > & {
   locationLabel?: string | null;
+  questionDeadlineAt?: string;
   sessionId?: string;
   myCheckin?: CurrentSessionReadView["myCheckin"];
   attendees?: CurrentSessionReadView["attendees"];
   board: { questions: CurrentSessionQuestion[] };
 };
-const labels = { NO_RESPONSE: "참석 의사", GOING: "참석", MAYBE: "아직 미정", DECLINED: "불참" };
+const labels = { NO_RESPONSE: "참석 응답",GOING: "참석", MAYBE: "아직 미정", DECLINED: "불참" };
 const choices: ResponseStatus[] = ["GOING", "MAYBE", "DECLINED"];
 
 function ResponsePicker({
@@ -50,7 +51,6 @@ function ResponsePicker({
     <div className="nr-response">
       <button
         type="button"
-        aria-label={confirmed === "NO_RESPONSE" ? "참석 응답" : undefined}
         aria-haspopup="dialog"
         aria-disabled={state === "saving"}
         onClick={() => {
@@ -252,6 +252,7 @@ export function QuestionTable({
   const lines = selectedLines && Boolean(linesPanel);
   const target = "/app/session/current";
   const action = homePreparationAction(session, draftHint);
+  const deadline = participating ? meetingDeadline(session.questionDeadlineAt) : null;
   return (
     <section className="nr-table" aria-label="이번 모임 질문과 한줄평">
       <div className="nr-table-nav">
@@ -290,16 +291,23 @@ export function QuestionTable({
           ) : (
             <>
               <h1>어디서 읽기를 멈췄나요?</h1>
-              <p>{participating ? "이 책의 첫 질문을 남겨 주세요." : "아직 함께 남긴 질문이 없어요."}</p>
+              <p>{participating && session.myRsvpStatus !== "DECLINED" ? "이 책의 첫 질문을 남겨 주세요." : "아직 함께 남긴 질문이 없어요."}</p>
             </>
           )}
         </div>
       )}
       {!lines && <div className="nr-table-end" data-respond={participating && action.emphasizeRsvp}>
-        <strong>
-          {meetingDate(session.date)} {meetingHour(session.startTime)}
-          {session.locationLabel && <small className="nr-table-place">{session.locationLabel}</small>}
-        </strong>
+        <div className="nr-table-when">
+          <strong>
+            {meetingDate(session.date)} {meetingHour(session.startTime)}
+            {session.locationLabel && <small className="nr-table-place">{session.locationLabel}</small>}
+          </strong>
+          {deadline && (
+            <small className="nr-table-deadline">
+              {`${questionDeadlinePassed(session.questionDeadlineAt) ? "질문 마감 지남" : "질문 마감"} · ${deadline}`}
+            </small>
+          )}
+        </div>
         {participating ? (
           <ResponsePicker initial={session.myRsvpStatus ?? "NO_RESPONSE"} onRespond={onRespond} />
         ) : (

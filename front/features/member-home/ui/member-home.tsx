@@ -86,6 +86,8 @@ export default function MemberHome({
     ? undefined
     : new Map(noteFeedItems.map((item) => [item.sessionId, "LOCKED" as const]));
   const recentRecordEntry = getMemberHomeRecentRecordEntry(noteFeedItems, { feedbackStates });
+  // An unanswered schedule request is not proof that nothing is planned.
+  const noMeetingTitle = widgetErrors?.upcoming ? "다음 모임" : "다음 모임을 기다리고 있어요.";
 
   if (!capabilities.canViewPersonalState || view.viewer || view.suspended) {
     const records = view.recentRecords ?? [];
@@ -103,7 +105,7 @@ export default function MemberHome({
             </>
           ) : (
             <>
-              <h1 className="h1">{currentSession?.bookTitle ?? "다음 모임을 기다리고 있어요."}</h1>
+              <h1 className="h1">{currentSession?.bookTitle ?? noMeetingTitle}</h1>
               {currentSession && (
                 <p>
                   {currentSession.bookAuthor} · {formatDateLabel(currentSession.date)}
@@ -179,7 +181,9 @@ export default function MemberHome({
               </>
             ) : (
               <>
-                <h1 className="h1">{upcomingSessions.length ? "다음에 읽을 책" : "다음 모임을 기다리고 있어요."}</h1>
+                <h1 className="h1">
+                  {upcomingSessions.length ? "다음에 읽을 책" : noMeetingTitle}
+                </h1>
                 {isHost && (
                   <LinkComponent to="/app/host/sessions/new" className="nr-write">
                     새 모임 만들기 <ReaderIcon name="next" size={18} />
@@ -288,7 +292,14 @@ export default function MemberHome({
         </section>
       )}
       <More>
-        {hasTable && <summary>클럽 노트와 다음 모임</summary>}
+        {hasTable && (
+          <summary>
+            <span>클럽 노트와 다음 모임</span>
+            {(widgetErrors?.upcoming || widgetErrors?.recentNotes) && (
+              <> <span className="nr-more-failed">일부를 불러오지 못했어요</span></>
+            )}
+          </summary>
+        )}
         <div className="desktop-only rm-member-home-desktop">
           {!hasTable && (
             <section className="page-header-compact">
@@ -683,14 +694,12 @@ function MemberHomeWidgetFailure({
 }) {
   const [pending, setPending] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
-  let message = `${subject} 불러오지 못했어요.`;
-
-  if (error.status === 429) {
-    message =
-      error.retryAfterSeconds !== undefined
+  const wait =
+    error.status !== 429
+      ? null
+      : error.retryAfterSeconds !== undefined
         ? `${error.retryAfterSeconds}초 뒤에 다시 시도해 주세요.`
         : "요청이 많습니다. 잠시 뒤에 다시 시도해 주세요.";
-  }
 
   return (
     <div
@@ -698,7 +707,8 @@ function MemberHomeWidgetFailure({
       role="status"
       style={inHeader ? { marginTop: 12 } : { padding: 18, color: "var(--text-2)" }}
     >
-      <p style={{ margin: 0 }}>{message}</p>
+      <p style={{ margin: 0 }}>{`${subject} 불러오지 못했어요.`}</p>
+      {wait && <p style={{ margin: "4px 0 0" }}>{wait}</p>}
       {retryFailed ? (
         <p className="small" style={{ margin: "8px 0 0" }}>
           다시 불러오지 못했습니다. 재시도해 주세요.

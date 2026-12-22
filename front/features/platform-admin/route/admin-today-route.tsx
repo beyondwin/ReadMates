@@ -19,6 +19,7 @@ import type {
 import {
   buildAdminOperationsView,
   closingCaseLabels,
+  formatObservationTime,
   todaySearch,
   operationsScopeFilter,
   unresolvedStates,
@@ -62,10 +63,17 @@ export function AdminTodayRoute() {
   const selectedCaseId = listView?.selectedCaseId ?? (searchParams.get("view") === "list" ? null : searchState.caseId);
   const detached = !!selectedCaseId && !listView?.selectedCaseId;
   const validId = !!selectedCaseId && /^[a-zA-Z0-9_-]{1,100}$/.test(selectedCaseId);
+  const [pageErrorAt, setPageErrorAt] = useState(0);
+  // The list query discards its data on 401 and 403, so any data left here is still permitted.
+  const keepsList = listQuery.isError && !!listQuery.data;
+  // The next poll clears the fetch direction before it settles. The error time still identifies a page failure.
+  const pageFailed = keepsList && (listQuery.isFetchNextPageError || listQuery.errorUpdatedAt === pageErrorAt);
+  const stale = keepsList && !pageFailed;
   const detailQuery = useQuery({
-    ...platformAdminOperationCaseQuery(listQuery.isSuccess && validId ? selectedCaseId : ""),
+    ...platformAdminOperationCaseQuery(listQuery.data && validId ? selectedCaseId : ""),
     staleTime: 0,
-    enabled: validId && listQuery.isSuccess,
+    // A stale list still identifies its own rows. An unlisted case waits until the list can be read again.
+    enabled: validId && (listQuery.isSuccess || pageFailed || (stale && !detached)),
     retry: false,
     refetchOnMount: "always",
     refetchInterval: detached ? 30_000 : false,
@@ -195,7 +203,7 @@ export function AdminTodayRoute() {
     );
   }
 
-  if (listQuery.isError || !view) {
+  if ((listQuery.isError && !keepsList) || !view) {
     const permissionDenied = hasHttpStatus(listQuery.error, 403);
     return (
       <section className="admin-today-ledger" aria-labelledby="admin-today-title">
@@ -286,7 +294,9 @@ export function AdminTodayRoute() {
 
   const permissionDenied = mutationPermissionDenied || hasHttpStatus(detailQuery.error, 403);
   const lifecycleControls =
-    !permissionDenied && currentCase && currentCase.allowedActions.length > 0 ? (
+    permissionDenied || !currentCase || currentCase.allowedActions.length === 0 ? null : stale ? (
+      <p className="admin-operations-inspector__permission">목록을 다시 확인한 뒤 상태를 변경할 수 있습니다.</p>
+    ) : (
       <AdminOperationStateActions
         key={currentCase.id + "-" + currentCase.version}
         target={[
@@ -323,17 +333,24 @@ export function AdminTodayRoute() {
           )
         }
       />
-    ) : null;
+    );
 
   return (
     <AdminTodayLedger
       closingNotice={<>
+        {stale && (
+          <div className="nr-closing-notice" role="alert">
+            <span>목록을 갱신하지 못했습니다. 아래 내용은 {formatObservationTime(view.generatedAt)} 기준입니다.</span>
+            <button type="button" disabled={listQuery.isFetching} onClick={() => void listQuery.refetch()}>목록 다시 확인</button>
+          </div>
+        )}
         {selectedCaseId && (detached || unavailable || detailBehindList) && (
           <div className="nr-closing-notice" role={unavailable ? "alert" : "status"}>
             <span>{rejected ? "요청한 업무를 열 수 없습니다. 주소와 권한을 확인하세요."
               : detailQuery.isError ? "업무를 불러오지 못했습니다. 잠시 뒤 다시 확인하세요."
               : detailBehindList ? "목록보다 이전 상태입니다. 최신 상세를 확인한 뒤 처리할 수 있습니다."
               : currentCase ? "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
+              : stale ? "목록을 다시 확인한 뒤 요청한 업무를 열 수 있습니다."
               : "요청한 업무를 확인하고 있습니다."}</span>
             {!rejected && (detailQuery.isError || detailBehindList) && (
               <button type="button" disabled={detailQuery.isFetching} onClick={() => void detailQuery.refetch()}>상세 다시 확인</button>
@@ -341,7 +358,7 @@ export function AdminTodayRoute() {
             <button type="button" className={currentCase && detached ? "nr-dismiss-case" : undefined} onClick={closeDetail}>상세 닫기</button>
           </div>
         )}
-        {actionMessage?.kind === "conflict" && actionMessage.caseId === currentCase?.id && !lifecycleControls && (
+        {actionMessage?.kind === "conflict" && actionMessage.caseId === currentCase?.id && (stale || !lifecycleControls) && (
           <p className="nr-case-result" role="alert">{actionMessage.text}</p>
         )}
         {actionMessage?.kind === "success" && (!selectedCaseId || actionMessage.caseId === selectedCaseId) && (
@@ -400,8 +417,11 @@ export function AdminTodayRoute() {
       }}
       hasNextPage={listQuery.hasNextPage}
       loadingMore={listQuery.isFetchingNextPage}
-      onLoadMore={() => {
-        void listQuery.fetchNextPage();
+      loadMoreFailed={pageFailed}
+      stale={stale}
+      // A next page would clear the refresh error while the first page is still old.
+      onLoadMore={stale ? undefined : () => {
+        void listQuery.fetchNextPage().then(result => setPageErrorAt(result.isFetchNextPageError ? result.errorUpdatedAt : 0));
       }}
       onRetrySource={() => {
         void listQuery.refetch();

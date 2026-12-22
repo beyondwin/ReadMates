@@ -35,6 +35,22 @@ describe("AdminCommandStatus", () => {
     );
   });
 
+  it("says that the open count is unknown instead of showing zero", () => {
+    render(
+      <AdminCommandStatus
+        state="ready"
+        sourceStatusLabel="전체 신호 확인 불가"
+        degraded
+        openCount={null}
+        generatedAtLabel="19:05"
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "전체 신호 확인 불가 · 미해결 건수 확인 불가 · 19:05 기준",
+    );
+  });
+
   it("keeps loading and unavailable states compact", () => {
     const { rerender } = render(<AdminCommandStatus state="loading" />);
     expect(screen.getByRole("status")).toHaveTextContent("운영 신호 확인 중");

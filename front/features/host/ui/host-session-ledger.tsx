@@ -5,15 +5,18 @@ import {
   hostSessionLedgerBadges,
   hostSessionLedgerModifiedAtLabel,
   normalizeHostSessionLedgerFilters,
+  toHostSessionLedgerSearch,
   type HostSessionAttentionData,
   type HostSessionLedgerFilters,
   type HostSessionLedgerItem,
 } from "@/features/host/model/host-session-ledger-model";
+import { readmatesReturnState, type ReadmatesReturnState } from "@/shared/routing/readmates-route-state";
 import { resolvedSessionExposure, sessionExposureCopy } from "@/features/host/model/session-exposure-model";
 import { formatDateOnlyLabel } from "@/shared/ui/readmates-display";
 
 type LedgerLinkProps = {
   to: string;
+  state?: ReadmatesReturnState;
   className?: string;
   children: ReactNode;
   "aria-label"?: string;
@@ -36,7 +39,8 @@ export type HostSessionLedgerProps = {
   newSessionHref?: string;
 };
 
-function DefaultLink({ to, children, ...props }: LedgerLinkProps) {
+function DefaultLink({ to, state: _state, children, ...props }: LedgerLinkProps) {
+  void _state;
   return (
     <a {...props} href={to}>
       {children}
@@ -200,9 +204,11 @@ function LedgerDetails({ item }: { item: HostSessionLedgerItem }) {
 
 function DesktopLedger({
   items,
+  returnState,
   LinkComponent,
 }: {
   items: HostSessionLedgerItem[];
+  returnState: ReadmatesReturnState;
   LinkComponent: HostSessionLedgerLinkComponent;
 }) {
   return (
@@ -228,6 +234,7 @@ function DesktopLedger({
               <td>
                 <LinkComponent
                   to={sessionRecordHref(item.sessionId)}
+                  state={returnState}
                   className="nr-ledger-action"
                   aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
                 >
@@ -245,10 +252,12 @@ function DesktopLedger({
 
 function YearLedger({
   items,
+  returnState,
   LinkComponent,
   mobileOnly,
 }: {
   items: HostSessionLedgerItem[];
+  returnState: ReadmatesReturnState;
   LinkComponent: HostSessionLedgerLinkComponent;
   mobileOnly: boolean;
 }) {
@@ -263,6 +272,7 @@ function YearLedger({
             <article data-session-id={item.sessionId} className="m-card" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               <LinkComponent
                 to={sessionRecordHref(item.sessionId)}
+                state={returnState}
                 className="nr-ledger-link"
                 aria-label={`${item.sessionNumber}회차 ${hostSessionLedgerActionLabel(item)}`}
               >
@@ -307,6 +317,10 @@ export function HostSessionLedger({
   newSessionHref = "/app/host/sessions/new",
 }: HostSessionLedgerProps) {
   const applied = appliedConditions(filters);
+  const returnState = readmatesReturnState({
+    href: "/app/host/sessions" + toHostSessionLedgerSearch(filters),
+    label: "회차 관리로",
+  });
   const [table, setTable] = useState(false);
   return (
     <div className="stack" style={{ "--stack": "16px", minWidth: 0 } as React.CSSProperties}>
@@ -363,8 +377,8 @@ export function HostSessionLedger({
         </div>
       ) : (
         <>
-          {table && <DesktopLedger items={items} LinkComponent={LinkComponent} />}
-          <YearLedger items={items} LinkComponent={LinkComponent} mobileOnly={table} />
+          {table && <DesktopLedger items={items} returnState={returnState} LinkComponent={LinkComponent} />}
+          <YearLedger items={items} returnState={returnState} LinkComponent={LinkComponent} mobileOnly={table} />
         </>
       )}
       {nextCursor ? (

@@ -54,6 +54,39 @@ for (const width of [320, 390, 1360]) {
   });
 }
 
+test("an unanswered invitation outranks writing without overflowing or shrinking touch targets", async ({ mount, page }, info) => {
+  const table = (myRsvpStatus: "NO_RESPONSE" | "GOING") => (
+    <div className="nr-reader">
+      <QuestionTable
+        session={{
+          bookTitle: "이번 모임에서 함께 읽는 책", date: "2026-01-01", startTime: "20:00",
+          locationLabel: "온라인", questionDeadlineAt: "2025-12-31T14:59:00Z",
+          myRsvpStatus, myOneLineReview: null, myQuestions: [], board: { questions: [] },
+        }}
+        onRespond={async () => undefined}
+      />
+    </div>
+  );
+  const component = await mount(table("NO_RESPONSE"));
+  const write = page.locator(".nr-table-end .nr-write");
+  const respond = page.locator(".nr-response > button");
+  const background = () => write.evaluate(node => getComputedStyle(node).backgroundColor);
+  const fill = () => respond.evaluate(node => getComputedStyle(node, "::before").backgroundColor);
+  await expect.poll(background).toBe("rgba(0, 0, 0, 0)");
+  const accent = await fill();
+  expect(accent).not.toBe("rgba(0, 0, 0, 0)");
+  for (const width of [320, 390, 768, 1360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByText(/^질문 마감 지남/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect((await respond.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await write.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: info.outputPath("respond-" + width + ".png") });
+  }
+  await component.update(table("GOING"));
+  await expect.poll(background).toBe(accent);
+});
+
 test("question authors retain their club portraits when the selected question changes", async ({ mount, page }, info) => {
   const question = { authorName: "모래", authorShortName: "모", avatarKey: "mushroom-green-book", priority: 1, text: "다시 읽고 싶은 문장은 무엇인가요?", draftThought: null };
   await mount(

@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   acknowledgeAdminOperationCase,
   fetchAdminOperationCase,
@@ -12,6 +12,7 @@ import type {
   AdminOperationSeverity,
   AdminOperationSourceType,
 } from "@/features/platform-admin/api/platform-admin-operations-contracts";
+import { ReadMatesSessionExpiredError } from "@/shared/api/client";
 
 const OPERATIONS_POLL_INTERVAL_MS = 15_000;
 
@@ -59,6 +60,40 @@ export const adminOperationsKeys = {
   detail: (caseId: string) => [...adminOperationsKeys.details(), caseId] as const,
 } as const;
 
+function isAccessDenied(error: unknown): error is Error {
+  // The API client reports a 401 as an expired session without a status.
+  return error instanceof ReadMatesSessionExpiredError ||
+    (error instanceof Error && "status" in error && (error.status === 401 || error.status === 403));
+}
+
+// Keeping only the last error is not enough: a later 503 would show the revoked data as merely stale.
+// Requests already in flight are dropped too, because a pending next page still holds the old pages.
+function discardCases(client: QueryClient, error: Error) {
+  const cache = client.getQueryCache();
+  for (const query of cache.findAll({ queryKey: adminOperationsKeys.lists() })) {
+    if (query.getObserversCount() === 0) {
+      cache.remove(query);
+      continue;
+    }
+    void query.cancel({ silent: true });
+    query.setState({
+      data: undefined,
+      dataUpdatedAt: 0,
+      error,
+      errorUpdateCount: query.state.errorUpdateCount + 1,
+      errorUpdatedAt: Date.now(),
+      fetchMeta: null,
+      fetchStatus: "idle",
+      isInvalidated: true,
+      status: "error",
+    });
+  }
+  for (const query of cache.findAll({ queryKey: adminOperationsKeys.details() })) {
+    if (query.getObserversCount() === 0) cache.remove(query);
+    else query.reset();
+  }
+}
+
 export function platformAdminOperationCasesQuery(
   filter: AdminOperationCaseFilter = {},
   polling: OperationsPolling = {},
@@ -79,10 +114,24 @@ export function platformAdminOperationCasePagesQuery(
   const active = polling.active ?? false;
   return infiniteQueryOptions({
     queryKey: adminOperationsKeys.pages(filter),
-    queryFn: ({ pageParam }) => fetchAdminOperationCases({
-      ...filter,
-      ...(pageParam ? { cursor: pageParam } : {}),
-    }),
+    queryFn: async ({ client, pageParam }) => {
+      try {
+        const page = await fetchAdminOperationCases({
+          ...filter,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        });
+        // Lists that were discarded with this one can be read again.
+        void client.refetchQueries({
+          queryKey: adminOperationsKeys.lists(),
+          type: "active",
+          predicate: ({ state }) => isAccessDenied(state.error),
+        });
+        return page;
+      } catch (error) {
+        if (isAccessDenied(error)) discardCases(client, error);
+        throw error;
+      }
+    },
     initialPageParam: filter.cursor ?? null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     refetchInterval: () => (active && documentIsVisible() ? OPERATIONS_POLL_INTERVAL_MS : false),

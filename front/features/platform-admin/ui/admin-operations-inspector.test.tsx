@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import { AdminClubNames } from "./admin-club-names";
 import { AdminOperationsInspector } from "./admin-operations-inspector";
 
 const selectedCase: AdminOperationCaseView = {
@@ -121,6 +122,26 @@ describe("AdminOperationsInspector", () => {
     expect(screen.getByText("확인 불가 · 수집 시각 확인 불가")).toBeInTheDocument();
     expect(screen.queryByText(/2026.*기준/)).not.toBeInTheDocument();
   });
+});
+
+it("names the target and states only whether the case is assigned to the viewer", () => {
+  const show = (item: AdminOperationCaseView, names = new Map([["club-1", "화요일 독서회"]])) => (
+    <MemoryRouter>
+      <AdminClubNames.Provider value={names}>
+        <AdminOperationsInspector selectedCase={item} history={[]} lifecycleControls={null} />
+      </AdminClubNames.Provider>
+    </MemoryRouter>
+  );
+  const { rerender } = render(show(selectedCase));
+  expect(screen.getByText("플랫폼")).toBeVisible();
+  expect(screen.getByText("내 담당 아님")).toBeVisible();
+
+  rerender(show({ ...selectedCase, clubId: "club-1", assignedToMe: true }));
+  expect(screen.getByRole("link", { name: "화요일 독서회" })).toHaveAttribute("href", "/admin/clubs/club-1");
+  expect(screen.getByText("내 담당")).toBeVisible();
+
+  rerender(show({ ...selectedCase, clubId: "club-1" }, new Map()));
+  expect(screen.getByRole("link", { name: "클럽명 확인 필요" })).toHaveAttribute("href", "/admin/clubs/club-1");
 });
 
 it.each([

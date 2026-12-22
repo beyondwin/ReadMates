@@ -132,6 +132,88 @@ describe("AdminOperationsQueue", () => {
   });
 });
 
+describe("empty queue", () => {
+  const empty = { items: [], selectedCaseId: null, onSelectCase: vi.fn() };
+
+  it("separates no unresolved work, no filter match, and collection failures", () => {
+    const { rerender } = render(<AdminOperationsQueue {...empty} />);
+    expect(screen.getByText("미해결 업무가 없습니다.")).toBeVisible();
+    expect(screen.getByText("0건")).toBeVisible();
+
+    rerender(<AdminOperationsQueue {...empty} filtered />);
+    expect(screen.getByText("현재 조건에 맞는 처리할 일이 없습니다.")).toBeVisible();
+
+    rerender(<AdminOperationsQueue {...empty} coverage="partial" />);
+    expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeVisible();
+    expect(screen.getByText("확인된 0건")).toBeVisible();
+
+    rerender(<AdminOperationsQueue {...empty} coverage="unknown" />);
+    expect(screen.getByText("정보를 수집하지 못해 처리할 일이 있는지 알 수 없습니다.")).toBeVisible();
+    expect(screen.getByText("건수 확인 불가")).toBeVisible();
+    expect(screen.queryByText(/0건|미해결 업무가 없습니다|조건에 맞는/)).toBeNull();
+  });
+});
+
+describe("a single unresolved case", () => {
+  const closing = queueItem({
+    sourceType: "CLOSING_RISK",
+    closingLabel: "모임 기록 작성 필요",
+    summary: { title: "7회 · 페인트", description: "모임 기록 작성 필요 · 클럽 운영 현황에서 회차를 확인하세요." },
+  });
+
+  it("shows the next step once without opening the detail", () => {
+    render(<AdminOperationsQueue items={[closing]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+    const row = screen.getByRole("button", { name: /7회 · 페인트/ });
+    expect(row).toHaveTextContent("클럽 운영 현황에서 회차를 확인하세요.");
+    expect(row.textContent?.match(/모임 기록 작성 필요/g)).toHaveLength(1);
+  });
+
+  it("keeps the impact next to a next step that does not repeat it", () => {
+    render(<AdminOperationsQueue items={[queueItem()]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+    const row = screen.getByRole("button", { name: /알림 전달 실패/ });
+    expect(row).toHaveTextContent("영향 2건");
+    expect(row).toHaveTextContent("실패한 건과 재처리 결과를 확인하세요.");
+  });
+
+  it("keeps the next step on a selected row while its detail is closed", () => {
+    render(<AdminOperationsQueue items={[closing]} selectedCaseId={closing.id} onSelectCase={vi.fn()} />);
+    const row = screen.getByRole("button", { name: /7회 · 페인트/, pressed: true });
+    expect(row).toHaveTextContent("클럽 운영 현황에서 회차를 확인하세요.");
+    expect(row.textContent?.match(/모임 기록 작성 필요/g)).toHaveLength(1);
+  });
+
+  it.each([
+    ["the detail is open", { selectedCaseId: closing.id, detailOpen: true }, [closing]],
+    ["more pages exist", { hasNextPage: true }, [closing]],
+    ["the case is resolved", {}, [{ ...closing, state: "RESOLVED" as const }]],
+    ["there are several cases", {}, [closing, queueItem({ id: "other" })]],
+  ])("does not repeat the detail text when %s", (_, props, items) => {
+    render(<AdminOperationsQueue items={items} selectedCaseId={null} onSelectCase={vi.fn()} {...props} />);
+    expect(screen.queryByText(/클럽 운영 현황에서 회차를/)).toBeNull();
+  });
+});
+
+it("distinguishes a partial observation from an unavailable one", () => {
+  const source = queueItem().source;
+  render(<AdminOperationsQueue items={[
+    queueItem({ id: "partial", source: { ...source, status: "PARTIAL" } }),
+    queueItem({ id: "failed", source: { ...source, status: "UNAVAILABLE" } }),
+  ]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+  const [partial, failed] = screen.getAllByRole("button", { name: /알림 전달 실패/ });
+  expect(partial).toHaveTextContent("일부 확인 불가");
+  expect(partial).not.toHaveTextContent("현재 상태 확인 불가");
+  expect(failed).toHaveTextContent("현재 상태 확인 불가");
+});
+
+it("reports a failed next page beside its retry", async () => {
+  const more = vi.fn();
+  render(<AdminOperationsQueue items={[queueItem()]} selectedCaseId={null} onSelectCase={vi.fn()}
+    hasNextPage loadMoreFailed onLoadMore={more} />);
+  expect(screen.getByRole("alert")).toHaveTextContent("다음 업무를 불러오지 못했습니다.");
+  await userEvent.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
+  expect(more).toHaveBeenCalledTimes(1);
+});
+
 it("states when the problem was first and last observed and distinguishes recurrences", () => {
   render(<AdminOperationsQueue items={[queueItem({ reopenCount: 2 })]} selectedCaseId={null} onSelectCase={vi.fn()} />);
   const row = screen.getByRole("button", {name:/다시 발생 2회/});

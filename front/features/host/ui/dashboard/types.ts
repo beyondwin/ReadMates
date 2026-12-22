@@ -13,6 +13,7 @@ export type HostDashboardLinkProps = {
   className?: string;
   children: ReactNode;
   "aria-label"?: string;
+  "aria-current"?: "step";
   style?: CSSProperties;
 };
 

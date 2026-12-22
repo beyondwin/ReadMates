@@ -10,11 +10,13 @@ import {
   getHostDashboardChecklistView,
   nextDraft,
   getHostDashboardLedgerMetrics,
+  getHostDashboardParticipation,
   getHostDashboardPriorityItems,
   getHostDashboardSessionMetrics,
   type HostChecklistItem,
   type HostDashboardNextOperationAction as NextOperationAction,
   type HostDashboardSessionPhase as SessionPhase,
+  type HostMeetingNextStep,
   type MissingCurrentSessionMembersSummary as MissingCurrentSessionMembers,
 } from "@/features/host/model/host-dashboard-model";
 import type { ReadmatesReturnState, ReadmatesReturnTarget } from "@/shared/routing/readmates-route-state";
@@ -70,9 +72,10 @@ export function MobileHostDashboard({
   onMissingMemberResolved,
   phase,
   nextAction: _nextAction,
+  nextStep,
   prepPace,
   participates,
-  hasCurrentSession: _hasCurrentSession,
+  hasCurrentSession,
   upcomingSessions,
   recordAttention,
   upcomingActions,
@@ -97,6 +100,7 @@ export function MobileHostDashboard({
   onMissingMemberResolved: (membershipId: string) => void;
   phase: SessionPhase;
   nextAction: NextOperationAction;
+  nextStep: HostMeetingNextStep | null;
   prepPace: HostPrepPace;
   participates: boolean;
   hasCurrentSession: boolean;
@@ -112,7 +116,7 @@ export function MobileHostDashboard({
   readmatesReturnState: (target: ReadmatesReturnTarget) => ReadmatesReturnState;
 }) {
   const draft = upcomingActions.canOpenSession ? nextDraft(upcomingSessions) : undefined;
-  void _hasCurrentSession;
+  const opened = hasCurrentSession && session === null;
 
   const priorityItems = getHostDashboardPriorityItems({
     session,
@@ -129,8 +133,7 @@ export function MobileHostDashboard({
     : "확인할 항목 없음";
   const checklistView = getHostDashboardChecklistView(checklist);
   const pending = priorityItems.filter((item) => session || item.id !== "current-session");
-  const goingCount = session?.attendees.filter((member) => member.rsvpStatus === "GOING").length ?? 0;
-  const noResponseCount = session?.attendees.filter((member) => member.rsvpStatus === "NO_RESPONSE").length ?? 0;
+  const { participantCount, goingCount, noResponseCount } = getHostDashboardParticipation(session);
 
   const priorities = (
     <section className="m-sec rm-host-mobile-priority" aria-labelledby="host-mobile-priority-title">
@@ -189,7 +192,7 @@ export function MobileHostDashboard({
   return (
     <main className="mobile-only rm-host-dashboard-mobile m-body">
       <header className="rm-host-dashboard-mobile__hero">
-        <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} />
+        <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} opened={opened} />
       </header>
 
       <section className="m-sec rm-host-mobile-current" aria-labelledby="host-mobile-current-title">
@@ -219,7 +222,7 @@ export function MobileHostDashboard({
                 </dl>
                 {noResponseCount > 0 ? (
                   <p className="small rm-host-dashboard-mobile__session-note">
-                    미응답 <span className="ledger-number">{noResponseCount}</span>명
+                    참석 의사 미응답 <span className="ledger-number">{noResponseCount}</span>명
                   </p>
                 ) : null}
               </>
@@ -227,8 +230,8 @@ export function MobileHostDashboard({
               <DraftLead draft={draft} actions={upcomingActions} LinkComponent={LinkComponent} />
             ) : (
               <>
-                <h3 className="h4 editorial">열린 모임 없음</h3>
-                <p className="small">모임을 등록한 뒤 시작하면 참석 응답과 질문 작성이 열립니다.</p>
+                <h3 className="h4 editorial">{opened ? "모임이 열렸습니다" : "열린 모임 없음"}</h3>
+                {!opened && <p className="small">모임을 등록한 뒤 시작하면 참석 응답과 질문 작성이 열립니다.</p>}
               </>
             )}
             {session ? (
@@ -248,14 +251,14 @@ export function MobileHostDashboard({
               state={sessionEditState}
               className={draft ? "nr-draft-create" : "btn btn-primary rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--create"}
             >
-              <span>새 모임 만들기</span>
+              <span>{opened ? "모임 편집" : "새 모임 만들기"}</span>
               <ReaderIcon name="next" size={16} />
             </LinkComponent>
           )}
         </article>
         {draft && upcomingMessage && <UpcomingActionMessage message={upcomingMessage} mobile />}
         {session && (
-            <MeetingActions participates={participates} pendingCount={noResponseCount} sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
+            <MeetingActions participates={participates} pendingCount={noResponseCount} nextStep={nextStep} sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
         )}
         {(session || pending.length > 0) && priorities}
       </section>
@@ -298,7 +301,7 @@ export function MobileHostDashboard({
       <section className="m-sec rm-host-mobile-flow" aria-labelledby="host-mobile-flow-title">
         <div className="m-eyebrow-row">
           <h2 id="host-mobile-flow-title">예정 모임</h2>
-          {session && (<LinkComponent to={newSessionHref} className="small rm-host-mobile-flow__create-link">
+          {hasCurrentSession && (<LinkComponent to={newSessionHref} className="small rm-host-mobile-flow__create-link">
             새 모임 만들기
           </LinkComponent>)}
         </div>
@@ -354,10 +357,10 @@ export function MobileHostDashboard({
               <strong>멤버 관리</strong>
               <small>
                 {session
-                  ? session.attendees.length === 0
+                  ? participantCount === 0
                     ? "참석 현황 준비 중"
-                    : `참석 ${goingCount}명 · 미응답 ${noResponseCount}명`
-                  : "이번 모임 없음"}
+                    : `참석 예정 ${goingCount}명 · 미응답 ${noResponseCount}명`
+                  : opened ? "참석 현황 준비 중" : "이번 모임 없음"}
               </small>
             </span>
             <LinkComponent to="/app/host/members">멤버 보기</LinkComponent>

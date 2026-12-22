@@ -4,7 +4,12 @@ import {
   readingLoopDescription,
   type ReadingLoopState,
 } from "@/shared/model/reading-loop";
-import type { HostNotificationSummary, HostSessionListItem } from "@/features/host/model/host-view-types";
+import type {
+  HostNotificationSummary,
+  HostSessionListItem,
+  SessionParticipationStatus,
+} from "@/features/host/model/host-view-types";
+import type { HostSessionAttendanceStatus } from "@/features/host/model/host-session-editor-model";
 import type { HostSessionAttentionData } from "@/features/host/model/host-session-ledger-model";
 
 export type HostDashboardRsvpStatus = "NO_RESPONSE" | "GOING" | "DECLINED" | "MAYBE";
@@ -25,6 +30,8 @@ export type HostDashboardCurrentSession = {
   };
   attendees: Array<{
     rsvpStatus: HostDashboardRsvpStatus;
+    attendanceStatus: HostSessionAttendanceStatus;
+    participationStatus?: SessionParticipationStatus;
   }>;
   board: {
     questions: unknown[];
@@ -123,8 +130,6 @@ export type HostDashboardChecklistView = {
 
 export const HOST_DASHBOARD_REMINDER_UNAVAILABLE_REASON =
   "리마인더 발송 기능이 아직 연결되지 않아 사용할 수 없습니다.";
-
-const questionLimitPerMember = 5;
 
 export function hostSessionEditHref(sessionId: string) {
   return `/app/host/sessions/${encodeURIComponent(sessionId)}/edit`;
@@ -251,13 +256,14 @@ export function getHostDashboardPriorityItems({
     recordAttention?.summary.needsAttentionCount ?? 0,
   );
   if (recordAttentionCount > 0) {
+    const onlySession = recordAttentionCount === 1 ? recordAttention?.items[0] : undefined;
     items.push({
       id: "record-attention",
       title: "수정이 필요한 모임 기록",
-      helper: `${recordAttentionCount}개 회차의 공개 기록 또는 저장 내용을 확인해 주세요.`,
+      helper: `${onlySession ? `${onlySession.sessionNumber}회차` : `${recordAttentionCount}개 회차`}의 공개 기록 또는 저장 내용을 확인해 주세요.`,
       count: recordAttentionCount,
       tone: "warn",
-      href: "/app/host/sessions?needsAttention=true",
+      href: onlySession ? hostSessionEditHref(onlySession.sessionId) : "/app/host/sessions?needsAttention=true",
       actionLabel: "모임 기록 열기",
     });
   }
@@ -334,6 +340,23 @@ export function formatHostSessionDday(sessionDate: string, now: Date) {
   }
 
   return diffDays > 0 ? `D-${diffDays}` : `D+${Math.abs(diffDays)}`;
+}
+
+export type HostMeetingNextStep = "attendance" | "closing";
+
+export function getHostMeetingNextStep(
+  session: {
+    date: string;
+    attendees: ReadonlyArray<{ attendanceStatus: string; participationStatus?: string }>;
+  },
+  now = new Date(),
+): HostMeetingNextStep | null {
+  const dday = formatHostSessionDday(session.date, now);
+  if (dday !== "D-day" && !dday?.startsWith("D+")) return null;
+  return session.attendees.some((member) =>
+    (member.participationStatus ?? "ACTIVE") === "ACTIVE" && member.attendanceStatus === "UNKNOWN")
+    ? "attendance"
+    : "closing";
 }
 
 export type HostUpcomingSessionTiming = {
@@ -413,17 +436,27 @@ export function getHostDashboardSessionPhase(
   };
 }
 
+export function getHostDashboardParticipation(session: Pick<HostDashboardCurrentSession, "attendees"> | null) {
+  const participants = (session?.attendees ?? []).filter(
+    (attendee) => (attendee.participationStatus ?? "ACTIVE") === "ACTIVE",
+  );
+
+  return {
+    participantCount: participants.length,
+    goingCount: participants.filter((attendee) => attendee.rsvpStatus === "GOING").length,
+    attendedCount: participants.filter((attendee) => attendee.attendanceStatus === "ATTENDED").length,
+    noResponseCount: participants.filter((attendee) => attendee.rsvpStatus === "NO_RESPONSE").length,
+  };
+}
+
 export function getHostDashboardSessionMetrics(session: HostDashboardCurrentSession): HostDashboardSessionMetric[] {
-  const attendeeCount = session.attendees.length;
-  const goingCount = session.attendees.filter((attendee) => attendee.rsvpStatus === "GOING").length;
-  const readingProgressCount = typeof session.myCheckin?.readingProgress === "number" ? 1 : 0;
-  const questionCount = session.board.questions.length;
-  const questionCapacity = attendeeCount * questionLimitPerMember;
+  const { participantCount, goingCount, attendedCount } = getHostDashboardParticipation(session);
+  const ofParticipants = (count: number) => participantCount > 0 ? `${count}/${participantCount}` : "0명";
 
   return [
-    ["참석", `${goingCount}/${session.attendees.length}`],
-    ["읽기", `${readingProgressCount}/${attendeeCount}`],
-    ["질문", `${questionCount}/${questionCapacity}`],
+    ["참석 예정", ofParticipants(goingCount)],
+    ["출석", ofParticipants(attendedCount)],
+    ["질문", `${session.board.questions.length}개`],
   ];
 }
 

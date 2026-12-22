@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
+  clubSlug: "reading-sai",
   visibilityMutation: {
     mutateAsync: vi.fn(),
   },
@@ -44,7 +45,7 @@ vi.mock("react-router", async (importOriginal) => {
       },
       clubOperations: null,
     }),
-    useParams: () => ({ clubSlug: "reading-sai" }),
+    useParams: () => ({ clubSlug: routeMocks.clubSlug }),
   };
 });
 
@@ -161,6 +162,7 @@ function renderRoute() {
 }
 
 beforeEach(() => {
+  routeMocks.clubSlug = "reading-sai";
   routeMocks.visibilityMutation.mutateAsync.mockReset();
   routeMocks.openMutation.mutateAsync.mockReset();
 });
@@ -207,6 +209,30 @@ describe("HostDashboardRoute next-book composer", () => {
     expect(screen.queryByRole("dialog", {
       name: "멤버에게 알림을 보낼까요?",
     })).not.toBeInTheDocument();
+  });
+
+  it("drops the previous club's local state when the club changes in place", async () => {
+    routeMocks.visibilityMutation.mutateAsync.mockResolvedValue({
+      session: publishedSession,
+      composer: {
+        sessionId: "session-next",
+        eventType: "NEXT_BOOK_PUBLISHED",
+        contentRevision: "a".repeat(64),
+      },
+    });
+    const { rerender } = renderRoute();
+    const dashboard = screen.getByRole("button", { name: "게스트에게 공개" });
+    await userEvent.click(dashboard);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    rerender(<HostDashboardRoute />);
+    expect(screen.getByRole("button", { name: "게스트에게 공개" })).toBe(dashboard);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    routeMocks.clubSlug = "another-club";
+    rerender(<HostDashboardRoute />);
+    expect(screen.getByRole("button", { name: "게스트에게 공개" })).not.toBe(dashboard);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("does not open when the visibility save fails", async () => {
