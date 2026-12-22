@@ -11,7 +11,82 @@ export class ReadMatesSessionExpiredError extends Error {
   }
 }
 
+export class ReadMatesWritesHeldError extends Error {
+  constructor() {
+    super("로그인 상태와 권한을 확인하지 못해 요청을 보내지 않았습니다. 확인 후 다시 시도해 주세요.");
+    this.name = "ReadMatesWritesHeldError";
+  }
+}
+
+type WriteHold = { rejected: boolean };
+type WaitingWrite = { send: () => void; discard: (reason: unknown) => void };
+
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const writeHolds = new Set<WriteHold>();
+const waitingWrites = new Set<WaitingWrite>();
+
+function discardWaitingWrites() {
+  for (const write of [...waitingWrites]) write.discard(new ReadMatesWritesHeldError());
+}
+
+/**
+ * Keeps writes from readmatesFetchResponse waiting while access is being checked.
+ * They are sent once every holder has released with `true`; any other release discards them for good.
+ */
+export function holdWorkspaceWrites(): (confirmed?: boolean) => void {
+  const hold: WriteHold = { rejected: false };
+  writeHolds.add(hold);
+  return (confirmed = false) => {
+    if (!writeHolds.delete(hold)) return;
+    if (!confirmed) {
+      discardWaitingWrites();
+      return;
+    }
+    // Sent synchronously, so a hold taken in the meantime still stops the remaining writes.
+    for (const write of waitingWrites) {
+      if (writeHolds.size > 0) return;
+      write.send();
+    }
+  };
+}
+
+/** Discards waiting writes and rejects new ones until the holds active now are released. */
+export function rejectHeldWorkspaceWrites(): void {
+  for (const hold of writeHolds) hold.rejected = true;
+  discardWaitingWrites();
+}
+
+function sendWhenConfirmed(send: () => Promise<Response>, signal?: AbortSignal | null): Promise<Response> {
+  if (writeHolds.size === 0) return send();
+
+  return new Promise((resolve, reject) => {
+    const settle = () => {
+      waitingWrites.delete(write);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const write: WaitingWrite = {
+      send: () => {
+        settle();
+        resolve(send());
+      },
+      discard: (reason) => {
+        settle();
+        reject(reason);
+      },
+    };
+    const onAbort = () => write.discard(signal?.reason);
+
+    if (signal?.aborted) {
+      onAbort();
+    } else if ([...writeHolds].some((hold) => hold.rejected)) {
+      write.discard(new ReadMatesWritesHeldError());
+    } else {
+      waitingWrites.add(write);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    }
+  });
+}
+
 let lastLoginRedirectAt = 0;
 const REDIRECT_COOL_OFF_MS = 1500;
 const HOST_WRITE_CLIENT_CONTRACT_HEADER = "X-Readmates-Client-Contract";
@@ -83,11 +158,11 @@ export async function readmatesFetchResponse(
     headers.delete(HOST_WRITE_CLIENT_CONTRACT_HEADER);
   }
 
-  const response = await fetch(`/api/bff${readmatesApiPath(path, context)}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  // Fixed before any wait: the page may move to another club while the write is held.
+  const url = `/api/bff${readmatesApiPath(path, context)}`;
+  const request: RequestInit = { ...init, headers, cache: "no-store" };
+  const send = () => fetch(url, request);
+  const response = await (MUTATING_METHODS.has(method) ? sendWhenConfirmed(send, init?.signal) : send());
 
   if (response.status === 401) {
     if (policy?.sessionExpiry) {

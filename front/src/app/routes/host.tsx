@@ -4,7 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { type LoaderFunction, type RouteObject } from "react-router";
 import { authorizeHostLoaderArgs, requireHostLoaderAuth } from "@/features/host/route/host-loader-auth";
 import { HostRouteError } from "@/features/host/route/host-route-error";
-import { AppRouteLayout } from "@/src/app/layouts/app-route-layout";
+import { LegacyAppRouteLayout } from "@/src/app/layouts/legacy-app-route-layout";
 import { memoizeRouteModule } from "@/src/app/routes/route-module-loader";
 import { ClubHostAppRouteLayout } from "@/src/app/layouts/club-app-route-layout";
 import { NotFoundRoute, RouteErrorBoundary } from "@/src/app/route-error";
@@ -321,7 +321,7 @@ export function hostRoutes(queryClient: QueryClient): RouteObject[] {
       path: "/app/host",
       element: (
         <RequireHost>
-          <AppRouteLayout />
+          <LegacyAppRouteLayout />
         </RequireHost>
       ),
       loader: requireHostLoaderAuth,

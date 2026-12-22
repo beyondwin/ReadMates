@@ -25,7 +25,7 @@ import {
 } from "@/features/guest-browse/route/guest-route-data";
 import { GuestScopedAppRoute, type GuestArchiveContentProps, type GuestCurrentSessionContentProps, type GuestHomeContentProps, type GuestSessionDetailContentProps } from "@/features/guest-browse/route/guest-scoped-app-route";
 import { GuestNavigationLink } from "@/features/guest-browse/ui/guest-navigation-dialog";
-import { AppRouteLayout } from "@/src/app/layouts/app-route-layout";
+import { LegacyAppRouteLayout } from "@/src/app/layouts/legacy-app-route-layout";
 import { memoizeRouteModule } from "@/src/app/routes/route-module-loader";
 import { ClubMemberAppRouteLayout } from "@/src/app/layouts/club-app-route-layout";
 import { NotFoundRoute, RouteErrorBoundary } from "@/src/app/route-error";
@@ -678,7 +678,7 @@ export function memberRoutes(queryClient: QueryClient): RouteObject[] {
           id: "app",
           element: (
             <RequireMemberApp>
-              <AppRouteLayout />
+              <LegacyAppRouteLayout />
             </RequireMemberApp>
           ),
           children: memberAppRoutes(queryClient, { includeIndex: false }),

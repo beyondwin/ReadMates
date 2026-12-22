@@ -333,6 +333,8 @@ V52와 V53은 질문 식별과 비공개 초안, V54는 모임 진행, V55는 �
 
 `readmates_session` cookie는 `HttpOnly`, `SameSite=Lax`, production `Secure` posture를 사용합니다. 서버는 raw token을 저장하지 않고 hash를 `auth_sessions`에 저장합니다. API 요청마다 session cookie에서 현재 사용자를 복원하고, membership/role 상태를 기준으로 route와 API 접근을 제한합니다.
 
+`/clubs/:slug/app/**`의 멤버·호스트 화면, 호환 route인 `/app/host/**`와 `/app/` 하위 멤버 화면, `/admin/**`은 창이나 탭으로 돌아올 때 `GET /api/auth/me`로 계정과 권한을 다시 확인합니다. 확인이 끝날 때까지 화면 조작과 쓰기 요청을 막고, 결과가 같으면 작성 내용을 유지한 채 이어 갑니다. 계정이나 권한이 바뀌었으면 현재 주소를 새 문서로 열고, 확인하지 못하면 화면을 가린 뒤 다시 확인하게 합니다. 호환 route는 클럽을 지정하지 않고 조회해 진입할 때의 계정과 멤버십을 비교합니다. 게스트 화면과 클럽 선택 화면 `/app`에는 적용하지 않습니다. 서버의 요청별 권한 확인을 대신하지 않으며, 세부 기준은 [ADR-0131](adr/0131-return-access-check.md)에 있습니다.
+
 Password login과 password reset endpoint는 현재 운영 경로가 아니며 `410 Gone`을 반환합니다. Dev-login은 `dev` profile의 fixture flow입니다. production auth로 취급하지 않습니다.
 
 ## BFF 보안 경계

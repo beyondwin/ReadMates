@@ -1,0 +1,49 @@
+.workspace-resume-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 24px 20px;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.workspace-resume-cover[open] {
+  display: grid;
+  place-items: center;
+}
+
+.workspace-resume-cover__content {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+  width: min(100%, 440px);
+}
+
+.workspace-resume-cover h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.workspace-resume-cover p {
+  margin: 12px 0 0;
+}
+
+.workspace-resume-cover .btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* A printed copy must not include the page behind the cover. */
+@media print {
+  body:has(.workspace-resume-cover[open]) {
+    visibility: hidden;
+  }
+}

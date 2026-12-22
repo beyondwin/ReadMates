@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { type LoaderFunctionArgs, Navigate, type RouteObject, useLoaderData } from "react-router";
 import { NotFoundRoute, RouteErrorBoundary } from "@/src/app/route-error";
 import { RequirePlatformAdmin } from "@/src/app/route-guards";
+import { WorkspaceResumeBoundary } from "@/src/app/workspace-resume-boundary";
 import { ReadmatesRouteLoading } from "@/src/pages/readmates-page";
 import { adminShellLoaderFactory, requireAdminRequestAuth } from "@/features/platform-admin/route/admin-shell-data";
 import {
@@ -27,7 +28,9 @@ export function adminRoutes(queryClient: QueryClient): RouteObject[] {
           const auth = useLoaderData() as AuthMeResponse;
           return (
             <RequirePlatformAdmin>
-              <AdminShellLayout auth={auth} />
+              <WorkspaceResumeBoundary expected={auth} scope={{ kind: "admin" }}>
+                <AdminShellLayout auth={auth} />
+              </WorkspaceResumeBoundary>
             </RequirePlatformAdmin>
           );
         }
