@@ -27,7 +27,7 @@ export type HostSessionLedgerItem = {
   endTime: string;
   locationLabel: string;
   state: SessionState;
-  visibility: "HOST_ONLY" | "MEMBER" | "PUBLIC";
+  visibility: "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
   accessScope?: SessionAccessScope;
   siteVisibility?: PublicSiteVisibility;
   recordStatus: HostSessionLedgerRecordStatus;

@@ -258,6 +258,7 @@ async function routeSyntheticApp(
     if (path.endsWith("/api/feedback-documents/me") || path.endsWith("/api/archive/me/questions") || path.endsWith("/api/archive/me/reviews")) {
       return json(route, {items:[], nextCursor:null});
     }
+    if (path.endsWith("/api/archive/sessions")) return json(route, { items: [], nextCursor: null });
     if (path.endsWith("/api/archive/me/journey")) return json(route, journeyResponse());
     if (path.endsWith("/api/sessions/current")) return json(route, currentSessionResponse());
     if (route.request().method() === "GET" && path.endsWith("/api/sessions/session-avatar-roster/round")) {
@@ -466,7 +467,7 @@ test("member-home shortcuts keep the desktop divider inset and mobile cards divi
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(APP_BASE);
 
-  await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
+  await page.getByText("클럽 노트와 다음 모임", { exact: true }).click();
   const shortcuts = page.locator(".rm-member-home-desktop .rm-member-home-shortcuts");
   const links = shortcuts.locator(".rm-member-home-shortcuts__link");
   await expect(shortcuts).toBeVisible();
@@ -516,7 +517,7 @@ test("member-home shortcuts keep the desktop divider inset and mobile cards divi
     await page.setViewportSize(viewport);
     await page.goto(APP_BASE);
 
-    await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
+    await page.getByText("클럽 노트와 다음 모임", { exact: true }).click();
     const mobileHome = page.locator(".rm-member-home-mobile");
     const mobileShortcutSection = mobileHome.locator("section.m-sec").filter({ hasText: "바로가기" });
     const mobileShortcutGrid = mobileShortcutSection.locator(".rm-mobile-shortcuts");

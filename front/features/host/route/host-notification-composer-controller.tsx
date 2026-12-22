@@ -221,6 +221,10 @@ function ReadyComposerController({
     const code = mutationError && typeof mutationError === "object" && "code" in mutationError
       ? String((mutationError as { code?: unknown }).code ?? "")
       : "";
+    if (code === "MANUAL_NOTIFICATION_DELIVERY_PENDING") {
+      setPreview(null);
+      return "직전 요청의 전달을 기다리고 있어요. 중계 후 최대 5분 동안 재발송을 보류합니다.";
+    }
     if (
       code === "MANUAL_NOTIFICATION_CONTENT_STALE"
       || code === "MANUAL_NOTIFICATION_STATE_INVALID"
@@ -232,7 +236,7 @@ function ReadyComposerController({
       disableCurrentTemplate();
       setPreview(null);
       return code === "MANUAL_NOTIFICATION_RECIPIENTS_CHANGED"
-        ? "미리보기 이후 수신 대상이 변경되었습니다. 최신 저장 결과에서 작성기를 다시 열어 주세요."
+        ? "미리보기 이후 수신 대상이나 직전 공지가 변경되었습니다. 최신 저장 결과에서 작성기를 다시 열어 주세요."
         : "알림 내용 또는 모임 상태가 변경되었습니다. 최신 저장 결과에서 작성기를 다시 열어 주세요.";
     }
     if (

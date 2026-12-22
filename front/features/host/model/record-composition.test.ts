@@ -12,7 +12,7 @@ describe("반영 전 확인", () => {
   it("게스트 공개와 사이트 게시 모두 준비된 원고만 허용한다", () => {
     expect(reviewBlocker(draft)).toBeNull();
     expect(reviewBlocker({...draft,visibility:"PUBLIC"})).toBeNull();
-    expect(reviewBlocker({...draft,visibility:"HOST_ONLY"})).toContain("게스트 접근");
+    expect(reviewBlocker({...draft,visibility:"HOST_ONLY"})).toContain("정식 멤버만");
     expect(reviewBlocker({...draft,publicationSummary:"  "})).toContain("공개 요약");
     expect(reviewBlocker({...draft,highlights:[]})).toContain("하이라이트");
     expect(reviewBlocker({...draft,highlights:Array(7).fill(entry)})).toContain("하이라이트");

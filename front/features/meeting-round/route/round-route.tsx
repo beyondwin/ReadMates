@@ -12,6 +12,16 @@ export function RoundRoute({ Link, host }: { Link: RoundLink; host: boolean }) {
   const { clubSlug, sessionId = "" } = useParams();
   const { current, auth } = useLoaderData() as { auth: AuthMeResponse; current: CurrentSessionResponse };
   const { userId, membershipId } = auth;
+  if (!host && auth.authenticated && userId && membershipId && auth.membershipStatus === "ACTIVE" &&
+      auth.approvalState === "ACTIVE" && (auth.role === "HOST" || auth.role === "MEMBER") &&
+      sessionId && current.currentSession?.sessionId !== sessionId) {
+    return <main className="nr-round">
+      <h1>지금은 이 모임의 질문 진행이 열려 있지 않아요.</h1>
+      <p>모임이 끝나면 호스트가 정리한 기록을 지난 모임에서 볼 수 있어요.</p>
+      <Link to="/app/archive">지난 모임 보기</Link>
+      <Link className="nr-round-more" to="/app/session/current">이번 모임으로</Link>
+    </main>;
+  }
   if (!userId || !membershipId || !canEnterRound(auth, current.currentSession, sessionId, host)) {
     return <main className="nr-round"><h1>이 모임의 참여자만 볼 수 있어요.</h1>
       <Link to="/app/session/current">이번 모임으로</Link></main>;

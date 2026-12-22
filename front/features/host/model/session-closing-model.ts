@@ -8,7 +8,7 @@ export type SessionClosingStatusInput = {
     bookTitle: string;
     meetingDate: string;
     state: "DRAFT" | "OPEN" | "CLOSED" | "PUBLISHED";
-    recordVisibility: "HOST_ONLY" | "MEMBER" | "PUBLIC";
+    recordVisibility: "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
   };
   overall: {
     state: "NOT_STARTED" | "IN_PROGRESS" | "BLOCKED" | "READY" | "PUBLISHED";
@@ -28,7 +28,16 @@ export type SessionClosingStatusInput = {
     oneLinerCount: number;
     feedbackDocumentState: "AVAILABLE" | "MISSING" | "LOCKED" | "INVALID";
     latestNotificationEvent: {
-      eventType: "FEEDBACK_DOCUMENT_PUBLISHED" | "NEXT_BOOK_PUBLISHED";
+      eventType: "FEEDBACK_DOCUMENT_PUBLISHED" | "SESSION_RECORD_UPDATED" | "NEXT_BOOK_PUBLISHED";
+      expectedEmail?: number | null;
+      expectedInApp?: number | null;
+      emailSent?: number;
+      replaySkipped?: number;
+      sendSkipped?: number;
+      unknownEmails?: number;
+      previousFailedEmails?: number;
+      deliveryIssue?: "SOURCE_UNAVAILABLE" | "NO_DELIVERY" | null;
+      inAppSent?: number;
       status: "PENDING" | "PUBLISHED" | "FAILED" | "DEAD";
       createdAt: string;
     } | null;
@@ -86,6 +95,8 @@ const closingSteps: Partial<Record<string, [string, string]>> = {
 
 export function getSessionClosingBoardView(status: SessionClosingStatusInput): SessionClosingBoardView {
   const base = "/app/host/sessions/" + encodeURIComponent(status.session.sessionId);
+  const event = status.evidence.latestNotificationEvent;
+  const needsNotification = status.overall.primaryAction === "SEND_NOTIFICATION";
   const hasDocument = status.evidence.feedbackDocumentState === "AVAILABLE";
   return {
     sessionState: status.session.state,
@@ -93,18 +104,20 @@ export function getSessionClosingBoardView(status: SessionClosingStatusInput): S
     feedbackReviewHref: hasDocument ? base + "/feedback-document" : base + "/edit?section=records&source=ai",
     title: `No.${String(status.session.sessionNumber).padStart(2, "0")} · ${status.session.bookTitle}`,
     subtitle: `${status.session.meetingDate} · ${visibilityLabel(status.session.recordVisibility)}`,
-    statusLabel: ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],
-    statusTone: overallTone(status.overall.state),
+    statusLabel: needsNotification ? "알림 확인 필요" : ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],
+    statusTone: needsNotification && event ? "warn" : overallTone(status.overall.state),
     primaryAction: primaryAction(status),
     checklist: status.checklist.map((item) => ({
       id: item.id,
       label: closingSteps[item.id]?.[0] ?? item.label,
-      detail: closingSteps[item.id]?.[1] ?? item.detail,
+      detail: item.id === "MEMBER_NOTIFICATION_SENT" && event
+        ? notificationLabel(event)
+        : closingSteps[item.id]?.[1] ?? item.detail,
       state: item.state,
       stateLabel: checklistStateLabel(item.state),
       tone: checklistTone(item.state),
-      href: item.href,
-      actionLabel: checklistActionLabel(item.href),
+      href: item.id === "MEMBER_NOTIFICATION_SENT" ? notificationHistoryHref(status) : item.href,
+      actionLabel: item.id === "MEMBER_NOTIFICATION_SENT" ? "발송 내역" : checklistActionLabel(item.href),
     })),
     surfaces: surfaceCards(status),
     evidence: [
@@ -134,6 +147,14 @@ function primaryAction(status: SessionClosingStatusInput): SessionClosingBoardVi
         href: `/app/host/sessions/${status.session.sessionId}/edit`,
       };
     case "IMPORT_RECORDS":
+      if (status.evidence.feedbackDocumentState === "INVALID") {
+        return {
+          label: "피드백 문서 수정",
+          reason: "저장된 문서를 멤버가 열 수 없어요. 형식을 확인한 뒤 기록에 다시 반영해 주세요.",
+          tone: "danger",
+          href: `/app/host/sessions/${status.session.sessionId}/edit?records=json`,
+        };
+      }
       return {
         label: "모임 기록 검토",
         reason: "모임 요약과 하이라이트, 한줄평, 피드백 문서 중 빠진 내용이 있는지 확인해 주세요.",
@@ -143,16 +164,20 @@ function primaryAction(status: SessionClosingStatusInput): SessionClosingBoardVi
     case "PUBLISH_RECORDS":
       return {
         label: "기록 공개 범위 확인",
-        reason: "게스트에게 보여 줄 내용과 공개 사이트에 올릴 글을 확인해 주세요.",
+        reason: status.session.recordVisibility === "MEMBER_ONLY"
+          ? "정식 멤버와 호스트에게만 보일 원고를 확인해 주세요."
+          : "게스트에게 보여 줄 내용과 공개 사이트에 올릴 글을 확인해 주세요.",
         tone: "warn",
         href: `/app/host/sessions/${status.session.sessionId}/edit`,
       };
     case "SEND_NOTIFICATION":
       return {
         label: "멤버 알림 확인",
-        reason: "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
+        reason: status.evidence.latestNotificationEvent
+          ? notificationLabel(status.evidence.latestNotificationEvent)
+          : "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
         tone: "warn",
-        href: "/app/host/notifications",
+        href: notificationHistoryHref(status),
       };
     case "REVIEW_PUBLIC_PAGE":
       return {
@@ -162,6 +187,14 @@ function primaryAction(status: SessionClosingStatusInput): SessionClosingBoardVi
         href: status.evidence.publicRecordHref,
       };
     case "NONE":
+      if (status.evidence.latestNotificationEvent?.previousFailedEmails) {
+        return {
+          label: "이전 공지 확인",
+          reason: `마감은 끝났어요. 이전 공지에서 메일 ${status.evidence.latestNotificationEvent.previousFailedEmails}건을 보내지 못했어요.`,
+          tone: "warn",
+          href: notificationHistoryHref(status),
+        };
+      }
       return {
         label: "추가 조치 없음",
         reason: "모임 기록과 알림 확인을 마쳤어요.",
@@ -247,25 +280,39 @@ function feedbackLabel(state: SessionClosingStatusInput["evidence"]["feedbackDoc
   return "없음";
 }
 
-function notificationLabel(event: SessionClosingStatusInput["evidence"]["latestNotificationEvent"]): string {
+function notificationHistoryHref(status: SessionClosingStatusInput) {
+  return `/app/host/sessions/${status.session.sessionId}/closing?view=notifications`;
+}
+
+export function notificationLabel(event: SessionClosingStatusInput["evidence"]["latestNotificationEvent"]): string {
   if (!event) return "없음";
-  switch (event.status) {
-    case "PUBLISHED":
-      return "발송됨";
-    case "PENDING":
-      return "대기 중";
-    case "FAILED":
-      return "실패";
-    case "DEAD":
-      return "중단됨";
-    default:
-      return "확인 필요";
+  const label = { PUBLISHED: "발송됨", PENDING: "확인 중", FAILED: "재시도 대기", DEAD: "중단됨" }[event.status];
+  const skipped = (event.sendSkipped ?? 0) + (event.replaySkipped ?? 0);
+  if (event.deliveryIssue === "NO_DELIVERY") {
+    return [
+      "전달된 알림 없음",
+      skipped && `수신 조건 변경으로 생략 ${skipped}건`,
+      event.previousFailedEmails && `이전 공지 메일 실패 ${event.previousFailedEmails}건`,
+    ].filter(Boolean).join(" · ");
   }
+  const progress = (sent: number, expected?: number | null) => expected == null ? sent : `${sent}/${expected}`;
+  return [
+    event.unknownEmails ? `메일 수락 여부 불명 ${event.unknownEmails}건`
+      : event.deliveryIssue === "SOURCE_UNAVAILABLE" ? "원문 확인 필요"
+      : skipped && event.status === "PUBLISHED" ? null : label ?? "확인 필요",
+    event.inAppSent != null && `앱 등록 ${progress(event.inAppSent, event.expectedInApp)}건`,
+    event.emailSent != null && (skipped || event.deliveryIssue
+      ? `메일 수락 ${event.emailSent}건`
+      : `메일 서비스 수락 ${progress(event.emailSent, event.expectedEmail)}건`),
+    skipped && `수신 조건 변경으로 생략 ${skipped}건`,
+    event.previousFailedEmails && `이전 공지 메일 실패 ${event.previousFailedEmails}건`,
+  ].filter(Boolean).join(" · ");
 }
 
 function visibilityLabel(value: SessionClosingStatusInput["session"]["recordVisibility"]) {
   if (value === "PUBLIC") return "게스트 열람";
-  if (value === "MEMBER") return "멤버 열람";
+  if (value === "MEMBER_ONLY") return "정식 멤버만";
+  if (value === "MEMBER") return "게스트 열람";
   return "호스트 전용";
 }
 

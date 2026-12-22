@@ -222,3 +222,13 @@ body:has(.poll-suggestion[open]) { overflow: hidden; }
     padding: 24px 5.5vw max(32px, env(safe-area-inset-bottom));
   }
 }
+
+.book-poll > .poll-meeting-date {
+  margin: 24px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.book-poll > .poll-meeting-date time {
+  margin-left: 8px;
+  color: var(--text);
+  font-weight: 750;
+}

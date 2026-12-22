@@ -13,8 +13,15 @@ export function fetchMemberHomeCurrentSession(context?: ReadmatesApiContext) {
 
 export async function fetchViewerRecentRecords(context: ReadmatesApiContext) {
   const path = "/api/archive/sessions" + pagingSearchParams({ limit: 2 });
-  const page = await readmatesFetch<PagedResponse<Pick<MemberHomeNoteFeedItem, "sessionId" | "bookTitle">>>(path, undefined, context);
-  return page.items.map(({ sessionId, bookTitle }) => ({ sessionId, bookTitle }));
+  type RecentRecord = Pick<MemberHomeNoteFeedItem, "sessionId" | "bookTitle" | "sessionNumber" | "date"> & {
+    feedbackDocument?: { available: boolean; readable: boolean };
+  };
+  const page = await readmatesFetch<PagedResponse<RecentRecord>>(path, undefined, context);
+  return page.items.map(({ sessionId, bookTitle, sessionNumber, date, feedbackDocument }) => ({
+    sessionId, bookTitle, sessionNumber, date,
+    feedbackReadable: feedbackDocument === undefined ? undefined
+      : feedbackDocument?.available === true && feedbackDocument.readable === true,
+  }));
 }
 
 export function fetchMemberHomeNoteFeed(context?: ReadmatesApiContext, page?: PageRequest) {

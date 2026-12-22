@@ -79,6 +79,10 @@ async function routeCurrentSession(page: Page): Promise<void> {
 }
 
 async function routeMemberHomeFeeds(page: Page): Promise<void> {
+  await page.route("**/api/bff/api/archive/sessions**", route => json(route, 200, {
+    items: [{ sessionId: "session-6", sessionNumber: 6, bookTitle: "지난 책", date: "2026-04-15" }],
+    nextCursor: null,
+  }));
   await page.route("**/api/bff/api/notes/feed**", async (route) => {
     await json(route, 200, {
       items: [
@@ -158,8 +162,11 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
     "href",
     "/clubs/club-one/app/session/current",
   );
+  const recent = page.getByRole("region", { name: "최근 모임 기록" });
+  await expect(recent.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/clubs/club-one/app/sessions/session-6");
+  await expect(recent.getByRole("link", { name: "피드백 문서 보기" })).toHaveCount(0);
   await expect(desktopHome.getByText("지난 모임 기록입니다.")).toBeHidden();
-  await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
+  await page.getByText("클럽 노트와 다음 모임", { exact: true }).click();
   await expect(desktopHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const desktopScreenshot = await page.screenshot({
@@ -174,7 +181,7 @@ test("member home captures notes continuity visual evidence", async ({ page }, t
   await expect(page.locator(".nr-table").getByRole("link",{name:"질문 쓰기"})).toBeVisible();
   await expect(page.locator(".nr-table").getByRole("button",{name:"참석 응답"})).toBeVisible();
   await expect(mobileHome.getByText("지난 모임 기록입니다.")).toBeHidden();
-  await page.getByText("최근 기록과 다음 모임", { exact: true }).click();
+  await page.getByText("클럽 노트와 다음 모임", { exact: true }).click();
   await expect(mobileHome.getByText("지난 모임 기록입니다.")).toBeVisible();
   await expectNoMemberPrivateSentinels(page);
   const mobileScreenshot = await page.screenshot({

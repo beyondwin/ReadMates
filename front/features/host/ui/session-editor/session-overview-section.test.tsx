@@ -106,8 +106,8 @@ describe("SessionOverviewSection", () => {
       onPublishSession,
     });
 
-    expect(screen.getByText(/모임은 마감되었습니다/)).toHaveTextContent("기록 편집");
-    await user.click(screen.getByRole("button", { name: "기록 편집" }));
+    expect(screen.getByText(/반영한 기록의 열람 범위/)).toHaveTextContent("작업 중인 초안은 게시에 포함되지 않아요");
+    await user.click(screen.getByRole("button", { name: "초안 내용을 검토하세요" }));
     expect(onNextAction).toHaveBeenCalledWith({ section: "records", source: "manual" });
     await user.click(screen.getByText("게시 전 미리보기"));
     expect(onPublishSession).not.toHaveBeenCalled();

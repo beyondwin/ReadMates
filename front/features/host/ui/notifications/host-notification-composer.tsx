@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import {
   composerCanPreview,
   recommendedAudience,
@@ -34,6 +34,7 @@ export type HostNotificationComposerProps = {
   onConfirm: (resendConfirmed: boolean) => Promise<unknown> | void;
   onSkip: () => void;
   presentation?: "dialog" | "workbench";
+  attendanceHref?: string;
   showSkip?: boolean;
   previewButtonLabel?: string;
   recommendedRecipientLabel?: string;
@@ -72,12 +73,17 @@ export function HostNotificationComposer({
   onConfirm,
   onSkip,
   presentation = "dialog",
+  attendanceHref,
   showSkip = true,
   previewButtonLabel = "알림 미리보기",
   recommendedRecipientLabel = recommendedLabel(eventType),
   recipientModes = publicationRecipientModes,
 }: HostNotificationComposerProps) {
   const isWorkbench = presentation === "workbench";
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (isWorkbench && error && !preview) errorRef.current?.focus();
+  }, [error, isWorkbench, preview]);
   const template = options.templates.find((item) => item.eventType === eventType);
   const visibleRecipientModes = [...new Set(recipientModes)];
   const recipientLabel = (mode: HostNotificationRecipientMode) => mode === "RECOMMENDED"
@@ -136,10 +142,17 @@ export function HostNotificationComposer({
       )}
 
       {error ? (
-        <p role="alert" className="small" style={{ color: "var(--danger)", margin: 0 }}>
+        <p role="alert" ref={errorRef} tabIndex={-1} className="small" style={{ color: "var(--danger)", margin: 0 }}>
           {error}
         </p>
       ) : null}
+
+      {attendanceHref && (
+        <div className="nr-notice-attendance">
+          <span>호스트가 출석 명단에 ‘참석’으로 저장한 멤버가 대상이에요. 참석 의사만 남긴 멤버는 포함되지 않아요.</span>
+          <a href={attendanceHref} target="_blank" rel="noopener noreferrer">출석 명단 확인 <span>(새 탭)</span></a>
+        </div>
+      )}
 
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="label">
@@ -314,6 +327,7 @@ export function HostNotificationComposer({
           key={preview.previewId}
           preview={preview}
           busy={busy}
+          onRefreshPreview={onPreview}
           onConfirm={onConfirm}
         />
       ) : null}

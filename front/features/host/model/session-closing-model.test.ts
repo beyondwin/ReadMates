@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSessionClosingBoardView, type SessionClosingStatusInput } from "./session-closing-model";
+import { getSessionClosingBoardView, notificationLabel, type SessionClosingStatusInput } from "./session-closing-model";
 
 const baseStatus: SessionClosingStatusInput = {
   schema: "host.session_closing_status.v1",
@@ -53,6 +53,58 @@ describe("getSessionClosingBoardView", () => {
     expect(view.surfaces.map((surface) => surface.id)).toEqual(["HOST", "MEMBER", "PUBLIC"]);
     expect(JSON.stringify(view)).not.toContain("member1@example.com");
     expect(JSON.stringify(view)).not.toContain("ADMIN_ROUTE");
+  });
+
+  it("keeps a partial failure and its history on the closing session", () => {
+    const view = getSessionClosingBoardView({
+      ...baseStatus,
+      evidence: {
+        ...baseStatus.evidence,
+        latestNotificationEvent: {
+          eventType: "SESSION_RECORD_UPDATED", createdAt: "2026-06-18", status: "DEAD",
+          emailSent: 4, expectedEmail: 5, inAppSent: 5, expectedInApp: 5,
+        },
+      },
+    });
+    expect(view.primaryAction.reason).toBe("중단됨 · 앱 등록 5/5건 · 메일 서비스 수락 4/5건");
+    expect(view.statusLabel).toBe("알림 확인 필요");
+    expect(view.primaryAction.href).toBe(`/app/host/sessions/${baseStatus.session.sessionId}/closing?view=notifications`);
+    expect(view.checklist[1]?.href).toBe(view.primaryAction.href);
+  });
+
+  it("keeps older failures separate from accepted and skipped mail", () => {
+    const event = {
+      eventType: "SESSION_RECORD_UPDATED", createdAt: "2026-12-22", status: "PUBLISHED",
+      emailSent: 0, expectedEmail: 1, inAppSent: 1, expectedInApp: 1, replaySkipped: 1, previousFailedEmails: 2,
+    } as const;
+    expect(notificationLabel(event)).toBe("앱 등록 1/1건 · 메일 수락 0건 · 수신 조건 변경으로 생략 1건 · 이전 공지 메일 실패 2건");
+  });
+
+  it("offers a route to earlier failed mail even when the latest dispatch closed the meeting", () => {
+    const view = getSessionClosingBoardView({
+      ...baseStatus,
+      overall: { state: "PUBLISHED", label: "Published", primaryAction: "NONE" },
+      evidence: {
+        ...baseStatus.evidence,
+        latestNotificationEvent: {
+          eventType: "SESSION_RECORD_UPDATED", createdAt: "2026-12-22", status: "PUBLISHED",
+          inAppSent: 1, emailSent: 1, previousFailedEmails: 1,
+        },
+      },
+    });
+    expect(view.primaryAction.label).toBe("이전 공지 확인");
+    expect(view.primaryAction.reason).toContain("메일 1건");
+    expect(view.primaryAction.href).toBe(`/app/host/sessions/${baseStatus.session.sessionId}/closing?view=notifications`);
+  });
+
+  it("does not show a pending status or an unrequested channel for a skipped email-only request", () => {
+    const event = {
+      eventType: "SESSION_RECORD_UPDATED", createdAt: "2026-12-22", status: "PENDING",
+      inAppSent: 0, expectedInApp: 0, emailSent: 0, expectedEmail: 1,
+      deliveryIssue: "NO_DELIVERY", replaySkipped: 1,
+    } as const;
+    expect(notificationLabel(event)).toBe("전달된 알림 없음 · 수신 조건 변경으로 생략 1건");
+    expect(notificationLabel({ ...event, replaySkipped: 0, sendSkipped: 1 })).toBe(notificationLabel(event));
   });
 
   it("marks blocked feedback as danger tone", () => {

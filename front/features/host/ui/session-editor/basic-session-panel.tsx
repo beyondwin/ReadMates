@@ -8,6 +8,8 @@ import { Panel } from "./session-editor-panel";
 export const BasicSessionPanel = memo(function BasicSessionPanel({
   activeSection,
   creating = false,
+  selectedBook = false,
+  readingDate,
   title,
   bookTitle,
   bookAuthor,
@@ -35,6 +37,8 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
 }: {
   activeSection: HostSessionEditorSection;
   creating?: boolean;
+  selectedBook?: boolean;
+  readingDate?: string;
   title: string;
   bookTitle: string;
   bookAuthor: string;
@@ -68,6 +72,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
       </label>
       <input
         id="book-title"
+        readOnly={selectedBook}
         className="input"
         value={bookTitle}
         onChange={(event) => onBookTitleChange(event.target.value)}
@@ -84,9 +89,16 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
         id="session-date"
         className="input"
         type="date"
+        required
         value={date}
         onChange={(event) => onDateChange(event.target.value)}
       />
+      {readingDate && (
+        <button type="button" className="nr-reading-date" onClick={() => onDateChange(readingDate)}
+          disabled={date === readingDate}>
+          독서 예정일 {Number(readingDate.slice(5, 7))}월 {Number(readingDate.slice(-2))}일 {date === readingDate ? "적용됨" : "적용"}
+        </button>
+      )}
     </div>
   );
   const locationField = (
@@ -129,30 +141,23 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
         activeSection={activeSection}
       >
         <div className="stack" style={{ "--stack": "14px" } as CSSProperties}>
-          {creating && (
-            <div className="nr-draft-fields">
-              {bookField}
-              {dateField}
-              {locationField}
-            </div>
-          )}
           <div className={creating ? "nr-draft-details" : "grid-2"}>
-            {!creating && bookField}
+            {bookField}
             <div>
               <label className="label" htmlFor="book-author">
                 저자
               </label>
               <input
                 id="book-author"
+                readOnly={selectedBook}
                 className="input"
                 value={bookAuthor}
                 onChange={(event) => onBookAuthorChange(event.target.value)}
                 placeholder="예: 룰루 밀러"
               />
             </div>
-            {creating && titleField}
           </div>
-          {!creating && titleField}
+          {titleField}
         </div>
       </Panel>
 
@@ -164,12 +169,13 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
         panelId="host-editor-panel-basic-schedule"
         activeSection={activeSection}
       >
-        {loadTimes && <PreviousTimes load={loadTimes} start={time} end={endTime} apply={(source) => {
+        {loadTimes && <PreviousTimes load={loadTimes} start={time} end={endTime} date={date} apply={(source, selectedDate) => {
+          if (selectedDate) onDateChange(selectedDate);
           onTimeChange(source.startTime);
           onEndTimeChange(source.endTime);
         }} />}
         <div className="grid-3 nr-session-time">
-          {!creating && dateField}
+          {dateField}
           <div>
             <label className="label" htmlFor="session-time">
               시작 시간
@@ -200,7 +206,7 @@ export const BasicSessionPanel = memo(function BasicSessionPanel({
             {warnPastDeadline && <p role="alert">질문 마감이 이미 지났어요. 모임 날짜를 확인해 주세요.</p>}
           </div>
         </div>
-        {!creating && locationField}
+        {locationField}
         <details className="nr-host-extra" open={Boolean(meetingUrl || meetingPasscode)}>
           <summary>온라인 모임 링크와 비밀번호</summary>
         <div className="grid-2" style={{ marginTop: "14px" }}>

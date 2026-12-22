@@ -39,6 +39,9 @@ test("비공개 질문을 복원하고 두 창의 충돌을 확인한 뒤 한 �
     await expect(page.getByText(original)).toHaveCount(0);
     const resume = page.getByRole("link", { name: "질문 이어 쓰기" });
     await expect(resume).toBeVisible();
+    await expect(page.getByText("나만 보는 초안")).toBeVisible();
+    await expect(page.locator(".nr-draft-progress")).toContainText("등록");
+    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 390);
     await page.screenshot({ path: info.outputPath("resume390.png"), fullPage: true });
     await resume.click();
     await expect(field(page)).toHaveValue(original);

@@ -40,7 +40,7 @@ export type FeedbackDocumentView = FeedbackDocumentV2Fields & {
   }>;
 };
 
-export type FeedbackUnavailableReason = "forbidden" | "missing";
+export type FeedbackUnavailableReason = "forbidden" | "missing" | "invalid";
 
 export type ReflectionRounds = [number, number];
 
@@ -89,6 +89,13 @@ export function readmatesReturnState(target: ReadmatesReturnTarget): ReadmatesRe
 }
 
 export function feedbackUnavailableCopy(reason: FeedbackUnavailableReason) {
+  if (reason === "invalid") {
+    return {
+      eyebrow: "피드백 문서",
+      title: "피드백 문서 형식을 확인해야 해요.",
+      body: "호스트에게 이 회차의 문서를 확인해 달라고 알려 주세요. 수정 후 다시 열어 볼 수 있어요.",
+    };
+  }
   return reason === "forbidden"
     ? {
         eyebrow: "열람 제한",

@@ -10,7 +10,7 @@
 
 import { z } from "zod";
 
-export type AiRecordVisibility = "MEMBER" | "PUBLIC";
+export type AiRecordVisibility = "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 
 export type AiGenerationStatus =
   | "PENDING"

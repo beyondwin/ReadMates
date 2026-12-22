@@ -237,6 +237,19 @@ async function routeMemberHome(page: Page): Promise<void> {
     await json(route, 200, { currentSession: null });
   });
 
+  await page.route("**/api/bff/api/archive/sessions?**", async (route) => {
+    await json(route, 200, {
+      items: [{
+        sessionId: SESSION_ID,
+        sessionNumber: 7,
+        bookTitle: "E2E 책",
+        date: "2026-05-16",
+        feedbackDocument: { available: true, readable: true },
+      }],
+      nextCursor: null,
+    });
+  });
+
   await page.route("**/api/bff/api/notes/feed**", async (route) => {
     await json(route, 200, {
       items: [

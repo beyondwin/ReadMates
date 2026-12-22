@@ -23,6 +23,7 @@ import {
 import { ManualNotificationPreviewConfirmation } from "./manual-notification-preview";
 
 type ManualNotificationWorkbenchProps = {
+  attendanceHref?: (sessionId: string) => string;
   options: ManualNotificationOptionsResponse;
   hostSessions: HostSessionListItem[];
   initialSessionId: string | null;
@@ -99,6 +100,7 @@ export function ManualNotificationWorkbench(props: ManualNotificationWorkbenchPr
 }
 
 function ManualNotificationWorkbenchState({
+  attendanceHref,
   options,
   hostSessions,
   initialSessionId,
@@ -358,6 +360,8 @@ function ManualNotificationWorkbenchState({
 
         <HostNotificationComposer
           presentation="workbench"
+          attendanceHref={selectedSession && buildOperationsSelection().audience === "CONFIRMED_ATTENDEES"
+            ? attendanceHref?.(selectedSession.sessionId) : undefined}
           previewButtonLabel="미리보기 열기"
           options={options}
           eventType={draft.eventType}
@@ -389,8 +393,11 @@ function ManualNotificationWorkbenchState({
           <>
             <div
               className="row"
-              style={{ justifyContent: "flex-end", marginBottom: 12 }}
+              style={{ justifyContent: "space-between", marginBottom: 12 }}
             >
+              <strong style={{ flex: "1 1 0", minWidth: 0, overflowWrap: "anywhere" }}>
+                {selectedSession ? `${selectedSession.sessionNumber}회차 · ${selectedSession.bookTitle}` : "공지 미리보기"}
+              </strong>
               <button
                 type="button"
                 className="btn btn-quiet btn-sm"

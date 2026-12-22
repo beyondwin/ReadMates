@@ -5,6 +5,7 @@ type SessionIdentityProps = {
   state: SessionState;
   date: string;
   published: boolean;
+  lifecycleLabel?: string;
   feedbackDocumentAvailable?: boolean;
   compact?: boolean;
   hidePastPhaseLabel?: boolean;
@@ -67,6 +68,7 @@ export function SessionIdentity({
   state,
   date,
   published,
+  lifecycleLabel,
   feedbackDocumentAvailable = false,
   compact = false,
   hidePastPhaseLabel = false,
@@ -77,7 +79,7 @@ export function SessionIdentity({
   const items = [
     { value: `No.${padSessionNumber(sessionNumber)}`, className: "rm-session-identity__number" },
     hidePastPhaseLabel && phase === "지난 회차" ? null : { value: phase, className: "rm-session-identity__chip" },
-    { value: stateLabel(state, published), className: stateChipClass(state, published) },
+    { value: lifecycleLabel ?? stateLabel(state, published), className: stateChipClass(state, published) },
     dday ? { value: dday, className: "rm-session-identity__chip rm-state rm-state--pending" } : null,
     feedbackDocumentAvailable && !hideFeedbackDocumentLabel
       ? { value: "문서 있음", className: `rm-session-identity__chip ${stateToneClass("문서 있음")}` }

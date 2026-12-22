@@ -9,7 +9,7 @@ import { useRecentFeedbackSession } from "@/features/member-home/queries/recent-
 import { useHomeWidgets } from "@/features/member-home/route/use-home-widgets";
 import { SharedLinesPanel } from "@/features/member-home/route/shared-lines-panel";
 import { useLoaderData, useParams, useRouteLoaderData, useSearchParams } from "react-router";
-import { memberHomeReadViewFromRouteData } from "@/features/member-home/model/member-home-read-view";
+import { memberHomeReadViewFromRouteData, recentHomeRecord } from "@/features/member-home/model/member-home-read-view";
 import MemberHome from "@/features/member-home/ui/member-home";
 import type { MemberHomeRouteData } from "@/features/member-home/route/member-home-data";
 import { useAuth } from "@/src/app/auth-state";
@@ -31,10 +31,11 @@ export default function AppHomePage() {
   const respond = useUpdateCurrentSessionRsvpMutation(clubSlug ? { clubSlug } : undefined, current?.sessionId);
   const view = useMemo(() => reader && memberHomeReadViewFromRouteData({ auth: reader, ...data }), [reader, data]);
   const session = view?.current.currentSession;
+  const latestRecord = view && recentHomeRecord(view, data.widgetErrors);
   const readableFeedbackSession = useRecentFeedbackSession(
     clubSlug, reader?.membershipId,
-    authState.status === "ready" && view?.capabilities.canReadFeedback && !session && !data.widgetErrors?.current
-      ? view.noteFeedItems[0]?.sessionId : undefined,
+    authState.status === "ready" && view?.capabilities.canReadFeedback && !session && latestRecord?.feedbackReadable === undefined
+      ? latestRecord?.sessionId : undefined,
   );
   const draftHint = useQuestionDraftHint(
     reader?.userId, clubSlug, reader?.membershipId, session?.sessionId,

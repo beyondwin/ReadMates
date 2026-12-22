@@ -4,6 +4,7 @@ export type NotificationEventType =
   | "NEXT_BOOK_PUBLISHED"
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
+  | "SESSION_RECORD_UPDATED"
   | "REVIEW_PUBLISHED";
 
 export type MemberNotificationLinkView = {

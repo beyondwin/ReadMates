@@ -51,6 +51,7 @@ type Stage =
 export type AiGenerateTabProps = {
   sessionId: string;
   clubSlug: string;
+  initialVisibility?: AiRecordVisibility;
   expectedDraftRevision?: number | null;
   onCommitted: (result: AiCommitResponse | null) => void;
   onWriteManually?: () => void;
@@ -169,6 +170,7 @@ function restoredReviewState(
 export function AiGenerateTab({
   sessionId,
   clubSlug,
+  initialVisibility = "MEMBER",
   expectedDraftRevision = null,
   onCommitted,
   onWriteManually,
@@ -179,7 +181,7 @@ export function AiGenerateTab({
     [membershipId, clubSlug, sessionId],
   );
   const [stage, setStage] = useState<Stage>({ tag: "idle", startError: null });
-  const [recordVisibility, setRecordVisibility] = useState<AiRecordVisibility>("MEMBER");
+  const [recordVisibility, setRecordVisibility] = useState<AiRecordVisibility>(initialVisibility);
   const [submittingStart, setSubmittingStart] = useState(false);
   const [serverSnapshot, setServerSnapshot] = useState<SessionImportV1 | null>(null);
   const [editedSnapshot, setEditedSnapshot] = useState<SessionImportV1 | null>(null);

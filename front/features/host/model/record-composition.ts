@@ -11,7 +11,7 @@ type RecordContent = {
 };
 
 export function reviewBlocker(snapshot: RecordContent) {
-  if (snapshot.visibility === "HOST_ONLY") return "반영하려면 게스트 접근에서 ‘게스트 공개’를 선택하세요.";
+  if (snapshot.visibility === "HOST_ONLY") return "반영하려면 ‘정식 멤버만’ 또는 ‘게스트 공개’를 선택하세요.";
   if (!snapshot.publicationSummary.trim()) return "공개 요약을 입력하세요.";
   if (!snapshot.highlights.length || snapshot.highlights.length > 6) return "하이라이트를 1~6개 남겨 주세요.";
   if (!snapshot.oneLineReviews.length) return "한줄평을 한 개 이상 남겨 주세요.";

@@ -46,7 +46,9 @@ export function SessionOverviewSection({
               <span className="badge badge-dot">{lifecycle.label}</span>
             </div>
             <p className="small" style={{ margin: "10px 0 0", color: "var(--text-2)" }}>
-              {lifecycle.description}
+              {sessionState === "CLOSED" && overview.applied.exists
+                ? "반영한 기록의 열람 범위를 확인하세요. 작업 중인 초안은 게시에 포함되지 않아요."
+                : lifecycle.description}
             </p>
           </div>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -61,8 +63,10 @@ export function SessionOverviewSection({
               </button>
             ) : null}
             {sessionState === "CLOSED" ? (
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => onNextAction(recordsTarget)}>
-                기록 편집
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => onNextAction(
+                overview.nextAction.enabled ? overview.nextAction.target : recordsTarget
+              )}>
+                {overview.nextAction.enabled ? overview.nextAction.label : "기록 편집"}
               </button>
             ) : null}
           </div>
@@ -176,7 +180,7 @@ function lifecyclePresentation(state: HostSessionState | undefined) {
   if (state === "CLOSED") {
     return {
       label: "마감됨",
-      description: "모임은 마감되었습니다. 기록 편집에서 초안을 검토한 뒤 모임을 공개할 수 있습니다.",
+      description: "모임은 마감되었습니다. 기록 편집에서 원고를 반영한 뒤 아래에서 게시 범위를 확인하세요.",
     };
   }
   return {

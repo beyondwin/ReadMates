@@ -53,7 +53,7 @@ function stateLabel(state: HostSessionLedgerItem["state"]) {
     DRAFT: "예정",
     OPEN: "진행 중",
     CLOSED: "종료",
-    PUBLISHED: "공개됨",
+    PUBLISHED: "게시됨",
   }[state];
 }
 
@@ -139,7 +139,7 @@ function LedgerFilters({ filters, onFiltersChange }: Pick<HostSessionLedgerProps
           <option value="DRAFT">예정</option>
           <option value="OPEN">진행 중</option>
           <option value="CLOSED">종료</option>
-          <option value="PUBLISHED">공개됨</option>
+          <option value="PUBLISHED">게시됨</option>
         </select>
       </label>
       <label className="stack" style={{ "--stack": "6px" } as React.CSSProperties}>

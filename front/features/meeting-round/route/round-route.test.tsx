@@ -22,13 +22,13 @@ function Link({ to, children }: { to: string; children: ReactNode }) {
   return <a href={to}>{children}</a>;
 }
 
-function show(host = true, participates = true) {
+function show(host = true, participates = true, closed = false) {
   const account = { ...scope, role: host ? "HOST" : "MEMBER", authenticated: true, approvalState: "ACTIVE", membershipStatus: "ACTIVE" };
   const attendees = participates ? [{ membershipId: scope.membershipId }] : [];
   const router = createMemoryRouter([{
     path: "/clubs/:clubSlug/app/sessions/:sessionId/round",
     element: <RoundRoute host={host} Link={Link} />,
-    loader: () => ({ auth: account, current: { currentSession: { sessionId: "s", attendees } } }),
+    loader: () => ({ auth: account, current: { currentSession: closed ? null : { sessionId: "s", attendees } } }),
     hydrateFallbackElement: <p>잠시만요</p>,
   }], { initialEntries: ["/clubs/sai/app/sessions/s/round"] });
   const queryClient = client();
@@ -47,6 +47,12 @@ afterEach(() => {
 });
 
 describe("meeting round route", () => {
+  it("offers the archive after closing without requesting the old round", async () => {
+    show(false, true, true);
+    expect(await screen.findByRole("link", { name: "지난 모임 보기" })).toHaveAttribute("href", "/app/archive");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("does not query a round for a removed participant", async () => {
     show(false, false);
     expect(await screen.findByText(/참여자만 볼 수 있어요/)).toBeVisible();

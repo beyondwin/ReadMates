@@ -112,7 +112,7 @@ describe("session import model", () => {
 
     expect(review.canCommit).toBe(false);
     expect(review.statusLabel).toBe("확인 필요");
-    expect(review.blockingMessages).toContain("기록 공개 범위를 MEMBER 또는 PUBLIC으로 바꾼 뒤 저장할 수 있습니다.");
+    expect(review.blockingMessages).toContain("기록을 가져오려면 ‘정식 멤버만’ 또는 ‘게스트 공개’를 선택하세요. 공개 클럽의 게스트는 로그인 없이 읽을 수 있어요.");
   });
 
   it("surfaces invalid feedback document and server issues as blocking messages", () => {

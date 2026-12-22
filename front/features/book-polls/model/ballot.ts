@@ -8,6 +8,9 @@ export type Poll = {
   reason: string | null;
   books: (Book & { position: number; votes: number })[];
   myVote: number | null;
+  hostSessionId?: string | null;
+  currentMeeting?: boolean;
+  meetingDate?: string | null;
 };
 export type PollAction =
   | { type: "create"; books: Book[]; readingDate: string; deadline: string }

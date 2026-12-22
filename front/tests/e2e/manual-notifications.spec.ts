@@ -253,7 +253,7 @@ test("host previews and confirms a manual reminder, then duplicate requires rese
   await loginWithGoogleFixture(page, "host@example.com");
   await page.goto(`/clubs/reading-sai/app/host/notifications?sessionId=${sessionId}&eventType=SESSION_REMINDER_DUE`);
   await page.getByRole("button", { name: "미리보기 열기" }).click();
-  await expect(page.getByText("이미 발송된 알림입니다.")).toBeVisible();
+  await expect(page.getByText("같은 공지를 이미 요청했어요. 전달 내역을 먼저 확인하세요.")).toBeVisible();
 });
 
 test("default audience and channel are explicit and reminder policy requires opt in", async ({ page }) => {

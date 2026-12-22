@@ -132,7 +132,8 @@ it("links the exact question without putting the text or the author in the addre
 it("prioritizes the private draft over attendance and counts only registered questions", () => {
   render(<QuestionTable session={session} draftHint={{ kind: "questions" }} onRespond={vi.fn()} />);
   expect(screen.getByRole("link", { name: "질문 이어 쓰기" })).toHaveAttribute("href", "/app/session/current?panel=write");
-  expect(screen.getByText("내 질문 0 / 2개")).toBeVisible();
+  expect(screen.getByText("등록 0 / 2개")).toBeVisible();
+  expect(screen.getByText("나만 보는 초안")).toBeVisible();
 });
 
 it("does not expose drafts, response controls or personal writing links outside the participant list", () => {

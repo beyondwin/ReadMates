@@ -43,7 +43,7 @@ describe("host session editor view model", () => {
     ["DRAFT", "예정"],
     ["OPEN", "준비 중"],
     ["CLOSED", "마감"],
-    ["PUBLISHED", "공개"],
+    ["PUBLISHED", "게시됨"],
   ] as const)("maps %s to compact mobile lifecycle copy", (state, expected) => {
     expect(compactSessionLifecycleLabel(state)).toBe(expected);
   });

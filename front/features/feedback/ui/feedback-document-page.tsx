@@ -41,6 +41,7 @@ type FeedbackDocumentPageProps = {
 
 type FeedbackDocumentUnavailablePageProps = {
   reason: FeedbackUnavailableReason;
+  onRetry?: () => void;
   printMode?: boolean;
   returnTarget?: ReadmatesReturnTarget;
   presentation?: "member" | "hostPreview";
@@ -387,11 +388,19 @@ function printFeedbackDocument() {
 
 export function FeedbackDocumentUnavailablePage({
   reason,
+  onRetry,
   printMode = false,
   returnTarget = archiveReportReturnTarget,
   presentation = "member",
 }: FeedbackDocumentUnavailablePageProps) {
-  const hostPreviewCopy = reason === "forbidden"
+  const hostPreviewCopy = reason === "invalid"
+    ? {
+        eyebrow: "호스트 미리보기",
+        title: "저장된 피드백 문서를 열 수 없어요.",
+        body: "기록 편집에서 문서 형식을 확인한 뒤 다시 반영해 주세요.",
+        rule: "수정한 문서를 멤버에게 안내하기 전에 미리보기로 확인해 주세요.",
+      }
+    : reason === "forbidden"
     ? {
         eyebrow: "호스트 미리보기",
         title: "이 피드백 문서를 미리볼 권한이 없습니다.",
@@ -430,16 +439,21 @@ export function FeedbackDocumentUnavailablePage({
               role="note"
               style={{ padding: "18px 20px" }}
             >
-              <div className="eyebrow">열람 규칙</div>
+              <div className="eyebrow">{reason === "invalid" ? "문서 확인" : "열람 규칙"}</div>
               <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
                 {presentation === "hostPreview"
                   ? hostPreviewCopy.rule
+                  : reason === "invalid"
+                    ? "이 화면에서는 형식을 확인할 수 없는 문서의 본문을 표시하지 않아요."
                   : reason === "forbidden"
                     ? "정식 멤버로 확인된 계정만 문서 본문을 열람할 수 있습니다."
                     : "문서가 등록되지 않은 회차는 본문을 표시하지 않습니다."}
               </p>
             </div>
             <div className="row rm-feedback-document-actions" style={{ gap: 8, flexWrap: "wrap" }}>
+              {reason === "invalid" && onRetry && !printMode && (
+                <button className="btn btn-primary" type="button" onClick={onRetry}>다시 불러오기</button>
+              )}
               <FeedbackReturnLink
                 returnTarget={returnTarget}
                 className="btn btn-ghost rm-feedback-document-return-action"

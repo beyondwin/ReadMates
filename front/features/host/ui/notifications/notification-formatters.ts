@@ -37,6 +37,7 @@ export type HostNotificationEventItem = {
 };
 
 export type HostNotificationDeliveryItem = {
+  outcomeUnknown?: boolean;
   id: string;
   eventId: string;
   channel: NotificationChannel;

@@ -106,6 +106,17 @@ it("uses explicit PUT and DELETE for my choice, without host controls", async ()
   expect(screen.queryByRole("button", { name: /마감/ })).toBeNull();
 });
 
+it("does not render a draft date or a host link in the member view even for a stale host response", async () => {
+  auth.role = "MEMBER";
+  fetcher.mockResolvedValueOnce({
+    poll: { ...poll, closed: true, selected: 2, hostSessionId: "draft", meetingDate: "2099-11-15", currentMeeting: false },
+  });
+  view();
+  expect(await screen.findByText(/투표와 참석 신청은 별개/)).toBeVisible();
+  expect(screen.queryByText(/2099. 11. 15/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /만든 모임|참석 여부 확인/ })).toBeNull();
+});
+
 it("keeps closing separate from book selection and meeting creation", async () => {
   fetcher
     .mockResolvedValueOnce({ poll })

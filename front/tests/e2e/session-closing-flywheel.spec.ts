@@ -278,6 +278,21 @@ test("session closing flywheel links host member and public surfaces", async ({ 
   });
   expect(mobileInboxScreenshot.byteLength).toBeGreaterThan(10_000);
 
+  await page.setViewportSize({ width: 320, height: 844 });
+  const largeType = await page.addStyleTag({
+    content: ".rm-member-notifications-list__content > span { font-size: 22px !important; }",
+  });
+  const content = notificationRow.locator(".rm-member-notifications-list__content");
+  const title = content.locator(".rm-member-notifications-list__title");
+  const meta = content.locator(".rm-member-notifications-list__meta");
+  await expect(title).toBeVisible();
+  const titleBox = (await title.boundingBox())!;
+  const dateBox = (await meta.boundingBox())!;
+  expect(titleBox.width).toBeCloseTo((await content.boundingBox())!.width, 0);
+  expect(titleBox.y).toBeGreaterThanOrEqual(dateBox.y + dateBox.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await largeType.evaluate(style => { style.parentNode?.removeChild(style); });
+
   await page.setViewportSize({ width: 1280, height: 720 });
   await notificationRow.click();
   await expect(page).toHaveURL(new RegExp(`/clubs/${CLUB_SLUG}/app/sessions/${SESSION_ID}$`));
@@ -312,4 +327,38 @@ test("session closing flywheel links host member and public surfaces", async ({ 
   await expect(page.getByRole("link", { name: /E2E 책/ })).toBeVisible();
   await expect(page.getByText(/하이라이트|한줄평/)).toHaveCount(0);
   await expect(page.getByText("피드백 문서")).toHaveCount(0);
+});
+
+test("closing opens only this club and session's dispatch history", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeHostClosing(page);
+  const requests: URL[] = [];
+  await page.route("**/api/bff/api/host/notifications/manual/dispatches**", async (route) => {
+    requests.push(new URL(route.request().url()));
+    await json(route, 200, { items: [], nextCursor: null });
+  });
+  const closing = `/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/closing`;
+  await page.goto(closing);
+  await page.getByRole("link", { name: "멤버 알림 발송 내역" }).click();
+  await expect(page).toHaveURL(new RegExp(closing + "[?]view=notifications$"));
+  await expect(page.getByText("아직 수동 발송 기록이 없습니다.")).toBeVisible();
+  expect(requests[0].searchParams.get("sessionId")).toBe(SESSION_ID);
+  expect(requests[0].searchParams.get("clubSlug")).toBe(CLUB_SLUG);
+  await expect(page.getByRole("button", { name: "알림 미리보기" })).toHaveCount(0);
+  await page.getByRole("link", { name: "← 마감과 공개" }).click();
+  await expect(page).toHaveURL(new RegExp(closing + "$"));
+});
+
+test("a malformed feedback document can be retried without showing a network failure", async ({ page }) => {
+  await routeHostClosing(page);
+  await routeMemberNotifications(page);
+  await routeMemberReflectionSurfaces(page);
+  await page.route(`**/api/bff/api/sessions/${SESSION_ID}/feedback-document**`, async (route) => {
+    await route.fulfill({ status: 422 });
+  }, { times: 1 });
+  await page.goto(`/clubs/${CLUB_SLUG}/app/feedback/${SESSION_ID}`);
+  await expect(page.getByRole("heading", { name: "피드백 문서 형식을 확인해야 해요." })).toBeVisible();
+  await page.getByRole("button", { name: "다시 불러오기" }).click();
+  await expect(page.getByRole("heading", { name: "피드백 문서 형식을 확인해야 해요." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /독서모임 7차 피드백/ })).toBeVisible();
 });

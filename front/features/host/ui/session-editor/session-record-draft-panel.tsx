@@ -23,7 +23,7 @@ export type SessionRecordDraftEntry = {
 
 export type SessionRecordDraftSnapshot = {
   schema: "readmates-session-record:v1";
-  visibility: "HOST_ONLY" | "MEMBER" | "PUBLIC";
+  visibility: "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
   publicationSummary: string;
   highlights: SessionRecordDraftEntry[];
   oneLineReviews: SessionRecordDraftEntry[];

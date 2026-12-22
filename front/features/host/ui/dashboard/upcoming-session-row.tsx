@@ -1,6 +1,7 @@
 import type { HostSessionListItem } from "@/features/host/model/host-view-types";
 import {
   getHostUpcomingSessionTiming,
+  type nextDraft,
   hostSessionEditHref,
 } from "@/features/host/model/host-dashboard-model";
 import { resolvedSessionExposure, sessionExposureCopy } from "@/features/host/model/session-exposure-model";
@@ -9,6 +10,35 @@ import { SessionTimingIdentity } from "@/shared/ui/session-identity";
 import type { HostDashboardLinkComponent, UpcomingActionHandlers } from "./types";
 
 const UPCOMING_START_BLOCKED_MESSAGE = "현재 열린 모임이 있어 예정 모임을 바로 시작할 수 없습니다.";
+export function DraftLead({
+  draft: { session, timing }, actions, LinkComponent,
+}: {
+  draft: NonNullable<ReturnType<typeof nextDraft>>;
+  actions: UpcomingActionHandlers;
+  LinkComponent: HostDashboardLinkComponent;
+}) {
+  const checkDate = timing.state === "overdue" || timing.state === "unknown";
+  const busy = actions.isPending(session.sessionId, "open");
+  return (
+    <div className="nr-draft-lead">
+      <h3>{session.sessionNumber}회 · {session.bookTitle}</h3>
+      <p>{formatDateOnlyLabel(session.date)} · {session.startTime.slice(0, 5)} · {session.locationLabel}</p>
+      <p>{checkDate ? "모임 날짜를 먼저 확인해 주세요." : "시작하면 멤버가 참석 여부를 알리고 질문을 쓸 수 있어요."}</p>
+      <div>
+        <LinkComponent className={checkDate ? "btn btn-primary" : "btn btn-secondary"} to={hostSessionEditHref(session.sessionId)}>
+          {timing.editLabel}
+        </LinkComponent>
+        {!checkDate && actions.canOpenSession && (
+          <button type="button" className="btn btn-primary" disabled={actions.isBusy}
+            onClick={() => actions.openSession(session.sessionId)}>
+            {busy ? "시작하는 중" : "이 모임 시작"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function UpcomingSessionRow({
   session,
   actions,

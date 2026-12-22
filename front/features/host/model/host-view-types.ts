@@ -14,7 +14,7 @@ export type InvitationStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
 export type SessionParticipationStatus = "ACTIVE" | "REMOVED";
 export type CurrentSessionPolicy = "APPLY_NOW" | "NEXT_SESSION";
 export type CurrentSessionPolicyResult = "APPLIED" | "NOT_APPLICABLE" | "DEFERRED";
-export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER" | "PUBLIC";
+export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 
 export type HostSessionVisibilityRequest = {
   visibility: SessionRecordVisibility;
@@ -218,7 +218,24 @@ export type ManualNotificationSessionSummary = {
   feedbackDocumentUploaded: boolean;
 };
 
+export type DispatchDeliveryCounts = {
+  appSent: number;
+  emailSent: number;
+  emailPending: number;
+  emailRetry: number;
+  emailStopped: number;
+  emailUnknown?: number;
+  emailSkipped: number;
+  sourceUnavailable: number;
+  nextRetryAt: string | null;
+};
+
 export type ManualNotificationDispatchListItem = {
+  changedSections?: string[];
+  announcedRecordVersion?: number | null;
+  currentRecordVersion?: number | null;
+  sameRecordContent?: boolean | null;
+  delivery?: DispatchDeliveryCounts | null;
   manualDispatchId: string;
   eventId: string;
   source: "MANUAL";
@@ -260,7 +277,15 @@ export type UpdateHostNotificationPolicyRequest = {
 
 export type ManualNotificationPreviewRequest = ManualNotificationSelectionRequest;
 
+type NoticeChannelChange = { kept: number; added: number; removed: number };
+
 export type ManualNotificationPreviewResponse = {
+  comparison?: {
+    eventType: "SESSION_RECORD_UPDATED" | "FEEDBACK_DOCUMENT_PUBLISHED";
+    requestedAt: string;
+    inApp: NoticeChannelChange | null;
+    email: NoticeChannelChange | null;
+  } | null;
   previewId: string;
   expiresAt: string;
   template: {
@@ -286,6 +311,7 @@ export type ManualNotificationPreviewResponse = {
   duplicates: {
     requiresResendConfirmation: boolean;
     recentDispatches: Array<{
+      resendAfter?: string | null;
       manualDispatchId: string;
       eventType: HostNotificationEventType;
       requestedChannels: ManualNotificationRequestedChannels;

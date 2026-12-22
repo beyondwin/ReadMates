@@ -61,6 +61,7 @@ export function SessionRecordCompletionPanel({
         <AiGenerateTab
           sessionId={sessionId}
           clubSlug={clubSlug}
+          initialVisibility={recordVisibility === "MEMBER_ONLY" ? "MEMBER_ONLY" : "MEMBER"}
           expectedDraftRevision={expectedDraftRevision}
           onCommitted={onAigenCommitted}
           onWriteManually={onWriteManually}

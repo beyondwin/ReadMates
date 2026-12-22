@@ -8,6 +8,7 @@ import type {
 } from "@/features/host/model/host-view-types";
 import {
   getHostDashboardChecklistView,
+  nextDraft,
   getHostDashboardLedgerMetrics,
   getHostDashboardPriorityItems,
   getHostDashboardSessionMetrics,
@@ -29,6 +30,7 @@ import { newSessionHref, quickActions, SESSION_REQUIRED_REASON } from "./constan
 import { badgeClass, type CurrentSession } from "./dashboard-helpers";
 import { MissingCurrentSessionMembersAlert } from "./shared-sections";
 import {
+  DraftLead,
   UpcomingActionMessage,
   UpcomingSessionMobileCard,
   UpcomingStartBlockedNotice,
@@ -109,6 +111,7 @@ export function MobileHostDashboard({
   hostDashboardReturnTarget: ReadmatesReturnTarget;
   readmatesReturnState: (target: ReadmatesReturnTarget) => ReadmatesReturnState;
 }) {
+  const draft = upcomingActions.canOpenSession ? nextDraft(upcomingSessions) : undefined;
   void _hasCurrentSession;
 
   const priorityItems = getHostDashboardPriorityItems({
@@ -186,13 +189,13 @@ export function MobileHostDashboard({
   return (
     <main className="mobile-only rm-host-dashboard-mobile m-body">
       <header className="rm-host-dashboard-mobile__hero">
-        <MeetingHeading session={session} hostName={hostName} />
+        <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} />
       </header>
 
       <section className="m-sec rm-host-mobile-current" aria-labelledby="host-mobile-current-title">
         <div className="m-eyebrow-row">
           <h2 id="host-mobile-current-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
-          <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
+          <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{draft ? "초안 · " + draft.timing.statusLabel : phase.status}</span>
         </div>
         <article className="m-card rm-host-dashboard-mobile__session-card" aria-label="이번 모임 요약">
           <div
@@ -220,10 +223,12 @@ export function MobileHostDashboard({
                   </p>
                 ) : null}
               </>
+            ) : draft ? (
+              <DraftLead draft={draft} actions={upcomingActions} LinkComponent={LinkComponent} />
             ) : (
               <>
                 <h3 className="h4 editorial">열린 모임 없음</h3>
-                <p className="small">새 모임을 등록하면 참석 의사와 질문 작성이 열립니다.</p>
+                <p className="small">모임을 등록한 뒤 시작하면 참석 응답과 질문 작성이 열립니다.</p>
               </>
             )}
             {session ? (
@@ -241,13 +246,14 @@ export function MobileHostDashboard({
             <LinkComponent
               to={sessionEditHref}
               state={sessionEditState}
-              className="btn btn-primary rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--create"
+              className={draft ? "nr-draft-create" : "btn btn-primary rm-host-dashboard-mobile__session-cta rm-host-dashboard-mobile__session-cta--create"}
             >
               <span>새 모임 만들기</span>
               <ReaderIcon name="next" size={16} />
             </LinkComponent>
           )}
         </article>
+        {draft && upcomingMessage && <UpcomingActionMessage message={upcomingMessage} mobile />}
         {session && (
             <MeetingActions participates={participates} pendingCount={noResponseCount} sessionId={session.sessionId} state={sessionEditState} LinkComponent={LinkComponent} />
         )}
@@ -323,7 +329,7 @@ export function MobileHostDashboard({
             {isLoadingMoreHostSessions ? "예정 모임을 더 불러오는 중" : "더 보기"}
           </button>
         ) : null}
-        {upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} mobile /> : null}
+        {!draft && upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} mobile /> : null}
         <details className="rm-host-mobile-flow__details">
           <summary>전체 운영 일정 {checklistView.all.length}단계</summary>
           <ol aria-label="전체 운영 일정">

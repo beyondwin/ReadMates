@@ -88,8 +88,8 @@ export function MemberNotificationSettingsPage({
               <NotificationSwitchRow
                 label="이메일 알림"
                 description={state.preferences.emailEnabled
-                  ? "끄면 모든 이메일 알림을 중단해요."
-                  : "다시 켜면 선택해 둔 소식을 받을 수 있어요."}
+                  ? "이메일을 꺼도 앱 알림은 받을 수 있어요."
+                  : "이메일만 꺼져 있어요. 다시 켜면 이전 선택이 유지돼요."}
                 checked={state.preferences.emailEnabled}
                 disabled={saving}
                 onChange={onEmailEnabledChange}

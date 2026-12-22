@@ -62,6 +62,7 @@ export function FeedbackDocumentRoute({
   ) : (
     <FeedbackDocumentUnavailablePage
       reason={result.reason}
+      onRetry={() => { void documentQuery.refetch(); }}
       printMode={printMode}
       returnTarget={returnTarget}
       presentation={hostPreview ? "hostPreview" : "member"}

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { MemberNotificationsPage } from "./member-notifications-page";
@@ -79,4 +80,30 @@ describe("MemberNotificationsPage", () => {
       },
     );
   });
+});
+
+it("announces a changed document on an existing read item without making it unread", () => {
+  render(<MemberNotificationsPage unreadCount={0} onMarkAllRead={vi.fn()} items={[{
+    id: "notice", eventType: "FEEDBACK_DOCUMENT_PUBLISHED", title: "피드백 공개", body: "모임 기록",
+    deepLinkPath: "/app/feedback/one", createdAt: "2026-06-18T10:00:00Z", readAt: "2026-06-18T10:05:00Z", contentChanged: true,
+  }]} />);
+  const row = screen.getByRole("link", { name: /피드백 공개.*공지 후 피드백 문서가 수정됐어요/ });
+  expect(row).toHaveAttribute("data-unread", "false");
+  expect(row).toHaveTextContent("공지 후 피드백 문서가 수정됐어요");
+});
+
+it("labels repeated notices independently of read state and opens only the chosen item", async () => {
+  const open = vi.fn();
+  const item = {
+    eventType: "FEEDBACK_DOCUMENT_PUBLISHED" as const, title: "문서가 올라왔어요", body: "1회차",
+    deepLinkPath: "/app/feedback/one", createdAt: "2026-12-01T00:00:00Z", readAt: null,
+  };
+  render(<MemberNotificationsPage items={[
+    { ...item, id: "new", sequence: "LATEST", readAt: item.createdAt },
+    { ...item, id: "old", sequence: "EARLIER" },
+  ]} unreadCount={1} onMarkAllRead={vi.fn()} onOpenNotification={open} />);
+  expect(screen.getByRole("link", { name: /최신 공지/ })).toHaveAttribute("data-unread", "false");
+  await userEvent.setup().click(screen.getByRole("link", { name: /읽지 않음.*이전 공지/ }));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(open.mock.calls[0][0]).toBe("old");
 });

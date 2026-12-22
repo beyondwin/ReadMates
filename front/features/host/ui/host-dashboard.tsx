@@ -17,6 +17,7 @@ import { HostClubOperationsCard } from "@/features/host/ui/host-club-operations-
 import {
   getHostDashboardChecklist,
   getHostDashboardChecklistView,
+  nextDraft,
   getHostDashboardLedgerMetrics,
   getHostDashboardNextOperationAction,
   getHostDashboardPriorityItems,
@@ -47,6 +48,7 @@ import { HostSessionAttentionSummary } from "./host-session-ledger";
 import { QuickAction } from "./dashboard/quick-action";
 import { MissingCurrentSessionMembersAlert } from "./dashboard/shared-sections";
 import {
+  DraftLead,
   UpcomingActionMessage,
   UpcomingSessionRow,
   UpcomingStartBlockedNotice,
@@ -300,12 +302,13 @@ export default function HostDashboard({
     canOpenSession: !hasCurrentSession,
   };
 
+  const draft = upcomingActions.canOpenSession ? nextDraft(upcomingSessions) : undefined;
   return (
     <>
       <main className="desktop-only rm-host-dashboard-desktop">
         <header className="page-header-compact">
           <div className="container rm-host-dashboard-header">
-            <MeetingHeading session={session} hostName={hostName} />
+            <MeetingHeading session={session} hostName={hostName} hasDraft={Boolean(draft)} />
           </div>
         </header>
 
@@ -319,7 +322,7 @@ export default function HostDashboard({
                     <div>
                       <h2 id="host-current-session-title">{session?.locationLabel ? <><span className="rm-sr-only">이번 모임 · </span>{session.locationLabel}</> : "이번 모임"}</h2>
                     </div>
-                    <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{phase.status}</span>
+                    <span className={badgeClass(phase.tone === "warn" ? 1 : 0, phase.tone)}>{draft ? "초안 · " + draft.timing.statusLabel : phase.status}</span>
                   </header>
                   {session ? (
                     <div className="rm-host-current__body">
@@ -348,6 +351,8 @@ export default function HostDashboard({
                         </dl>
                       </div>
                     </div>
+                  ) : draft ? (
+                    <DraftLead draft={draft} actions={upcomingActions} LinkComponent={LinkComponent} />
                   ) : (
                     <div className="rm-host-current__empty">
                       <h3>열린 모임이 없습니다</h3>
@@ -363,11 +368,12 @@ export default function HostDashboard({
                         </>
                       ) : null}
                     </span>
-                    <LinkComponent to={sessionEditHref} state={sessionEditState} className={session ? "nr-current-edit" : "btn btn-primary btn-sm"}>
+                    <LinkComponent to={sessionEditHref} state={sessionEditState} className={draft ? "nr-draft-create" : session ? "nr-current-edit" : "btn btn-primary btn-sm"}>
                       {session ? "모임 편집" : "새 모임 만들기"}
                     </LinkComponent>
                   </div>
                 </article>
+                {draft && upcomingMessage && <UpcomingActionMessage message={upcomingMessage} />}
                 {session && (
                   <MeetingActions
                     participates={participates}
@@ -482,7 +488,7 @@ export default function HostDashboard({
                     {isLoadingMoreHostSessions ? "예정 모임을 더 불러오는 중" : "더 보기"}
                   </button>
                 ) : null}
-                {upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} /> : null}
+                {!draft && upcomingMessage ? <UpcomingActionMessage message={upcomingMessage} /> : null}
               </section>
             }
             checklist={checklistView}

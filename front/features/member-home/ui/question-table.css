@@ -350,6 +350,31 @@
   .nr-faces .rm-avatar-chip--artwork { max-width: min(19vw, 10.3svh); }
 }
 
+.nr-previous-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(10px, 3vw, 24px);
+  scroll-margin-block: 72px;
+  width: var(--nr-width);
+  margin: 0 auto;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.nr-previous-record > div { flex: 1 1 18rem; min-width: 0; }
+.nr-previous-record .eyebrow { margin: 0; }
+.nr-previous-record h2 { margin: 6px 0 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.nr-previous-record a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.nr-previous-record + details > summary,
 .nr-table + details > summary {
   width: var(--nr-width);
   margin: 0 auto 24px;
@@ -428,3 +453,6 @@
     font-size: 14px;
   }
 }
+
+.nr-table .nr-draft-progress { display: grid; text-align: start; line-height: 1.45; }
+.nr-table .nr-draft-progress > span:last-child { font-size: 13px; color: var(--text-3); font-weight: 500; }

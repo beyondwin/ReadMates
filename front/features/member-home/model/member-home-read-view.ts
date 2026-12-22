@@ -108,3 +108,10 @@ export function guestMemberHomeReadView(guestData: GuestMemberHomeReadSource): M
     capabilities: GUEST_READ_SURFACE_CAPABILITIES,
   };
 }
+
+// The archive is ordered by meeting number. A note posted later may belong to an older book.
+export function recentHomeRecord(view: MemberHomeReadView, errors?: MemberHomeWidgetErrors): HomeRecord | undefined {
+  if (errors?.recentRecords || errors?.current) return undefined;
+  if (view.recentRecords !== undefined) return view.recentRecords[0];
+  return errors?.recentNotes ? undefined : view.noteFeedItems[0];
+}

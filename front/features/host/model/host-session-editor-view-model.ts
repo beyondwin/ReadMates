@@ -105,7 +105,7 @@ const compactSessionLifecycleLabels: Record<HostSessionState, string> = {
   DRAFT: "예정",
   OPEN: "준비 중",
   CLOSED: "마감",
-  PUBLISHED: "공개",
+  PUBLISHED: "게시됨",
 };
 
 const historySourceLabels: Record<NonNullable<HostSessionHistoryItem["revisionSource"]>, string> = {

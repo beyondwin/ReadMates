@@ -112,6 +112,25 @@ function renderWorkbench(overrides: Partial<WorkbenchProps> = {}) {
 }
 
 describe("ManualNotificationWorkbench", () => {
+  it("keeps attendance guidance tied to confirmed recipients and the selected session", async () => {
+    const user = userEvent.setup();
+    const template: ManualNotificationOptionsResponse["templates"][number] = {
+      ...options.templates[1],
+      enabled: true,
+      disabledReason: null,
+      allowedAudiences: ["CONFIRMED_ATTENDEES", "SESSION_PARTICIPANTS"],
+    };
+    renderWorkbench({
+      options: { ...options, templates: [template] }, initialEventType: "FEEDBACK_DOCUMENT_PUBLISHED",
+      attendanceHref: id => "/app/host/sessions/" + id + "/edit?section=attendance",
+    });
+    const link = screen.getByRole("link", { name: /출석 명단 확인/ });
+    expect(link).toHaveAttribute("href", "/app/host/sessions/session-9/edit?section=attendance");
+    expect(link).toHaveAttribute("target", "_blank");
+    await user.click(screen.getByRole("radio", { name: "모임 참가자" }));
+    expect(screen.queryByRole("link", { name: /출석 명단 확인/ })).toBeNull();
+  });
+
   it("keeps an unanswered reminder scoped even if the current session changes", async () => {
     const user = userEvent.setup();
     const onPreview = vi.fn();

@@ -17,7 +17,7 @@ describe("SessionImportPanelBody", () => {
     expect(within(review).getByText("작성자 매칭 완료")).toBeInTheDocument();
     expect(within(review).getByText(/매칭 2개 \/ 전체 2개/)).toBeInTheDocument();
     expect(within(review).getByText("피드백 문서 구조 확인 완료")).toBeInTheDocument();
-    expect(screen.getByText("현재 선택한 게스트 접근: 게스트 공개")).toBeInTheDocument();
+    expect(screen.getByText("기록 열람 범위 · 게스트 공개")).toBeInTheDocument();
 
     const button = screen.getByRole("button", { name: "초안으로 가져오기" });
     expect(button).toBeEnabled();
@@ -38,7 +38,7 @@ describe("SessionImportPanelBody", () => {
     expect(within(review).getByText("확인 필요")).toBeInTheDocument();
     expect(within(review).getByText("작성자 1개 확인 필요")).toBeInTheDocument();
     expect(within(review).getByText("긴 이름을 가진 외부 작성자")).toBeInTheDocument();
-    expect(within(review).getByText("기록 공개 범위를 MEMBER 또는 PUBLIC으로 바꾼 뒤 저장할 수 있습니다.")).toBeInTheDocument();
+    expect(within(review).getByText("기록을 가져오려면 ‘정식 멤버만’ 또는 ‘게스트 공개’를 선택하세요. 공개 클럽의 게스트는 로그인 없이 읽을 수 있어요.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "초안으로 가져오기" })).toBeDisabled();
   });
 

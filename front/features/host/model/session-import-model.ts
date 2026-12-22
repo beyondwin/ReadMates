@@ -241,7 +241,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isSaveableVisibility(recordVisibility: SessionRecordVisibility): boolean {
-  return recordVisibility === "MEMBER" || recordVisibility === "PUBLIC";
+  return recordVisibility === "MEMBER_ONLY" || recordVisibility === "MEMBER" || recordVisibility === "PUBLIC";
 }
 
 function recordVisibilityLabel(recordVisibility: SessionRecordVisibility): string {
@@ -267,7 +267,7 @@ function buildSessionImportBlockingMessages(
   const messages: string[] = [];
 
   if (!isSaveableVisibility(recordVisibility)) {
-    messages.push("기록 공개 범위를 MEMBER 또는 PUBLIC으로 바꾼 뒤 저장할 수 있습니다.");
+    messages.push("기록을 가져오려면 ‘정식 멤버만’ 또는 ‘게스트 공개’를 선택하세요. 공개 클럽의 게스트는 로그인 없이 읽을 수 있어요.");
   }
   if (!preview.feedbackDocument.valid) {
     messages.push("피드백 문서 구조를 확인해 주세요.");

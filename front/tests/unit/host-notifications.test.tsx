@@ -1241,7 +1241,7 @@ describe("HostNotificationsPage", () => {
     expect(previewPanel).not.toBeNull();
     expect(within(previewPanel as HTMLElement).getAllByText("모임 전날 리마인더")).toHaveLength(2);
     expect(within(previewPanel as HTMLElement).getByText("모임 전 준비를 확인해 주세요.")).toBeInTheDocument();
-    expect(screen.getByText("이미 발송된 알림입니다.")).toBeInTheDocument();
+    expect(screen.getByText("같은 공지를 이미 요청했어요. 전달 내역을 먼저 확인하세요.")).toBeInTheDocument();
 
     const confirm = screen.getByRole("button", { name: "3명에게 알림 발송" });
     expect(confirm).toBeDisabled();

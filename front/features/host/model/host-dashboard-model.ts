@@ -4,7 +4,7 @@ import {
   readingLoopDescription,
   type ReadingLoopState,
 } from "@/shared/model/reading-loop";
-import type { HostNotificationSummary } from "@/features/host/model/host-view-types";
+import type { HostNotificationSummary, HostSessionListItem } from "@/features/host/model/host-view-types";
 import type { HostSessionAttentionData } from "@/features/host/model/host-session-ledger-model";
 
 export type HostDashboardRsvpStatus = "NO_RESPONSE" | "GOING" | "DECLINED" | "MAYBE";
@@ -316,16 +316,18 @@ export function getHostDashboardChecklistView(
   };
 }
 
-export function formatHostSessionDday(sessionDate: string, now: Date) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sessionDate);
-  if (!match) {
-    return null;
-  }
+const seoulCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+});
 
-  const [, year, month, day] = match;
-  const target = new Date(Number(year), Number(month) - 1, Number(day));
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+export function formatHostSessionDday(sessionDate: string, now: Date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || !Number.isFinite(now.getTime())) return null;
+  const target = Date.parse(sessionDate);
+  if (!Number.isFinite(target) || new Date(target).toISOString().slice(0, 10) !== sessionDate) return null;
+  const parts = seoulCalendar.formatToParts(now);
+  const part = (type: "year" | "month" | "day") => Number(parts.find(item => item.type === type)?.value);
+  const today = Date.UTC(part("year"), part("month") - 1, part("day"));
+  const diffDays = (target - today) / 86_400_000;
 
   if (diffDays === 0) {
     return "D-day";
@@ -358,6 +360,14 @@ export function getHostUpcomingSessionTiming(
   return { state: "overdue", statusLabel: "일정 지남", editLabel: "날짜 수정" };
 }
 
+export function nextDraft(sessions: HostSessionListItem[], now = new Date()) {
+  const dated = sessions.map(session => ({ session, timing: getHostUpcomingSessionTiming(session.date, now) }));
+  const upcoming = dated.filter(({ timing }) => timing.state === "today" || timing.state === "upcoming");
+  const compare = (a: typeof dated[number], b: typeof dated[number]) =>
+    a.session.date.localeCompare(b.session.date) || a.session.startTime.localeCompare(b.session.startTime);
+  return upcoming.sort(compare)[0] ?? dated.sort(compare).at(-1);
+}
+
 export function getHostDashboardSessionPhase(
   session: HostDashboardCurrentSession | null,
   now = new Date(),
@@ -367,7 +377,7 @@ export function getHostDashboardSessionPhase(
       eyebrow: "EMPTY",
       title: "열린 모임 없음",
       status: "모임 필요",
-      helper: "새 모임 정보를 만들면 멤버 홈, 참석 의사, 질문 작성 흐름이 열립니다.",
+      helper: "모임을 등록한 뒤 시작하면 참석 응답과 질문 작성이 열립니다.",
       tone: "default",
     };
   }

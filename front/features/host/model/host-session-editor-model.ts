@@ -2,7 +2,7 @@ import { compatibilityExposureLabel } from "./session-exposure-model";
 
 export type HostSessionAttendanceStatus = "UNKNOWN" | "ATTENDED" | "ABSENT";
 export type HostSessionState = "DRAFT" | "OPEN" | "CLOSED" | "PUBLISHED";
-export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER" | "PUBLIC";
+export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 
 export type HostSessionFormValues = {
   title: string;
@@ -19,6 +19,7 @@ export type HostSessionFormValues = {
 };
 
 export type HostSessionRequest = {
+  sourcePollId?: string;
   title: string;
   bookTitle: string;
   bookAuthor: string;
@@ -220,8 +221,9 @@ export function buildHostSessionRequest(
 }
 
 export function initialRecordVisibility(
-  session?: Pick<HostSessionEditorSession, "publication"> | null,
+  session?: Pick<HostSessionEditorSession, "publication"> & {accessScope?: string} | null,
 ): SessionRecordVisibility {
+  if (session?.accessScope === "MEMBER_ONLY") return "MEMBER_ONLY";
   return session?.publication?.visibility ?? "HOST_ONLY";
 }
 
@@ -234,8 +236,9 @@ export function recordVisibilityLabel(visibility: SessionRecordVisibility) {
 }
 
 export function recordVisibilityDescription(visibility: SessionRecordVisibility) {
+  if (visibility === "MEMBER_ONLY") return "이 클럽의 정식 멤버와 호스트만 읽을 수 있습니다.";
   if (visibility === "MEMBER") {
-    return "새 버전으로 반영하면 멤버 앱 안에서만 볼 수 있습니다.";
+    return "반영하면 공개 클럽의 게스트도 앱에서 읽을 수 있습니다.";
   }
 
   if (visibility === "PUBLIC") {

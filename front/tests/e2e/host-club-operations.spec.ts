@@ -401,12 +401,31 @@ test("host current-session card keeps balanced metrics at 320px", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("host can find the draft before opening the upcoming list", async ({ page }, testInfo) => {
+  await loginWithGoogleFixture(page, "host@example.com");
+  await routeHostDashboardPublicSafe(page);
+  await routeHostClubOperations(page);
+  await routeHostSessionsPublicSafe(page);
+  await routeEmptyCurrentSession(page);
+  await page.goto("/clubs/reading-sai/app/host");
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const lead = page.locator(".nr-draft-lead:visible");
+    await expect(lead).toContainText("E2E 예정 모임 책");
+    await expect(lead.getByRole("link")).toHaveAttribute("href", /e2e-upcoming-session/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("draft-" + width + ".png") });
+  }
+});
+
 test("host empty current-session card uses the full text measure at 320px", async ({ page }, testInfo) => {
   await loginWithGoogleFixture(page, "host@example.com");
   await routeHostDashboardPublicSafe(page);
   await routeHostClubOperations(page);
   await routeHostSessionsPublicSafe(page);
   await routeEmptyCurrentSession(page);
+  await page.route("**/api/bff/api/host/sessions?*", route =>
+    route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/clubs/reading-sai/app/host");
 
@@ -415,7 +434,7 @@ test("host empty current-session card uses the full text measure at 320px", asyn
     .getByRole("article", { name: "이번 모임 요약" });
   const head = card.locator(".rm-host-dashboard-mobile__session-head");
   const heading = head.getByRole("heading", { name: "열린 모임 없음" });
-  const helper = head.getByText("새 모임을 등록하면 참석 의사와 질문 작성이 열립니다.");
+  const helper = head.getByText("모임을 등록한 뒤 시작하면 참석 응답과 질문 작성이 열립니다.");
 
   await expect(card.getByRole("link", { name: "새 모임 만들기" })).toBeVisible();
   await expect(card.getByRole("link", { name: "모임 정보 열기" })).toHaveCount(0);

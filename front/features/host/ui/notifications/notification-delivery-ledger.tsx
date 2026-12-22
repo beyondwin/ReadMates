@@ -67,7 +67,7 @@ function NotificationDeliveryRow({
   onRestore: () => void;
 }) {
   const canRetry = item.status === "PENDING" || item.status === "FAILED";
-  const canRestore = item.status === "DEAD";
+  const canRestore = item.status === "DEAD" && !item.outcomeUnknown;
 
   return (
     <article
@@ -84,11 +84,11 @@ function NotificationDeliveryRow({
           <strong className="body" style={{ minWidth: 0 }}>
             {item.channel}
           </strong>
-          <span className={deliveryStatusBadgeClass(item.status)}>{item.status}</span>
+          <span className={deliveryStatusBadgeClass(item.status)}>{item.outcomeUnknown ? "수락 여부 불명" : item.status}</span>
         </div>
         <div className="tiny" style={{ color: "var(--text-2)", marginTop: 5 }}>
           <span>{maskRecipient(item.recipientEmail)}</span>
-          <span> · {deliveryStatusLabels[item.status]} · </span>
+          <span> · {item.outcomeUnknown ? "재발송 보류" : deliveryStatusLabels[item.status]} · </span>
           <span>{Math.max(0, item.attemptCount)}회 시도</span>
         </div>
         <div className="tiny" style={{ color: "var(--text-3)", marginTop: 3 }}>

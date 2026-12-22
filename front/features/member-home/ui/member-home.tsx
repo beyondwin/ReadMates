@@ -1,3 +1,4 @@
+import { recentHomeRecord } from "../model/member-home-read-view";
 import "./guest-visit.css";
 import { ReaderAction, ReaderIcon } from "@readmates/design-system";
 import { QuestionTable } from "./question-table";
@@ -155,7 +156,9 @@ export default function MemberHome({
   }
 
   if (!currentSession && !isViewer) {
-    const latest = widgetErrors?.recentNotes ? undefined : noteFeedItems[0];
+    const record = recentHomeRecord(view, widgetErrors);
+    const latest = !widgetErrors?.recentNotes && record
+      ? noteFeedItems.find(item => item.sessionId === record.sessionId) : undefined;
     const quote =
       latest &&
       (noteFeedItems
@@ -196,34 +199,36 @@ export default function MemberHome({
           </div>
           <span className="nr-book-fish" aria-hidden="true" />
         </header>
-        {widgetErrors?.recentNotes ? (
-          <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
-        ) : (
-          quote &&
-          recentRecordEntry && (
-            <section aria-label="지난 모임 회고">
-              <p className="eyebrow">지난 모임에서 · {quote.sessionNumber}회</p>
-              <h2>{quote.text.length > 110 ? quote.bookTitle : quote.text}</h2>
-              <small>
-                {quote.text.length > 110 ? (
-                  "함께 남긴 질문과 문장을 다시 읽어 보세요."
-                ) : (
-                  <>
-                    {quote.authorName && <span className="rm-sr-only">{quote.authorName} · </span>}
-                    {quote.bookTitle}
-                  </>
-                )}
-              </small>
-              <LinkComponent to={recentRecordEntry.href}>
-                모임 기록 보기 <ReaderIcon name="next" size={19} />
+        {widgetErrors?.recentRecords && (
+          <MemberHomeWidgetFailure subject="지난 기록을" error={widgetErrors.recentRecords} onRetry={onRetry?.recentRecords} />
+        )}
+        {record && (
+          <section aria-label="지난 모임 회고">
+            <p className="eyebrow">
+              지난 모임에서{record.sessionNumber && ` · ${record.sessionNumber}회`}
+              {record.date && ` · ${formatDateLabel(record.date)}`}
+            </p>
+            {quote && quote.text.length <= 110 ? (
+              <>
+                <h2>{quote.text}</h2>
+                <small>
+                  {quote.authorName && <span className="rm-sr-only">{quote.authorName} · </span>}
+                  {record.bookTitle}
+                </small>
+              </>
+            ) : <h2>{record.bookTitle}</h2>}
+            <LinkComponent to={`/app/sessions/${encodeURIComponent(record.sessionId)}`}>
+              모임 기록 보기 <ReaderIcon name="next" size={19} />
+            </LinkComponent>
+            {capabilities.canReadFeedback && (record.feedbackReadable ?? readableFeedbackSession === record.sessionId) && (
+              <LinkComponent to={`/app/feedback/${encodeURIComponent(record.sessionId)}`}>
+                피드백 문서 보기 <ReaderIcon name="next" size={19} />
               </LinkComponent>
-              {capabilities.canReadFeedback && readableFeedbackSession === recentRecordEntry.sessionId && (
-                <LinkComponent to={recentRecordEntry.feedbackHref}>
-                  피드백 문서 보기 <ReaderIcon name="next" size={19} />
-                </LinkComponent>
-              )}
-            </section>
-          )
+            )}
+          </section>
+        )}
+        {widgetErrors?.recentNotes && (
+          <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
         )}
         <LinkComponent to="/app/notes">
           클럽 노트 <ReaderIcon name="next" size={19} />
@@ -236,6 +241,8 @@ export default function MemberHome({
   }
 
   const hasTable = Boolean(canWrite && currentSession && onRespond);
+  const previous = view.recentRecords?.find(record => record.sessionId !== currentSession?.sessionId);
+  const useArchive = hasTable && (view.recentRecords !== undefined || !!widgetErrors?.recentRecords);
   const More = hasTable ? "details" : "div";
   return (
     <main>
@@ -255,8 +262,33 @@ export default function MemberHome({
           }}
         />
       )}
+      {useArchive && (widgetErrors?.recentRecords || previous) && (
+        <section className="nr-previous-record" aria-label="최근 모임 기록">
+          {widgetErrors?.recentRecords ? (
+            <MemberHomeWidgetFailure subject="지난 기록을" error={widgetErrors.recentRecords} onRetry={onRetry?.recentRecords} />
+          ) : previous && (
+            <>
+              <div>
+                <p className="eyebrow">
+                  최근 기록{previous.sessionNumber && ` · ${previous.sessionNumber}회`}
+                  {previous.date && ` · ${formatDateLabel(previous.date)}`}
+                </p>
+                <h2>{previous.bookTitle}</h2>
+              </div>
+              <LinkComponent to={`/app/sessions/${encodeURIComponent(previous.sessionId)}`}>
+                모임 기록 보기 <ReaderIcon name="next" size={18} />
+              </LinkComponent>
+              {capabilities.canReadFeedback && previous.feedbackReadable === true && (
+                <LinkComponent to={`/app/feedback/${encodeURIComponent(previous.sessionId)}`}>
+                  피드백 문서 보기 <ReaderIcon name="next" size={18} />
+                </LinkComponent>
+              )}
+            </>
+          )}
+        </section>
+      )}
       <More>
-        {hasTable && <summary>최근 기록과 다음 모임</summary>}
+        {hasTable && <summary>클럽 노트와 다음 모임</summary>}
         <div className="desktop-only rm-member-home-desktop">
           {!hasTable && (
             <section className="page-header-compact">
@@ -321,7 +353,7 @@ export default function MemberHome({
                       <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
                     ) : (
                       <>
-                        <RecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
+                        {!useArchive && <RecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />}
                         <ClubPulse items={noteFeedItems.slice(0, 3)} LinkComponent={LinkComponent} />
                       </>
                     )}
@@ -344,6 +376,7 @@ export default function MemberHome({
         </div>
 
         <MobileMemberHome
+          useArchive={useArchive}
           hasTable={hasTable}
           current={current}
           noteFeedItems={noteFeedItems}
@@ -415,6 +448,7 @@ function HomeAnswerStrip({
 }
 
 function MobileMemberHome({
+  useArchive,
   hasTable,
   current,
   noteFeedItems,
@@ -428,6 +462,7 @@ function MobileMemberHome({
   widgetErrors,
   onRetry,
 }: {
+  useArchive: boolean;
   hasTable: boolean;
   current: CurrentSessionReadPageData;
   noteFeedItems: NoteFeedItem[];
@@ -514,7 +549,7 @@ function MobileMemberHome({
           <MemberHomeWidgetFailure subject="최근 글을" error={widgetErrors.recentNotes} onRetry={onRetry?.recentNotes} />
         ) : (
           <>
-            <MobileRecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />
+            {!useArchive && <MobileRecentRecordEntry entry={recentRecordEntry} LinkComponent={LinkComponent} />}
             <MobileMemberActivity items={noteFeedItems.slice(0, 4)} LinkComponent={LinkComponent} />
           </>
         )}

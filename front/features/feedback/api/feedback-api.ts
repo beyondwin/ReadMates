@@ -8,7 +8,7 @@ import { pagingSearchParams, type PageRequest } from "@/shared/model/paging";
 
 export type FeedbackLoadResult =
   | { status: "ready"; document: FeedbackDocumentResponse }
-  | { status: "unavailable"; reason: "forbidden" | "missing" };
+  | { status: "unavailable"; reason: "forbidden" | "missing" | "invalid" };
 
 export async function fetchFeedbackDocumentList(context?: ReadmatesApiContext, page?: PageRequest): Promise<FeedbackDocumentListPage> {
   const response = await readmatesFetchResponse(`/api/feedback-documents/me${pagingSearchParams(page)}`, undefined, context);
@@ -46,6 +46,10 @@ export async function fetchHostFeedbackDocumentPreview(
 async function feedbackLoadResult(response: Response): Promise<FeedbackLoadResult> {
   if (response.status === 403) {
     return { status: "unavailable", reason: "forbidden" };
+  }
+
+  if (response.status === 422) {
+    return { status: "unavailable", reason: "invalid" };
   }
 
   if (response.status === 404) {

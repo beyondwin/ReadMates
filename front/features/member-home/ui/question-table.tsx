@@ -282,8 +282,17 @@ export function QuestionTable({
       ) : (
         <div className="nr-table-empty">
           <ReaderPortrait index={0} />
-          <h1>어디서 읽기를 멈췄나요?</h1>
-          <p>{participating ? "이 책의 첫 질문을 남겨 주세요." : "아직 함께 남긴 질문이 없어요."}</p>
+          {participating && draftHint ? (
+            <>
+              <h1>{draftHint.needsAttention ? "초안을 확인해 주세요" : "쓰던 질문이 있어요"}</h1>
+              <p>{draftHint.needsAttention ? "작성 화면에서 저장 상태를 확인할 수 있어요." : "등록하면 모임에 함께한 사람들과 나눌 수 있어요."}</p>
+            </>
+          ) : (
+            <>
+              <h1>어디서 읽기를 멈췄나요?</h1>
+              <p>{participating ? "이 책의 첫 질문을 남겨 주세요." : "아직 함께 남긴 질문이 없어요."}</p>
+            </>
+          )}
         </div>
       )}
       {!lines && <div className="nr-table-end" data-respond={participating && action.emphasizeRsvp}>
@@ -300,8 +309,13 @@ export function QuestionTable({
         {participating && (
           <>
             <Link className="nr-my-prep" to={target + "?panel=write"}>
-              <ReaderIcon name={session.myQuestions.length >= 2 ? "tick" : "bookmark"} size={16} />
-              {session.myQuestions.length >= 2 ? "질문 준비 완료 · " + session.myQuestions.length + "개"
+              <ReaderIcon name={!draftHint && session.myQuestions.length >= 2 ? "tick" : "bookmark"} size={16} />
+              {draftHint ? (
+                <span className="nr-draft-progress">
+                  <span>{draftHint.needsAttention ? "초안 확인 필요" : "나만 보는 초안"}</span>
+                  <span>등록 {session.myQuestions.length} / 2개</span>
+                </span>
+              ) : session.myQuestions.length >= 2 ? "질문 준비 완료 · " + session.myQuestions.length + "개"
                 : "내 질문 " + session.myQuestions.length + " / 2개"}
               <ReaderIcon name="more" size={16} />
             </Link>

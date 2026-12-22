@@ -126,7 +126,7 @@ export function BookPollPage({ poll, host, clubSlug, Link, busy, warning, onRefr
                     <b>{book.title}</b>
                     <small
                       className={
-                        poll.books.some((b) => b.position !== book.position && comparisonKey(b.title) === comparisonKey(book.title))
+                        (selected && marked) || poll.books.some((b) => b.position !== book.position && comparisonKey(b.title) === comparisonKey(book.title))
                           ? undefined
                           : "rm-sr-only"
                       }
@@ -208,15 +208,36 @@ export function BookPollPage({ poll, host, clubSlug, Link, busy, warning, onRefr
               </button>
             </>
           )}
+          {selected && poll.meetingDate && (host || poll.currentMeeting) && (
+            <p className="poll-meeting-date">
+              모임 날짜 <time dateTime={poll.meetingDate}>{poll.meetingDate.replaceAll("-", ". ")}</time>
+            </p>
+          )}
+          {selected && !host && (poll.currentMeeting ? (
+            <Link to="/app/session/current">
+              이번 모임에서 참석 여부 확인 <ReaderIcon name="next" size={18} />
+            </Link>
+          ) : <p className="poll-hint">투표와 참석 신청은 별개예요. 모임이 열리면 이번 모임에서 참석 여부를 알려 주세요.</p>)}
           {selected && poll.reason && <p>선정 이유 · {poll.reason}</p>}
           {selected && host && (
             <>
-              <Link
-                to="/app/host/sessions/new"
-                state={{ pollBook: { title: selected.title, author: selected.author, clubSlug } }}
-              >
-                다음 모임에 입력 <ReaderIcon name="next" size={18} />
-              </Link>
+              {poll.hostSessionId ? (
+                <Link to={`/app/host/sessions/${encodeURIComponent(poll.hostSessionId)}/edit`}>
+                  이 투표로 만든 모임 보기 <ReaderIcon name="next" size={18} />
+                </Link>
+              ) : (
+                <>
+                  <p className="poll-hint">책 제목과 저자를 가져와요. 모임 날짜는 다음 화면에서 정하세요.</p>
+                  <Link
+                    to="/app/host/sessions/new"
+                    state={{ pollBook: {
+                      title: selected.title, author: selected.author, clubSlug, pollId: poll.id, readingDate: poll.readingDate,
+                    } }}
+                  >
+                    다음 모임에 입력 <ReaderIcon name="next" size={18} />
+                  </Link>
+                </>
+              )}
               <details>
                 <summary>새 투표 열기</summary>
                 <NewPoll busy={busy} onChange={onChange} />

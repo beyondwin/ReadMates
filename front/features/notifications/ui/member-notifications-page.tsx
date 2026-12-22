@@ -11,6 +11,7 @@ type NotificationEventType =
   | "NEXT_BOOK_PUBLISHED"
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
+  | "SESSION_RECORD_UPDATED"
   | "REVIEW_PUBLISHED";
 
 interface MemberNotificationItem {
@@ -19,6 +20,8 @@ interface MemberNotificationItem {
   title: string;
   body: string;
   deepLinkPath: string;
+  contentChanged?: boolean;
+  sequence?: "LATEST" | "EARLIER" | null;
   readAt: string | null;
   createdAt: string;
 }
@@ -50,6 +53,7 @@ const eventLabels: Record<NotificationEventType, string> = {
   NEXT_BOOK_PUBLISHED: "다음 책",
   SESSION_REMINDER_DUE: "모임 전날",
   FEEDBACK_DOCUMENT_PUBLISHED: "피드백 문서",
+  SESSION_RECORD_UPDATED: "모임 기록 수정",
   REVIEW_PUBLISHED: "서평",
 };
 
@@ -173,6 +177,11 @@ function MemberNotificationsPageContent({
               const unread = item.readAt === null;
               const readPending =
                 pendingReadIds.has(item.id) || markAllReadPending;
+              const order = item.sequence === "LATEST" ? "최신 공지" : item.sequence === "EARLIER" ? "이전 공지" : "";
+              const title = order ? `${order} · ${item.title}` : item.title;
+              const update = item.contentChanged && item.eventType === "FEEDBACK_DOCUMENT_PUBLISHED"
+                ? "공지 후 피드백 문서가 수정됐어요"
+                : item.contentChanged && item.eventType === "SESSION_RECORD_UPDATED" ? "공지 후 모임 기록이 수정됐어요" : "";
               const linkView = getMemberNotificationLinkView({
                 eventType: item.eventType,
                 deepLinkPath: item.deepLinkPath,
@@ -202,7 +211,7 @@ function MemberNotificationsPageContent({
                   href={href}
                   className="rm-member-notifications-list__item"
                   data-unread={unread ? "true" : "false"}
-                  aria-label={`${unread ? "읽지 않음 · " : ""}${item.title} 열기`}
+                  aria-label={`${unread ? "읽지 않음 · " : ""}${title}${update ? " · " + update : ""} 열기`}
                   aria-busy={readPending || undefined}
                   onClick={
                     unread && onOpenNotification
@@ -232,11 +241,12 @@ function MemberNotificationsPageContent({
                       <span>{formatNotificationDate(item.createdAt)}</span>
                     </span>
                     <span className="rm-member-notifications-list__title">
-                      {item.title}
+                      {title}
                     </span>
                     <span className="rm-member-notifications-list__copy">
                       {item.body}
                     </span>
+                    {update && <strong className="small">{update}</strong>}
                   </span>
                   <span
                     className="rm-member-notifications-list__arrow"

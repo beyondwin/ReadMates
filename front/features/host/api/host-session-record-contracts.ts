@@ -6,7 +6,7 @@ export type NotificationDecision = "SEND" | "SKIP";
 export type SessionRecordStatus = "NOT_STARTED" | "INCOMPLETE" | "COMPLETE";
 export type SessionRecordSource = "BASELINE" | "MANUAL" | "JSON_IMPORT" | "AI_GENERATED" | "RESTORED";
 export type SessionRecordDraftSource = Exclude<SessionRecordSource, "BASELINE">;
-export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER" | "PUBLIC";
+export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 export type HostSessionHistoryType =
   | "BASIC_INFO_UPDATED"
   | "ATTENDANCE_UPDATED"
@@ -156,7 +156,7 @@ export function normalizeHostSessionLedgerRequest(
 const nonNegativeInteger = z.number().int().nonnegative();
 const positiveInteger = z.number().int().positive();
 const nullableString = z.string().nullable();
-const SessionRecordVisibilitySchema = z.enum(["HOST_ONLY", "MEMBER", "PUBLIC"]);
+const SessionRecordVisibilitySchema = z.enum(["HOST_ONLY", "MEMBER_ONLY", "MEMBER", "PUBLIC"]);
 const SessionRecordSourceSchema = z.enum(["BASELINE", "MANUAL", "JSON_IMPORT", "AI_GENERATED", "RESTORED"]);
 const SessionRecordDraftSourceSchema = z.enum(["MANUAL", "JSON_IMPORT", "AI_GENERATED", "RESTORED"]);
 const HostNotificationComposerContextSchema = z.object({

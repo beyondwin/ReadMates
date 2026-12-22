@@ -597,6 +597,42 @@
   padding-top: 16px;
 }
 
+.rm-notice-comparison {
+  margin-block: 12px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line-soft);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.rm-notice-comparison p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+
+.rm-notice-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-notice-comparison :is(td, th) {
+  padding: 5px 0;
+  text-align: end;
+}
+
+.rm-notice-comparison th:first-child {
+  text-align: start;
+}
+
+.rm-notice-comparison thead {
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+
 .rm-notification-preview__counts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -652,6 +688,13 @@
 
 .rm-notification-preview__error {
   border-color: color-mix(in oklch, var(--danger) 35%, var(--line));
+}
+
+.rm-notification-preview .rm-notification-preview__confirm:disabled {
+  background: var(--bg-sub);
+  border-color: var(--line-soft);
+  color: var(--text-2);
+  cursor: not-allowed;
 }
 
 .rm-notification-preview__error .btn {
@@ -775,9 +818,20 @@
 }
 
 @media (max-width: 600px) {
-  .rm-notification-choice-grid,
-  .rm-notification-preview__counts {
+  .rm-notification-choice-grid {
     grid-template-columns: 1fr;
+  }
+
+  .rm-notification-preview__counts {
+    gap: 4px;
+  }
+
+  .rm-notification-preview__counts > div {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
   }
 
   .rm-notification-choice-card,
@@ -2005,12 +2059,17 @@ a.rm-recent-record__destination:hover {
 }
 
 .admin-operation-actions__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  margin: auto;
+  border: 0;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+}
+
+.admin-operation-actions__backdrop::backdrop {
   background: color-mix(in oklch, var(--text) 42%, transparent);
 }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ManualNotificationDispatchListItem, ManualNotificationPreviewResponse } from "../model/host-view-types";
 import type { HostClubOperationsSnapshot } from "@/shared/model/club-operations";
 import type { AttendanceStatus, RsvpStatus, SessionState } from "@/shared/model/readmates-types";
 import type { PagedResponse } from "@/shared/model/paging";
@@ -242,6 +243,7 @@ export type HostNotificationEventListResponse = {
 };
 
 export type HostNotificationDeliveryItem = {
+  outcomeUnknown?: boolean;
   id: string;
   eventId: string;
   channel: NotificationChannel;
@@ -283,7 +285,7 @@ export type HostSessionClosingStatusResponse = {
     bookTitle: string;
     meetingDate: string;
     state: SessionState;
-    recordVisibility: "HOST_ONLY" | "MEMBER" | "PUBLIC";
+    recordVisibility: "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
   };
   overall: {
     state: HostSessionClosingOverallState;
@@ -303,7 +305,16 @@ export type HostSessionClosingStatusResponse = {
     oneLinerCount: number;
     feedbackDocumentState: HostSessionClosingFeedbackDocumentState;
     latestNotificationEvent: {
-      eventType: "FEEDBACK_DOCUMENT_PUBLISHED" | "NEXT_BOOK_PUBLISHED";
+      eventType: "FEEDBACK_DOCUMENT_PUBLISHED" | "SESSION_RECORD_UPDATED" | "NEXT_BOOK_PUBLISHED";
+      expectedEmail?: number | null;
+      expectedInApp?: number | null;
+      emailSent?: number;
+      replaySkipped?: number;
+      sendSkipped?: number;
+      unknownEmails?: number;
+      previousFailedEmails?: number;
+      deliveryIssue?: "SOURCE_UNAVAILABLE" | "NO_DELIVERY" | null;
+      inAppSent?: number;
       status: HostSessionClosingNotificationStatus;
       createdAt: string;
     } | null;
@@ -352,24 +363,7 @@ export type ManualNotificationSessionSummary = {
   feedbackDocumentUploaded: boolean;
 };
 
-export type ManualNotificationDispatchListItem = {
-  manualDispatchId: string;
-  eventId: string;
-  source: "MANUAL";
-  eventType: HostNotificationEventType;
-  sessionId: string;
-  sessionNumber: number;
-  bookTitle: string;
-  requestedChannels: ManualNotificationRequestedChannels;
-  audience: ManualNotificationAudience;
-  resend: boolean;
-  requestedBy: string;
-  targetCount: number;
-  expectedInAppCount: number;
-  expectedEmailCount: number;
-  eventStatus: NotificationEventOutboxStatus;
-  createdAt: string;
-};
+export type { ManualNotificationDispatchListItem };
 
 export type ManualNotificationDispatchListResponse = PagedResponse<ManualNotificationDispatchListItem>;
 
@@ -396,42 +390,7 @@ export type UpdateHostNotificationPolicyRequest = {
 
 export type ManualNotificationPreviewRequest = ManualNotificationSelectionRequest;
 
-export type ManualNotificationPreviewResponse = {
-  previewId: string;
-  expiresAt: string;
-  template: {
-    eventType: HostNotificationEventType;
-    label: string;
-    subject: string;
-    bodyPreview: string;
-  };
-  audience: {
-    baseGroup: ManualNotificationAudience;
-    baseCount: number;
-    excludedCount: number;
-    includedCount: number;
-    finalTargetCount: number;
-  };
-  channels: {
-    requested: ManualNotificationRequestedChannels;
-    inAppEligibleCount: number;
-    emailEligibleCount: number;
-    emailSkippedByPreferenceCount: number;
-    emailMissingCount: number;
-  };
-  duplicates: {
-    requiresResendConfirmation: boolean;
-    recentDispatches: Array<{
-      manualDispatchId: string;
-      eventType: HostNotificationEventType;
-      requestedChannels: ManualNotificationRequestedChannels;
-      createdAt: string;
-      requestedBy: string;
-      targetCount: number;
-    }>;
-  };
-  warnings: Array<{ code: string; message: string }>;
-};
+export type { ManualNotificationPreviewResponse };
 
 export type ManualNotificationConfirmRequest = ManualNotificationSelectionRequest & {
   previewId: string;
@@ -484,7 +443,7 @@ export type NotificationTestMailAuditItem = {
 
 export type NotificationTestMailAuditPage = PagedResponse<NotificationTestMailAuditItem>;
 
-export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER" | "PUBLIC";
+export type SessionRecordVisibility = "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 
 export type HostSessionListItem = {
   sessionId: string;
@@ -681,6 +640,7 @@ export type HostSessionDeletionResponse = {
 };
 
 export type HostSessionRequest = {
+  sourcePollId?: string;
   title: string;
   bookTitle: string;
   bookAuthor: string;
@@ -742,13 +702,13 @@ export const HostSessionDetailResponseSchema = z.object({
       startTime: z.string(),
       endTime: z.string(),
       questionDeadlineAt: z.string(),
-      visibility: z.enum(["HOST_ONLY", "MEMBER", "PUBLIC"]),
-      accessScope: z.enum(["HOST_ONLY", "GUEST_READABLE"]).optional(),
+      visibility: z.enum(["HOST_ONLY", "MEMBER_ONLY", "MEMBER", "PUBLIC"]),
+      accessScope: z.enum(["HOST_ONLY", "MEMBER_ONLY", "GUEST_READABLE"]).optional(),
       siteVisibility: z.enum(["HIDDEN", "PUBLIC_RECORD"]).optional(),
       publication: z
         .object({
           publicSummary: z.string(),
-          visibility: z.enum(["HOST_ONLY", "MEMBER", "PUBLIC"]),
+          visibility: z.enum(["HOST_ONLY", "MEMBER_ONLY", "MEMBER", "PUBLIC"]),
           siteVisibility: z.enum(["HIDDEN", "PUBLIC_RECORD"]).optional(),
         })
         .nullable(),

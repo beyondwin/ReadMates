@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useLoaderData, useParams } from "react-router";
+import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
+import { useLoaderData, useLocation, useParams } from "react-router";
 import { useIsFetching, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HostNotificationsPage } from "@/features/host/ui/host-notifications-page";
 import type {
@@ -46,6 +47,7 @@ function contextFromClubSlug(clubSlug?: string): ReadmatesApiContext | undefined
 export function HostNotificationsRoute() {
   const data = useLoaderData() as HostNotificationsRouteData;
   const params = useParams();
+  const location = useLocation();
   const context = useMemo(() => contextFromClubSlug(params.clubSlug), [params.clubSlug]);
   const queryClient = useQueryClient();
   const [eventCursors, setEventCursors] = useState<string[]>([]);
@@ -159,6 +161,7 @@ export function HostNotificationsRoute() {
 
   return (
     <HostNotificationsPage
+      attendanceHref={id => scopedAppLinkTarget(location.pathname, "/app/host/sessions/" + encodeURIComponent(id) + "/edit?section=attendance")}
       summary={summaryQuery.data ?? { pending: 0, failed: 0, dead: 0, sentLast24h: 0, latestFailures: [] }}
       events={events.items}
       deliveries={deliveries.items}

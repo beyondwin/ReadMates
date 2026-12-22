@@ -4,6 +4,7 @@ export type NotificationEventType =
   | "NEXT_BOOK_PUBLISHED"
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
+  | "SESSION_RECORD_UPDATED"
   | "REVIEW_PUBLISHED";
 
 export interface MemberNotification {
@@ -12,6 +13,8 @@ export interface MemberNotification {
   title: string;
   body: string;
   deepLinkPath: string;
+  contentChanged?: boolean;
+  sequence?: "LATEST" | "EARLIER" | null;
   readAt: string | null;
   createdAt: string;
 }

@@ -29,7 +29,7 @@ export const manualAudienceDescriptions: Record<ManualNotificationAudience, stri
   ALL_ACTIVE_MEMBERS: "현재 모임에 참여 중인 활성 멤버 모두",
   RSVP_PENDING: "이번 모임에 참여 중이고 참석 의사를 아직 남기지 않은 멤버만",
   SESSION_PARTICIPANTS: "이 회차에 참여 중인 멤버",
-  CONFIRMED_ATTENDEES: "이 회차 참석을 확정한 멤버",
+  CONFIRMED_ATTENDEES: "호스트가 출석을 확인한 멤버",
   SELECTED_MEMBERS: "검색해 한 명 이상 직접 지정",
 };
 
@@ -44,7 +44,7 @@ export const manualTemplateDescriptions: Record<HostNotificationEventType, strin
 const sessionStateLabels: Record<string, string> = {
   DRAFT: "예정",
   OPEN: "진행 중",
-  PUBLISHED: "공개됨",
+  PUBLISHED: "게시됨",
   CLOSED: "종료",
 };
 

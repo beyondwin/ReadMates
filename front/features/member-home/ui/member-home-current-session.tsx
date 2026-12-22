@@ -121,7 +121,7 @@ export function MobileCurrentSessionCard({
           아직 열린 모임이 없습니다
         </h2>
         <p className="small" style={{ color: "var(--text-2)", margin: 0 }}>
-          호스트가 다음 모임을 등록하면 참석 의사와 질문 작성이 열립니다.
+          호스트가 다음 모임을 시작하면 참석 응답과 질문 작성이 열립니다.
         </p>
         {isHost ? (
           <Link

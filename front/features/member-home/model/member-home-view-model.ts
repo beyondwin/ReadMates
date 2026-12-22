@@ -42,7 +42,11 @@ export type MemberHomeUpcomingSessionView = {
   visibility: "MEMBER" | "PUBLIC";
 };
 
-export type HomeRecord = Pick<MemberHomeNoteFeedItemView, "sessionId" | "bookTitle">;
+export type HomeRecord = Pick<MemberHomeNoteFeedItemView, "sessionId" | "bookTitle"> & {
+  sessionNumber?: number;
+  date?: string;
+  feedbackReadable?: boolean;
+};
 
 export type MemberHomeView = {
   recentRecords?: HomeRecord[];

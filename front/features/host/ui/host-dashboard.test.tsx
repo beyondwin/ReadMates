@@ -414,6 +414,26 @@ describe("HostDashboard", () => {
     expect(screen.getAllByText("호스트 전용").length).toBeGreaterThan(0);
   });
 
+  it("surfaces the nearest upcoming draft before an overdue draft on both layouts", async () => {
+    const user = userEvent.setup();
+    const openSession = vi.fn().mockResolvedValue(undefined);
+    const draft = draftHostSessions.items[0];
+    const { container } = render(
+      <HostDashboard data={dashboard} current={{ currentSession: null }} actions={{ ...actions, openSession }}
+        hostSessions={{ items: [
+          { ...draft, date: "2000-01-01" },
+          { ...draft, sessionId: "near", date: "2099-01-01", bookTitle: "가까운 책" },
+          { ...draft, sessionId: "far", date: "2099-04-01", bookTitle: "먼 책" },
+        ], nextCursor: null }} />
+    );
+    const leads = container.querySelectorAll(".nr-draft-lead");
+    expect(leads).toHaveLength(2);
+    for (const lead of leads) expect(lead).toHaveTextContent("가까운 책");
+    await user.click(within(leads[1] as HTMLElement).getByRole("button", { name: /시작/ }));
+    expect(openSession).toHaveBeenCalledWith("near");
+    expect(container.querySelector(".nr-draft-lead")).toBeNull();
+  });
+
   it("keeps the previous session state and names the failed start operation", async () => {
     const user = userEvent.setup();
     const failingActions = {

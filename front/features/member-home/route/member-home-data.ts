@@ -56,15 +56,19 @@ export async function memberHomeLoader(args?: LoaderFunctionArgs): Promise<Membe
   const clubSlug = clubSlugFromLoaderArgs(args);
   const data: MemberHomeRouteData = { current: { currentSession: null }, noteFeedItems: [], upcomingSessions: [] };
   if (!access.allowed) return data;
-  const widgets: MemberHomeWidgetKey[] = [
-    "current", "upcoming", access.auth.membershipStatus === "ACTIVE" ? "recentNotes" : "recentRecords",
-  ];
-  await Promise.all(widgets.map(async key => {
+  const active = access.auth.membershipStatus === "ACTIVE";
+  async function load(key: MemberHomeWidgetKey) {
     try {
       Object.assign(data, await loadHomeWidget(key, clubSlug));
     } catch (reason) {
       data.widgetErrors = { ...data.widgetErrors, [key]: recoverableWidgetError(reason) };
     }
-  }));
+  }
+  await Promise.all([
+    load("current"),
+    load("upcoming"),
+    load("recentRecords"),
+    ...(active ? [load("recentNotes")] : []),
+  ]);
   return data;
 }

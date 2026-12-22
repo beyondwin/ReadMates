@@ -62,7 +62,7 @@ export function PollHeading({ poll, busy, warning, onChange }: Props) {
     <>
       <header className="poll-heading">
         <h2 ref={heading} tabIndex={-1}>
-          {Number(poll.readingDate.slice(5, 7))}월 {Number(poll.readingDate.slice(8))}일에 읽을 책
+          {poll.selected ? "독서 예정일 " : ""}{Number(poll.readingDate.slice(5, 7))}월 {Number(poll.readingDate.slice(8))}일{poll.selected ? "" : "에 읽을 책"}
         </h2>
         {!poll.closed && (full ? <small>후보 8권</small> : (
           <button type="button" ref={trigger} aria-haspopup="dialog" disabled={busy} onClick={open}>

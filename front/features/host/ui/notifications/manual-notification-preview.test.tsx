@@ -89,9 +89,33 @@ describe("ManualNotificationPreviewConfirmation", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("발송을 요청하지 못했습니다");
+    expect(screen.queryByText("이메일 가능")).toBeNull();
+    expect(screen.getByRole("button", { name: "미리보기 다시 만들기" })).toBeEnabled();
     expect(screen.getByRole("button", { name: /명에게 알림 발송/ })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "미리보기 다시 만들기" }));
     expect(onRefreshPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers a fresh check instead of a second submission before delivery begins", async () => {
+    const refresh = vi.fn();
+    const onConfirm = vi.fn();
+    const preview = {
+      ...duplicatePreview,
+      duplicates: {
+        ...duplicatePreview.duplicates,
+        recentDispatches: [{
+          manualDispatchId: "first", eventType: duplicatePreview.template.eventType,
+          requestedChannels: "BOTH" as const, createdAt: "2026-05-01T00:00:00Z", requestedBy: "호스트",
+          targetCount: 1, resendAfter: "2026-05-01T00:05:00Z",
+        }],
+      },
+    };
+    render(<ManualNotificationPreviewConfirmation preview={preview} busy={false} onConfirm={onConfirm} onRefreshPreview={refresh} />);
+    expect(screen.getByRole("status")).toHaveTextContent("직전 요청의 전달을 기다리고 있어요");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "전달 상태 다시 확인" }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("still requires explicit duplicate resend confirmation", async () => {
@@ -138,4 +162,24 @@ describe("ManualNotificationPreviewConfirmation", () => {
     expect(screen.getByRole("button", { name: /명에게 알림 발송/ }))
       .toBeDisabled();
   });
+});
+
+it.each(["centered", "side-sheet"] as const)("shows channel changes for the previous request in %s", presentation => {
+  const comparison = {
+    eventType: "FEEDBACK_DOCUMENT_PUBLISHED" as const, requestedAt: "2026-12-01T09:00:00Z",
+    inApp: { kept: 5, added: 1, removed: 2 }, email: { kept: 3, added: 2, removed: 1 },
+  };
+  render(<ManualNotificationPreviewConfirmation preview={{ ...previewFixture, comparison }}
+    presentation={presentation} onConfirm={vi.fn()} busy={false} />);
+  expect(screen.getByRole("table", { name: "직전 공지와 대상 비교" })).toBeVisible();
+  expect(screen.getByRole("row", { name: /앱 알림 5명 1명 2명/ })).toBeVisible();
+  expect(screen.getByRole("row", { name: /이메일 3명 2명 1명/ })).toBeVisible();
+});
+
+it("does not infer people from channel totals when an old list is missing", () => {
+  renderPreview({ preview: { ...previewFixture, comparison: {
+    eventType: "SESSION_RECORD_UPDATED", requestedAt: "2026-12-01T09:00:00Z", inApp: null, email: null,
+  } } });
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByText(/이전 대상 명단을 확인할 수 없어/)).toBeVisible();
 });

@@ -80,6 +80,13 @@ describe("host dashboard model", () => {
     expect(getHostDashboardSessionMetrics(session)).toContainEqual(["읽기", "1/2"]);
   });
 
+  it("changes the draft day at midnight in Seoul", () => {
+    expect(formatHostSessionDday("2026-05-20", new Date("2026-05-19T14:59:59Z"))).toBe("D-1");
+    expect(formatHostSessionDday("2026-05-20", new Date("2026-05-19T15:00:00Z"))).toBe("D-day");
+    expect(formatHostSessionDday("2026-05-20", new Date("2026-05-20T15:00:01Z"))).toBe("D+1");
+    expect(formatHostSessionDday("2026-02-30", new Date("2026-05-20T15:00:01Z"))).toBeNull();
+  });
+
   it("builds D-day session phase", () => {
     expect(getHostDashboardSessionPhase(session, new Date(2026, 4, 20, 8))).toMatchObject({
       eyebrow: "No.07 · D-day",

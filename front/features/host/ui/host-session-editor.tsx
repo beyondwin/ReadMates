@@ -1,7 +1,7 @@
 import { ReaderIcon } from "@readmates/design-system";
 import { ReaderClubName } from "@/shared/ui/reader-club";
 import "./host-meeting.css";
-import type { LoadTimes } from "../model/previous-times";
+import { scheduleDateLabel, type LoadTimes } from "../model/previous-times";
 import { RecordManuscript } from "./session-editor/record-publication";
 import {
   type ChangeEvent,
@@ -266,7 +266,8 @@ function SessionRecordApplyDialog({
           </div>
         </section>
         <div className="nr-apply-impact">
-          <strong>{!published ? "반영 후 개요에서 게시할 수 있습니다."
+          <strong>{preview.visibility === "MEMBER_ONLY" ? "반영 즉시 이 클럽의 정식 멤버와 호스트만 볼 수 있습니다. 게스트 앱과 공개 사이트에서는 보이지 않습니다."
+            : !published ? "반영 후 개요에서 게시할 수 있습니다."
             : preview.visibility === "PUBLIC" ? "공개 클럽에서는 사이트에도 즉시 반영됩니다."
             : liveVisibility === "PUBLIC" ? "사이트에서 이 기록을 내립니다. 게스트 앱에서는 계속 읽을 수 있습니다."
             : "게스트 앱에 반영됩니다. 공개 사이트는 숨김 상태입니다."}</strong>
@@ -329,7 +330,7 @@ export default function HostSessionEditor({
   navigation,
 }: {
   session?: HostSessionDetailResponse | null;
-  initialBook?: { title: string; author: string };
+  initialBook?: { title: string; author: string; pollId?: string; readingDate?: string };
   loadTimes?: LoadTimes;
   notificationDispatches?: ManualNotificationDispatchListItem[];
   returnTarget?: ReadmatesReturnTarget;
@@ -357,7 +358,7 @@ export default function HostSessionEditor({
     session,
     (source) => ({
       ...initialHostSessionEditorState(source),
-      ...(!source && initialBook && { bookTitle: initialBook.title, bookAuthor: initialBook.author }),
+      ...(!source && initialBook && { bookTitle: initialBook.title, bookAuthor: initialBook.author, date: "" }),
     }),
   );
 
@@ -383,6 +384,8 @@ export default function HostSessionEditor({
   // Transient UI state (separate useState — not form data)
   // ---------------------------------------------------------------------------
   const [checkCreated, setCheckCreated] = useState(false);
+  const [pollConflict, setPollConflict] = useState(false);
+  const sourcePollId = !session ? initialBook?.pollId : undefined;
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lifecycleSaveState, setLifecycleSaveState] = useState<"idle" | "saving" | "error">("idle");
   const [toast, setToast] = useState<string | null>(null);
@@ -543,8 +546,9 @@ export default function HostSessionEditor({
   const closed = sessionState === "CLOSED";
   const exposureLabel = closed && recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC"
     ? "사이트 게시 예정" : overview.applied.visibilityLabel;
-  const headerScope = sessionState === "PUBLISHED" && recordWorkflow?.editor.liveSnapshot.visibility !== "HOST_ONLY"
-    ? (recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC" ? "게스트 앱과 사이트" : "게스트 앱만")
+  const headerScope = sessionState === "PUBLISHED" && recordWorkflow && recordWorkflow.editor.liveSnapshot.visibility !== "HOST_ONLY"
+    ? (recordWorkflow?.editor.liveSnapshot.visibility === "MEMBER_ONLY" ? "정식 멤버만"
+      : recordWorkflow?.editor.liveSnapshot.visibility === "PUBLIC" ? "게스트 앱과 사이트" : "게스트 앱만")
     : exposureLabel;
   const showDraft = overview.draft.exists || overview.draft.tone !== "neutral";
 
@@ -648,7 +652,7 @@ export default function HostSessionEditor({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (saveState === "saving" || checkCreated) {
+      if (saveState === "saving" || checkCreated || pollConflict) {
         return;
       }
 
@@ -667,7 +671,10 @@ export default function HostSessionEditor({
         endTime,
       }, session ?? undefined);
       try {
-        const response = await actions.saveSession(session?.sessionId ?? null, payload);
+        const response = await actions.saveSession(
+          session?.sessionId ?? null,
+          sourcePollId ? { ...payload, sourcePollId } : payload,
+        );
 
         if (response.ok) {
           setSaveState("saved");
@@ -681,6 +688,10 @@ export default function HostSessionEditor({
         }
 
         setSaveState("error");
+        if (sourcePollId && response.status === 409) {
+          setPollConflict(true);
+          return;
+        }
         if (isNewSession && response.status >= 500) {
           setCheckCreated(true);
           return;
@@ -706,6 +717,8 @@ export default function HostSessionEditor({
       time,
       endTime,
       checkCreated,
+      pollConflict,
+      sourcePollId,
       session,
       isNewSession,
       actions,
@@ -754,13 +767,14 @@ export default function HostSessionEditor({
       }
       if (!response.ok) {
         setLifecycleSaveState("error");
-        flash("모임 공개에 실패했습니다. 적용된 기록과 모임 상태를 확인해 주세요");
+        flash("기록 게시에 실패했습니다. 적용된 기록과 모임 상태를 확인해 주세요");
         return;
       }
       const next = await response.json();
       dispatch({ type: "SESSION_LIFECYCLE_UPDATED", snapshot: next });
       setLifecycleSaveState("idle");
-      flash(next.siteVisibility === "PUBLIC_RECORD" || next.publication?.visibility === "PUBLIC"
+      flash(next.accessScope === "MEMBER_ONLY" ? "정식 멤버에게만 게시했습니다."
+        : next.siteVisibility === "PUBLIC_RECORD" || next.publication?.visibility === "PUBLIC"
         ? "공개 사이트 게시를 설정했습니다." : "게스트 앱에만 게시했습니다.");
     } catch {
       setLifecycleSaveState("error");
@@ -1011,6 +1025,7 @@ export default function HostSessionEditor({
           state={displaySession.state}
           date={displaySession.date}
           published={displaySession.state === "PUBLISHED"}
+          lifecycleLabel={closed || displaySession.state === "PUBLISHED" ? compactSessionLifecycleLabel(displaySession.state) : undefined}
         />
       ) : (
         <div className="rm-session-identity">
@@ -1055,6 +1070,9 @@ export default function HostSessionEditor({
             <h1 className="h1 editorial" style={{ margin: "6px 0 4px" }}>
               {editorTitle}
             </h1>
+            {isNewSession && initialBook && (
+              <p className="small" role="status">선정 도서를 가져왔어요. 날짜와 시간을 정해 초안을 저장하세요.</p>
+            )}
             {activeSection !== "overview" && metadata}
           </div>
         </div>
@@ -1079,9 +1097,12 @@ export default function HostSessionEditor({
                 {session && (closed || sessionState === "PUBLISHED") && (
                   <button type="button" className="nr-exposure-summary" onClick={() => changeSection("records")}>
                     <strong>기록과 공개 범위 <ReaderIcon name="next" size={17} /></strong>
-                    <span>게스트 열람 · {session.accessScope === "GUEST_READABLE" ? "허용" : "제한"}</span>
+                    <span>{session.accessScope === "MEMBER_ONLY" ? "정식 멤버만" : "게스트 열람 · " +
+                      (session.accessScope === "GUEST_READABLE" ? "허용" : "제한")}</span>
                     <span>공개 사이트 · {sessionState === "PUBLISHED" && session.siteVisibility === "PUBLIC_RECORD" ? "게시 중" : "미게시"}</span>
-                    <small>기록을 적용하면 위 범위에서 읽는 내용이 바뀌어요.</small>
+                    <small>{session.accessScope === "MEMBER_ONLY"
+                      ? "게스트와 승인 대기 계정은 이 기록을 읽을 수 없어요."
+                      : "기록을 반영하면 위 범위에서 읽는 내용이 바뀌어요."}</small>
                   </button>
                 )}
                 <div className="nr-edit-shortcuts">
@@ -1102,7 +1123,7 @@ export default function HostSessionEditor({
           />
 
           {isNewSession && activeSection === "basic" && (
-            <p className="nr-draft-schedule">{locationLabel || "장소 미정"} · {time || "시작 미정"}–{endTime || "종료 미정"}</p>
+            <p className="nr-draft-schedule">{scheduleDateLabel(date)} · {time || "시작 미정"}–{endTime || "종료 미정"} · {locationLabel || "장소 미정"}</p>
           )}
           <div className="stack" style={{ "--stack": "24px" } as CSSProperties}>
             {visitedSections.has("overview") ? (
@@ -1168,6 +1189,8 @@ export default function HostSessionEditor({
                     onBookLinkChange={onBookLinkChange}
                     onBookImageUrlChange={onBookImageUrlChange}
                     onDateChange={onDateChange}
+                    selectedBook={Boolean(sourcePollId)}
+                    readingDate={sourcePollId ? initialBook?.readingDate : undefined}
                     onTimeChange={onTimeChange}
                     onLocationLabelChange={onLocationLabelChange}
                     onMeetingUrlChange={onMeetingUrlChange}
@@ -1175,14 +1198,18 @@ export default function HostSessionEditor({
                   />
                   <div hidden={activeSection !== "basic"} className="stack" style={{ "--stack": "16px" } as CSSProperties}>
                     <div className="row nr-save-meeting" style={{ justifyContent: isNewSession ? "flex-start" : "flex-end" }}>
-                      <button
-                        className="btn btn-primary"
-                        type="submit"
-                        disabled={saveState === "saving" || checkCreated}
-                        aria-describedby="host-session-basic-save-state"
-                      >
-                        {basicSaveLabel}
-                      </button>
+                      {sourcePollId && (pollConflict || checkCreated) ? (
+                        <LinkComponent to="/app/book-polls" className="btn btn-primary">투표 결과 확인</LinkComponent>
+                      ) : (
+                        <button
+                          className="btn btn-primary"
+                          type="submit"
+                          disabled={saveState === "saving" || checkCreated || !date}
+                          aria-describedby="host-session-basic-save-state"
+                        >
+                          {basicSaveLabel}
+                        </button>
+                      )}
                       {isNewSession && !showReturnLink && (
                         <LinkComponent to="/app/host/sessions">← 회차 관리</LinkComponent>
                       )}
@@ -1193,7 +1220,11 @@ export default function HostSessionEditor({
                       role={saveState === "idle" ? undefined : saveState === "error" ? "alert" : "status"}
                       style={{ color: saveState === "error" ? "var(--danger)" : "var(--text-3)", textAlign: isNewSession ? "left" : "right" }}
                     >
-                      {checkCreated ? (
+                      {pollConflict ? (
+                        "이미 만든 모임이 있거나 투표가 바뀌었어요. 투표 결과에서 확인해 주세요."
+                      ) : checkCreated && sourcePollId ? (
+                        "저장 결과를 확인할 수 없어요. 투표 결과에서 만든 모임을 확인해 주세요."
+                      ) : checkCreated ? (
                         <>저장 결과를 확인할 수 없어요. 중복으로 만들지 않도록 <LinkComponent to="/app/host/sessions">회차 목록 확인</LinkComponent>부터 해 주세요.</>
                       ) : saveState === "saving"
                         ? "기본 정보를 저장하고 있습니다."

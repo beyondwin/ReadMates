@@ -1,8 +1,8 @@
 import type { SessionState } from "@/shared/model/readmates-types";
 
-export type SessionAccessScope = "HOST_ONLY" | "GUEST_READABLE";
+export type SessionAccessScope = "HOST_ONLY" | "MEMBER_ONLY" | "GUEST_READABLE";
 export type PublicSiteVisibility = "HIDDEN" | "PUBLIC_RECORD";
-export type CompatibilitySessionVisibility = "HOST_ONLY" | "MEMBER" | "PUBLIC";
+export type CompatibilitySessionVisibility = "HOST_ONLY" | "MEMBER_ONLY" | "MEMBER" | "PUBLIC";
 
 export type SessionExposure = {
   accessScope: SessionAccessScope;
@@ -11,6 +11,7 @@ export type SessionExposure = {
 
 export const compatibilityExposureLabel = {
   HOST_ONLY: "호스트 전용",
+  MEMBER_ONLY: "정식 멤버만",
   MEMBER: "게스트 공개",
   PUBLIC: "게스트 공개 · 공개 기록에 게시",
 } as const satisfies Record<CompatibilitySessionVisibility, string>;
@@ -20,7 +21,7 @@ export function sessionExposureCopy(
   siteVisibility: PublicSiteVisibility,
 ) {
   return {
-    accessLabel: accessScope === "HOST_ONLY" ? "호스트 전용" : "게스트 공개",
+    accessLabel: accessScope === "GUEST_READABLE" ? "게스트 공개" : compatibilityExposureLabel[accessScope],
     siteLabel: siteVisibility === "PUBLIC_RECORD" ? "공개 기록에 게시" : "공개 기록에 게시 안 함",
   };
 }
@@ -29,7 +30,7 @@ export function sessionExposureFromCompatibility(
   state: SessionState,
   visibility: CompatibilitySessionVisibility,
 ): SessionExposure {
-  const accessScope: SessionAccessScope = visibility === "HOST_ONLY" ? "HOST_ONLY" : "GUEST_READABLE";
+  const accessScope: SessionAccessScope = visibility === "MEMBER" || visibility === "PUBLIC" ? "GUEST_READABLE" : visibility;
   return {
     accessScope,
     siteVisibility: accessScope === "GUEST_READABLE"
@@ -63,7 +64,7 @@ export function compatibilityVisibilityForExposure(
   accessScope: SessionAccessScope,
   siteVisibility: PublicSiteVisibility,
 ): CompatibilitySessionVisibility {
-  if (accessScope === "HOST_ONLY") return "HOST_ONLY";
+  if (accessScope !== "GUEST_READABLE") return accessScope;
   return siteVisibility === "PUBLIC_RECORD" ? "PUBLIC" : "MEMBER";
 }
 

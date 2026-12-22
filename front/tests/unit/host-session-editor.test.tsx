@@ -228,7 +228,7 @@ function sessionImportJson() {
 }
 
 function recordWorkflow(
-  visibility: "HOST_ONLY" | "MEMBER" | "PUBLIC",
+  visibility: HostSessionEditorRecordWorkflow["snapshot"]["visibility"],
 ): NonNullable<HostSessionEditorProps["recordWorkflow"]> {
   const snapshot = {
     schema: "readmates-session-record:v1" as const,
@@ -399,7 +399,7 @@ describe("HostSessionEditor", () => {
     const deadline = screen.getByLabelText("질문 제출 마감") as HTMLInputElement;
     const before = deadline.value;
     fireEvent.change(screen.getByLabelText("시작 시간"), { target: { value: "18:15" } });
-    await user.click(screen.getByRole("button", { name: "지난 모임 시간 가져오기" }));
+    await user.click(screen.getByRole("button", { name: "지난 모임 일정 가져오기" }));
     await user.click(await screen.findByRole("button", { name: /지난 책/ }));
     expect(screen.getByLabelText("시작 시간")).toHaveValue("18:15");
     await user.click(screen.getByRole("button", { name: "취소" }));
@@ -1500,8 +1500,8 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: /No\.01 · 지난 회차 · 비공개/ })).toBeVisible();
-    expect(screen.queryByRole("group", { name: /No\.01 · 지난 회차 · 공개/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /No\.01 · 지난 회차 · 마감/ })).toBeVisible();
+    expect(screen.queryByRole("group", { name: /No\.01 · 지난 회차 · 게시됨/ })).not.toBeInTheDocument();
   });
 
   it("labels published member-visibility records as published in the session identity", () => {
@@ -1518,7 +1518,7 @@ describe("HostSessionEditor", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: /No\.01 · 지난 회차 · 공개/ })).toBeVisible();
+    expect(screen.getByRole("group", { name: /No\.01 · 지난 회차 · 게시됨/ })).toBeVisible();
   });
 
   it("lets hosts close an open session from the editor", async () => {
@@ -1542,8 +1542,8 @@ describe("HostSessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "모임 마감" }));
 
     expect(closeSession).toHaveBeenCalledWith(openSession.sessionId);
-    expect(await screen.findByRole("group", { name: /No\.07 · 지난 회차 · 비공개/ })).toBeVisible();
-    expect(screen.getByText("모임은 마감되었습니다. 기록 편집에서 초안을 검토한 뒤 모임을 공개할 수 있습니다.")).toBeVisible();
+    expect(await screen.findByRole("group", { name: /No\.07 · 지난 회차 · 마감/ })).toBeVisible();
+    expect(screen.getByText("모임은 마감되었습니다. 기록 편집에서 원고를 반영한 뒤 아래에서 게시 범위를 확인하세요.")).toBeVisible();
     expect(screen.queryByText("게시 전 미리보기")).not.toBeInTheDocument();
   });
 
@@ -1587,7 +1587,7 @@ describe("HostSessionEditor", () => {
       liveRevision: workflow.editor.liveRevision,
       liveSessionUpdatedAt: workflow.editor.liveSessionUpdatedAt,
     });
-    expect(await screen.findByRole("group", { name: /No\.01 · 지난 회차 · 공개/ })).toBeVisible();
+    expect(await screen.findByRole("group", { name: /No\.01 · 지난 회차 · 게시됨/ })).toBeVisible();
     expect(await screen.findByRole("status")).toHaveTextContent("게스트 앱에만 게시했습니다.");
   });
 

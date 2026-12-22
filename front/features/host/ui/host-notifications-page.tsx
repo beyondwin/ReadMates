@@ -32,13 +32,16 @@ function manualErrorText(error: unknown, fallback: string) {
       return "자동 알림 설정을 확인할 수 없어요. 전날 알림 설정을 저장한 후 다시 시도해 주세요.";
     case "MANUAL_NOTIFICATION_AUDIENCE_EMPTY":
       return "지금 이 채널로 공지를 받을 멤버가 없어요.";
+    case "MANUAL_NOTIFICATION_DELIVERY_PENDING":
+      return "직전 요청의 전달을 기다리고 있어요. 중계 후 최대 5분 동안 재발송을 보류합니다.";
     case "MANUAL_NOTIFICATION_RECIPIENTS_CHANGED":
-      return "수신 대상이 바뀌었어요. 발송 문안을 다시 확인해 주세요.";
+      return "수신 대상이나 직전 공지가 바뀌었어요. 미리보기를 다시 만들어 주세요.";
     default: return fallback;
   }
 }
 
 type HostNotificationsPageProps = {
+  attendanceHref?: (sessionId: string) => string;
   summary: HostNotificationSummary;
   events: HostNotificationEventItem[];
   deliveries: HostNotificationDeliveryItem[];
@@ -94,6 +97,7 @@ type PendingAction =
   | { kind: "test-mail" };
 
 export function HostNotificationsPage({
+  attendanceHref,
   summary,
   events,
   deliveries,
@@ -300,6 +304,7 @@ export function HostNotificationsPage({
         {message ? <p role={message.kind === "alert" ? "alert" : "status"}>{message.text}</p> : null}
 
         <ManualNotificationWorkbench
+          attendanceHref={attendanceHref}
           options={visibleManualOptions}
           hostSessions={hostSessions}
           initialSessionId={initialManualSelection.sessionId}
