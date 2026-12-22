@@ -18,6 +18,7 @@ import type {
 import { CurrentSessionRoute, currentSessionLoader, currentSessionLoaderFactory } from "@/features/current-session";
 import type { CurrentSessionResponse } from "@/features/current-session/api/current-session-contracts";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
+import { Link } from "@/src/app/router-link";
 import { currentSessionContractFixture } from "./api-contract-fixtures";
 
 afterEach(cleanup);
@@ -366,9 +367,78 @@ describe("CurrentSession", () => {
 
     expect(screen.getByText("아직 열린 모임이 없습니다")).toBeInTheDocument();
     expect(
-      screen.getByText("새 모임이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다."),
+      screen.getByText("호스트가 모임을 시작하면 참여 멤버는 참석 여부와 읽기 진행률, 질문을 남길 수 있어요."),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/등록되면/)).not.toBeInTheDocument();
     expect(screen.queryByText(/6회차는 종료되었습니다/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["active member", { ...activeMemberAuthFixture, role: "MEMBER" },
+      "호스트가 모임을 시작하면 참여 멤버는 참석 여부와 읽기 진행률, 질문을 남길 수 있어요.", false],
+    ["active host", { ...activeMemberAuthFixture, role: "HOST" },
+      "회차를 등록한 뒤 모임을 시작해야 참여 멤버가 참석 여부와 질문을 남길 수 있어요.", true],
+    ["viewer awaiting approval", { ...viewerAuthFixture, role: "MEMBER" },
+      "호스트가 모임을 시작하면 이곳에서 읽기 전용으로 볼 수 있어요.", false],
+    ["suspended member", { membershipStatus: "SUSPENDED", approvalState: "SUSPENDED", role: "MEMBER" },
+      "호스트가 모임을 시작하면 이곳에서 읽기 전용으로 볼 수 있어요.", false],
+    ["suspended host", { membershipStatus: "SUSPENDED", approvalState: "SUSPENDED", role: "HOST" },
+      "호스트가 모임을 시작하면 이곳에서 읽기 전용으로 볼 수 있어요.", false],
+    ["host whose approval is not active", { membershipStatus: "ACTIVE", approvalState: "VIEWER", role: "HOST" },
+      "호스트가 모임을 시작하면 이곳에서 읽기 전용으로 볼 수 있어요.", false],
+  ] satisfies [string, CurrentSessionAuth, string, boolean][])(
+    "matches the no-session guidance to what a %s can do",
+    (_, auth, guidance, canCreate) => {
+      const { container } = render(<CurrentSession auth={auth} data={{ currentSession: null }} />);
+
+      expect(Array.from(container.querySelectorAll("header p:not(.eyebrow)"), (node) => node.textContent)).toEqual([guidance]);
+      expect(screen.queryAllByRole("link", { name: "새 모임 만들기" })).toHaveLength(canCreate ? 1 : 0);
+      expect(screen.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/app/archive");
+      expect(screen.getByRole("link", { name: "클럽 노트" })).toHaveAttribute("href", "/app/notes");
+    },
+  );
+
+  it.each([
+    ["an active host", "ACTIVE", true],
+    ["a suspended host", "SUSPENDED", false],
+  ] as const)("passes route auth and club scope to the empty state for %s", async (_, status, canCreate) => {
+    installRouterRequestShim();
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = input.toString();
+      if (url.startsWith("/api/bff/api/auth/me")) {
+        return Promise.resolve(jsonResponse({
+          ...routeAuthFixture, role: "HOST", membershipStatus: status, approvalState: status,
+        }));
+      }
+      if (url.startsWith("/api/bff/api/sessions/current")) {
+        return Promise.resolve(jsonResponse({ currentSession: null }));
+      }
+      return Promise.resolve(jsonResponse({ message: "unexpected request" }, 404));
+    }));
+    const client = createCurrentSessionTestQueryClient();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/clubs/:clubSlug/app/session/current",
+          element: (
+            <CurrentSessionRoute
+              internalLinkComponent={({ href, children, ...props }) => <Link {...props} to={href}>{children}</Link>}
+            />
+          ),
+          loader: currentSessionLoaderFactory(client),
+          hydrateFallbackElement: <div>모임을 불러오는 중</div>,
+        },
+      ],
+      { initialEntries: ["/clubs/reading-sai/app/session/current"] },
+    );
+
+    renderCurrentSessionRouter(router, client);
+
+    expect(await screen.findByRole("heading", { name: "아직 열린 모임이 없습니다" })).toBeVisible();
+    expect(screen.queryAllByRole("link", { name: "새 모임 만들기" }).map((link) => link.getAttribute("href")))
+      .toEqual(canCreate ? ["/clubs/reading-sai/app/host/sessions/new"] : []);
+    expect(screen.getByRole("link", { name: "모임 기록 보기" })).toHaveAttribute("href", "/clubs/reading-sai/app/archive");
+    expect(screen.getByRole("link", { name: "클럽 노트" })).toHaveAttribute("href", "/clubs/reading-sai/app/notes");
   });
 
   it("shows the no-session create action only for hosts", () => {

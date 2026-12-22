@@ -2,7 +2,7 @@ import { Link } from "@/src/app/router-link";
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { type LoaderFunction, type RouteObject } from "react-router";
-import { requireHostLoaderAuth } from "@/features/host/route/host-loader-auth";
+import { authorizeHostLoaderArgs, requireHostLoaderAuth } from "@/features/host/route/host-loader-auth";
 import { HostRouteError } from "@/features/host/route/host-route-error";
 import { AppRouteLayout } from "@/src/app/layouts/app-route-layout";
 import { memoizeRouteModule } from "@/src/app/routes/route-module-loader";
@@ -38,9 +38,9 @@ function scopedHostRoute({
     ...(errorElement ? { errorElement } : {}),
     hydrateFallbackElement: fallback,
     loader: async (args) => {
-      await requireHostLoaderAuth(args);
+      const authorizedArgs = await authorizeHostLoaderArgs(args);
       const module = await loadOnce();
-      return module.loader?.(args) ?? null;
+      return module.loader?.(authorizedArgs) ?? null;
     },
     element: (
       <Suspense fallback={fallback}>
@@ -334,6 +334,8 @@ export function hostRoutes(queryClient: QueryClient): RouteObject[] {
       path: "/clubs/:clubSlug/app/host",
       element: <ClubHostAppRouteLayout />,
       loader: requireHostLoaderAuth,
+      // Children recheck access on every move; the layout must show the same host account.
+      shouldRevalidate: () => true,
       errorElement: <RouteErrorBoundary variant="host" />,
       hydrateFallbackElement: <ReadmatesRouteLoading label="모임 운영 권한을 확인하는 중" variant="host" />,
       children: hostAppRoutes(queryClient, true),

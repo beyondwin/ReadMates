@@ -63,6 +63,8 @@ export default function NotesFeedPage({
   const selectedSessionItems = activeSessionId ? feedItems.filter((item) => item.sessionId === activeSessionId) : [];
   const filter = onFilterChange ? initialFilter : fallbackFilter;
   const handleFilterChange = (nextFilter: FeedFilter) => {
+    // Navigating to the same URL would reload the feed and drop the pages already loaded.
+    if (nextFilter === filter) return;
     if (onFilterChange) {
       onFilterChange(nextFilter);
       return;

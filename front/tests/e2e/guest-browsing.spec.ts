@@ -211,6 +211,64 @@ test("guest note session links keep public route continuity without opening a co
   await expectNoPersistentGuestConversion(page);
 });
 
+test("a rate-limited guest shell keeps mobile navigation and recovers notes on retry", async ({ page }, testInfo) => {
+  const shellPath = `/api/bff/api/public/clubs/${clubSlug}/browse`;
+  const nonPublicRequests: string[] = [];
+  const shellStatuses: number[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (!path.startsWith("/api/bff/") || (request.method() === "POST" && path === "/api/bff/observability/frontend-events")) return;
+    if (!path.startsWith("/api/bff/api/public/") && path !== "/api/bff/api/auth/me") nonPublicRequests.push(path);
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${appBase}/archive`);
+  await expect(page.getByRole("heading", { name: "모임 기록", level: 1 })).toBeVisible();
+
+  // 문서가 다시 로드되면 사라지는 표시로 SPA 이동과 제자리 복구를 확인합니다.
+  await page.evaluate(() => { document.documentElement.dataset.guestRetryDocument = "kept"; });
+  const originalDocument = page.locator("html[data-guest-retry-document='kept']");
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname === shellPath) shellStatuses.push(response.status());
+  });
+  await page.route(
+    (url) => url.pathname === shellPath,
+    (route) => route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "0" },
+      contentType: "application/json",
+      body: '{"error":"rate limited"}',
+    }),
+    { times: 1 },
+  );
+
+  const navigation = page.getByRole("navigation", { name: "앱 탭" });
+  await navigation.getByRole("link", { name: "노트", exact: true }).click();
+
+  await expect(page).toHaveURL(`${appBase}/notes`);
+  const failure = page.getByRole("status").filter({ hasText: "공개 기록을 불러오지 못했습니다." });
+  await expect(failure.getByText("지금 다시 시도할 수 있어요.")).toBeVisible();
+  const retry = failure.getByRole("button", { name: "다시 시도", exact: true });
+  await expect(retry).toBeEnabled();
+  await expect(navigation.getByRole("link", { name: "노트", exact: true })).toHaveAttribute("aria-current", "page");
+  await expectMobileNavigationClearance(page, retry);
+  await expectNoHorizontalOverflow(page);
+  expect(shellStatuses).toEqual([429]);
+  await page.screenshot({ path: testInfo.outputPath("guest-retry.png"), fullPage: true });
+
+  await retry.click();
+
+  await expect(page.getByRole("heading", { name: "클럽 노트", level: 1 })).toBeVisible();
+  await expect(failure).toHaveCount(0);
+  await expect(navigation).toBeVisible();
+  await expect(page).toHaveURL(`${appBase}/notes`);
+  await expect(originalDocument).toHaveCount(1);
+  expect(shellStatuses.slice(1)).toContain(200);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath("guest-recovered.png"), fullPage: true });
+  expect(nonPublicRequests).toEqual([]);
+});
+
 test("public club without an open guest session renders the normal empty state", async ({ page }) => {
   await page.goto(`${emptyClubAppBase}/session/current`);
 

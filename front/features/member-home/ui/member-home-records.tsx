@@ -289,7 +289,7 @@ export function RosterSummary({ current }: { current: CurrentSessionReadPageData
             참석 현황 준비 중
           </div>
           <p className="small" style={{ color: "var(--text-2)", margin: "8px 0 0" }}>
-            새 모임이 등록되면 참석 의사와 참석 명단이 표시됩니다.
+            호스트가 모임을 시작하면 참석 의사와 참석 명단이 표시됩니다.
           </p>
         </div>
       </section>

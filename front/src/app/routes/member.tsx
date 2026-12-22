@@ -690,6 +690,8 @@ export function memberRoutes(queryClient: QueryClient): RouteObject[] {
       path: "/clubs/:clubSlug/app",
       element: <ClubMemberAppRouteLayout />,
       loader: loadScopedClubAppAccess,
+      // Children recheck access on every move; the layout and its readers must see the same account and audience.
+      shouldRevalidate: () => true,
       errorElement: <RouteErrorBoundary variant="member" />,
       hydrateFallbackElement: <ReadmatesRouteLoading label="멤버 공간을 불러오는 중" variant="member" />,
       children: memberAppRoutes(queryClient, { scoped: true }),

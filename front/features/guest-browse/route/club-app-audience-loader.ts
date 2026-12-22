@@ -4,7 +4,13 @@ import type { GuestBrowseShell } from "@/features/guest-browse/api/guest-browse-
 import { deriveClubAppAudience, type ClubAppAudience } from "@/features/guest-browse/model/club-app-audience";
 import { readmatesPublicFetch } from "@/shared/api/client";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
-import { authMePath, clubSlugFromLoaderArgs, type ClubScopedLoaderArgs } from "@/shared/auth/member-app-loader";
+import {
+  authMePath,
+  clubSlugFromLoaderArgs,
+  createPendingRequestShare,
+  withVerifiedAuth,
+  type ClubScopedLoaderArgs,
+} from "@/shared/auth/member-app-loader";
 import { isReadmatesApiError } from "@/shared/api/errors";
 
 export type ClubAppAccess = {
@@ -21,7 +27,7 @@ export type GuestScopedRouteData = {
 export type GuestPublicRouteFailure = { status: number; retryAfterSeconds?: number };
 export type GuestScopedRouteFailureData = GuestScopedRouteData & { guestFailure: GuestPublicRouteFailure };
 
-const pendingAudienceAccesses = new WeakMap<Request, Promise<ClubAppAccess>>();
+const shareAudienceAccess = createPendingRequestShare<ClubAppAccess>();
 
 function requiredClubSlug(args?: ClubScopedLoaderArgs) {
   const clubSlug = clubSlugFromLoaderArgs(args);
@@ -45,7 +51,7 @@ async function loadClubAppAudienceForRequest(args?: Pick<LoaderFunctionArgs, "pa
     club = await fetchGuestBrowseShell(clubSlug);
   } catch (error) {
     if (guestFailure(error)) {
-      throw new GuestShellBrowseError(error);
+      throw new GuestShellBrowseError(error, auth);
     }
     throw error;
   }
@@ -54,31 +60,23 @@ async function loadClubAppAudienceForRequest(args?: Pick<LoaderFunctionArgs, "pa
 }
 
 class GuestShellBrowseError {
-  constructor(readonly cause: unknown) {}
+  constructor(readonly cause: unknown, readonly auth: AuthMeResponse) {}
 }
 
 export function loadClubAppAudience(args?: Pick<LoaderFunctionArgs, "params" | "request">): Promise<ClubAppAccess> {
-  const request = args?.request;
-  if (!request) {
-    return loadClubAppAudienceForRequest(args);
-  }
-
-  const existing = pendingAudienceAccesses.get(request);
-  if (existing) {
-    return existing;
-  }
-
-  const pending = loadClubAppAudienceForRequest(args);
-  pendingAudienceAccesses.set(request, pending);
-  void pending.then(
-    () => pendingAudienceAccesses.delete(request),
-    () => pendingAudienceAccesses.delete(request),
-  );
-  return pending;
+  return shareAudienceAccess(args, () => loadClubAppAudienceForRequest(args));
 }
 
 export async function loadScopedClubAppAccess(args?: LoaderFunctionArgs): Promise<ClubAppAccess> {
-  return loadClubAppAudience(args);
+  try {
+    return await loadClubAppAudience(args);
+  } catch (error) {
+    // The child route reports this failure and offers the retry, so the layout keeps its guest menu.
+    if (error instanceof GuestShellBrowseError) {
+      return { audience: "GUEST", auth: error.auth, club: null };
+    }
+    throw error;
+  }
 }
 
 export function scopedGuestRouteLoader(
@@ -112,7 +110,7 @@ export function scopedGuestRouteLoader(
     }
 
     const protectedLoader = await loadProtectedLoader();
-    return protectedLoader(args);
+    return protectedLoader(withVerifiedAuth(args, access.auth));
   };
 }
 

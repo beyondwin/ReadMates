@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminClubNames } from "./admin-club-names";
 import { AdminOperationsInspector } from "./admin-operations-inspector";
@@ -203,6 +204,110 @@ it.each([
   expect(screen.getByText(label)).toBeVisible();
   expect(screen.getByText("최근 확인")).toBeVisible();
   expect(screen.getByText("처음 발견")).toBeVisible();
+});
+
+it("keeps the first detection apart from the time since the current recurrence", () => {
+  render(<MemoryRouter><AdminOperationsInspector
+    selectedCase={{ ...selectedCase, reopenCount: 2 }} history={[]} elapsed="15분" lifecycleControls={null}
+  /></MemoryRouter>);
+  const value = (label: string) => screen.getByText(label).nextElementSibling;
+  expect(value("처음 발견")?.querySelector("time")).toHaveAttribute("datetime", selectedCase.firstObservedAt);
+  expect(value("처음 발견")).not.toHaveTextContent("15분");
+  expect(value("이번 발생 후 경과")).toHaveTextContent("15분 · 미룬 시간 포함");
+  expect(screen.getByText("다시 발생 2회")).toBeVisible();
+});
+
+describe("handing over a case link", () => {
+  const url = (id: string) => `${window.location.origin}/admin/today?case=${id}`;
+  const show = (id = selectedCase.id) => (
+    <MemoryRouter initialEntries={["/admin/today?case=other&assignee=me&cursor=next#today-priorities"]}>
+      <AdminOperationsInspector selectedCase={{ ...selectedCase, id }} history={[]} lifecycleControls={null} />
+    </MemoryRouter>
+  );
+  // user-event installs its own clipboard, so replace it after setup.
+  const setup = (writeText?: (text: string) => Promise<void>) => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: writeText && { writeText },
+    });
+    return user;
+  };
+  const copyButton = () => screen.getByRole("button", { name: "업무 링크 복사" });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("copies only the case address from the keyboard and announces the result", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const user = setup(writeText);
+    render(show());
+    copyButton().focus();
+    await user.keyboard("{Enter}");
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(url("case-notification"));
+    expect(await screen.findByText("복사했습니다.")).toHaveAttribute("aria-live", "polite");
+    expect(copyButton()).toHaveFocus();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it.each([
+    ["is refused", () => Promise.reject(new DOMException("", "NotAllowedError"))],
+    ["does not exist", undefined],
+  ])("offers the address for manual copying when the clipboard %s", async (_, writeText) => {
+    const user = setup(writeText);
+    render(show());
+    await user.click(copyButton());
+    const address = await screen.findByRole<HTMLInputElement>("textbox", { name: "업무 링크 주소" });
+    expect(address).toHaveValue(url("case-notification"));
+    expect(address).toHaveAttribute("readonly");
+    expect(screen.getByText(/복사하지 못했습니다/)).toHaveAttribute("aria-live", "polite");
+    await user.tab();
+    expect(address).toHaveFocus();
+    expect([address.selectionStart, address.selectionEnd]).toEqual([0, address.value.length]);
+  });
+
+  it("clears the previous result when another case opens", async () => {
+    const user = setup(() => Promise.reject(new Error()));
+    const { rerender } = render(show("case-a"));
+    await user.click(copyButton());
+    await screen.findByRole("textbox");
+    rerender(show("case-b"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText(/복사하지 못했습니다/)).toBeNull();
+  });
+
+  it.each(["resolve", "reject"] as const)("ignores a late %s after the case changes, even on return", async (outcome) => {
+    let settle!: Record<"resolve" | "reject", () => void>;
+    const user = setup(() => new Promise<void>((resolve, reject) => {
+      settle = { resolve, reject: () => reject(new Error()) };
+    }));
+    const { rerender } = render(show("case-a"));
+    await user.click(copyButton());
+    rerender(show("case-b"));
+    rerender(show("case-a"));
+    await act(async () => settle[outcome]());
+    expect(screen.queryByText(/복사(했|하지 못했)습니다/)).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("keeps the latest result when an earlier attempt settles last", async () => {
+    const attempts: Array<{ resolve: () => void; reject: () => void }> = [];
+    const user = setup(() => new Promise<void>((resolve, reject) => {
+      attempts.push({ resolve, reject: () => reject(new Error()) });
+    }));
+    render(show());
+    await user.click(copyButton());
+    await user.click(copyButton());
+    await act(async () => attempts[1].resolve());
+    await act(async () => attempts[0].reject());
+    expect(screen.getByText("복사했습니다.")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("does not offer a link for an invalid case ID", () => {
+    render(show("case&cursor=next"));
+    expect(screen.queryByRole("button", { name: "업무 링크 복사" })).toBeNull();
+  });
 });
 
 it.each(["detailLoading", "detailUnavailable", "permissionDenied"])(

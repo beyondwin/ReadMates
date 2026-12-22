@@ -15,7 +15,7 @@ import {
 } from "@/features/platform-admin/queries/platform-admin-queries";
 import { platformAdminOperationCasePagesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
 import { canDo } from "@/features/platform-admin/model/platform-admin-permissions";
-import { buildAdminOperationsView, hasSourceIssue, parseAdminOperationsSearch } from "@/features/platform-admin/model/platform-admin-operations-model";
+import { buildAdminOperationsView, hasSourceIssue } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminBreadcrumb } from "@/features/platform-admin/ui/admin-breadcrumb";
 import {
   AdminCommandStatus,
@@ -34,11 +34,12 @@ import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import { logoutCurrentSession } from "@/shared/auth/session-api";
 import { AdminBreadcrumbProvider } from "./admin-breadcrumb-context";
 import { useAdminBreadcrumbExtra } from "./admin-breadcrumb-hook";
+import { adminCaseFilter, isAdminIndexPath, isAdminTodayPath } from "./admin-shell-data";
 
 export function AdminShellLayout({ auth = null }: { auth?: AuthMeResponse | null }) {
   const { pathname } = useLocation();
   // Let the index redirect finish before exposing controls tied to a location key.
-  if (pathname === "/admin" || pathname === "/admin/") return <Outlet />;
+  if (isAdminIndexPath(pathname)) return <Outlet />;
 
   return (
     <AdminBreadcrumbProvider>
@@ -55,9 +56,10 @@ function AdminShellLayoutInner({ auth }: { auth: AuthMeResponse | null }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // The queue already polls on the Today route. Share its first page and global counts.
-  const today = location.pathname === "/admin/today";
-  const filter = today ? parseAdminOperationsSearch(searchParams).filter : {};
-  const operationsQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(filter, { active: !today }));
+  const operationsQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(
+    adminCaseFilter(location.pathname, searchParams),
+    { active: !isAdminTodayPath(location.pathname) },
+  ));
   const { extra } = useAdminBreadcrumbExtra();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const menuOpen = openPath === location.key;
@@ -206,7 +208,7 @@ function focusAdminMain(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 function derivePathSegment(pathname: string): string {
-  const stripped = pathname.replace(/^\/admin\/?/, "");
+  const stripped = pathname.replace(/^\/admin\/?/, "").replace(/\/+$/, "");
   if (!stripped) return "today";
   if (stripped.startsWith("clubs/") && stripped !== "clubs") return "clubs/:clubId";
   return stripped;

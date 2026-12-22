@@ -130,14 +130,22 @@ export function CurrentSessionEmpty({
   auth?: CurrentSessionAuth;
   internalLinkComponent?: InternalLinkComponent;
 }) {
+  const { canWrite, isHost } = getCurrentSessionAccessState(auth);
+  const canCreate = canWrite && isHost;
+  const guidance = canCreate
+    ? "회차를 등록한 뒤 모임을 시작해야 참여 멤버가 참석 여부와 질문을 남길 수 있어요."
+    : canWrite
+      ? "호스트가 모임을 시작하면 참여 멤버는 참석 여부와 읽기 진행률, 질문을 남길 수 있어요."
+      : "호스트가 모임을 시작하면 이곳에서 읽기 전용으로 볼 수 있어요.";
+
   return (
     <main className="nr-between">
       <header>
         <div>
           <p className="eyebrow">이번 모임</p>
           <h1 className="h1">아직 열린 모임이 없습니다</h1>
-          <p>새 모임이 등록되면 참석 여부, 읽기 진행률, 질문 작성이 열립니다.</p>
-          {auth?.role === "HOST" && (
+          <p>{guidance}</p>
+          {canCreate && (
             <InternalLink href="/app/host/sessions/new" className="nr-write">새 모임 만들기</InternalLink>
           )}
         </div>

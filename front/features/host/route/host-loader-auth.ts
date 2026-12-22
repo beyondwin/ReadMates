@@ -3,55 +3,30 @@ import { readmatesFetch, readmatesPublicFetch } from "@/shared/api/client";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import { loginPathForReturnTo } from "@/shared/auth/login-return";
 import { canUseHostApp } from "@/shared/auth/member-app-access";
-import { authMePath, clubSlugFromLoaderArgs, returnToFromRequest, scopedAppPath } from "@/shared/auth/member-app-loader";
+import {
+  authMePath,
+  clubSlugFromLoaderArgs,
+  createPendingRequestShare,
+  returnToFromRequest,
+  scopedAppPath,
+  takeVerifiedAuth,
+  withVerifiedAuth,
+  type ClubScopedLoaderArgs,
+} from "@/shared/auth/member-app-loader";
 
-type ClubScopedLoaderArgs = {
-  clubSlug?: string;
-  params?: {
-    clubSlug?: string;
-  };
-  request?: Request;
-};
+const shareHostAuth = createPendingRequestShare<AuthMeResponse>();
 
-const pendingScopedHostAuthorizations = new WeakMap<Request, Promise<AuthMeResponse>>();
-
-async function requireScopedHostLoaderAuth(clubSlug: string): Promise<AuthMeResponse> {
-  const auth = await readmatesPublicFetch<AuthMeResponse>(authMePath(clubSlug));
-  if (!auth.authenticated || !canUseHostApp(auth)) {
-    throw redirect(scopedAppPath(clubSlug));
-  }
-  return auth;
-}
-
-function requireScopedHostLoaderAuthForRequest(clubSlug: string, request?: Request): Promise<AuthMeResponse> {
-  if (!request) {
-    return requireScopedHostLoaderAuth(clubSlug);
-  }
-
-  const existing = pendingScopedHostAuthorizations.get(request);
-  if (existing) {
-    return existing;
-  }
-
-  const pending = requireScopedHostLoaderAuth(clubSlug);
-  pendingScopedHostAuthorizations.set(request, pending);
-  void pending.then(
-    () => pendingScopedHostAuthorizations.delete(request),
-    () => pendingScopedHostAuthorizations.delete(request),
-  );
-  return pending;
+function fetchHostAuth(clubSlug?: string) {
+  return clubSlug
+    ? readmatesPublicFetch<AuthMeResponse>(authMePath(clubSlug))
+    : readmatesFetch<AuthMeResponse>(authMePath(clubSlug), undefined, { clubSlug });
 }
 
 export async function requireHostLoaderAuth(args?: ClubScopedLoaderArgs): Promise<AuthMeResponse> {
   const clubSlug = clubSlugFromLoaderArgs(args);
+  const auth = takeVerifiedAuth(args) ?? await shareHostAuth(args, () => fetchHostAuth(clubSlug));
 
-  if (clubSlug) {
-    return requireScopedHostLoaderAuthForRequest(clubSlug, args?.request);
-  }
-
-  const auth = await readmatesFetch<AuthMeResponse>(authMePath(clubSlug), undefined, { clubSlug });
-
-  if (!auth.authenticated) {
+  if (!clubSlug && !auth.authenticated) {
     throw redirect(loginPathForReturnTo(returnToFromRequest(args?.request)));
   }
 
@@ -60,4 +35,9 @@ export async function requireHostLoaderAuth(args?: ClubScopedLoaderArgs): Promis
   }
 
   return auth;
+}
+
+/** Requires host access, then returns the args to pass on to the data loader behind this guard. */
+export async function authorizeHostLoaderArgs<Args extends ClubScopedLoaderArgs>(args: Args): Promise<Args> {
+  return withVerifiedAuth(args, await requireHostLoaderAuth(args));
 }

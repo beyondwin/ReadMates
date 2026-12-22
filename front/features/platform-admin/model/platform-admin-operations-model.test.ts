@@ -13,7 +13,9 @@ import {
   operationsScopeFilter,
   parseAdminOperationsSearch,
   queueCoverage,
+  operationCasePath,
   serializeAdminOperationsSearch,
+  todaySearch,
 } from "./platform-admin-operations-model";
 
 const generatedAt = "2026-08-04T10:00:00Z";
@@ -101,6 +103,16 @@ describe("platform admin operations model", () => {
     expect(serializeAdminOperationsSearch(parsed).toString()).toBe(
       "state=open&severity=critical&source=notification",
     );
+  });
+
+  it("links to one valid case without a list condition", () => {
+    const path = operationCasePath("case-notification");
+    expect(path).toBe("/admin/today?case=case-notification");
+    expect(todaySearch(new URL(path!, "https://app.example.test").searchParams))
+      .toEqual({ caseId: "case-notification", filter: {} });
+    for (const invalid of ["", " ", "case notification", "case&cursor=next", "case#top", "../clubs", "a".repeat(101)]) {
+      expect(operationCasePath(invalid)).toBeNull();
+    }
   });
 
   it("never substitutes another case when the requested case is missing", () => {

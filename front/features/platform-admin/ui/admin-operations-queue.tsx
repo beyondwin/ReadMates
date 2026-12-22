@@ -138,7 +138,7 @@ export function AdminOperationsQueue({
                 <time dateTime={item.firstObservedAt} title={formatObservationTime(item.firstObservedAt)}>처음 발견 {item.ageLabel}</time>
                 <time dateTime={item.lastObservedAt} title={formatObservationTime(item.lastObservedAt)}>
                   <span className="rm-sr-only">최근 확인 {formatObservationTime(item.lastObservedAt)}</span>
-                  <span aria-hidden="true">{formatOperationTime(item.lastObservedAt)}</span>
+                  <span aria-hidden="true">최근 확인 {formatOperationTime(item.lastObservedAt)}</span>
                 </time>
                 {item.source.status !== "AVAILABLE" && (
                   <span>{SOURCE_ISSUE_LABELS[item.source.status] ?? "현재 상태 확인 불가"}</span>

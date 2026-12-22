@@ -60,7 +60,11 @@ export function AdminTodayRoute() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchState = useMemo(() => todaySearch(searchParams), [searchParams]);
   const listQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(searchState.filter, { active: true }));
-  const listResponse = useMemo(() => combineCasePages(listQuery.data?.pages ?? []), [listQuery.data?.pages]);
+  const combined = useMemo(
+    () => combineCasePages(listQuery.data?.pages ?? [], listQuery.dataUpdatedAt),
+    [listQuery.data?.pages, listQuery.dataUpdatedAt],
+  );
+  const listResponse = combined?.response ?? null;
   const listView = useMemo(
     () => (listResponse ? buildAdminOperationsView(listResponse, searchState.caseId) : null),
     [listResponse, searchState.caseId],
@@ -118,16 +122,19 @@ export function AdminTodayRoute() {
     });
   }, [refetchDetail, trackedCase]);
   const baseView = useMemo(() => {
-    if (!listResponse || !listView) return null;
+    if (!combined || !listView) return null;
     if (unavailable) return { ...listView, selectedCaseId: null, selectedCase: null };
     if (!detailQuery.data || verifying) return listView;
+    const { response, observations } = combined;
     const detail = detailQuery.data.item;
+    const listed = observations.get(detail.id);
+    const keepsListed = !!listed && isNewerObservation(listed, { item: detail, receivedAt: detailQuery.dataUpdatedAt });
     // Include the linked case for club and session enrichment only.
-    const items = detached ? [...listResponse.items, detail] : listResponse.items.map(item =>
-      item.id === detail.id && item.version <= detail.version ? detail : item,
+    const items = detached ? [...response.items, detail] : response.items.map(item =>
+      item.id === detail.id && !keepsListed ? detail : item,
     );
-    return buildAdminOperationsView({ ...listResponse, items }, detail.id);
-  }, [detailQuery.data, detached, listResponse, listView, unavailable, verifying]);
+    return buildAdminOperationsView({ ...response, items }, detail.id);
+  }, [combined, detailQuery.data, detailQuery.dataUpdatedAt, detached, listView, unavailable, verifying]);
 
   const sessionIds = [...new Set((baseView?.items ?? []).flatMap(item => {
     const id = closingIdForCase(item);
@@ -526,21 +533,47 @@ function trackCase(tracked: TrackedCase | null, now: {
   return phase === same.phase ? same : { ...same, phase };
 }
 
-function combineCasePages(pages: readonly AdminOperationCasesResponse[]): AdminOperationCasesResponse | null {
+type CaseObservation = { item: AdminOperationCase; receivedAt: number };
+
+/** The server can change a case without a new version, for example its severity or the allowed actions. */
+function isNewerObservation(next: CaseObservation, current: CaseObservation): boolean {
+  if (next.item.version !== current.item.version) return next.item.version > current.item.version;
+  // The server never moves these times back, so they also order responses that arrive out of turn.
+  const difference =
+    Date.parse(next.item.lastObservedAt) - Date.parse(current.item.lastObservedAt) ||
+    Date.parse(next.item.source.generatedAt) - Date.parse(current.item.source.generatedAt) ||
+    next.receivedAt - current.receivedAt;
+  return difference > 0;
+}
+
+const pageReceivedAt = new WeakMap<AdminOperationCasesResponse, number>();
+
+/** Loading the next page also moves the query time, but the earlier pages keep their identity and first time. */
+function receivedAtOf(page: AdminOperationCasesResponse, dataUpdatedAt: number): number {
+  const known = pageReceivedAt.get(page);
+  if (known !== undefined) return known;
+  pageReceivedAt.set(page, dataUpdatedAt);
+  return dataUpdatedAt;
+}
+
+function combineCasePages(pages: readonly AdminOperationCasesResponse[], dataUpdatedAt: number) {
   const firstPage = pages[0];
   if (!firstPage) return null;
-  const cases = new Map<string, AdminOperationCase>();
+  const observations = new Map<string, CaseObservation>();
   for (const page of pages) {
+    const receivedAt = receivedAtOf(page, dataUpdatedAt);
     for (const item of page.items) {
-      const current = cases.get(item.id);
-      if (!current || item.version > current.version) cases.set(item.id, item);
+      const next = { item, receivedAt };
+      const current = observations.get(item.id);
+      if (!current || isNewerObservation(next, current)) observations.set(item.id, next);
     }
   }
-  return {
+  const response: AdminOperationCasesResponse = {
     ...firstPage,
-    items: [...cases.values()],
+    items: [...observations.values()].map(({ item }) => item),
     nextCursor: pages.at(-1)?.nextCursor ?? null,
   };
+  return { response, observations };
 }
 
 function filtersFrom(filter: AdminOperationCaseFilter): AdminTodayFilters {

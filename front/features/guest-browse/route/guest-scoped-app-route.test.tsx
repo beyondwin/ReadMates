@@ -149,7 +149,7 @@ describe("guest public route errors", () => {
 
   it("renders a zero-second Retry-After and revalidates a guest 429", async () => {
     const loader = mountPublicFailure({ status: 429, retryAfterSeconds: 0 });
-    expect(await screen.findByText("0초 뒤에 다시 시도해 주세요.")).toBeVisible();
+    expect(await screen.findByText("지금 다시 시도할 수 있어요.")).toBeVisible();
     await userEvent.setup().click(screen.getByRole("button", { name: "다시 시도" }));
     await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
   });

@@ -231,6 +231,13 @@ export function serializeAdminOperationsSearch(state: AdminOperationsSearchState
   return params;
 }
 
+/** An address for another administrator. The sender's list conditions could hide the case from them. */
+export function operationCasePath(caseId: string): string | null {
+  return isOperationCaseId(caseId)
+    ? "/admin/today?" + serializeAdminOperationsSearch({ caseId, filter: {} }).toString()
+    : null;
+}
+
 export function adminOperationSummaryLabel(code: string): AdminOperationSummaryLabel {
   if (Object.hasOwn(SUMMARY_LABELS, code)) {
     return SUMMARY_LABELS[code as AdminOperationSummaryCode];

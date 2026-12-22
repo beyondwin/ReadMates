@@ -224,6 +224,13 @@ describe("member home record reflection cards", () => {
     expect(mobile).toBeEmptyDOMElement();
   });
 
+  it("ties the empty roster to the meeting start instead of its registration", () => {
+    render(<RosterSummary current={{ currentSession: null }} />);
+
+    expect(screen.getByText("호스트가 모임을 시작하면 참석 의사와 참석 명단이 표시됩니다.")).toBeVisible();
+    expect(screen.queryByText(/등록되면/)).not.toBeInTheDocument();
+  });
+
   it("keeps unanswered RSVP prose sans while retaining numeric count semantics", () => {
     const { container } = render(
       <RosterSummary

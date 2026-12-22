@@ -9,6 +9,10 @@ vi.mock("@/features/platform-admin/api/platform-admin-operations-api", async (im
   fetchAdminOperationCases: operationsApi.fetchCases,
 }));
 
+vi.mock("@/shared/auth/platform-admin-loader", () => ({
+  requirePlatformAdminLoaderAuth: vi.fn(async () => ({ authenticated: true, platformAdmin: { role: "OWNER" } })),
+}));
+
 beforeEach(() => {
   vi.clearAllMocks();
   operationsApi.fetchCases.mockResolvedValue({
@@ -34,6 +38,31 @@ describe("adminTodayLoaderFactory", () => {
       states: ["OPEN"],
       sources: ["NOTIFICATION"],
     });
+  });
+
+  it("prefetches the unresolved list that the page shows without a state filter", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    await adminTodayLoaderFactory(client)({
+      request: new Request("https://readmates.example/admin/today?source=notification"),
+    } as never);
+
+    expect(operationsApi.fetchCases).toHaveBeenCalledExactlyOnceWith({
+      states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"],
+      sources: ["NOTIFICATION"],
+    });
+  });
+
+  it.each([
+    ["/admin/today/", { states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }],
+    ["/admin/today/?case=case-1", {}],
+    ["/admin/today?case=case-1", {}],
+  ])("prefetches the list that the page shows for %s", async (path, filter) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    await adminTodayLoaderFactory(client)({ request: new Request("https://readmates.example" + path) } as never);
+
+    expect(operationsApi.fetchCases).toHaveBeenCalledExactlyOnceWith(filter);
   });
 
   it("prefetches the unassigned list from a saved URL", async () => {

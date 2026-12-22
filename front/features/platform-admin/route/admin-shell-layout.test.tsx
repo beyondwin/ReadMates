@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Routes, Route } from "react-router";
+import { QueryClient, QueryClientProvider, useInfiniteQuery } from "@tanstack/react-query";
+import { MemoryRouter, Navigate, Routes, Route, useSearchParams } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PlatformAdminClubListResponse,
@@ -12,6 +12,7 @@ import {
   platformAdminClubsQuery,
   platformAdminSummaryQuery,
 } from "@/features/platform-admin/queries/platform-admin-queries";
+import { todaySearch } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { platformAdminOperationCasePagesQuery } from "@/features/platform-admin/queries/platform-admin-operations-queries";
 import { findUnnamedInteractiveElements } from "@/shared/testing/accessibility-checks";
 
@@ -92,10 +93,13 @@ function renderShell(
   });
   queryClient.setQueryData(platformAdminSummaryQuery().queryKey, summary);
   queryClient.setQueryData(platformAdminClubsQuery().queryKey, clubs);
-  queryClient.setQueryData(
-    platformAdminOperationCasePagesQuery().queryKey,
-    { pages: [opts.operations ?? operations], pageParams: [null] },
-  );
+  // Today's page shares its unresolved list with the shell. Other tabs read every state.
+  for (const filter of [{}, todaySearch(new URLSearchParams()).filter]) {
+    queryClient.setQueryData(
+      platformAdminOperationCasePagesQuery(filter).queryKey,
+      { pages: [opts.operations ?? operations], pageParams: [null] },
+    );
+  }
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -110,10 +114,67 @@ function renderShell(
 );
 }
 
+function TodayList() {
+  const [searchParams] = useSearchParams();
+  const list = useInfiniteQuery(
+    platformAdminOperationCasePagesQuery(todaySearch(searchParams).filter, { active: true }),
+  );
+  return <div>{list.isSuccess ? "list ready" : "list loading"}</div>;
+}
+
+function renderUnseededShell(initialEntry: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
+  });
+  queryClient.setQueryData(platformAdminSummaryQuery().queryKey, summary);
+  queryClient.setQueryData(platformAdminClubsQuery().queryKey, clubs);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/admin" element={<AdminShellLayout auth={auth} />}>
+            <Route index element={<Navigate to="today" replace />} />
+            <Route path="today" element={<TodayList />} />
+            <Route path="clubs" element={<div>clubs content</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 describe("AdminShellLayout", () => {
   beforeEach(() => {
     vi.mocked(logoutCurrentSession).mockReset();
     vi.mocked(fetchAdminOperationCases).mockReset();
+  });
+
+  it.each([
+    ["/admin", { states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }],
+    ["/admin/", { states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }],
+    ["/admin/today", { states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }],
+    ["/admin/today/", { states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }],
+    ["/admin/today/?state=resolved", { states: ["RESOLVED"] }],
+    ["/admin/today?case=case-1", {}],
+    ["/admin/today/?case=case-1", {}],
+  ])("shares one list request with today's page at %s", async (path, filter) => {
+    vi.mocked(fetchAdminOperationCases).mockResolvedValue(operations);
+    const { container } = renderUnseededShell(path);
+
+    expect(await screen.findByText("list ready")).toBeInTheDocument();
+    expect(container.querySelector(".admin-command-status")).toHaveTextContent("전체 미해결 8건");
+    expect(screen.getByRole("navigation", { name: "현재 위치" })).not.toBeEmptyDOMElement();
+    expect(fetchAdminOperationCases).toHaveBeenCalledExactlyOnceWith(filter);
+  });
+
+  it("does not read another tab's search as a case filter", async () => {
+    vi.mocked(fetchAdminOperationCases).mockResolvedValue(operations);
+    const { container } = renderUnseededShell("/admin/clubs?state=open");
+
+    await waitFor(() => {
+      expect(container.querySelector(".admin-command-status")).toHaveTextContent("전체 미해결 8건");
+    });
+    expect(fetchAdminOperationCases).toHaveBeenCalledExactlyOnceWith({});
   });
 
   afterEach(() => {

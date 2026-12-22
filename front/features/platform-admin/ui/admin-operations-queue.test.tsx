@@ -322,3 +322,10 @@ it("states when the problem was first and last observed and distinguishes recurr
   expect(row).toHaveTextContent("최근 확인");
   expect(row.querySelectorAll("time")[1]).toHaveAttribute("datetime", "2026-08-04T09:55:00Z");
 });
+
+it("labels the latest check for sighted users so that it is not read as the first detection", () => {
+  render(<AdminOperationsQueue items={[queueItem({ reopenCount: 2 })]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+  const [first, latest] = screen.getByRole("button", { name: /알림 전달 실패/ }).querySelectorAll("time");
+  expect(first).toHaveTextContent(/^처음 발견 2시간 전$/);
+  expect(latest.querySelector("[aria-hidden]")).toHaveTextContent(/^최근 확인 18:55$/);
+});

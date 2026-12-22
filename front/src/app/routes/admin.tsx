@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { Navigate, type RouteObject, useLoaderData } from "react-router";
+import { type LoaderFunctionArgs, Navigate, type RouteObject, useLoaderData } from "react-router";
 import { NotFoundRoute, RouteErrorBoundary } from "@/src/app/route-error";
 import { RequirePlatformAdmin } from "@/src/app/route-guards";
 import { ReadmatesRouteLoading } from "@/src/pages/readmates-page";
-import { adminShellLoaderFactory } from "@/features/platform-admin/route/admin-shell-data";
+import { adminShellLoaderFactory, requireAdminRequestAuth } from "@/features/platform-admin/route/admin-shell-data";
 import {
   ADMIN_CLUB_DETAIL_ROUTE,
   ADMIN_ROUTES,
@@ -56,6 +56,21 @@ function buildChildren(queryClient: QueryClient): RouteObject[] {
 
 const adminChildHydrateFallback = <ReadmatesRouteLoading label="플랫폼 관리 화면 불러오는 중" variant="auth" />;
 
+/**
+ * React Router runs child loaders in parallel with the shell loader, so each child waits for the access check itself.
+ * The shell and child share one check per Request. Today's loader already waits for it.
+ */
+function afterAdminAuth<T>(
+  queryClient: QueryClient,
+  loaderFactory: (queryClient: QueryClient) => (args: LoaderFunctionArgs) => Promise<T>,
+) {
+  const loader = loaderFactory(queryClient);
+  return async (args: LoaderFunctionArgs): Promise<T> => {
+    await requireAdminRequestAuth(queryClient, args);
+    return loader(args);
+  };
+}
+
 function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): RouteObject {
   switch (route.path) {
     case "today":
@@ -79,7 +94,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-clubs-route"),
             import("@/features/platform-admin/route/admin-clubs-data"),
           ]);
-          return { Component: AdminClubsRoute, loader: adminClubsLoaderFactory(queryClient) };
+          return { Component: AdminClubsRoute, loader: afterAdminAuth(queryClient, adminClubsLoaderFactory) };
         },
       };
     case "ai-ops":
@@ -91,7 +106,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-ai-ops-route"),
             import("@/features/platform-admin/route/admin-ai-ops-data"),
           ]);
-          return { Component: AdminAiOpsRoute, loader: adminAiOpsLoaderFactory(queryClient) };
+          return { Component: AdminAiOpsRoute, loader: afterAdminAuth(queryClient, adminAiOpsLoaderFactory) };
         },
       };
     case "support":
@@ -103,7 +118,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-support-route"),
             import("@/features/platform-admin/route/admin-support-data"),
           ]);
-          return { Component: AdminSupportRoute, loader: adminSupportLoaderFactory(queryClient) };
+          return { Component: AdminSupportRoute, loader: afterAdminAuth(queryClient, adminSupportLoaderFactory) };
         },
       };
     case "health":
@@ -115,7 +130,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-health-route"),
             import("@/features/platform-admin/route/admin-health-data"),
           ]);
-          return { Component: AdminHealthRoute, loader: adminHealthLoaderFactory(queryClient) };
+          return { Component: AdminHealthRoute, loader: afterAdminAuth(queryClient, adminHealthLoaderFactory) };
         },
       };
     case "notifications":
@@ -129,7 +144,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
           ]);
           return {
             Component: AdminNotificationsRoute,
-            loader: adminNotificationsLoaderFactory(queryClient),
+            loader: afterAdminAuth(queryClient, adminNotificationsLoaderFactory),
           };
         },
       };
@@ -142,7 +157,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-audit-route"),
             import("@/features/platform-admin/route/admin-audit-data"),
           ]);
-          return { Component: AdminAuditRoute, loader: adminAuditLoaderFactory(queryClient) };
+          return { Component: AdminAuditRoute, loader: afterAdminAuth(queryClient, adminAuditLoaderFactory) };
         },
       };
     case "analytics":
@@ -154,7 +169,7 @@ function readyChild(route: AdminRouteDescriptor, queryClient: QueryClient): Rout
             import("@/features/platform-admin/route/admin-analytics-route"),
             import("@/features/platform-admin/route/admin-analytics-data"),
           ]);
-          return { Component: AdminAnalyticsRoute, loader: adminAnalyticsLoaderFactory(queryClient) };
+          return { Component: AdminAnalyticsRoute, loader: afterAdminAuth(queryClient, adminAnalyticsLoaderFactory) };
         },
       };
     default:
@@ -190,7 +205,7 @@ function clubDetailChild(queryClient: QueryClient): RouteObject {
       ]);
       return {
         Component: AdminClubDetailRoute,
-        loader: adminClubDetailLoaderFactory(queryClient),
+        loader: afterAdminAuth(queryClient, adminClubDetailLoaderFactory),
       };
     },
   };

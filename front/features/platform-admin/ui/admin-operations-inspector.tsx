@@ -1,9 +1,10 @@
 import { AdminClubNames } from "./admin-club-names";
 import { CaseNextRole, CaseOwner } from "./admin-operations-queue";
-import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   formatObservationTime,
+  operationCasePath,
   sourceObservation,
   type AdminOperationCaseView,
   type OperationHistoryEvent,
@@ -45,6 +46,46 @@ const CASE_STATE_LABELS: Record<string, string> = {
   RESOLVED: "해결됨",
 };
 
+/** Mount it with the case ID as key, so that a result never carries over to another case. */
+function CaseLinkCopy({ path }: { path: string }) {
+  const url = new URL(path, window.location.origin).href;
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+  const latestAttempt = useRef(0);
+
+  async function copy() {
+    const attempt = ++latestAttempt.current;
+    setResult(null);
+    let outcome: "copied" | "failed" = "copied";
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      outcome = "failed";
+    }
+    if (attempt === latestAttempt.current) setResult(outcome);
+  }
+
+  return (
+    <div className="nr-case-link">
+      <button type="button" className="btn btn-secondary admin-operation-control--touch" onClick={() => void copy()}>
+        업무 링크 복사
+      </button>
+      <span aria-live="polite">
+        {result === "copied" ? "복사했습니다." : result === "failed" ? "복사하지 못했습니다. 주소를 직접 복사하세요." : null}
+      </span>
+      {result === "failed" && (
+        <input
+          className="input"
+          aria-label="업무 링크 주소"
+          readOnly
+          value={url}
+          onFocus={(event) => event.currentTarget.select()}
+          onClick={(event) => event.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
+
 export function AdminOperationsInspector({
   selectedCase,
   history,
@@ -68,6 +109,8 @@ export function AdminOperationsInspector({
       </section>
     );
   }
+
+  const casePath = operationCasePath(selectedCase.id);
 
   return (
     <section className="admin-operations-inspector" aria-label="처리할 일 상세">
@@ -132,6 +175,8 @@ export function AdminOperationsInspector({
           </p>
         )}
       </div>
+
+      {casePath && <CaseLinkCopy key={selectedCase.id} path={casePath} />}
 
       <dl className="admin-operations-inspector__facts nr-case-evidence">
         <div>

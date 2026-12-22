@@ -489,6 +489,110 @@ describe("AdminTodayRoute", () => {
   });
 });
 
+describe("when the list and the open detail have the same version", () => {
+  const path = "/admin/today?case=case-notification";
+  const pagesKey = platformAdminOperationCasePagesQuery().queryKey;
+  const detailKey = adminOperationsKeys.detail("case-notification");
+  const observedAt = (time: string, overrides: Partial<AdminOperationCase> = {}) => operationCase({
+    lastObservedAt: time,
+    source: { ...operationCase().source, generatedAt: time, lastSuccessfulAt: time },
+    ...overrides,
+  });
+  const newer = observedAt("2026-08-04T10:05:00Z", {
+    severity: "CRITICAL", impactCount: 7, assignedToMe: false, assignment: "OTHER",
+  });
+  const inspector = () => screen.getByRole("region", { name: "처리할 일 상세" });
+  const refresh = (client: QueryClient) =>
+    act(() => client.refetchQueries({ queryKey: adminOperationsKeys.lists() }));
+  const openCase = async () => {
+    const client = freshClient();
+    renderRoute(client, path);
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    return client;
+  };
+  // An explicit time keeps two results from sharing one millisecond.
+  const receiveList = (client: QueryClient, response: AdminOperationCasesResponse) => act(async () => {
+    const updatedAt = (client.getQueryState(detailKey)?.dataUpdatedAt ?? 0) + 1_000;
+    client.setQueryData(pagesKey, { pages: [response], pageParams: [null] }, { updatedAt });
+  });
+  const receiveDetail = (client: QueryClient, item: AdminOperationCase, after = 1_000) => act(async () => {
+    const updatedAt = (client.getQueryState(pagesKey)?.dataUpdatedAt ?? 0) + after;
+    client.setQueryData(detailKey, detailResponse(item), { updatedAt });
+  });
+
+  it("shows the refreshed list values in the detail and keeps its history", async () => {
+    const client = await openCase();
+    expect(inspector()).toHaveTextContent("영향 2건");
+    operationsApi.fetchList.mockResolvedValue(listResponse([newer]));
+    await refresh(client);
+
+    await waitFor(() => expect(inspector()).toHaveTextContent("영향 7건"));
+    expect(inspector()).toHaveTextContent("심각도 · 긴급");
+    expect(inspector()).toHaveTextContent("다른 관리자 담당");
+    expect(inspector().querySelector(`time[datetime="${newer.lastObservedAt}"]`)).not.toBeNull();
+    expect(inspector()).toHaveTextContent("신호가 처음 감지됨");
+    expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled();
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1);
+
+    operationsApi.fetchList.mockRejectedValue(Object.assign(new Error(), { status: 503 }));
+    await refresh(client);
+    expect(await screen.findByText(/목록을 갱신하지 못했습니다/)).toBeVisible();
+    expect(inspector()).toHaveTextContent("영향 7건");
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+  });
+
+  it("removes every state change as soon as a refreshed list no longer allows it", async () => {
+    const client = await openCase();
+    await userEvent.click(screen.getByRole("button", { name: "해결 확인" }));
+    expect(screen.getByRole("button", { name: "신호 재검증 후 해결" })).toBeEnabled();
+
+    // A role change alone does not move any server time of the case.
+    await receiveList(client, listResponse([operationCase({ allowedActions: [] })]));
+
+    expect(await screen.findByText("현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다.")).toBeVisible();
+    for (const name of ["확인 처리", "보류 기간", "해결 확인", "신호 재검증 후 해결"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(inspector()).toHaveTextContent("신호가 처음 감지됨");
+  });
+
+  it("prefers a detail that was read after the list", async () => {
+    const client = await openCase();
+    await receiveList(client, listResponse([operationCase({ allowedActions: [] })]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull());
+
+    await receiveDetail(client, operationCase());
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+  });
+
+  it("does not let a late list response replace a detail with a newer observation", async () => {
+    const client = await openCase();
+    await receiveDetail(client, newer);
+    await waitFor(() => expect(inspector()).toHaveTextContent("영향 7건"));
+
+    const late = listResponse([operationCase({ impactCount: 4 })]);
+    await receiveList(client, { ...late, counts: { ...late.counts, assignedToMe: 5 } });
+
+    expect(await screen.findByRole("button", { name: "내 담당 5건" })).toBeVisible();
+    expect(inspector()).toHaveTextContent("영향 7건");
+    expect(inspector()).toHaveTextContent("심각도 · 긴급");
+  });
+
+  it("does not treat an earlier page as refreshed when only the next page loads", async () => {
+    operationsApi.fetchList.mockImplementation(async (filter: { cursor?: string }) => filter.cursor
+      ? listResponse([operationCase({ id: "case-second" })])
+      : { ...listResponse(), nextCursor: "next" });
+    const client = await openCase();
+    await receiveDetail(client, operationCase({ allowedActions: [] }), 1);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
+
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /알림 전달 실패/ })).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+  });
+});
+
 describe("when the queue cannot be refreshed", () => {
   const failure = (status: number) => Object.assign(new Error(), { status });
   const refresh = (client: QueryClient) =>
@@ -1129,6 +1233,31 @@ it("does not send a platform-wide delivery failure to a club", async () => {
   expect(row).toHaveTextContent("플랫폼");
   expect(row).toHaveTextContent("알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.");
   expect(row).not.toHaveTextContent("이 클럽");
+});
+
+it("opens the same case from a copied link without the sender's list conditions", async () => {
+  const item = operationCase({ id: "older", version: 8, assignedToMe: false });
+  operationsApi.fetchDetail.mockResolvedValue(detailResponse(item));
+  const user = userEvent.setup();
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    const sender = renderRoute(
+      freshClient(), "/admin/today?case=older&state=open&assignee=me&cursor=next&token=private#today-priorities",
+    );
+    await user.click(await screen.findByRole("button", { name: "업무 링크 복사" }));
+    const copied = new URL(writeText.mock.calls[0][0]);
+    expect(copied.href).toBe(window.location.origin + "/admin/today?case=older");
+    sender.unmount();
+
+    operationsApi.fetchList.mockClear();
+    renderRoute(freshClient(), copied.pathname + copied.search);
+    expect(await screen.findByRole("region", { name: "처리할 일 상세" })).toHaveTextContent("older");
+    expect(operationsApi.fetchList).toHaveBeenCalledExactlyOnceWith({});
+    expect(operationsApi.acknowledge).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(navigator, "clipboard");
+  }
 });
 
 it("shows the current incident age from the server list and matching detail only", async () => {

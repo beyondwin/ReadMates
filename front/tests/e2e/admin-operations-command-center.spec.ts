@@ -20,6 +20,7 @@ type HarnessOptions = {
   role?: PlatformAdminRole;
   conflictOnce?: boolean;
   unavailableAi?: boolean;
+  item?: Partial<AdminOperationCase>;
 };
 
 type OperationsHarness = {
@@ -108,7 +109,7 @@ async function installOperationsHarness(
   let listRequests = 0;
   let detailRequests = 0;
   let mutationRequests = 0;
-  let item = operationCase(role);
+  let item = operationCase(role, options.item);
   const aiSource = source("AI_JOB", options.unavailableAi ? "UNAVAILABLE" : "AVAILABLE");
   const notificationSource = source("NOTIFICATION");
   const history: AdminOperationCaseEvent[] = [{
@@ -387,6 +388,35 @@ test("mobile presents list then detail then restores the list", async ({ page })
   await expect(page).toHaveURL(/case=case-notification/);
   await expect(page).toHaveURL(/source=notification/);
 });
+
+for (const width of [320, 390]) {
+  test(`mobile ${width}px shows how old and recurrent a case is and hands over its link`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: { writeText: () => Promise.reject(new Error("denied")) },
+    }));
+    await installOperationsHarness(page, { item: { firstObservedAt: "2026-06-25T10:00:00Z", reopenCount: 2 } });
+    await page.goto("/admin/today?source=notification");
+
+    const row = page.locator(".admin-operations-queue__row").first();
+    await expect(row.getByText("다시 발생 2회")).toBeVisible();
+    const first = row.getByText("처음 발견 40일 전");
+    await expect(first).toBeVisible();
+    expect(await first.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(60);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+    await row.click();
+    const copy = page.getByRole("button", { name: "업무 링크 복사" });
+    expect((await copy.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await copy.press("Enter");
+    const address = page.getByRole("textbox", { name: "업무 링크 주소" });
+    await expect(address).toHaveValue(new URL("/admin/today?case=case-notification", page.url()).href);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+    await page.goto(await address.inputValue());
+    await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
+  });
+}
 
 test("Escape close backdrop and navigation never confirm resolution", async ({ page }) => {
   const harness = await installOperationsHarness(page);

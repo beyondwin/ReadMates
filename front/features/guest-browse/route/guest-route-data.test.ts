@@ -4,6 +4,7 @@ import { loadClubAppAudience, scopedGuestRouteLoader } from "./club-app-audience
 import { guestArchiveLoader, guestCurrentSessionLoader, guestHomeLoader, guestNotesLoader } from "./guest-route-data";
 import { guestWidgetError } from "./guest-route-data";
 import { ReadmatesApiError } from "@/shared/api/errors";
+import { loadMemberAppAuth } from "@/shared/auth/member-app-loader";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -217,6 +218,40 @@ describe("guest route loaders", () => {
     ]);
 
     expect(parentAccess).toBe(childAccess);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not share a pending audience read between clubs on the same request", async () => {
+    const fetchMock = vi.fn((path: string) =>
+      Promise.resolve(jsonResponse({ ...activeAuth, clubId: path.endsWith("clubSlug=alpha") ? "club-alpha" : "club-beta" })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("https://readmates.local/clubs/alpha/app");
+
+    const [alpha, beta] = await Promise.all([
+      loadClubAppAudience({ params: { clubSlug: "alpha" }, request }),
+      loadClubAppAudience({ params: { clubSlug: "beta" }, request }),
+    ]);
+
+    expect(alpha.auth.clubId).toBe("club-alpha");
+    expect(beta.auth.clubId).toBe("club-beta");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["ACTIVE", "VIEWER"])("checks auth once from the layout through a lazy %s data loader", async (membershipStatus) => {
+    const auth = { ...activeAuth, membershipStatus };
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(auth)));
+    vi.stubGlobal("fetch", fetchMock);
+    const args = guestArgs();
+    const loader = scopedGuestRouteLoader(async () => loadMemberAppAuth);
+
+    const [access, data] = await Promise.all([loadClubAppAudience(args), loader(args)]);
+
+    expect(access.audience).toBe(membershipStatus === "VIEWER" ? "VIEWER" : "MEMBER");
+    expect(data).toEqual({ auth, allowed: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await loader(args);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

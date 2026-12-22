@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { runMysql } from "./readmates-e2e-db";
 
 const NUMBER = 7;
@@ -53,11 +53,35 @@ function cleanup(clubs: Club[]) {
     + (select count(*) from admin_operation_cases where ${cases}) as remaining`)).toBe("0");
 }
 
-async function loginAsOwner(page: Page) {
+async function loginAs(page: Page, account: string, landing: RegExp) {
   await page.goto("/login");
   await page.getByText("개발 계정으로 로그인").click();
-  await page.getByRole("button", { name: "플랫폼 관리자 · OWNER" }).click();
-  await page.waitForURL(/\/admin\b/);
+  await page.getByRole("button", { name: account }).click();
+  await page.waitForURL(landing);
+}
+
+const loginAsOwner = (page: Page) => loginAs(page, "플랫폼 관리자 · OWNER", /\/admin\b/);
+
+/** The login page has no button for the seeded operator, so this uses the endpoint behind those buttons. */
+async function loginAsOperator(page: Page, origin: string) {
+  const response = await page.request.post(origin + "/api/bff/api/dev/login", {
+    headers: { Origin: origin },
+    data: { email: "admin-operator@example.com" },
+  });
+  expect(response.status()).toBe(200);
+}
+
+type CopiedWindow = Window & { copiedTexts?: string[] };
+
+/** Keeps copied text inside the page, so that the test never touches the system clipboard. */
+async function captureCopiedText(page: Page) {
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    (window as CopiedWindow).copiedTexts = copied;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: { writeText: async (text: string) => { copied.push(text); } },
+    });
+  });
 }
 
 async function expectNoOverflow(page: Page, width: number) {
@@ -87,6 +111,31 @@ async function assignedCases(page: Page, assignee: "UNASSIGNED" | "ME", ids: str
     cursor = body.nextCursor;
   } while (cursor);
   return found.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Opens the address in a fresh document and records only the case list reads that this document sends. */
+async function openRecordingListReads(page: Page, path: string) {
+  // The page left by the login may still be loading its own list.
+  await page.goto("about:blank");
+  const reads: Request[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "GET" && new URL(request.url()).pathname === CASES_PATH) reads.push(request);
+  });
+  await page.goto(path);
+  return reads;
+}
+
+/** The query of a list read, without depending on the order of its keys or states. */
+function listQuery(request: Request) {
+  const { state, ...rest } = params(request.url());
+  return { ...rest, state: state?.split(",").sort() };
+}
+
+/** Both readers of the list have data: the queue on the page and the status line in the shell. */
+async function expectTodayReady(page: Page) {
+  await expect(page.getByRole("heading", { name: "오늘의 운영", level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+  await expect(page.locator(".admin-command-status")).toContainText("미해결");
 }
 
 /** Other cases in the shared database can push a row below the short list or onto a later page. */
@@ -120,21 +169,107 @@ async function pressKey(button: Locator, key: "Enter" | "Space") {
   await button.press(key);
 }
 
+test("OWNER가 필터 없는 오늘 주소를 새로 열면 미해결 목록만 한 번 요청한다", async ({ page }) => {
+  await loginAsOwner(page);
+  // Finish the first visit so that the dev server has already prepared every module of this page.
+  await expectTodayReady(page);
+
+  const reads = await openRecordingListReads(page, "/admin/today");
+  await expectTodayReady(page);
+
+  // The shell and the route share one read. A different filter in either one would add a second.
+  expect(reads.map(listQuery)).toEqual([{ state: ["ACKNOWLEDGED", "OPEN", "SNOOZED"] }]);
+  expect((await reads[0].response())?.status()).toBe(200);
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.getByRole("group", { name: "처리할 일 요약" }).getByRole("button", { name: /^미해결/ }))
+    .toHaveAttribute("aria-pressed", "true");
+});
+
+test("일반 멤버가 오늘 주소를 새로 열면 운영 목록을 요청하지 않고 클럽으로 돌아간다", async ({ page }) => {
+  await loginAs(page, "김하늘", /\/app\/?$/);
+
+  const reads = await openRecordingListReads(page, "/admin/today");
+  await page.waitForURL((url) => url.pathname === "/clubs/reading-sai/app");
+  await expect(page.getByRole("button", { name: /계정 메뉴$/ })).toBeVisible();
+
+  expect(reads.map((request) => request.url())).toEqual([]);
+});
+
+// Keep the default 30 second limit. The cached role expires after 30 seconds, so a slower run could hide the defect.
+test("다른 탭에서 OPERATOR로 바꾸면 기존 탭의 메뉴 이동 뒤 OWNER 권한이 남지 않는다", async ({ page, context }, testInfo) => {
+  const grantHint = "권한을 발급하려면 먼저 클럽을 선택하세요.";
+  const role = (tab: Page) => tab.locator(".admin-shell__role-badge");
+  const supportTitle = (tab: Page) => tab.getByRole("heading", { name: "지원 권한", level: 1, exact: true });
+  const menuLink = (name: string) => page.getByRole("navigation", { name: "플랫폼 관리 메뉴" })
+    .getByRole("link", { name, exact: true });
+
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await loginAsOwner(page);
+  await page.goto("/admin/support");
+  await expect(supportTitle(page)).toBeVisible();
+  await expect(role(page)).toHaveText("소유자");
+  // Only an OWNER can issue support access, so only an OWNER sees this step.
+  await expect(page.getByText(grantHint, { exact: true })).toBeVisible();
+
+  // Tabs of one context share the session cookie. The new tab proves that the account has changed.
+  const otherTab = await context.newPage();
+  await loginAsOperator(otherTab, new URL(page.url()).origin);
+  await otherTab.goto("/admin/support");
+  await expect(supportTitle(otherTab)).toBeVisible();
+  await expect(role(otherTab)).toHaveText("운영자");
+  await expect(otherTab.getByText(grantHint, { exact: true })).toHaveCount(0);
+
+  await page.bringToFront();
+  await menuLink("클럽 목록").click();
+  await expect(menuLink("클럽 목록")).toHaveAttribute("aria-current", "page");
+  await expect(supportTitle(page)).toHaveCount(0);
+
+  // Retrying assertions would miss a short flash of the old role, so record every render of the returned page.
+  await page.evaluate((hint) => {
+    const views: string[] = [];
+    (window as Window & { ownerViews?: string[] }).ownerViews = views;
+    new MutationObserver(() => {
+      if (!document.getElementById("admin-support-title")) return;
+      if (document.querySelector(".admin-shell__role-badge")?.textContent === "소유자") views.push("role");
+      if (document.querySelector(".admin-support-workbench")?.textContent?.includes(hint)) views.push("grant");
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }, grantHint);
+
+  await menuLink("지원 권한").click();
+  await expect(supportTitle(page)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("admin-switched.png") });
+
+  await expect(role(page)).toHaveText("운영자");
+  await expect(page.getByRole("heading", { name: "지원 대상 검색" })).toBeVisible();
+  await expect(page.getByText(grantHint, { exact: true })).toHaveCount(0);
+  // The record is lost if the document reloads, so this also proves that the menu stayed inside the SPA.
+  expect(await page.evaluate(() => (window as Window & { ownerViews?: string[] }).ownerViews)).toEqual([]);
+});
+
 for (const width of [320, 1360]) {
-  test(`마감 상세에서 원래 필터와 선택한 업무로 돌아온다 (${width}px)`, async ({ page }, testInfo) => {
-    test.setTimeout(65_000);
+  test(`마감 상세에서 원래 필터와 선택한 업무로 돌아온다 (${width}px)`, async ({ page, browser }, testInfo) => {
+    test.setTimeout(90_000);
     page.setDefaultTimeout(8000);
     const mobile = width === 320;
+    const viewport = { width, height: mobile ? 740 : 900 };
     const clubs = [syntheticClub("봄날 독서회"), syntheticClub("겨울 독서회")];
     const queue = page.getByRole("region", { name: "처리할 일 목록" });
     const inspector = page.getByRole("region", { name: "처리할 일 상세" });
     const closingScope = page.getByRole("button", { name: "회차 마감", exact: true });
     const row = (club: Club) => queue.getByRole("button").filter({ hasText: club.name });
+    // The receiving operator shares no session, cache or history with the sender.
+    const receiverContext = await browser.newContext({ viewport });
 
     try {
       seed(clubs);
-      await page.setViewportSize({ width, height: mobile ? 740 : 900 });
+      await captureCopiedText(page);
+      await page.setViewportSize(viewport);
       await loginAsOwner(page);
+      const { origin } = new URL(page.url());
+      const receiver = await receiverContext.newPage();
+      receiver.setDefaultTimeout(8000);
+      await loginAsOperator(receiver, origin);
+      const received = receiver.getByRole("region", { name: "처리할 일 상세" });
 
       for (const [index, club] of clubs.entries()) {
         const other = clubs[1 - index];
@@ -225,6 +360,43 @@ for (const width of [320, 1360]) {
         await expectNoOverflow(page, width);
         await page.screenshot({ path: testInfo.outputPath(`return-${width}-${index + 1}.png`) });
 
+        // Reach the copy button with Tab from the control before it, once the detail read enables that control.
+        const beforeCopy = inspector.getByRole("button", { name: "해결 확인" });
+        const copy = inspector.getByRole("button", { name: "업무 링크 복사" });
+        await expect(beforeCopy).toBeEnabled();
+        await beforeCopy.focus();
+        await page.keyboard.press("Tab");
+        await expect(copy).toBeFocused();
+        await page.keyboard.press("Enter");
+        const copiedNotice = inspector.getByText("복사했습니다.", { exact: true });
+        await expect(copiedNotice).toBeVisible();
+        const link = `${origin}/admin/today?case=${caseId}`;
+        // The whole address is compared, so no list condition of the sender can remain in it.
+        expect(await page.evaluate(() => (window as CopiedWindow).copiedTexts)).toEqual([link]);
+        expect(params(page.url())).toEqual(selected);
+        await expectUsable(copy);
+        await expect(copiedNotice).toBeInViewport({ ratio: 1 });
+        await expectNoOverflow(page, width);
+        if (index === 0) await page.screenshot({ path: testInfo.outputPath(`link-copied-${width}.png`) });
+
+        await receiver.goto(link);
+        const receivedTitle = received.getByRole("heading", { name: title });
+        const receivedClub = received.getByRole("link", { name: club.name });
+        await expect(receivedTitle).toBeVisible();
+        await expect(receivedClub).toHaveAttribute("href", "/admin/clubs/" + club.id);
+        await expect(received.getByText(selected.case, { exact: true })).toBeVisible();
+        await expect(received).not.toContainText(other.name);
+        const receivedOpen = received.getByRole("link", { name: "마감 운영에서 확인" });
+        expect(params((await receivedOpen.getAttribute("href"))!).closingSession).toBe(club.sessionId);
+        // The operator can take over the case. This test only opens it and changes nothing.
+        await expect(received.getByRole("button", { name: "확인 처리" })).toBeEnabled();
+        expect(receiver.url()).toBe(link);
+        await expectNoOverflow(receiver, width);
+        await receivedTitle.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+        await expect(receivedTitle).toBeInViewport({ ratio: 1 });
+        await expect(receivedClub).toBeInViewport({ ratio: 1 });
+        if (index === 0) await receiver.screenshot({ path: testInfo.outputPath(`link-opened-${width}.png`) });
+
         // The mobile detail covers the list and its filters.
         if (mobile) await page.getByRole("button", { name: "목록으로" }).click();
         await expect(closingScope).toHaveAttribute("aria-pressed", "true");
@@ -232,6 +404,7 @@ for (const width of [320, 1360]) {
         await expect(row(other)).toHaveAttribute("aria-pressed", "false");
       }
     } finally {
+      await receiverContext.close().catch(() => undefined);
       // Leave the app so that its polling stops before the rows are removed.
       await page.goto("about:blank").catch(() => undefined);
       cleanup(clubs);

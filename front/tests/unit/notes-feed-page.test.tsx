@@ -437,6 +437,19 @@ describe("NotesFeedPage", () => {
     });
   });
 
+  it("does not navigate again when the active notes filter is clicked", async () => {
+    const user = userEvent.setup();
+    const onFilterChange = vi.fn();
+    renderNotesFeedPage({ initialFilter: "questions", onFilterChange });
+    const filters = within(screen.getByLabelText("클럽 노트 필터"));
+
+    await user.click(filters.getByRole("button", { name: "질문 4" }));
+    expect(onFilterChange).not.toHaveBeenCalled();
+
+    await user.click(filters.getByRole("button", { name: "전체 12" }));
+    expect(onFilterChange).toHaveBeenCalledExactlyOnceWith("all");
+  });
+
   it("appends selected-session feed items when 더 보기 is clicked", async () => {
     const user = userEvent.setup();
     const nextItem: NoteFeedItem = {
