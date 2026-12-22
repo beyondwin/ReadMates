@@ -81,7 +81,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(17)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(26)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -93,7 +93,7 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("59")
+            assertThat(latestVersion).isEqualTo("68")
             assertPreparationSchema(upgradeJdbc)
             assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
             assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()
@@ -284,7 +284,7 @@ class MySqlFlywayMigrationTest(
                 ),
             )
             assertThat(checkConstraintClause(upgradeJdbc, "sessions_access_scope_check"))
-                .contains("HOST_ONLY", "GUEST_READABLE")
+                .contains("HOST_ONLY", "GUEST_READABLE", "MEMBER_ONLY")
             assertThat(checkConstraintClause(upgradeJdbc, "public_session_publications_site_visibility_check"))
                 .contains("HIDDEN", "PUBLIC_RECORD")
             assertEquals(
@@ -373,7 +373,7 @@ class MySqlFlywayMigrationTest(
                     .load()
                     .migrate()
 
-            assertThat(upgradeResult.migrationsExecuted).isEqualTo(15)
+            assertThat(upgradeResult.migrationsExecuted).isEqualTo(24)
             val latestVersion =
                 upgradeJdbc.queryForObject(
                     """
@@ -385,7 +385,7 @@ class MySqlFlywayMigrationTest(
                     """.trimIndent(),
                     String::class.java,
                 )
-            assertThat(latestVersion).isEqualTo("59")
+            assertThat(latestVersion).isEqualTo("68")
             assertPreparationSchema(upgradeJdbc)
             assertThat(upgradeJdbc.queryForObject("select count(*) from clubs where directory_consent", Int::class.java)).isZero()
             assertThat(upgradeJdbc.queryForObject("select count(*) from reading_passages", Int::class.java)).isZero()

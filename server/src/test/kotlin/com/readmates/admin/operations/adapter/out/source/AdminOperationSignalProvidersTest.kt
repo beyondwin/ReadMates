@@ -25,20 +25,7 @@ import com.readmates.club.application.port.`in`.ListPlatformAdminClubsUseCase
 import com.readmates.club.domain.ClubPublicVisibility
 import com.readmates.club.domain.ClubStatus
 import com.readmates.club.domain.PlatformAdminRole
-import com.readmates.notification.application.model.AdminNotificationDelivery
-import com.readmates.notification.application.model.AdminNotificationFailureCluster
-import com.readmates.notification.application.model.AdminNotificationFilter
-import com.readmates.notification.application.model.AdminNotificationOperationsSnapshot
-import com.readmates.notification.application.model.AdminNotificationOutboxEvent
-import com.readmates.notification.application.model.AdminNotificationRelaySummary
-import com.readmates.notification.application.model.AdminNotificationReplayConfirmCommand
-import com.readmates.notification.application.model.AdminNotificationReplayConfirmResult
-import com.readmates.notification.application.model.AdminNotificationReplayPreview
-import com.readmates.notification.application.model.AdminNotificationReplayPreviewRequest
-import com.readmates.notification.application.model.AdminNotificationStatusSummary
-import com.readmates.notification.application.port.`in`.ManageAdminNotificationOperationsUseCase
-import com.readmates.shared.paging.CursorPage
-import com.readmates.shared.paging.PageRequest
+import com.readmates.notification.application.model.AdminNotificationIssue
 import com.readmates.shared.security.CurrentPlatformAdmin
 import com.readmates.shared.security.PlatformActor
 import com.readmates.shared.security.toPlatformActor
@@ -51,7 +38,6 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import com.readmates.notification.application.model.AdminNotificationClubHealth as NotificationClubHealth
 
 class AdminOperationSignalProvidersTest {
     private val observedAt = OffsetDateTime.parse("2026-08-04T10:15:30Z")
@@ -143,54 +129,34 @@ class AdminOperationSignalProvidersTest {
     }
 
     @Test
-    fun `notification maps club delivery failures and aggregate platform backlog safely`() {
-        val failedClub = notificationClub(index = 1, failed = 3, dead = 2)
-        val healthyClub = notificationClub(index = 2)
-        val snapshot = notificationSnapshot(clubHealth = listOf(failedClub, healthyClub))
-        val provider = NotificationOperationSignalProvider(FakeNotificationOperationsUseCase(snapshot))
-
+    fun `delivery issues beyond the summary belong only to the affected clubs`() {
+        val clubs = (1..26).map { AdminNotificationIssue(indexedUuid(it), 1, false) }
+        val provider = NotificationOperationSignalProvider({ clubs }, clock)
         val batch = provider.collect(admin)
-
-        assertThat(batch.status).isEqualTo(AdminOperationSourceStatus.AVAILABLE)
+        assertThat(batch.signals).hasSize(26)
         assertThat(batch.authoritative).isTrue()
-        assertThat(batch.signals.map { it.sourceKey to it.summaryCode }).containsExactly(
-            "NOTIFICATION:CLUB:${failedClub.clubId}" to "NOTIFICATION_DELIVERY_FAILURE",
-            "NOTIFICATION:PLATFORM_BACKLOG" to "NOTIFICATION_PLATFORM_BACKLOG",
-        )
-        assertThat(batch.signals.map { it.severity }).containsExactly(
-            AdminOperationSeverity.CRITICAL,
-            AdminOperationSeverity.CRITICAL,
-        )
-        assertThat(batch.signals.map { it.impactCount }).containsExactly(5, 9)
-        assertThat(batch.signals.map { it.detailHref }).containsExactly(
-            "/admin/notifications?clubId=${failedClub.clubId}",
-            "/admin/notifications?focus=outbox_backlog",
-        )
-        assertSafeProjection(batch.signals.flatMap { listOf(it.sourceKey, it.summaryCode, it.detailHref) })
-        assertThat(provider.verify(admin, "NOTIFICATION:CLUB:${failedClub.clubId}"))
+        assertThat(batch.signals.sumOf { it.impactCount }).isEqualTo(26)
+        assertThat(provider.verify(admin, "NOTIFICATION:CLUB:${clubs.last().clubId}"))
             .isEqualTo(AdminOperationSignalVerification.ACTIVE)
-        assertThat(provider.verify(admin, "NOTIFICATION:CLUB:${healthyClub.clubId}"))
-            .isEqualTo(AdminOperationSignalVerification.ABSENT)
-        assertThat(provider.verify(admin, "NOTIFICATION:PLATFORM_BACKLOG"))
-            .isEqualTo(AdminOperationSignalVerification.ACTIVE)
+        assertThat(provider.verify(admin, "NOTIFICATION:PLATFORM_BACKLOG")).isEqualTo(AdminOperationSignalVerification.ABSENT)
+        assertThat(provider.verify(admin, "NOTIFICATION:CLUB:${UUID.randomUUID()}")).isEqualTo(AdminOperationSignalVerification.ABSENT)
     }
 
     @Test
-    fun `notification full size club health never proves a missing club absent but aggregate backlog remains exact`() {
-        val clubs = (1..NOTIFICATION_PAGE_LIMIT).map { notificationClub(index = it) }
-        val provider =
-            NotificationOperationSignalProvider(
-                FakeNotificationOperationsUseCase(notificationSnapshot(clubHealth = clubs)),
-            )
-
+    fun `publication backlog and delivery failures have independent targets and severity`() {
+        val club = indexedUuid(1)
+        val issues = listOf(AdminNotificationIssue(club, 5, true), AdminNotificationIssue(null, 4, false))
+        val provider = NotificationOperationSignalProvider({ issues }, clock)
         val batch = provider.collect(admin)
-
-        assertThat(batch.status).isEqualTo(AdminOperationSourceStatus.PARTIAL)
-        assertThat(batch.authoritative).isFalse()
-        assertThat(provider.verify(admin, "NOTIFICATION:CLUB:${UUID.randomUUID()}"))
-            .isEqualTo(AdminOperationSignalVerification.UNAVAILABLE)
-        assertThat(provider.verify(admin, "NOTIFICATION:PLATFORM_BACKLOG"))
-            .isEqualTo(AdminOperationSignalVerification.ACTIVE)
+        assertThat(batch.status).isEqualTo(AdminOperationSourceStatus.AVAILABLE)
+        assertThat(batch.signals.map { it.severity }).containsExactly(AdminOperationSeverity.CRITICAL, AdminOperationSeverity.WARNING)
+        assertThat(batch.signals.map { it.impactCount }).containsExactly(5, 4)
+        assertThat(batch.signals.map { it.detailHref }).containsExactly(
+            "/admin/notifications?clubId=$club",
+            "/admin/notifications?focus=outbox_backlog",
+        )
+        assertThat(provider.verify(admin, "NOTIFICATION:PLATFORM_BACKLOG")).isEqualTo(AdminOperationSignalVerification.ACTIVE)
+        assertSafeProjection(batch.signals.flatMap { listOf(it.sourceKey, it.summaryCode, it.detailHref) })
     }
 
     @Test
@@ -302,16 +268,20 @@ class AdminOperationSignalProvidersTest {
     }
 
     @Test
-    fun `closing risk full size result never proves a missing session absent`() {
-        val risks = (1..CLOSING_RISK_PAGE_LIMIT).map { closingRisk(index = it) }
+    fun `closing risk collection and verification include rows outside the summary`() {
+        val risks = (1..26).map { closingRisk(index = it) }
         val provider = ClosingRiskOperationSignalProvider(FakeClosingRisksUseCase(closingSnapshot(risks)))
-
         val batch = provider.collect(admin)
-
-        assertThat(batch.status).isEqualTo(AdminOperationSourceStatus.PARTIAL)
-        assertThat(batch.authoritative).isFalse()
-        assertThat(provider.verify(admin, "CLOSING_RISK:${UUID.randomUUID()}"))
-            .isEqualTo(AdminOperationSignalVerification.UNAVAILABLE)
+        assertThat(batch.status).isEqualTo(AdminOperationSourceStatus.AVAILABLE)
+        assertThat(batch.authoritative).isTrue()
+        assertThat(batch.signals).hasSize(26)
+        assertThat(provider.verify(admin, "CLOSING_RISK:${risks.last().sessionId}")).isEqualTo(AdminOperationSignalVerification.ACTIVE)
+        assertThat(provider.verify(admin, "CLOSING_RISK:${UUID.randomUUID()}")).isEqualTo(AdminOperationSignalVerification.UNAVAILABLE)
+        val cleared = UUID.randomUUID()
+        val snapshot = closingSnapshot(emptyList()).copy(clearedSessionIds = setOf(cleared))
+        val healthy = ClosingRiskOperationSignalProvider(FakeClosingRisksUseCase(snapshot))
+        assertThat(healthy.verify(admin, "CLOSING_RISK:$cleared")).isEqualTo(AdminOperationSignalVerification.ABSENT)
+        assertThat(healthy.collect(admin).clearedSourceKeys).containsExactly("CLOSING_RISK:$cleared")
     }
 
     private fun assertSafeProjection(values: List<String>) {
@@ -349,59 +319,6 @@ class AdminOperationSignalProvidersTest {
         aiFailureCount = 0,
         firstHostOnboardingState = firstHostOnboardingState,
     )
-
-    private fun notificationClub(
-        index: Int,
-        failed: Int = 0,
-        dead: Int = 0,
-    ) = NotificationClubHealth(
-        clubId = indexedUuid(index),
-        slug = "club-$index",
-        name = "club $index $PRIVATE_CONTACT_SENTINEL",
-        pending = 0,
-        failed = failed,
-        dead = dead,
-        lastSuccessAt = observedAt.minusHours(1),
-    )
-
-    private fun notificationSnapshot(clubHealth: List<NotificationClubHealth>) =
-        AdminNotificationOperationsSnapshot(
-            generatedAt = observedAt,
-            outboxSummary =
-                AdminNotificationStatusSummary(
-                    pending = 0,
-                    active = 0,
-                    failed = 1,
-                    dead = 1,
-                    sentOrPublishedLast24h = 4,
-                ),
-            deliverySummary =
-                AdminNotificationStatusSummary(
-                    pending = 0,
-                    active = 0,
-                    failed = 2,
-                    dead = 1,
-                    sentOrPublishedLast24h = 5,
-                ),
-            relaySummary =
-                AdminNotificationRelaySummary(
-                    publishing = 0,
-                    sending = 0,
-                    stalePublishing = 2,
-                    staleSending = 2,
-                ),
-            failureClusters =
-                listOf(
-                    AdminNotificationFailureCluster(
-                        safeErrorCode = PRIVATE_PROVIDER_SENTINEL,
-                        status = "FAILED",
-                        count = 5,
-                        latestAt = observedAt,
-                    ),
-                ),
-            clubHealth = clubHealth,
-            recentManualDispatches = emptyList(),
-        )
 
     private fun aiJob(
         index: Int,
@@ -458,8 +375,6 @@ class AdminOperationSignalProvidersTest {
 
     private companion object {
         const val CLUB_PAGE_LIMIT = 100
-        const val NOTIFICATION_PAGE_LIMIT = 25
-        const val CLOSING_RISK_PAGE_LIMIT = 25
         const val PRIVATE_HOST_SENTINEL = "PRIVATE_HOST_SENTINEL"
         const val PRIVATE_CONTACT_SENTINEL = "PRIVATE_CONTACT_SENTINEL"
         const val PRIVATE_PROVIDER_SENTINEL = "PRIVATE_PROVIDER_SENTINEL"
@@ -481,40 +396,6 @@ private class FakeListPlatformAdminClubsUseCase(
         error?.let { throw it }
         return PlatformAdminClubList(items)
     }
-}
-
-private class FakeNotificationOperationsUseCase(
-    private val value: AdminNotificationOperationsSnapshot,
-) : ManageAdminNotificationOperationsUseCase {
-    override fun snapshot(admin: CurrentPlatformAdmin): AdminNotificationOperationsSnapshot = value
-
-    override fun listEvents(
-        admin: CurrentPlatformAdmin,
-        filter: AdminNotificationFilter,
-        pageRequest: PageRequest,
-    ): CursorPage<AdminNotificationOutboxEvent> = error("not used")
-
-    override fun listDeliveries(
-        admin: CurrentPlatformAdmin,
-        filter: AdminNotificationFilter,
-        pageRequest: PageRequest,
-    ): CursorPage<AdminNotificationDelivery> = error("not used")
-
-    override fun previewReplay(
-        admin: CurrentPlatformAdmin,
-        request: AdminNotificationReplayPreviewRequest,
-    ): AdminNotificationReplayPreview = error("not used")
-
-    override fun replayOutcome(
-        admin: CurrentPlatformAdmin,
-        previewId: UUID,
-        clubId: UUID?,
-    ): Nothing = error("Unexpected replay outcome")
-
-    override fun confirmReplay(
-        admin: CurrentPlatformAdmin,
-        command: AdminNotificationReplayConfirmCommand,
-    ): AdminNotificationReplayConfirmResult = error("not used")
 }
 
 private class FakeListAiOpsJobsUseCase(
@@ -551,8 +432,13 @@ private class FakeClosingRisksUseCase(
 ) : ListAdminTodayClosingRisksUseCase {
     val observedAdmins = mutableListOf<PlatformActor>()
 
-    override fun todayClosingRisks(admin: PlatformActor): AdminTodayClosingRiskSnapshot {
+    override fun todayClosingRisks(admin: PlatformActor): AdminTodayClosingRiskSnapshot = error("unexpected summary")
+
+    override fun operationClosingRisks(
+        admin: PlatformActor,
+        sessionIds: Set<UUID>?,
+    ): AdminTodayClosingRiskSnapshot {
         observedAdmins += admin
-        return value
+        return value.copy(items = value.items.filter { sessionIds == null || it.sessionId in sessionIds })
     }
 }

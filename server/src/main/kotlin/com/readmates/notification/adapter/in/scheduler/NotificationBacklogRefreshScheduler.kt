@@ -2,15 +2,14 @@
 
 package com.readmates.notification.adapter.`in`.scheduler
 
-import com.readmates.notification.application.config.NotificationRuntimeProperties
 import com.readmates.notification.application.port.`in`.RefreshNotificationBacklogUseCase
 import com.readmates.notification.application.port.out.NotificationBacklogObservationPort
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 @Component
-@ConditionalOnBean(NotificationRuntimeProperties.Worker::class)
+@ConditionalOnProperty(prefix = "readmates.notifications.worker", name = ["enabled"], havingValue = "true", matchIfMissing = true)
 class NotificationBacklogRefreshScheduler(
     private val refreshUseCase: RefreshNotificationBacklogUseCase,
     private val observationPort: NotificationBacklogObservationPort,

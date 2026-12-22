@@ -57,7 +57,6 @@ import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfigu
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.kafka.annotation.EnableKafka
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry
 import org.springframework.kafka.core.ConsumerFactory
 import org.springframework.kafka.core.KafkaTemplate
@@ -524,7 +523,6 @@ class NotificationKafkaPipelineIntegrationTest(
         String(requireNotNull(headers().lastHeader(name)).value(), UTF_8)
 
     @SpringBootConfiguration
-    @EnableKafka
     @ImportAutoConfiguration(
         DataSourceAutoConfiguration::class,
         JdbcTemplateAutoConfiguration::class,
@@ -582,6 +580,7 @@ class NotificationKafkaPipelineIntegrationTest(
 
         @Bean
         fun notificationDispatchService(
+            runtimeProperties: NotificationRuntimeProperties,
             adapter: JdbcNotificationDeliveryAdapter,
             deliveryEngine: NotificationDeliveryEngine,
             transactionalOperations: NotificationDeliveryTransactionalOperations,
@@ -590,6 +589,7 @@ class NotificationKafkaPipelineIntegrationTest(
                 deliveryStatusPort = adapter,
                 deliveryEngine = deliveryEngine,
                 transactionalOps = transactionalOperations,
+                runtimeProperties = runtimeProperties,
                 meterRegistry = SimpleMeterRegistry(),
             )
 

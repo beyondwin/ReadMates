@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.net.URI
 import java.time.LocalDate
+import java.util.UUID
 
 data class HostSessionRequest(
     @field:NotBlank val title: String,
@@ -22,6 +23,7 @@ data class HostSessionRequest(
     @field:Size(max = 255) val locationLabel: String? = null,
     @field:Size(max = 1000) val meetingUrl: String? = null,
     @field:Size(max = 255) val meetingPasscode: String? = null,
+    val sourcePollId: UUID? = null,
 ) {
     @AssertTrue(message = "date must be a valid ISO calendar date")
     fun isValidCalendarDate(): Boolean =
@@ -71,6 +73,7 @@ data class HostSessionRequest(
             locationLabel = locationLabel,
             meetingUrl = meetingUrl,
             meetingPasscode = meetingPasscode,
+            sourcePollId = sourcePollId,
         )
 }
 

@@ -9,10 +9,13 @@ import com.readmates.club.application.port.`in`.GetAdminClubOperationsUseCase
 import com.readmates.club.application.port.`in`.ListAdminTodayClosingRisksUseCase
 import com.readmates.shared.security.CurrentPlatformAdmin
 import com.readmates.shared.security.toPlatformActor
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 @RestController
@@ -36,10 +39,21 @@ class PlatformAdminTodayClosingRisksController(
     private val listAdminTodayClosingRisksUseCase: ListAdminTodayClosingRisksUseCase,
 ) {
     @GetMapping("/closing-risks")
-    fun closingRisks(admin: CurrentPlatformAdmin): AdminTodayClosingRiskSnapshotResponse =
+    fun closingRisks(
+        admin: CurrentPlatformAdmin,
+        @RequestParam(name = "sessionId", required = false) sessionIds: List<UUID?>?,
+    ): AdminTodayClosingRiskSnapshotResponse =
         AdminTodayClosingRiskSnapshotResponse.from(
-            listAdminTodayClosingRisksUseCase.todayClosingRisks(admin.toPlatformActor()),
+            when {
+                sessionIds == null -> listAdminTodayClosingRisksUseCase.todayClosingRisks(admin.toPlatformActor())
+                sessionIds.size !in 1..MAX_TARGETS || null in sessionIds -> throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+                else -> listAdminTodayClosingRisksUseCase.operationClosingRisks(admin.toPlatformActor(), sessionIds.filterNotNull().toSet())
+            },
         )
+
+    private companion object {
+        const val MAX_TARGETS = 25
+    }
 }
 
 data class AdminClubOperationsSnapshotResponse(

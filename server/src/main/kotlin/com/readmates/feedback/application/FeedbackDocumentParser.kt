@@ -344,3 +344,12 @@ class FeedbackDocumentParser {
         private val PROBLEM_PATTERN = Regex("^#####\\s+\\d+\\.\\s+(.+)$")
     }
 }
+
+/** Match the member document reader without exposing parsed comments to operations. */
+internal fun FeedbackDocumentParser.isReadable(source: String): Boolean =
+    try {
+        parse(source)
+        true
+    } catch (_: FeedbackDocumentException) {
+        false
+    }

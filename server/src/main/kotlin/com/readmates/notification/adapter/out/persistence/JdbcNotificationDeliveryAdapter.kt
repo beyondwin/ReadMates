@@ -10,18 +10,25 @@ import com.readmates.notification.application.model.HostNotificationSummary
 import com.readmates.notification.application.model.NotificationDeliveryBacklog
 import com.readmates.notification.application.model.NotificationDeliveryItem
 import com.readmates.notification.application.model.NotificationEventMessage
+import com.readmates.notification.application.model.RecordDeliveryReceipt
+import com.readmates.notification.application.model.RecordDeliveryRecovery
 import com.readmates.notification.application.port.out.HostNotificationDeliveryLedgerPort
 import com.readmates.notification.application.port.out.NotificationDeliveryBacklogPort
 import com.readmates.notification.application.port.out.NotificationDeliveryClaimPort
 import com.readmates.notification.application.port.out.NotificationDeliveryPlanningPort
 import com.readmates.notification.application.port.out.NotificationDeliveryStatusPort
+import com.readmates.notification.application.port.out.RecordDeliveryRecoveryPort
 import com.readmates.notification.domain.NotificationChannel
 import com.readmates.notification.domain.NotificationDeliveryStatus
+import com.readmates.shared.db.dbString
+import com.readmates.shared.db.toUtcLocalDateTime
 import com.readmates.shared.paging.CursorPage
 import com.readmates.shared.paging.PageRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.ObjectMapper
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -33,10 +40,13 @@ class JdbcNotificationDeliveryAdapter(
     @Value("\${readmates.app-base-url:http://localhost:3000}") appBaseUrl: String,
     runtimeProperties: NotificationRuntimeProperties,
 ) : NotificationDeliveryPlanningPort,
+    RecordDeliveryRecoveryPort,
     NotificationDeliveryClaimPort,
     NotificationDeliveryStatusPort,
     NotificationDeliveryBacklogPort,
     HostNotificationDeliveryLedgerPort {
+    private val recovery = RecordDeliveryRestoration(jdbcTemplate, runtimeProperties)
+    private val leaseMicros = runtimeProperties.worker.claimLeaseMicroseconds
     private val rowMappers = NotificationDeliveryRowMappers(objectMapper, appBaseUrl)
     private val backlogQueries = NotificationDeliveryBacklogQueries()
     private val ledgerQueries = HostNotificationLedgerQueries(rowMappers, backlogQueries)
@@ -50,6 +60,13 @@ class JdbcNotificationDeliveryAdapter(
 
     override fun persistPlannedDeliveries(message: NotificationEventMessage): List<NotificationDeliveryItem> =
         planningOperations.persistPlannedDeliveries(jdbcTemplate, message)
+
+    override fun restore(command: RecordDeliveryRecovery): RecordDeliveryReceipt? = recovery.restore(command, planningOperations)
+
+    override fun auditRecovery(
+        actor: UUID,
+        command: RecordDeliveryRecovery,
+    ) = recovery.audit(actor, command)
 
     override fun claimEmailDelivery(id: UUID): ClaimedNotificationDeliveryItem? = claimOperations.claimEmailDelivery(jdbcTemplate, id)
 
@@ -67,6 +84,26 @@ class JdbcNotificationDeliveryAdapter(
     ): ClaimedNotificationDeliveryItem? = claimOperations.claimHostEmailDelivery(jdbcTemplate, clubId, id)
 
     override fun findDeliveryStatus(id: UUID): NotificationDeliveryStatus? = statusOperations.findDeliveryStatus(jdbcTemplate, id)
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    override fun beginSmtpAttempt(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+        attemptId: UUID,
+    ): Boolean =
+        jdbcTemplate.update(
+            """
+            update notification_deliveries
+            set smtp_lease_at = locked_at, smtp_attempt_id = ?, smtp_decision = null, smtp_review_id = null, updated_at = utc_timestamp(6)
+            where id = ? and channel = 'EMAIL' and status = 'SENDING'
+              and locked_at = ? and smtp_lease_at is null
+              and not ($NOTIFICATION_CLAIM_LEASE_EXPIRED_PREDICATE)
+            """.trimIndent(),
+            attemptId.dbString(),
+            id.dbString(),
+            lockedAt.toUtcLocalDateTime(),
+            -leaseMicros,
+        ) == 1
 
     override fun markDeliverySent(
         id: UUID,

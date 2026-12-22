@@ -2,6 +2,7 @@ package com.readmates.session.adapter.`in`.web
 
 import com.readmates.session.application.HostSessionListQuery
 import com.readmates.session.application.InvalidHostSessionCursorException
+import com.readmates.session.application.model.BookPollConflict
 import com.readmates.session.application.model.HostSessionIdCommand
 import com.readmates.session.application.model.PublicationReview
 import com.readmates.session.application.model.UpdateHostSessionCommand
@@ -12,12 +13,14 @@ import com.readmates.session.application.port.`in`.HostSessionQueryUseCase
 import com.readmates.session.domain.SessionAccessScope
 import com.readmates.sessionrecord.application.model.SessionRecordStatus
 import com.readmates.sessionrecord.application.model.SessionRecordVisibility
+import com.readmates.shared.adapter.`in`.web.apiErrorResponse
 import com.readmates.shared.paging.CursorCodec
 import com.readmates.shared.paging.PageRequest
 import com.readmates.shared.security.CurrentMember
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -81,6 +84,9 @@ class HostSessionController(
     private val hostSessionQueryUseCase: HostSessionQueryUseCase,
     private val hostSessionDraftUseCase: HostSessionDraftUseCase,
 ) {
+    @ExceptionHandler(BookPollConflict::class)
+    fun pollConflict() = apiErrorResponse(HttpStatus.CONFLICT, "BOOK_POLL_CHANGED", "투표 결과와 연결된 모임을 확인해 주세요.")
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(

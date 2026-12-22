@@ -17,6 +17,12 @@ object ManualNotificationContentRevision {
         return snapshotSha256
     }
 
+    fun feedbackDispatch(
+        sessionId: UUID,
+        documentVersion: Int?,
+        recordRevision: String?,
+    ): String? = recordRevision?.let(::sessionRecord) ?: documentVersion?.let { feedbackDocument(sessionId, it) }
+
     fun feedbackDocument(
         sessionId: UUID,
         documentVersion: Int,

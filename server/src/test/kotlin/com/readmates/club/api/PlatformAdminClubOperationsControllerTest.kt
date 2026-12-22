@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 private const val ADMIN_TODAY_CLOSING_RISK_CLUB_ID = "00000000-0000-0000-0000-0000000ca001"
@@ -148,6 +149,180 @@ class PlatformAdminClubOperationsControllerTest(
         assertThat(item.get("hostClosingHref").asText())
             .isEqualTo("/clubs/admin-today-closing-risk/app/host/sessions/$ADMIN_TODAY_CLOSING_RISK_SESSION_ID/closing")
         assertThat(body).doesNotContain("RAW_ADMIN_TODAY_PRIVATE_FEEDBACK")
+    }
+
+    @Test
+    @Transactional
+    fun `suspension evidence spans batches and does not classify a missing meeting`() {
+        seedAdminTodayClosingRisk()
+        val support = sessionCookieForUser(SUPPORT_USER_ID)
+        val club = ADMIN_TODAY_CLOSING_RISK_CLUB_ID
+        jdbcTemplate.update("update clubs set status = 'SUSPENDED' where id = ?", club)
+        val ids = List(202) { UUID.randomUUID().toString() }
+        jdbcTemplate.batchUpdate(
+            """
+            insert into sessions (id, club_id, number, title, book_title, book_author, session_date, start_time, end_time,
+              question_deadline_at, location_label, state, visibility)
+            values (?, ?, ?, 'Read', 'Title', 'Author', '2026-06-20', '19:30:00', '21:30:00',
+              '2026-06-20 12:00:00', 'Online', 'CLOSED', 'MEMBER')
+            """.trimIndent(),
+            ids.dropLast(1).mapIndexed { index, id -> arrayOf<Any>(id, club, index + 1000) },
+        )
+        jdbcTemplate.batchUpdate(
+            """
+            insert into admin_operation_cases (id, source_type, source_key, club_id, state, severity, safe_summary_code,
+              first_observed_at, last_observed_at, detail_href)
+            values (?, 'CLOSING_RISK', ?, ?, 'OPEN', 'WARNING', 'SESSION_CLOSING_BLOCKED',
+              '2026-06-21', '2026-06-21', '/admin/clubs')
+            """.trimIndent(),
+            ids.map { arrayOf<Any>(UUID.randomUUID().toString(), "CLOSING_RISK:$it", club) },
+        )
+        mockMvc.get("/api/admin/operations/cases?source=CLOSING_RISK") { cookie(support) }.andExpect { status { isOk() } }
+        val reasons =
+            jdbcTemplate.queryForList(
+                "select resolution_code from admin_operation_cases where club_id=? and source_type='CLOSING_RISK' order by source_key",
+                String::class.java,
+                club,
+            )
+        assertThat(reasons).hasSize(202)
+        assertThat(reasons.count { it == "CLOSING_CLUB_SUSPENDED" }).isEqualTo(201)
+        assertThat(reasons.count { it == "CLOSING_OUT_OF_SCOPE" }).isOne()
+    }
+
+    @Test
+    @Transactional
+    fun `suspended club leaves scope without claiming completion and returns to the same case`() {
+        seedAdminTodayClosingRisk()
+        val support = sessionCookieForUser(SUPPORT_USER_ID)
+        val club = ADMIN_TODAY_CLOSING_RISK_CLUB_ID
+        val path = "/api/admin/operations/cases"
+
+        fun refresh() {
+            mockMvc.get("$path?source=CLOSING_RISK") { cookie(support) }.andExpect { status { isOk() } }
+        }
+
+        refresh()
+        val id =
+            jdbcTemplate.queryForObject(
+                "select id from admin_operation_cases where club_id = ? and source_type = 'CLOSING_RISK'",
+                String::class.java,
+                club,
+            )
+        mockMvc.get("$path/$id") { cookie(support) }.andExpect {
+            jsonPath("$.item.closingSessionNumber") { value(41) }
+        }
+        jdbcTemplate.update("update clubs set status = 'SUSPENDED' where id = ?", club)
+        jdbcTemplate.update("update sessions set number=42 where club_id = ?", club)
+        refresh()
+        refresh()
+        mockMvc.get("$path/$id") { cookie(support) }.andExpect {
+            status { isOk() }
+            jsonPath("$.item.state") { value("RESOLVED") }
+            jsonPath("$.item.outOfScope") { value(true) }
+            jsonPath("$.item.clubSuspendedAtExclusion") { value(true) }
+            jsonPath("$.item.closingSessionNumber") { value(41) }
+            jsonPath("$.history.length()") { value(2) }
+            jsonPath("$.history[0].reasonCode") { value("CLOSING_CLUB_SUSPENDED") }
+        }
+        jdbcTemplate.update("update clubs set status = 'ACTIVE' where id = ?", club)
+        refresh()
+        mockMvc.get("$path/$id") { cookie(support) }.andExpect {
+            status { isOk() }
+            jsonPath("$.item.state") { value("OPEN") }
+            jsonPath("$.item.outOfScope") { value(false) }
+            jsonPath("$.item.clubSuspendedAtExclusion") { value(false) }
+            jsonPath("$.item.closingSessionNumber") { value(42) }
+            jsonPath("$.item.reopenCount") { value(1) }
+            jsonPath("$.history[0].reasonCode") { value("SIGNAL_REOPENED") }
+            jsonPath("$.history[1].reasonCode") { value("CLOSING_CLUB_SUSPENDED") }
+        }
+    }
+
+    @Test
+    @Transactional
+    fun `closing operations include the 201st same date meeting and point lookup does not sync the summary`() {
+        seedAdminTodayClosingRisk()
+        repeat(200) { index ->
+            jdbcTemplate.update(
+                """
+                insert into sessions (
+                  id, club_id, number, title, book_title, book_author, session_date,
+                  start_time, end_time, question_deadline_at, location_label, state, visibility
+                )
+                select ?, club_id, ?, title, book_title, book_author, session_date,
+                       start_time, end_time, question_deadline_at, location_label, state, visibility
+                from sessions where id = ?
+                """.trimIndent(),
+                UUID.randomUUID().toString(),
+                42 + index,
+                ADMIN_TODAY_CLOSING_RISK_SESSION_ID,
+            )
+        }
+        val support = sessionCookieForUser(SUPPORT_USER_ID)
+        val page =
+            mockMvc
+                .get("/api/admin/operations/cases?source=CLOSING_RISK&limit=25") { cookie(support) }
+                .andExpect {
+                    status { isOk() }
+                    jsonPath("$.items.length()") { value(25) }
+                    jsonPath("$.nextCursor") { isNotEmpty() }
+                }.andReturn()
+                .response
+                .contentAsString
+        val storedNumbers =
+            jdbcTemplate.queryForList(
+                "select closing_session_number from admin_operation_cases where source_type='CLOSING_RISK' and club_id=?",
+                Int::class.java,
+                ADMIN_TODAY_CLOSING_RISK_CLUB_ID,
+            )
+        assertThat(storedNumbers.map { requireNotNull(it) }.sorted()).isEqualTo((41..241).toList())
+        val cursor = objectMapper.readTree(page).get("nextCursor").asText()
+        mockMvc
+            .get("/api/admin/operations/cases?source=CLOSING_RISK&limit=25&cursor={cursor}", cursor) { cookie(support) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.items.length()") { value(25) }
+            }
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_operation_cases where club_id = ? and source_type = 'CLOSING_RISK' and state = 'OPEN'",
+                Int::class.java,
+                ADMIN_TODAY_CLOSING_RISK_CLUB_ID,
+            ),
+        ).isEqualTo(201)
+        val path = "/api/admin/today/closing-risks?sessionId=$ADMIN_TODAY_CLOSING_RISK_SESSION_ID"
+        mockMvc
+            .get(path) { cookie(support) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.items.length()") { value(1) }
+                jsonPath("$.items[0].sessionId") { value(ADMIN_TODAY_CLOSING_RISK_SESSION_ID) }
+                jsonPath("$.items[0].ledgerState") { value("UNTRACKED") }
+            }
+        val secondId =
+            jdbcTemplate.queryForObject(
+                "select id from sessions where club_id = ? and number = 42",
+                String::class.java,
+                ADMIN_TODAY_CLOSING_RISK_CLUB_ID,
+            )
+        mockMvc.get("$path,$secondId") { cookie(support) }.andExpect {
+            status { isOk() }
+            jsonPath("$.items.length()") { value(2) }
+        }
+        val oversized = List(26) { UUID.randomUUID() }.joinToString(",")
+        mockMvc.get("/api/admin/today/closing-risks?sessionId=$oversized") { cookie(support) }.andExpect {
+            status { isBadRequest() }
+        }
+        mockMvc.get(path) { cookie(sessionCookieForUser("00000000-0000-0000-0000-000000000101")) }.andExpect {
+            status { isForbidden() }
+        }
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_closing_risk_ledger where club_id = ?",
+                Int::class.java,
+                ADMIN_TODAY_CLOSING_RISK_CLUB_ID,
+            ),
+        ).isZero()
     }
 
     @Test

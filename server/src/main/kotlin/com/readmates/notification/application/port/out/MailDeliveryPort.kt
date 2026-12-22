@@ -1,10 +1,13 @@
 package com.readmates.notification.application.port.out
 
+import java.util.UUID
+
 data class MailDeliveryCommand(
     val to: String,
     val subject: String,
     val text: String,
     val html: String? = null,
+    val attemptId: UUID? = null,
 )
 
 enum class MailDeliveryFailureKind(

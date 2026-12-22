@@ -75,6 +75,7 @@ class JacksonSessionRecordSnapshotCodecTest {
             .containsOnlyKeys(
                 SessionRecordVisibility.HOST_ONLY,
                 SessionRecordVisibility.MEMBER,
+                SessionRecordVisibility.MEMBER_ONLY,
                 SessionRecordVisibility.PUBLIC,
             ).allSatisfy { visibility, json ->
                 assertThat(json).contains("\"schema\":\"readmates-session-record:v1\"")

@@ -21,6 +21,7 @@ data class HostSessionCommand(
     val locationLabel: String?,
     val meetingUrl: String?,
     val meetingPasscode: String?,
+    val sourcePollId: UUID? = null,
 )
 
 data class PublicationReview(

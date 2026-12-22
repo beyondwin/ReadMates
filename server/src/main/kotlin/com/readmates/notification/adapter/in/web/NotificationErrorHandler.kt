@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
         MemberNotificationController::class,
         HostNotificationController::class,
         PlatformAdminNotificationController::class,
+        MailReconciliationController::class,
+        MailHandoffController::class,
     ],
 )
 class NotificationErrorHandler {
@@ -45,6 +47,8 @@ class NotificationErrorHandler {
             NotificationApplicationError.MANUAL_NOTIFICATION_PREVIEW_REUSED -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_SELECTION_INVALID -> HttpStatus.UNPROCESSABLE_CONTENT
             NotificationApplicationError.MANUAL_NOTIFICATION_RECIPIENT_INVALID -> HttpStatus.UNPROCESSABLE_CONTENT
+            NotificationApplicationError.RECORD_DELIVERY_CONFLICT -> HttpStatus.CONFLICT
+            NotificationApplicationError.MANUAL_NOTIFICATION_DELIVERY_PENDING -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_RECIPIENTS_CHANGED -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_CONTENT_STALE -> HttpStatus.CONFLICT
             NotificationApplicationError.MANUAL_NOTIFICATION_STATE_INVALID -> HttpStatus.CONFLICT
@@ -56,7 +60,9 @@ class NotificationErrorHandler {
             NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_PREVIEW_NOT_FOUND -> HttpStatus.NOT_FOUND
             NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_SELECTION_MISMATCH -> HttpStatus.CONFLICT
             NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_REPREVIEW_REQUIRED -> HttpStatus.CONFLICT
-            NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_CONFIRMATION_CONFLICT -> HttpStatus.CONFLICT
+            NotificationApplicationError.MAIL_RECONCILIATION_CONFLICT,
+            NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_CONFIRMATION_CONFLICT,
+            -> HttpStatus.CONFLICT
         }
 
     @Suppress("CyclomaticComplexMethod")
@@ -85,6 +91,10 @@ class NotificationErrorHandler {
                 "미리보기와 알림 선택 내용이 일치하지 않습니다."
             NotificationApplicationError.MANUAL_NOTIFICATION_RECIPIENT_INVALID ->
                 "알림 수신자 선택을 확인해 주세요."
+            NotificationApplicationError.RECORD_DELIVERY_CONFLICT ->
+                "전달 시작 여부와 최신 원문, 대상이 일치하는지 확인하세요."
+            NotificationApplicationError.MANUAL_NOTIFICATION_DELIVERY_PENDING ->
+                "직전 요청의 전달을 기다리고 있어요. 중계 후 최대 5분 동안 재발송을 보류합니다."
             NotificationApplicationError.MANUAL_NOTIFICATION_RECIPIENTS_CHANGED ->
                 "미리보기 이후 수신 대상이 변경되었습니다. 다시 미리보기를 생성해 주세요."
             NotificationApplicationError.MANUAL_NOTIFICATION_CONTENT_STALE ->
@@ -106,6 +116,7 @@ class NotificationErrorHandler {
                 "재처리 미리보기와 선택 내용이 일치하지 않습니다."
             NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_REPREVIEW_REQUIRED ->
                 "기존 재처리 미리보기입니다. 새 미리보기를 생성해 주세요."
+            NotificationApplicationError.MAIL_RECONCILIATION_CONFLICT -> "발송 번호가 다르거나 이미 처리된 메일입니다."
             NotificationApplicationError.ADMIN_NOTIFICATION_REPLAY_CONFIRMATION_CONFLICT ->
                 "재처리 확정 상태를 확인할 수 없습니다. 새 미리보기를 생성해 주세요."
         }

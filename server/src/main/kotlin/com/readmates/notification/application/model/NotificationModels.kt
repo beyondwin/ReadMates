@@ -289,6 +289,8 @@ data class MemberNotificationItem(
     val deepLinkPath: String,
     val readAt: OffsetDateTime?,
     val createdAt: OffsetDateTime,
+    val contentChanged: Boolean = false,
+    val sequence: String? = null,
 ) {
     val isUnread: Boolean = readAt == null
 }
@@ -359,6 +361,7 @@ data class HostNotificationDelivery(
     val attemptCount: Int,
     val createdAt: OffsetDateTime,
     val updatedAt: OffsetDateTime,
+    val outcomeUnknown: Boolean = false,
 )
 
 data class HostNotificationDeliveryList(
@@ -384,6 +387,18 @@ data class ManualNotificationSessionSummary(
     val feedbackDocumentUploaded: Boolean,
 )
 
+data class DispatchDeliveryCounts(
+    val appSent: Int,
+    val emailSent: Int,
+    val emailPending: Int,
+    val emailRetry: Int,
+    val emailStopped: Int,
+    val emailUnknown: Int = 0,
+    val emailSkipped: Int,
+    val sourceUnavailable: Int,
+    val nextRetryAt: OffsetDateTime?,
+)
+
 data class ManualNotificationDispatchListItem(
     val manualDispatchId: UUID,
     val eventId: UUID,
@@ -401,6 +416,11 @@ data class ManualNotificationDispatchListItem(
     val expectedEmailCount: Int,
     val eventStatus: NotificationEventOutboxStatus,
     val createdAt: OffsetDateTime,
+    val delivery: DispatchDeliveryCounts? = null,
+    val announcedRecordVersion: Long? = null,
+    val currentRecordVersion: Long? = null,
+    val sameRecordContent: Boolean? = null,
+    val changedSections: List<String> = emptyList(),
 )
 
 data class ManualNotificationDispatchList(
@@ -481,6 +501,19 @@ data class ManualNotificationConfirmCommand(
     val resendConfirmed: Boolean,
 )
 
+data class NoticeChannelChange(
+    val kept: Int,
+    val added: Int,
+    val removed: Int,
+)
+
+data class NoticeAudienceComparison(
+    val eventType: NotificationEventType,
+    val requestedAt: String,
+    val inApp: NoticeChannelChange?,
+    val email: NoticeChannelChange?,
+)
+
 data class ManualNotificationPreview(
     val previewId: UUID,
     val expiresAt: OffsetDateTime,
@@ -489,6 +522,7 @@ data class ManualNotificationPreview(
     val channels: ManualNotificationChannelPreview,
     val duplicates: ManualNotificationDuplicatePreview,
     val warnings: List<ManualNotificationWarning>,
+    val comparison: NoticeAudienceComparison? = null,
 )
 
 data class ManualNotificationTemplatePreview(
@@ -526,6 +560,7 @@ data class ManualNotificationRecentDispatch(
     val createdAt: OffsetDateTime,
     val requestedBy: String,
     val targetCount: Int,
+    val resendAfter: OffsetDateTime? = null,
 )
 
 data class ManualNotificationWarning(

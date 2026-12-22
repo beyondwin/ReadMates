@@ -40,6 +40,7 @@ class JdbcManualNotificationDispatchAdapter(
         ManualNotificationAudienceQueries(
             jdbcTemplate,
             PendingReminderPolicy(jdbcTemplate, clock.withZone(ZoneId.of(reminderZone))),
+            NoticeAudienceHistory(jdbcTemplate, objectMapper),
         )
     private val previewStore = ManualNotificationPreviewStore(jdbcTemplate)
     private val confirmStore =

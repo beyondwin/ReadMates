@@ -19,6 +19,15 @@ data class AdminNotificationOperationsSnapshot(
     val failureClusters: List<AdminNotificationFailureCluster>,
     val clubHealth: List<AdminNotificationClubHealth>,
     val recentManualDispatches: List<AdminNotificationManualDispatchSummary>,
+    val mailWorker: AdminMailWorkerActivity? = null,
+)
+
+data class AdminMailWorkerActivity(
+    val state: String,
+    val startedAt: OffsetDateTime?,
+    val completedAt: OffsetDateTime?,
+    val failedAt: OffsetDateTime?,
+    val processedCount: Int?,
 )
 
 data class AdminNotificationStatusSummary(
@@ -27,6 +36,9 @@ data class AdminNotificationStatusSummary(
     val failed: Int,
     val dead: Int,
     val sentOrPublishedLast24h: Int,
+    val held: Int = 0,
+    val heldOverDay: Int = 0,
+    val waitingOverTwoMinutes: Int = 0,
 )
 
 data class AdminNotificationRelaySummary(
@@ -34,6 +46,7 @@ data class AdminNotificationRelaySummary(
     val sending: Int,
     val stalePublishing: Int,
     val staleSending: Int,
+    val replaying: Int = 0,
 )
 
 data class AdminNotificationFailureCluster(
@@ -51,6 +64,7 @@ data class AdminNotificationClubHealth(
     val failed: Int,
     val dead: Int,
     val lastSuccessAt: OffsetDateTime?,
+    val replaying: Int = 0,
 )
 
 data class AdminNotificationManualDispatchSummary(
@@ -76,6 +90,8 @@ data class AdminNotificationOutboxEvent(
     val updatedAt: OffsetDateTime,
     val safeErrorCode: String?,
     val manualDispatch: AdminNotificationManualDispatchMetadata?,
+    val sessionNumber: Int? = null,
+    val waitingSeconds: Long? = null,
 )
 
 data class AdminNotificationDelivery(
@@ -85,9 +101,16 @@ data class AdminNotificationDelivery(
     val channel: NotificationChannel,
     val status: NotificationDeliveryStatus,
     val maskedRecipient: String?,
+    val sessionNumber: Int? = null,
+    val eventType: NotificationEventType? = null,
     val attemptCount: Int,
     val createdAt: OffsetDateTime,
     val updatedAt: OffsetDateTime,
+    val attemptSuffix: String? = null,
+    val providerDecision: String? = null,
+    val reviewId: String? = null,
+    val heldMinutes: Long? = null,
+    val handoff: MailHandoff? = null,
     val safeErrorCode: String?,
 )
 
@@ -101,6 +124,8 @@ data class AdminNotificationManualDispatchMetadata(
     val manualDispatchId: UUID,
     val requestedBy: String,
     val targetCount: Int,
+    val expectedInAppCount: Int? = null,
+    val expectedEmailCount: Int? = null,
 )
 
 data class AdminNotificationFilter(
@@ -108,6 +133,11 @@ data class AdminNotificationFilter(
     val eventStatus: NotificationEventOutboxStatus? = null,
     val deliveryStatus: NotificationDeliveryStatus? = null,
     val channel: NotificationChannel? = null,
+    val eventId: UUID? = null,
+    val heldOnly: Boolean = false,
+    val unassignedOnly: Boolean = false,
+    val ownerReviewOnly: Boolean = false,
+    val waitingOnly: Boolean = false,
 )
 
 data class AdminNotificationReplayPreviewRequest(
@@ -164,6 +194,7 @@ fun adminNotificationReplayCanonicalBytes(
         append("clubId=").append(filter.clubId?.toString() ?: "-").append('\n')
         append("channel=").append(filter.channel?.name ?: "-").append('\n')
         append("deliveryStatus=").append(filter.deliveryStatus?.name ?: "-").append('\n')
+        filter.eventId?.let { append("eventId=").append(it).append('\n') }
         append("targets\n")
         targets.sortedBy { it.deliveryId.toString() }.forEachIndexed { index, target ->
             if (index > 0) append('\n')

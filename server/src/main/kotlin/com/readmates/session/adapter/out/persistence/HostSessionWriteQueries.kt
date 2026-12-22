@@ -2,6 +2,7 @@ package com.readmates.session.adapter.out.persistence
 
 import com.readmates.session.application.HostSessionNotFoundException
 import com.readmates.session.application.HostSessionRecordStagingRequiredException
+import com.readmates.session.application.model.HostSessionCommand
 import com.readmates.session.application.model.HostSessionIdCommand
 import com.readmates.session.application.port.out.HostSessionVisibilitySnapshot
 import com.readmates.session.domain.PublicSiteVisibility
@@ -24,6 +25,36 @@ internal class HostSessionWriteQueries(
             String::class.java,
             clubId.dbString(),
         )
+    }
+
+    fun lockSelectedBook(
+        command: HostSessionCommand,
+        pollId: UUID,
+    ): Boolean {
+        val member = command.host
+        val matches =
+            jdbcTemplate.query(
+                """
+                select p.id, b.title, b.author, link.session_id
+                from book_polls p
+                join clubs c on c.id=p.club_id and c.status='ACTIVE'
+                join memberships m on m.club_id=p.club_id and m.id=? and m.user_id=? and m.status='ACTIVE' and m.role='HOST'
+                left join book_candidates b on b.club_id=p.club_id and b.poll_id=p.id and b.ordinal=p.selected_position
+                left join book_poll_sessions link on link.club_id=p.club_id and link.poll_id=p.id
+                where p.club_id=?
+                order by p.created_at desc, p.id desc limit 1 for update
+                """.trimIndent(),
+                { rs, _ ->
+                    rs.getString("id") == pollId.dbString() &&
+                        rs.getString("session_id") == null &&
+                        rs.getString("title") == command.bookTitle.trim() &&
+                        rs.getString("author") == command.bookAuthor.trim()
+                },
+                member.membershipId.dbString(),
+                member.userId.dbString(),
+                member.clubId.dbString(),
+            )
+        return matches.singleOrNull() == true
     }
 
     fun nextSessionNumber(clubId: UUID): Int =

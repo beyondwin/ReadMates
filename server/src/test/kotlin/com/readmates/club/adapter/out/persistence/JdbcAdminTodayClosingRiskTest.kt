@@ -1,5 +1,6 @@
 package com.readmates.club.adapter.out.persistence
 
+import com.readmates.support.READABLE_CLOSING_FEEDBACK
 import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Tag
@@ -58,7 +59,9 @@ class JdbcAdminTodayClosingRiskTest(
                 UUID.fromString(TODAY_RISK_READY_SESSION_ID),
             )
         assertThat(snapshot.items.map { it.sessionId })
-            .doesNotContain(UUID.fromString(TODAY_RISK_PUBLISHED_SESSION_ID))
+            .contains(UUID.fromString(TODAY_RISK_PUBLISHED_SESSION_ID))
+        assertThat(snapshot.items.single { it.sessionId.toString() == TODAY_RISK_PUBLISHED_SESSION_ID }.primaryBlocker)
+            .isEqualTo("MEMBER_NOTIFICATION_REQUIRED")
 
         val blocked = snapshot.items.single { it.sessionId == UUID.fromString(TODAY_RISK_BLOCKED_SESSION_ID) }
         assertThat(blocked.clubId).isEqualTo(UUID.fromString(TODAY_RISK_CLUB_ID))
@@ -97,6 +100,11 @@ class JdbcAdminTodayClosingRiskTest(
 
         val limitedItems = snapshot.items.filter { it.clubId == UUID.fromString(TODAY_RISK_LIMIT_CLUB_ID) }
         assertThat(limitedItems).hasSize(25)
+        val all = adapter.loadTodayClosingRisks(null).items.filter { it.clubId == UUID.fromString(TODAY_RISK_LIMIT_CLUB_ID) }
+        assertThat(all).hasSize(30)
+        val outside = all.first { it !in limitedItems }
+        assertThat(adapter.loadTodayClosingRisks(null, setOf(outside.sessionId)).items).containsExactly(outside)
+        assertThat(adapter.loadTodayClosingRisks(null, setOf(UUID.randomUUID())).items).isEmpty()
     }
 
     private fun seedBlockedSession() {
@@ -163,7 +171,7 @@ class JdbcAdminTodayClosingRiskTest(
             "00000000-0000-0000-0000-0000000cb302",
             TODAY_RISK_CLUB_ID,
             TODAY_RISK_READY_SESSION_ID,
-            "<!-- readmates-feedback:v1 -->\n# Ready feedback",
+            READABLE_CLOSING_FEEDBACK,
         )
     }
 
@@ -190,7 +198,7 @@ class JdbcAdminTodayClosingRiskTest(
             "00000000-0000-0000-0000-0000000cb303",
             TODAY_RISK_CLUB_ID,
             TODAY_RISK_PUBLISHED_SESSION_ID,
-            "<!-- readmates-feedback:v1 -->\n# Published feedback",
+            READABLE_CLOSING_FEEDBACK,
         )
         insertNotificationEvent(
             "00000000-0000-0000-0000-0000000cb401",

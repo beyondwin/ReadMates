@@ -2,8 +2,10 @@ package com.readmates.sessionclosing.adapter.out.persistence
 
 import com.readmates.auth.domain.MembershipRole
 import com.readmates.sessionclosing.application.model.FeedbackDocumentClosingState
+import com.readmates.sessionclosing.application.model.NotificationClosingStatus
 import com.readmates.sessionrecord.application.model.SessionRecordVisibility
 import com.readmates.shared.security.CurrentMember
+import com.readmates.support.READABLE_CLOSING_FEEDBACK
 import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Tag
@@ -65,6 +67,104 @@ class JdbcSessionClosingStatusAdapterTest(
         assertThat(snapshot!!.recordVisibility).isEqualTo(SessionRecordVisibility.PUBLIC)
         assertThat(snapshot.publicVisible).isTrue()
         assertThat(snapshot.publicRecordHref).isEqualTo("/clubs/reading-sai/sessions/$sessionId")
+    }
+
+    @Test
+    fun `a marker alone is not a readable document`() {
+        seedClosedPublishedSession()
+        jdbcTemplate.update(
+            "update session_feedback_documents set source_text = '<!-- readmates-feedback:v1 -->' where session_id = ?",
+            sessionId.toString(),
+        )
+        assertThat(adapter.loadHostSessionClosingSnapshot(host(), sessionId)?.feedbackDocumentState)
+            .isEqualTo(FeedbackDocumentClosingState.INVALID)
+    }
+
+    @Test
+    fun `broker receipt cannot mask a partial delivery and next book is unrelated`() {
+        seedClosedPublishedSession()
+
+        fun latest() = adapter.loadHostSessionClosingSnapshot(host(), sessionId)?.latestNotificationEvent
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PENDING)
+        jdbcTemplate.update(
+            """
+            insert into notification_deliveries (id, event_id, club_id, recipient_membership_id, channel, status, dedupe_key)
+            select uuid(), id, club_id, ?, channel, delivery_status, uuid()
+            from notification_event_outbox cross join (
+                select 'EMAIL' as channel, 'DEAD' as delivery_status union all select 'IN_APP', 'SENT'
+            ) outcomes where aggregate_id = ?
+            """.trimIndent(),
+            host().membershipId.toString(),
+            sessionId.toString(),
+        )
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.DEAD)
+        assertThat(latest()?.inAppSent).isOne()
+        jdbcTemplate.update(
+            "update notification_deliveries set status = 'SENT' where event_id = '22222222-2222-2222-2222-222222222222'",
+        )
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PUBLISHED)
+        jdbcTemplate.update(
+            "update notification_event_outbox set event_type = 'NEXT_BOOK_PUBLISHED' where aggregate_id = ?",
+            sessionId.toString(),
+        )
+        assertThat(latest()).isNull()
+        jdbcTemplate.update(
+            "update notification_event_outbox set event_type = 'SESSION_RECORD_UPDATED' where aggregate_id = ?",
+            sessionId.toString(),
+        )
+        jdbcTemplate.update(
+            """
+            insert into notification_manual_dispatches (
+                id, club_id, event_id, session_id, event_type, requested_by_membership_id,
+                requested_channels, audience, target_count, expected_in_app_count, expected_email_count, resend, send_mode
+            )
+            select uuid(), club_id, id, aggregate_id, event_type, ?, 'BOTH', 'ALL_ACTIVE_MEMBERS', 2, 1, 2, false, 'NOW'
+            from notification_event_outbox where aggregate_id = ?
+            """.trimIndent(),
+            host().membershipId.toString(),
+            sessionId.toString(),
+        )
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PENDING)
+        assertThat(latest()?.expectedEmail).isEqualTo(2)
+        assertThat(latest()?.emailSent).isOne()
+        jdbcTemplate.update("update notification_manual_dispatches set expected_email_count = 1 where session_id = ?", sessionId.toString())
+
+        fun skip(reason: String) {
+            jdbcTemplate.update(
+                """
+                update notification_deliveries set status = 'SKIPPED', skip_reason = ?, last_replay_preview_id = uuid()
+                where event_id = '22222222-2222-2222-2222-222222222222' and channel = 'EMAIL'
+                """.trimIndent(),
+                reason,
+            )
+        }
+        skip("EMAIL_DISABLED")
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PENDING)
+        skip("REPLAY_SOURCE_UNAVAILABLE")
+        assertThat(latest()?.deliveryIssue).isEqualTo("SOURCE_UNAVAILABLE")
+        skip("REPLAY_INELIGIBLE")
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PUBLISHED)
+        assertThat(latest()?.emailSent).isZero()
+        assertThat(latest()?.replaySkipped).isOne()
+        assertThat(latest()?.previousFailedEmails).isZero()
+        jdbcTemplate.update(
+            """
+            update notification_deliveries set last_replay_preview_id = null, skip_reason = 'SEND_INELIGIBLE'
+            where event_id = '22222222-2222-2222-2222-222222222222' and channel = 'EMAIL'
+            """.trimIndent(),
+        )
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PUBLISHED)
+        assertThat(latest()?.sendSkipped).isOne()
+        assertThat(latest()?.replaySkipped).isZero()
+        jdbcTemplate.update(
+            "delete from notification_deliveries where event_id = '22222222-2222-2222-2222-222222222222' and channel = 'IN_APP'",
+        )
+        assertThat(latest()?.status).isEqualTo(NotificationClosingStatus.PENDING)
+        jdbcTemplate.update(
+            "update notification_manual_dispatches set expected_in_app_count = 0 where session_id = ?",
+            sessionId.toString(),
+        )
+        assertThat(latest()?.deliveryIssue).isEqualTo("NO_DELIVERY")
     }
 
     private fun host() =
@@ -168,13 +268,14 @@ class JdbcSessionClosingStatusAdapterTest(
               '00000000-0000-0000-0000-000000000001',
               ?,
               1,
-              '<!-- readmates-feedback:v1 -->',
+              ?,
               'session-77.md',
               'text/markdown',
               33
             )
             """.trimIndent(),
             sessionId.toString(),
+            READABLE_CLOSING_FEEDBACK,
         )
     }
 
@@ -208,6 +309,8 @@ class JdbcSessionClosingStatusAdapterTest(
 }
 
 private const val SESSION_CLOSING_CLEANUP_SQL = """
+delete from notification_manual_dispatches where event_id = '22222222-2222-2222-2222-222222222222';
+delete from notification_deliveries where event_id = '22222222-2222-2222-2222-222222222222';
 delete from notification_event_outbox where aggregate_id = '11111111-1111-1111-1111-111111111111';
 delete from session_feedback_documents where session_id = '11111111-1111-1111-1111-111111111111';
 delete from one_line_reviews where session_id = '11111111-1111-1111-1111-111111111111';

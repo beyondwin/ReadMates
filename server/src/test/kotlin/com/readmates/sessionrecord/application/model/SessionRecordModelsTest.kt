@@ -7,7 +7,7 @@ class SessionRecordModelsTest {
     @Test
     fun `record visibility preserves the exact public enum contract`() {
         assertEquals(
-            listOf("HOST_ONLY", "MEMBER", "PUBLIC"),
+            listOf("HOST_ONLY", "MEMBER", "MEMBER_ONLY", "PUBLIC"),
             SessionRecordVisibility.entries.map { it.name },
         )
     }

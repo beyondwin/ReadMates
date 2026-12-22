@@ -52,6 +52,7 @@ class SmtpMailDeliveryAdapter(
     private fun prepareMessage(command: MailDeliveryCommand) =
         runCatching {
             val message = javaMailSender.createMimeMessage()
+            command.attemptId?.let { message.setHeader("X-ReadMates-Attempt", it.toString()) }
             val helper = MimeMessageHelper(message, command.html?.isNotBlank() == true, Charsets.UTF_8.name())
             helper.setFrom(InternetAddress(senderEmail, senderName, Charsets.UTF_8.name()))
             helper.setTo(command.to)

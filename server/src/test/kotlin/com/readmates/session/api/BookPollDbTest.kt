@@ -45,6 +45,88 @@ class BookPollDbTest(
                 """.trimIndent()
         }
 
+    private fun draft(
+        poll: String,
+        actor: String = host,
+        book: String = "바다",
+    ) = mvc.post("/api/host/sessions") {
+        with(user(actor))
+        contentType = MediaType.APPLICATION_JSON
+        content =
+            """
+            {"title":"투표에서 만든 회차","bookTitle":"$book","bookAuthor":"가",
+             "date":"${LocalDate.now().plusDays(5)}","sourcePollId":"$poll"}
+            """.trimIndent()
+    }
+
+    private fun selectBook(id: String) {
+        mvc.post("$route/$id/close") { with(user(host)) }.andExpect { status { isOk() } }
+        mvc
+            .post("$route/$id/select") {
+                with(user(host))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"position":1}"""
+            }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `selected book creates one host draft and a reader never learns its id`() {
+        val id = newPoll()
+        selectBook(id)
+        val result = draft(id).andExpect { status { isCreated() } }.andReturn()
+        val session = json.readTree(result.response.contentAsString).at("/sessionId").asString()
+        draft(id).andExpect { status { isConflict() } }
+        mvc.get("/api/book-polls/current") { with(user(host)) }.andExpect {
+            jsonPath("$.poll.hostSessionId") { value(session) }
+        }
+        mvc.get("/api/book-polls/current") { with(user(reader)) }.andExpect {
+            status { isOk() }
+            jsonPath("$.poll.hostSessionId") { doesNotExist() }
+            jsonPath("$.poll.currentMeeting") { value(false) }
+            jsonPath("$.poll.meetingDate") { doesNotExist() }
+        }
+        db.update("delete from sessions where id=?", session)
+        draft(id).andExpect { status { isCreated() } }
+    }
+
+    @Test
+    fun `only the latest selected book is eligible for a linked draft`() {
+        val id = newPoll()
+        draft(id).andExpect { status { isConflict() } }
+        selectBook(id)
+        draft(id, reader).andExpect { status { isForbidden() } }
+        draft(id, book = "산").andExpect { status { isConflict() } }
+        val foreign = UUID.randomUUID().toString()
+        db.update(
+            """
+            insert into book_polls (id, club_id, reading_date, deadline, closed_at, selected_position)
+            values (?, '00000000-0000-0000-0000-000000000002', current_date, utc_timestamp(6), utc_timestamp(6), 1)
+            """.trimIndent(),
+            foreign,
+        )
+        draft(foreign).andExpect { status { isConflict() } }
+        draft(UUID.randomUUID().toString()).andExpect { status { isConflict() } }
+        newPoll()
+        draft(id).andExpect { status { isConflict() } }
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    fun `two independent saves from one result commit exactly one linked session`() {
+        val id = newPoll()
+        try {
+            selectBook(id)
+            val statuses =
+                List(2) { CompletableFuture.supplyAsync { draft(id).andReturn().response.status } }
+                    .map { it.get(15, TimeUnit.SECONDS) }
+            assertThat(statuses).containsExactlyInAnyOrder(201, 409)
+            assertThat(db.queryForObject("select count(*) from book_poll_sessions where poll_id=?", Int::class.java, id)).isOne()
+        } finally {
+            db.update("delete from sessions where id in (select session_id from book_poll_sessions where poll_id=?)", id)
+            db.update("delete from book_polls where id=?", id)
+        }
+    }
+
     private fun cast(
         id: String,
         choice: Int,

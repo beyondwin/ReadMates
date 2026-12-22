@@ -125,6 +125,7 @@ internal class NotificationDeliveryRowMappers(
 
     fun ResultSet.toHostNotificationDelivery(): HostNotificationDelivery =
         HostNotificationDelivery(
+            outcomeUnknown = getBoolean("outcome_unknown"),
             id = uuid("id"),
             eventId = uuid("event_id"),
             channel = NotificationChannel.valueOf(getString("channel")),

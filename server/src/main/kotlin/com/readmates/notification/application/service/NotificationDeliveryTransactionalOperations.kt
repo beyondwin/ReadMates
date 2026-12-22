@@ -15,7 +15,7 @@ class NotificationDeliveryTransactionalOperations(
     private val planningPort: NotificationDeliveryPlanningPort,
     private val claimPort: NotificationDeliveryClaimPort,
 ) {
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun persistPlannedDeliveries(message: NotificationEventMessage): List<NotificationDeliveryItem> =
         planningPort.persistPlannedDeliveries(message)
 

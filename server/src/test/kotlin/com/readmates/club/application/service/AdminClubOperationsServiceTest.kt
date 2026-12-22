@@ -178,7 +178,10 @@ class AdminClubOperationsServiceTest {
     ) : AdminTodayClosingRisksPort {
         var calls = 0
 
-        override fun loadTodayClosingRisks(limit: Int): AdminTodayClosingRiskSnapshot {
+        override fun loadTodayClosingRisks(
+            limit: Int?,
+            sessionIds: Set<UUID>?,
+        ): AdminTodayClosingRiskSnapshot {
             calls += 1
             return snapshot
         }

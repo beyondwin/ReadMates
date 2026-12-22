@@ -185,6 +185,12 @@ private class RecordingDeliveryPort(
 
     override fun findDeliveryStatus(id: UUID): NotificationDeliveryStatus? = error("unused")
 
+    override fun beginSmtpAttempt(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+        attemptId: UUID,
+    ): Boolean = true
+
     override fun markDeliverySent(
         id: UUID,
         lockedAt: OffsetDateTime,

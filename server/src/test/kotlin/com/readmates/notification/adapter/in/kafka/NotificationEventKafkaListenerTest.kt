@@ -41,6 +41,7 @@ class NotificationEventKafkaListenerTest {
         assertThat(NotificationEventRelayScheduler::class.java.requiredEnabledProperties()).containsExactlyInAnyOrder(
             "readmates.notifications.enabled",
             "readmates.notifications.kafka.enabled",
+            "readmates.notifications.worker.enabled",
         )
         assertThat(NotificationRelayService::class.java.requiredEnabledProperties()).containsExactlyInAnyOrder(
             "readmates.notifications.enabled",

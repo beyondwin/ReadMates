@@ -72,6 +72,9 @@ data class AdminOperationCase(
     val version: Long,
     val impactCount: Int,
     val detailHref: String,
+    val outOfScope: Boolean = false,
+    val clubSuspendedAtExclusion: Boolean = false,
+    val closingSessionNumber: Int? = null,
 )
 
 data class AdminOperationCaseEvent(
@@ -95,6 +98,7 @@ data class AdminOperationSignal(
     val impactCount: Int,
     val detailHref: String,
     val observedAt: OffsetDateTime,
+    val closingSessionNumber: Int? = null,
 )
 
 data class AdminOperationSignalBatch(
@@ -103,6 +107,7 @@ data class AdminOperationSignalBatch(
     val generatedAt: OffsetDateTime,
     val authoritative: Boolean,
     val signals: List<AdminOperationSignal>,
+    val clearedSourceKeys: Set<String>? = null,
 )
 
 data class AdminOperationSourceFreshness(

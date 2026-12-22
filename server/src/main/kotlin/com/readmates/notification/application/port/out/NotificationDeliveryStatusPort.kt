@@ -7,6 +7,12 @@ import java.util.UUID
 interface NotificationDeliveryStatusPort {
     fun findDeliveryStatus(id: UUID): NotificationDeliveryStatus?
 
+    fun beginSmtpAttempt(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+        attemptId: UUID,
+    ): Boolean
+
     fun markDeliverySent(
         id: UUID,
         lockedAt: OffsetDateTime,

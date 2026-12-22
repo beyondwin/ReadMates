@@ -32,6 +32,7 @@ import com.readmates.notification.application.model.ManualNotificationTemplatePr
 import com.readmates.notification.application.model.ManualNotificationWarning
 import com.readmates.notification.application.model.MemberNotificationItem
 import com.readmates.notification.application.model.MemberNotificationList
+import com.readmates.notification.application.model.NoticeAudienceComparison
 import com.readmates.notification.application.model.NotificationDispatchSource
 import com.readmates.notification.application.model.NotificationPreferences
 import com.readmates.notification.application.model.NotificationTestMailAuditItem
@@ -113,6 +114,7 @@ data class HostNotificationDeliveryResponse(
     val recipientEmail: String?,
     val attemptCount: Int,
     val updatedAt: String,
+    val outcomeUnknown: Boolean = false,
 )
 
 data class HostNotificationItemResponse(
@@ -268,6 +270,8 @@ data class MemberNotificationResponse(
     val deepLinkPath: String,
     val readAt: String?,
     val createdAt: String,
+    val contentChanged: Boolean = false,
+    val sequence: String? = null,
 )
 
 data class ManualNotificationOptionsResponse(
@@ -315,6 +319,18 @@ data class ManualNotificationDispatchListResponse(
     val nextCursor: String?,
 )
 
+data class DispatchDeliveryCountsResponse(
+    val appSent: Int,
+    val emailSent: Int,
+    val emailPending: Int,
+    val emailRetry: Int,
+    val emailStopped: Int,
+    val emailUnknown: Int = 0,
+    val emailSkipped: Int,
+    val sourceUnavailable: Int,
+    val nextRetryAt: String?,
+)
+
 data class ManualNotificationDispatchListItemResponse(
     val manualDispatchId: UUID,
     val eventId: UUID,
@@ -332,6 +348,11 @@ data class ManualNotificationDispatchListItemResponse(
     val expectedEmailCount: Int,
     val eventStatus: NotificationEventOutboxStatus,
     val createdAt: String,
+    val delivery: DispatchDeliveryCountsResponse?,
+    val announcedRecordVersion: Long? = null,
+    val currentRecordVersion: Long? = null,
+    val sameRecordContent: Boolean? = null,
+    val changedSections: List<String> = emptyList(),
 )
 
 data class ManualNotificationPreviewResponse(
@@ -342,6 +363,7 @@ data class ManualNotificationPreviewResponse(
     val channels: ManualNotificationChannelPreview,
     val duplicates: ManualNotificationDuplicatePreview,
     val warnings: List<ManualNotificationWarning>,
+    val comparison: NoticeAudienceComparison?,
 )
 
 data class ManualNotificationConfirmResponse(
@@ -373,6 +395,8 @@ fun MemberNotificationItem.toResponse(): MemberNotificationResponse =
         body = body,
         deepLinkPath = deepLinkPath,
         readAt = readAt?.toString(),
+        contentChanged = contentChanged,
+        sequence = sequence,
         createdAt = createdAt.toString(),
     )
 
@@ -504,6 +528,24 @@ private fun ManualNotificationDispatchListItem.toResponse(): ManualNotificationD
         expectedEmailCount = expectedEmailCount,
         eventStatus = eventStatus,
         createdAt = createdAt.toString(),
+        announcedRecordVersion = announcedRecordVersion,
+        currentRecordVersion = currentRecordVersion,
+        sameRecordContent = sameRecordContent,
+        changedSections = changedSections,
+        delivery =
+            delivery?.let {
+                DispatchDeliveryCountsResponse(
+                    appSent = it.appSent,
+                    emailSent = it.emailSent,
+                    emailPending = it.emailPending,
+                    emailRetry = it.emailRetry,
+                    emailStopped = it.emailStopped,
+                    emailUnknown = it.emailUnknown,
+                    emailSkipped = it.emailSkipped,
+                    sourceUnavailable = it.sourceUnavailable,
+                    nextRetryAt = it.nextRetryAt?.toString(),
+                )
+            },
     )
 
 fun ManualNotificationPreview.toResponse(): ManualNotificationPreviewResponse =
@@ -515,6 +557,7 @@ fun ManualNotificationPreview.toResponse(): ManualNotificationPreviewResponse =
         channels = channels,
         duplicates = duplicates,
         warnings = warnings,
+        comparison = comparison,
     )
 
 fun ManualNotificationConfirmResult.toResponse(): ManualNotificationConfirmResponse =
@@ -528,6 +571,7 @@ fun ManualNotificationConfirmResult.toResponse(): ManualNotificationConfirmRespo
 
 private fun HostNotificationDelivery.toResponse(): HostNotificationDeliveryResponse =
     HostNotificationDeliveryResponse(
+        outcomeUnknown = outcomeUnknown,
         id = id,
         eventId = eventId,
         channel = channel,

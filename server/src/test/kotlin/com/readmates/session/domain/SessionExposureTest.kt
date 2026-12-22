@@ -6,6 +6,20 @@ import org.junit.jupiter.api.Test
 
 class SessionExposureTest {
     @Test
+    fun `members only records cannot be scheduled or placed on the site`() {
+        val exposure = SessionExposure.fromCompatibility("CLOSED", "MEMBER_ONLY", "PUBLIC", true)
+        assertEquals(SessionAccessScope.MEMBER_ONLY, exposure.accessScope)
+        assertEquals(PublicSiteVisibility.HIDDEN, exposure.siteVisibility)
+        assertEquals(CompatibilityExposure("MEMBER_ONLY", "MEMBER", false), exposure.toCompatibility("PUBLISHED"))
+        for (state in listOf("DRAFT", "OPEN")) {
+            assertThrows(IllegalArgumentException::class.java) { exposure.toCompatibility(state) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            exposure.copy(siteVisibility = PublicSiteVisibility.PUBLIC_RECORD).toCompatibility("CLOSED")
+        }
+    }
+
+    @Test
     fun `compatibility values map to independent guest and public-site axes`() {
         assertEquals(
             SessionExposure(SessionAccessScope.HOST_ONLY, PublicSiteVisibility.HIDDEN),

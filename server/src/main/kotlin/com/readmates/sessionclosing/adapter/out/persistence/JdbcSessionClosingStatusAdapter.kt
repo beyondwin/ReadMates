@@ -1,5 +1,7 @@
 package com.readmates.sessionclosing.adapter.out.persistence
 
+import com.readmates.feedback.application.FeedbackDocumentParser
+import com.readmates.feedback.application.isReadable
 import com.readmates.session.domain.PublicSiteVisibility
 import com.readmates.session.domain.SessionAccessScope
 import com.readmates.session.domain.SessionExposure
@@ -10,6 +12,10 @@ import com.readmates.sessionclosing.application.model.NotificationClosingStatus
 import com.readmates.sessionclosing.application.model.SessionClosingSnapshot
 import com.readmates.sessionclosing.application.port.out.LoadSessionClosingStatusPort
 import com.readmates.sessionrecord.application.model.SessionRecordVisibility
+import com.readmates.shared.db.CLOSING_DELIVERY_STATUS
+import com.readmates.shared.db.CLOSING_EVENT_TYPES
+import com.readmates.shared.db.CLOSING_REPLAY_SKIP
+import com.readmates.shared.db.CLOSING_SEND_SKIP
 import com.readmates.shared.db.dbString
 import com.readmates.shared.db.utcOffsetDateTime
 import com.readmates.shared.security.CurrentMember
@@ -34,12 +40,14 @@ internal object SessionClosingStatusSql {
           public_session_publications.is_public,
           public_session_publications.site_visibility,
           public_session_publications.published_at,
-          exists (
-            select 1
+          (
+            select source_text
             from session_feedback_documents
             where session_feedback_documents.club_id = sessions.club_id
               and session_feedback_documents.session_id = sessions.id
-          ) as feedback_uploaded,
+            order by version desc, created_at desc
+            limit 1
+          ) as feedback_source,
           (
             select count(*)
             from highlights
@@ -62,12 +70,30 @@ internal object SessionClosingStatusSql {
 
     val LATEST_NOTIFICATION_EVENT =
         """
-        select event_type, status, created_at
-        from notification_event_outbox
-        where club_id = ?
-          and aggregate_id = ?
-          and event_type in ('FEEDBACK_DOCUMENT_PUBLISHED', 'NEXT_BOOK_PUBLISHED')
-        order by created_at desc, id desc
+        select e.event_type, e.created_at, $CLOSING_DELIVERY_STATUS as status,
+          m.expected_email_count, m.expected_in_app_count,
+          (select count(*) from notification_deliveries d force index (notification_deliveries_event_club_idx)
+            where d.event_id = e.id and d.club_id = e.club_id and $CLOSING_REPLAY_SKIP) as replay_skipped,
+          (select count(*) from notification_deliveries d force index (notification_deliveries_event_club_idx)
+            where d.event_id = e.id and d.club_id = e.club_id and $CLOSING_SEND_SKIP) as send_skipped,
+          (select count(*) from notification_deliveries d force index (notification_deliveries_event_club_idx)
+            where d.event_id = e.id and d.club_id = e.club_id and d.channel = 'EMAIL'
+              and d.status = 'DEAD' and d.last_error = 'MAIL_AMBIGUOUS') as unknown_emails,
+          (select count(*) from notification_event_outbox earlier
+            join notification_deliveries prior on prior.event_id = earlier.id and prior.club_id = earlier.club_id
+            where earlier.club_id = e.club_id and earlier.aggregate_id = e.aggregate_id and earlier.id <> e.id
+              and earlier.event_type in $CLOSING_EVENT_TYPES and prior.channel = 'EMAIL'
+              and prior.status in ('FAILED', 'DEAD')) as previous_failed_emails,
+          (select count(*) from notification_deliveries d force index (notification_deliveries_event_club_idx)
+            where d.event_id = e.id and d.club_id = e.club_id and d.status = 'SENT' and d.channel = 'EMAIL') as email_sent,
+          (select count(*) from notification_deliveries d force index (notification_deliveries_event_club_idx)
+            where d.event_id = e.id and d.club_id = e.club_id and d.status = 'SENT' and d.channel = 'IN_APP') as in_app_sent
+        from notification_event_outbox e
+        left join notification_manual_dispatches m on m.event_id = e.id and m.club_id = e.club_id
+        where e.club_id = ?
+          and e.aggregate_id = ?
+          and e.event_type in $CLOSING_EVENT_TYPES
+        order by e.created_at desc, e.id desc
         limit 1
         """.trimIndent()
 }
@@ -105,6 +131,15 @@ class JdbcSessionClosingStatusAdapter(
                         eventType = rs.getString("event_type"),
                         status = rs.getString("status").toNotificationClosingStatus(),
                         createdAt = rs.utcOffsetDateTime("created_at"),
+                        emailSent = rs.getInt("email_sent"),
+                        replaySkipped = rs.getInt("replay_skipped"),
+                        sendSkipped = rs.getInt("send_skipped"),
+                        unknownEmails = rs.getInt("unknown_emails"),
+                        previousFailedEmails = rs.getInt("previous_failed_emails"),
+                        deliveryIssue = rs.getString("status").takeIf { it == "NO_DELIVERY" || it == "SOURCE_UNAVAILABLE" },
+                        inAppSent = rs.getInt("in_app_sent"),
+                        expectedEmail = rs.getObject("expected_email_count", Int::class.javaObjectType),
+                        expectedInApp = rs.getObject("expected_in_app_count", Int::class.javaObjectType),
                     )
                 },
                 clubId.dbString(),
@@ -124,6 +159,7 @@ private fun ResultSet.toClosingBase(clubSlug: String): SessionClosingSnapshot {
     val publicSummary = getString("public_summary")
     val publicReady = state == "PUBLISHED" && exposure.siteVisibility == PublicSiteVisibility.PUBLIC_RECORD
 
+    val source = getString("feedback_source")
     return SessionClosingSnapshot(
         sessionId = sessionId,
         sessionNumber = getInt("number"),
@@ -135,10 +171,10 @@ private fun ResultSet.toClosingBase(clubSlug: String): SessionClosingSnapshot {
         highlightCount = getInt("highlight_count"),
         oneLinerCount = getInt("one_liner_count"),
         feedbackDocumentState =
-            if (getBoolean("feedback_uploaded")) {
-                FeedbackDocumentClosingState.AVAILABLE
-            } else {
-                FeedbackDocumentClosingState.MISSING
+            when {
+                source == null -> FeedbackDocumentClosingState.MISSING
+                FeedbackDocumentParser().isReadable(source) -> FeedbackDocumentClosingState.AVAILABLE
+                else -> FeedbackDocumentClosingState.INVALID
             },
         latestNotificationEvent = null,
         publicVisible = publicReady,
@@ -149,7 +185,7 @@ private fun ResultSet.toClosingBase(clubSlug: String): SessionClosingSnapshot {
 
 private fun String.toNotificationClosingStatus(): NotificationClosingStatus =
     when (this) {
-        "PUBLISHED", "SENT" -> NotificationClosingStatus.PUBLISHED
+        "SENT" -> NotificationClosingStatus.PUBLISHED
         "FAILED" -> NotificationClosingStatus.FAILED
         "DEAD" -> NotificationClosingStatus.DEAD
         else -> NotificationClosingStatus.PENDING

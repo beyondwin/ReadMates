@@ -22,31 +22,27 @@ class ClosingRiskOperationSignalProvider(
     override val sourceType = AdminOperationSourceType.CLOSING_RISK
 
     override fun collect(admin: CurrentPlatformAdmin): AdminOperationSignalBatch {
-        val snapshot = closingRisksUseCase.todayClosingRisks(admin.toPlatformActor())
-        val authoritative = snapshot.items.size < CLOSING_RISK_LIMIT
+        val snapshot = closingRisksUseCase.operationClosingRisks(admin.toPlatformActor())
         return AdminOperationSignalBatch(
             sourceType = sourceType,
-            status = if (authoritative) AdminOperationSourceStatus.AVAILABLE else AdminOperationSourceStatus.PARTIAL,
+            status = AdminOperationSourceStatus.AVAILABLE,
             generatedAt = snapshot.generatedAt,
-            authoritative = authoritative,
+            authoritative = true,
+            clearedSourceKeys = snapshot.clearedSessionIds.mapTo(mutableSetOf()) { "$CLOSING_SOURCE_PREFIX$it" },
             signals = snapshot.items.map { it.toSignal(snapshot.generatedAt) },
         )
     }
 
-    @Suppress("ReturnCount")
     override fun verify(
         admin: CurrentPlatformAdmin,
         sourceKey: String,
     ): AdminOperationSignalVerification {
-        val sessionId = sourceKey.closingRiskId() ?: return AdminOperationSignalVerification.ABSENT
-        val snapshot = closingRisksUseCase.todayClosingRisks(admin.toPlatformActor())
-        if (snapshot.items.any { it.sessionId == sessionId }) {
-            return AdminOperationSignalVerification.ACTIVE
-        }
-        return if (snapshot.items.size < CLOSING_RISK_LIMIT) {
-            AdminOperationSignalVerification.ABSENT
-        } else {
-            AdminOperationSignalVerification.UNAVAILABLE
+        val sessionId = sourceKey.closingRiskId() ?: return AdminOperationSignalVerification.UNAVAILABLE
+        val snapshot = closingRisksUseCase.operationClosingRisks(admin.toPlatformActor(), setOf(sessionId))
+        return when {
+            snapshot.items.any { it.sessionId == sessionId } -> AdminOperationSignalVerification.ACTIVE
+            sessionId in snapshot.clearedSessionIds -> AdminOperationSignalVerification.ABSENT
+            else -> AdminOperationSignalVerification.UNAVAILABLE
         }
     }
 
@@ -60,6 +56,7 @@ class ClosingRiskOperationSignalProvider(
             impactCount = 1,
             detailHref = "/clubs/$clubSlug/app/host/sessions/$sessionId/closing",
             observedAt = observedAt,
+            closingSessionNumber = sessionNumber,
         )
 
     private fun AdminTodayClosingRiskItem.severity(): AdminOperationSeverity =
@@ -76,7 +73,6 @@ class ClosingRiskOperationSignalProvider(
     }
 
     private companion object {
-        const val CLOSING_RISK_LIMIT = 25
         const val CLOSING_SOURCE_PREFIX = "CLOSING_RISK:"
     }
 }

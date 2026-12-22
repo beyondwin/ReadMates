@@ -5,6 +5,10 @@ import com.readmates.auth.application.service.MemberApprovalService
 import com.readmates.auth.application.service.MemberLifecycleService
 import com.readmates.auth.domain.MembershipRole
 import com.readmates.auth.domain.MembershipStatus
+import com.readmates.club.domain.PlatformAdminRole
+import com.readmates.notification.application.NotificationApplicationException
+import com.readmates.notification.application.config.NotificationRuntimeProperties
+import com.readmates.notification.application.model.AdminNotificationFilter
 import com.readmates.notification.application.model.ManualNotificationAudience
 import com.readmates.notification.application.model.ManualNotificationRequestedChannels
 import com.readmates.notification.application.model.ManualNotificationSelection
@@ -12,19 +16,26 @@ import com.readmates.notification.application.model.ManualNotificationSendMode
 import com.readmates.notification.application.model.NotificationDispatchSource
 import com.readmates.notification.application.model.NotificationEventPayload
 import com.readmates.notification.application.model.NotificationManualDispatchPayload
+import com.readmates.notification.application.model.RecordDeliveryRecovery
+import com.readmates.notification.application.port.`in`.RecoverRecordDeliveryUseCase
 import com.readmates.notification.application.port.out.ManualNotificationConfirmAttempt
 import com.readmates.notification.application.port.out.ManualNotificationConfirmInsertStatus
 import com.readmates.notification.application.port.out.ManualNotificationConfirmRejection
 import com.readmates.notification.application.port.out.ManualNotificationConfirmTransactionInput
 import com.readmates.notification.application.port.out.ManualNotificationTargetSnapshot
+import com.readmates.notification.application.port.out.NotificationEventOutboxPort
 import com.readmates.notification.application.port.out.contentRevision
 import com.readmates.notification.application.port.out.snapshotHash
+import com.readmates.notification.application.service.NotificationDeliveryTransactionalOperations
+import com.readmates.notification.domain.NotificationChannel
 import com.readmates.notification.domain.NotificationEventType
 import com.readmates.session.application.model.AttendanceEntryCommand
 import com.readmates.session.application.model.ConfirmAttendanceCommand
 import com.readmates.session.application.service.HostSessionAttendanceService
 import com.readmates.shared.paging.PageRequest
+import com.readmates.shared.security.AccessDeniedException
 import com.readmates.shared.security.CurrentMember
+import com.readmates.shared.security.CurrentPlatformAdmin
 import com.readmates.shared.security.toClubActor
 import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
@@ -39,6 +50,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
+import tools.jackson.databind.ObjectMapper
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -56,8 +68,8 @@ import java.util.concurrent.TimeoutException
 private const val PREPARE_MANUAL_DISPATCH_SQL = """
     delete from notification_manual_dispatches where club_id = '00000000-0000-0000-0000-000000000001';
     delete from notification_manual_dispatch_previews where club_id = '00000000-0000-0000-0000-000000000001';
-    delete from notification_deliveries where club_id = '00000000-0000-0000-0000-000000000001';
     delete from member_notifications where club_id = '00000000-0000-0000-0000-000000000001';
+    delete from notification_deliveries where club_id = '00000000-0000-0000-0000-000000000001';
     delete from notification_event_outbox
     where club_id = '00000000-0000-0000-0000-000000000001'
       and (dedupe_key like 'manual:%' or dedupe_key like 'manual-dispatch-test-%');
@@ -70,8 +82,8 @@ private const val PREPARE_MANUAL_DISPATCH_SQL = """
 private const val RESTORE_MANUAL_DISPATCH_SQL = """
     delete from notification_manual_dispatches where club_id = '00000000-0000-0000-0000-000000000001';
     delete from notification_manual_dispatch_previews where club_id = '00000000-0000-0000-0000-000000000001';
-    delete from notification_deliveries where club_id = '00000000-0000-0000-0000-000000000001';
     delete from member_notifications where club_id = '00000000-0000-0000-0000-000000000001';
+    delete from notification_deliveries where club_id = '00000000-0000-0000-0000-000000000001';
     delete from notification_event_outbox
     where club_id = '00000000-0000-0000-0000-000000000001'
       and (dedupe_key like 'manual:%' or dedupe_key like 'manual-dispatch-test-%');
@@ -87,6 +99,10 @@ private const val RESTORE_MANUAL_DISPATCH_SQL = """
 @Tag("integration")
 @Suppress("LargeClass")
 class JdbcManualNotificationDispatchAdapterTest(
+    @param:Autowired private val objectMapper: ObjectMapper,
+    @param:Autowired private val recovery: RecoverRecordDeliveryUseCase,
+    @param:Autowired private val planning: NotificationDeliveryTransactionalOperations,
+    @param:Autowired private val outbox: NotificationEventOutboxPort,
     @param:Autowired private val adapter: JdbcManualNotificationDispatchAdapter,
     @param:Autowired private val memberLifecycleService: MemberLifecycleService,
     @param:Autowired private val memberApprovalService: MemberApprovalService,
@@ -293,6 +309,315 @@ class JdbcManualNotificationDispatchAdapterTest(
     }
 
     @Test
+    fun `host sees the version at dispatch even when a later edit is restored`() {
+        val stored = insertManualDispatchFixture()
+        val ids = List(3) { UUID.randomUUID().toString() }
+        val source = "d".repeat(64)
+
+        fun version(
+            index: Int,
+            value: String,
+        ) {
+            jdbcTemplate.update(
+                """
+                insert into session_record_revisions (
+                  id, session_id, club_id, version, source, snapshot_json, snapshot_sha256, applied_by_membership_id, applied_at
+                 ) values (?, ?, ?, ?, 'MANUAL',
+                  json_object('schema', 'readmates-session-record:v1', 'publicationSummary', ?,
+                    'feedbackDocument', json_object('title', 'same', 'markdown', ?)), ?, ?, timestampadd(day, ?, utc_timestamp(6)))
+                """.trimIndent(),
+                ids[index],
+                sessionId.toString(),
+                clubId.toString(),
+                900000 + index,
+                if (index == 1) "edited" else "original",
+                if (index == 1) "new feedback" else "old feedback",
+                value,
+                hostMembershipId.toString(),
+                if (index == 0) -1 else index,
+            )
+        }
+
+        fun history() =
+            adapter
+                .listDispatches(clubId, sessionId, null, PageRequest.cursor(10, null, defaultLimit = 50, maxLimit = 100))
+                .items
+                .single { it.manualDispatchId == stored.manualDispatchId }
+
+        try {
+            version(0, source)
+            assertThat(history().currentRecordVersion).isNull()
+            jdbcTemplate.update(
+                "update notification_manual_dispatches set event_type = 'SESSION_RECORD_UPDATED', content_revision = ? where id = ?",
+                source,
+                stored.manualDispatchId.toString(),
+            )
+            assertThat(history().sameRecordContent).isTrue()
+            version(1, "e".repeat(64))
+            val changed = history()
+            assertThat(changed.announcedRecordVersion).isEqualTo(900000L)
+            assertThat(changed.currentRecordVersion).isEqualTo(900001L)
+            assertThat(changed.sameRecordContent).isFalse()
+            assertThat(changed.changedSections).containsExactly("SUMMARY", "FEEDBACK")
+            version(2, source)
+            assertThat(history().changedSections).isEmpty()
+            assertThat(history().sameRecordContent).isTrue()
+            jdbcTemplate.update(
+                "update notification_manual_dispatches set content_revision = ? where id = ?",
+                "f".repeat(64),
+                stored.manualDispatchId.toString(),
+            )
+            assertThat(history().announcedRecordVersion).isNull()
+        } finally {
+            ids.forEach { jdbcTemplate.update("delete from session_record_revisions where id = ?", it) }
+        }
+    }
+
+    @Test
+    fun `record preview uses frozen channel membership including a first time attendee and a removed recipient`() {
+        val first = membershipId("member1@example.com")
+        val second = membershipId("member2@example.com")
+        val record = selection().copy(eventType = NotificationEventType.SESSION_RECORD_UPDATED)
+        val previous = record.copy(excludedMembershipIds = listOf(second))
+        val targets = adapter.previewTargets(clubId, previous)
+        val payload =
+            NotificationManualDispatchPayload(
+                id = UUID.randomUUID(),
+                requestedByMembershipId = hostMembershipId,
+                requestedChannels = previous.requestedChannels,
+                audience = previous.audience,
+                targetMembershipIds = targets.targetMembershipIds,
+                inAppMembershipIds = targets.inAppMembershipIds,
+                emailMembershipIds = targets.emailMembershipIds,
+            )
+        adapter.insertManualDispatch(
+            clubId,
+            hostMembershipId,
+            previous,
+            NotificationEventPayload(sessionId = sessionId, manualDispatch = payload),
+            targets,
+            false,
+        )
+        val current = record.copy(excludedMembershipIds = listOf(first), requestedChannels = ManualNotificationRequestedChannels.IN_APP)
+        val compared = requireNotNull(adapter.previewTargets(clubId, current).comparison)
+        val app = requireNotNull(compared.inApp)
+        assertThat(app.kept).isEqualTo(targets.finalTargetCount - 1)
+        assertThat(app.added).isOne()
+        assertThat(app.removed).isOne()
+        assertThat(requireNotNull(compared.email).removed).isEqualTo(targets.emailEligibleCount)
+        assertThat(adapter.previewTargets(clubId, selection()).comparison).isNull()
+    }
+
+    @Test
+    fun `different tab must review a new notice but a lost response reuses its receipt`() {
+        val now = OffsetDateTime.of(2026, 12, 22, 0, 0, 0, 0, ZoneOffset.UTC)
+        val type = NotificationEventType.FEEDBACK_DOCUMENT_PUBLISHED
+        val revision = requireNotNull(adapter.findSessionContext(clubId, sessionId)?.contentRevision(type))
+        val notice = selection().copy(eventType = type, contentRevision = revision)
+        val first = insertLockTestPreview(now, notice)
+        val stale = insertLockTestPreview(now, notice)
+        val saved = confirmed(confirm(first, now, notice))
+        val repeated = confirmed(confirm(first, now, notice))
+        assertThat(repeated.eventId).isEqualTo(saved.eventId)
+        assertThat(confirm(stale, now, notice))
+            .isEqualTo(ManualNotificationConfirmAttempt.Rejected(ManualNotificationConfirmRejection.RECIPIENTS_CHANGED))
+        assertThat(previewManualDispatchCount(stale)).isZero()
+        val current = requireNotNull(adapter.previewTargets(clubId, notice).comparison)
+        assertThat(requireNotNull(current.inApp).added).isZero()
+        assertThat(requireNotNull(current.email).removed).isZero()
+    }
+
+    @Test
+    fun `another record request invalidates the target preview even when every member is unchanged`() {
+        val record = selection().copy(eventType = NotificationEventType.SESSION_RECORD_UPDATED)
+        val before = adapter.previewTargets(clubId, record)
+        val event = insertManualDispatchFixture("comparison").eventId
+        jdbcTemplate.update(
+            "update notification_manual_dispatches set event_type = 'FEEDBACK_DOCUMENT_PUBLISHED' where event_id = ?",
+            event.toString(),
+        )
+        val after = adapter.previewTargets(clubId, record)
+        assertThat(requireNotNull(after.comparison).inApp).isNull()
+        assertThat(after.targetMembershipIds).isEqualTo(before.targetMembershipIds)
+        assertThat(after.snapshotHash()).isNotEqualTo(before.snapshotHash())
+    }
+
+    @Test
+    fun `existing read notice reflects only visible changes for its active attendee`() {
+        TransactionTemplate(transactionManager).executeWithoutResult { transaction ->
+            transaction.setRollbackOnly()
+            val member = membershipId("member1@example.com")
+            val event = insertManualDispatchFixture("read-versions").eventId
+            val inbox = JdbcMemberNotificationAdapter(jdbcTemplate)
+            val cursor = PageRequest.cursor(10, null, defaultLimit = 50, maxLimit = 100)
+
+            fun changed() =
+                inbox
+                    .listForMembership(clubId, member, cursor)
+                    .items
+                    .single()
+                    .contentChanged
+
+            seedReadNotice(event, member)
+            assertThat(changed()).isFalse()
+            jdbcTemplate.update("update sessions set state = 'PUBLISHED' where id = ?", sessionId.toString())
+            assertThat(changed()).isTrue()
+            assertThat(inbox.unreadCount(clubId, member)).isZero()
+            assertThat(inbox.listForMembership(clubId, hostMembershipId, cursor).items).isEmpty()
+            jdbcTemplate.update(
+                "update session_participants set attendance_status = 'ABSENT' where session_id = ? and membership_id = ?",
+                sessionId.toString(),
+                member.toString(),
+            )
+            assertThat(changed()).isFalse()
+            jdbcTemplate.update(
+                "update session_participants set attendance_status = 'ATTENDED' where session_id = ? and membership_id = ?",
+                sessionId.toString(),
+                member.toString(),
+            )
+            checkListEdits(::changed)
+            jdbcTemplate.update("update notification_manual_dispatches set content_revision = null where event_id = ?", event.toString())
+            assertThat(changed()).isFalse()
+        }
+    }
+
+    private fun checkListEdits(changed: () -> Boolean) {
+        fun edit(
+            version: Int,
+            entries: String,
+        ) {
+            jdbcTemplate.update(
+                """
+                update session_record_revisions
+                set snapshot_json = json_set(snapshot_json, '$.publicationSummary', 'a', '$.oneLineReviews', cast(? as json))
+                where session_id = ? and version = ?
+                """.trimIndent(),
+                entries,
+                sessionId.toString(),
+                version,
+            )
+        }
+
+        val entry = """[{"text":"첫 한줄평"}]"""
+        edit(900000, "[]")
+        edit(900001, entry)
+        assertThat(changed()).isTrue()
+        edit(900000, entry)
+        assertThat(changed()).isFalse()
+        edit(900001, "[]")
+        assertThat(changed()).isTrue()
+    }
+
+    @Test
+    fun `notice order is personal across pages with equal timestamps and disappears after attendance changes`() {
+        TransactionTemplate(transactionManager).executeWithoutResult { transaction ->
+            transaction.setRollbackOnly()
+            val member = membershipId("member1@example.com")
+            val inbox = JdbcMemberNotificationAdapter(jdbcTemplate)
+
+            fun page(cursor: String?) =
+                inbox.listForMembership(clubId, member, PageRequest.cursor(1, cursor, defaultLimit = 50, maxLimit = 100))
+
+            jdbcTemplate.update("update sessions set state = 'PUBLISHED' where id = ?", sessionId.toString())
+            seedReadNotice(insertManualDispatchFixture("shared").eventId, member)
+            seedReadNotice(insertManualDispatchFixture("another-reader").eventId, hostMembershipId, false)
+            assertThat(page(null).items.single().sequence).isNull()
+            seedReadNotice(insertManualDispatchFixture("repeat").eventId, member, false)
+            jdbcTemplate.update(
+                "update member_notifications set created_at = utc_timestamp(6) where recipient_membership_id = ?",
+                member.toString(),
+            )
+            val first = page(null)
+            assertThat(first.items.single().sequence).isEqualTo("LATEST")
+            assertThat(page(requireNotNull(first.nextCursor)).items.single().sequence).isEqualTo("EARLIER")
+            jdbcTemplate.update(
+                "update session_participants set attendance_status = 'ABSENT' where session_id = ? and membership_id = ?",
+                sessionId.toString(),
+                member.toString(),
+            )
+            assertThat(page(null).items.single().sequence).isNull()
+        }
+    }
+
+    private fun seedReadNotice(
+        event: UUID,
+        member: UUID,
+        revisions: Boolean = true,
+    ) {
+        jdbcTemplate.update(
+            """
+            update notification_manual_dispatches set event_type = 'SESSION_RECORD_UPDATED', content_revision = repeat('a', 64)
+            where event_id = ?
+            """.trimIndent(),
+            event.toString(),
+        )
+        jdbcTemplate.update(
+            """
+            insert into notification_deliveries (id, event_id, club_id, recipient_membership_id, channel, status, dedupe_key)
+            values (uuid(), ?, ?, ?, 'IN_APP', 'SENT', uuid())
+            """.trimIndent(),
+            event.toString(),
+            clubId.toString(),
+            member.toString(),
+        )
+        jdbcTemplate.update(
+            """
+            insert into member_notifications
+              (id, event_id, delivery_id, club_id, recipient_membership_id, event_type, title, body, deep_link_path, read_at)
+            select uuid(), event_id, id, club_id, recipient_membership_id,
+                   'SESSION_RECORD_UPDATED', 'notice', 'record', '/app', utc_timestamp(6)
+            from notification_deliveries where event_id = ?
+            """.trimIndent(),
+            event.toString(),
+        )
+        if (!revisions) return
+        listOf("a", "b").forEachIndexed { index, text ->
+            jdbcTemplate.update(
+                """
+                insert into session_record_revisions
+                  (id, session_id, club_id, version, source, snapshot_json, snapshot_sha256, applied_by_membership_id, applied_at)
+                values (uuid(), ?, ?, ?, 'MANUAL', json_object('schema', 'readmates-session-record:v1', 'publicationSummary', ?),
+                        repeat(?, 64), ?, timestampadd(day, ?, utc_timestamp(6)))
+                """.trimIndent(),
+                sessionId.toString(),
+                clubId.toString(),
+                900000 + index,
+                text,
+                text,
+                hostMembershipId.toString(),
+                if (index == 0) -1 else 1,
+            )
+        }
+    }
+
+    @Test
+    fun `dispatch results keep failures separate from another request in the same meeting`() {
+        val first = insertManualDispatchFixture("with-failure")
+        val other = insertManualDispatchFixture("without-failure")
+        jdbcTemplate.update(
+            """
+            insert into notification_deliveries (id, event_id, club_id, recipient_membership_id, channel, status, dedupe_key)
+            values (uuid(), ?, ?, ?, 'EMAIL', 'FAILED', uuid()), (uuid(), ?, ?, ?, 'IN_APP', 'SENT', uuid())
+            """.trimIndent(),
+            first.eventId.toString(),
+            clubId.toString(),
+            hostMembershipId.toString(),
+            other.eventId.toString(),
+            clubId.toString(),
+            hostMembershipId.toString(),
+        )
+        val page = adapter.listDispatches(clubId, sessionId, null, PageRequest.cursor(10, null, defaultLimit = 50, maxLimit = 100))
+        val failed = requireNotNull(page.items.single { it.eventId == first.eventId }.delivery)
+        val delivered = requireNotNull(page.items.single { it.eventId == other.eventId }.delivery)
+        assertThat(failed.emailRetry).isOne()
+        assertThat(failed.nextRetryAt).isNotNull()
+        assertThat(failed.appSent).isZero()
+        assertThat(delivered.emailRetry).isZero()
+        assertThat(delivered.nextRetryAt).isNull()
+        assertThat(delivered.appSent).isOne()
+    }
+
+    @Test
     fun `listDispatches continues without duplicate ids`() {
         val storedIds =
             (1..3)
@@ -415,6 +740,239 @@ class JdbcManualNotificationDispatchAdapterTest(
         assertThat(stored.manualDispatchId).isEqualTo(dispatchId)
         assertThat(eventCount(stored.eventId)).isEqualTo(1)
         assertThat(manualDispatchCount(dispatchId)).isEqualTo(1)
+    }
+
+    private val deliveryOwner =
+        CurrentPlatformAdmin(UUID.fromString("00000000-0000-0000-0000-000000000901"), "owner@example.test", PlatformAdminRole.OWNER)
+
+    private fun delayedFeedback(
+        resend: Boolean = false,
+        channels: ManualNotificationRequestedChannels = ManualNotificationRequestedChannels.IN_APP,
+    ): RecordDeliveryRecovery {
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
+        val event = NotificationEventType.FEEDBACK_DOCUMENT_PUBLISHED
+        val context = requireNotNull(adapter.findSessionContext(clubId, sessionId))
+        val selected =
+            selection(requestedChannels = channels).copy(
+                eventType = event,
+                audience = ManualNotificationAudience.CONFIRMED_ATTENDEES,
+                contentRevision = requireNotNull(context.contentRevision(event)),
+            )
+        val preview = insertLockTestPreview(now, selected)
+        val sent = confirmed(confirm(preview, now, selected, resend = resend))
+        jdbcTemplate.update(
+            """
+            update notification_event_outbox set status = 'PUBLISHED', published_at = utc_timestamp(6) - interval 3 minute
+            where id = ?
+            """.trimIndent(),
+            sent.eventId.toString(),
+        )
+        val count =
+            jdbcTemplate.queryForObject(
+                "select expected_in_app_count from notification_manual_dispatches where event_id = ?",
+                Int::class.java,
+                sent.eventId.toString(),
+            )
+        val email =
+            jdbcTemplate.queryForObject(
+                "select expected_email_count from notification_manual_dispatches where event_id = ?",
+                Int::class.java,
+                sent.eventId.toString(),
+            )
+        return RecordDeliveryRecovery(clubId, sent.eventId, sent.manualDispatchId, requireNotNull(count), requireNotNull(email))
+    }
+
+    private fun countRows(
+        command: RecordDeliveryRecovery,
+        table: String,
+    ) = jdbcTemplate.queryForObject("select count(*) from $table where event_id = ?", Int::class.java, command.eventId.toString())
+
+    private fun clearAudit(command: RecordDeliveryRecovery) {
+        jdbcTemplate.update(
+            "delete from platform_audit_events where event_type = 'ADMIN_RECORD_DELIVERY_RECOVERED' and metadata_json->>'$.eventId' = ?",
+            command.eventId.toString(),
+        )
+    }
+
+    @Test
+    fun `recovery requires a matching delayed event and rolls back the complete plan when audit fails`() {
+        val command = delayedFeedback()
+        val owner = deliveryOwner
+        assertThat(command.appCount).isPositive()
+        try {
+            assertThatThrownBy { recovery.recover(owner.copy(role = PlatformAdminRole.OPERATOR), command) }
+                .isInstanceOf(AccessDeniedException::class.java)
+            assertThatThrownBy { recovery.recover(owner, command.copy(clubId = UUID.randomUUID())) }
+                .isInstanceOf(NotificationApplicationException::class.java)
+            assertThatThrownBy { recovery.recover(owner, command.copy(appCount = command.appCount + 1)) }
+                .isInstanceOf(NotificationApplicationException::class.java)
+            assertThatThrownBy { recovery.recover(owner.copy(userId = UUID.randomUUID()), command) }
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException::class.java)
+            assertThat(countRows(command, "notification_deliveries")).isZero()
+            assertThat(countRows(command, "member_notifications")).isZero()
+            val receipt = recovery.recover(owner, command)
+            assertThat(receipt.appRegistered).isEqualTo(command.appCount)
+            assertThatThrownBy { recovery.recover(owner, command) }.isInstanceOf(NotificationApplicationException::class.java)
+            planning.persistPlannedDeliveries(requireNotNull(outbox.loadMessage(command.eventId)))
+            assertThat(countRows(command, "member_notifications")).isEqualTo(command.appCount)
+            assertThat(countRows(command, "notification_deliveries")).isEqualTo(command.appCount)
+        } finally {
+            clearAudit(command)
+        }
+    }
+
+    @Test
+    fun `late original and owner recovery race on a single event without duplicate inbox rows`() {
+        val command = delayedFeedback()
+        val message = requireNotNull(outbox.loadMessage(command.eventId))
+        val gate = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val consumer =
+                pool.submit<Int> {
+                    gate.await()
+                    planning.persistPlannedDeliveries(message).size
+                }
+            val owner =
+                pool.submit<Boolean> {
+                    gate.await()
+                    try {
+                        recovery.recover(deliveryOwner, command)
+                        true
+                    } catch (_: NotificationApplicationException) {
+                        false
+                    }
+                }
+            gate.countDown()
+            assertThat(consumer.get(10, TimeUnit.SECONDS)).isEqualTo(command.appCount)
+            owner.get(10, TimeUnit.SECONDS)
+            assertThat(countRows(command, "member_notifications")).isEqualTo(command.appCount)
+            assertThat(countRows(command, "notification_deliveries")).isEqualTo(command.appCount)
+        } finally {
+            pool.shutdownNow()
+            clearAudit(command)
+        }
+    }
+
+    @Test
+    fun `recovery defers email to the worker which respects an opt out after confirmation`() {
+        val command = delayedFeedback(channels = ManualNotificationRequestedChannels.BOTH)
+        assertThat(command.emailCount).isPositive()
+        val runtime = NotificationRuntimeProperties(enabled = true, senderEmail = "club@example.com", senderName = "Club")
+        val enabled = JdbcNotificationDeliveryAdapter(jdbcTemplate, objectMapper, "https://example.com", runtime)
+        val disabled = JdbcNotificationDeliveryAdapter(jdbcTemplate, objectMapper, "https://example.com", runtime.copy(enabled = false))
+        val message = requireNotNull(outbox.loadMessage(command.eventId))
+        val recipient = requireNotNull(message.payload.manualDispatch).emailMembershipIds.first()
+        TransactionTemplate(transactionManager).executeWithoutResult { tx ->
+            tx.setRollbackOnly()
+            assertThat(disabled.restore(command)).isNull()
+            jdbcTemplate.update(
+                """
+                insert into notification_preferences (membership_id, club_id, email_enabled) values (?, ?, false)
+                on duplicate key update email_enabled = false
+                """.trimIndent(),
+                recipient.toString(),
+                clubId.toString(),
+            )
+            val receipt = requireNotNull(enabled.restore(command))
+            assertThat(receipt.emailQueued).isEqualTo(command.emailCount)
+            assertThat(receipt.appRegistered).isEqualTo(command.appCount)
+            val mail =
+                enabled.persistPlannedDeliveries(message).single {
+                    it.channel == NotificationChannel.EMAIL && it.recipientMembershipId == recipient
+                }
+            assertThat(enabled.claimEmailDelivery(mail.id)).isNull()
+            val status =
+                jdbcTemplate.queryForObject(
+                    "select status from notification_deliveries where id = ?",
+                    String::class.java,
+                    mail.id.toString(),
+                )
+            assertThat(status).isEqualTo("SKIPPED")
+            assertThat(countRows(command, "member_notifications")).isEqualTo(command.appCount)
+        }
+    }
+
+    @Test
+    fun `neither recovery nor late original can announce replaced feedback`() {
+        val command = delayedFeedback()
+        val message = requireNotNull(outbox.loadMessage(command.eventId))
+        TransactionTemplate(transactionManager).executeWithoutResult { tx ->
+            tx.setRollbackOnly()
+            jdbcTemplate.update(
+                "update session_feedback_documents set version = version + 1 where club_id = ? and session_id = ?",
+                clubId.toString(),
+                sessionId.toString(),
+            )
+            assertThatThrownBy { recovery.recover(deliveryOwner, command) }.isInstanceOf(NotificationApplicationException::class.java)
+            assertThat(planning.persistPlannedDeliveries(message)).isEmpty()
+            assertThat(countRows(command, "notification_deliveries")).isZero()
+        }
+    }
+
+    @Test
+    fun `later resend supersedes the unstarted original on both paths`() {
+        val original = delayedFeedback()
+        jdbcTemplate.update(
+            "update notification_event_outbox set published_at = utc_timestamp(6) - interval 6 minute where id = ?",
+            original.eventId.toString(),
+        )
+        val latest = delayedFeedback(resend = true)
+        val operations = JdbcAdminNotificationOperationsAdapter(jdbcTemplate, NotificationRuntimeProperties())
+        val page = PageRequest.cursor(5, null, defaultLimit = 50, maxLimit = 100)
+        val waiting = operations.listEvents(AdminNotificationFilter(clubId = clubId, waitingOnly = true), page)
+        assertThat(waiting.items.map { it.eventId }).containsExactly(latest.eventId)
+        assertThatThrownBy { recovery.recover(deliveryOwner, original) }.isInstanceOf(NotificationApplicationException::class.java)
+        assertThat(planning.persistPlannedDeliveries(requireNotNull(outbox.loadMessage(original.eventId)))).isEmpty()
+        planning.persistPlannedDeliveries(requireNotNull(outbox.loadMessage(latest.eventId)))
+        assertThat(countRows(original, "member_notifications")).isZero()
+        assertThat(countRows(latest, "member_notifications")).isEqualTo(latest.appCount)
+    }
+
+    @Test
+    fun `published notice without deliveries blocks only a fresh resend until the first row or the deadline`() {
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
+        val current = selection()
+        val snapshot = adapter.previewTargets(clubId, current)
+
+        fun preview() = adapter.insertPreview(clubId, hostMembershipId, "a".repeat(64), snapshot.snapshotHash(), now.plusMinutes(10))
+
+        val operations = JdbcAdminNotificationOperationsAdapter(jdbcTemplate, NotificationRuntimeProperties())
+        val page = PageRequest.cursor(1, null, defaultLimit = 50, maxLimit = 100)
+        val filter = AdminNotificationFilter(clubId = clubId, waitingOnly = true)
+        val before = operations.snapshot().outboxSummary.waitingOverTwoMinutes
+        val original = preview()
+        val event = confirmed(confirm(original, now, current)).eventId.toString()
+        val second = preview()
+        jdbcTemplate.update(
+            "update notification_event_outbox set status = 'PUBLISHED', published_at = utc_timestamp(6) where id = ?",
+            event,
+        )
+        assertThat(confirmed(confirm(original, now, current)).status).isEqualTo(ManualNotificationConfirmInsertStatus.ALREADY_CONSUMED)
+        assertThat(confirm(second, now, current, resend = true))
+            .isEqualTo(ManualNotificationConfirmAttempt.Rejected(ManualNotificationConfirmRejection.DELIVERY_PENDING))
+        val recent = { adapter.recentDispatches(clubId, sessionId, current.eventType, current.contentRevision).first() }
+        assertThat(recent().resendAfter).isNotNull()
+        val waiting = operations.listEvents(filter, page).items.single()
+        assertThat(waiting.eventId.toString()).isEqualTo(event)
+        assertThat(operations.listEvents(filter.copy(clubId = UUID.randomUUID()), page).items).isEmpty()
+        assertThat(operations.snapshot().outboxSummary.waitingOverTwoMinutes).isEqualTo(before)
+        jdbcTemplate.update(
+            """
+            insert into notification_deliveries (id, event_id, club_id, recipient_membership_id, channel, status, dedupe_key)
+            values (uuid(), ?, ?, ?, 'IN_APP', 'SENT', uuid())
+            """.trimIndent(),
+            event,
+            clubId.toString(),
+            hostMembershipId.toString(),
+        )
+        assertThat(recent().resendAfter).isNull()
+        assertThat(operations.listEvents(filter, page).items).isEmpty()
+        jdbcTemplate.update("delete from notification_deliveries where event_id = ?", event)
+        jdbcTemplate.update("update notification_event_outbox set published_at = utc_timestamp(6) - interval 5 minute where id = ?", event)
+        assertThat(recent().resendAfter).isNull()
+        assertThat(operations.snapshot().outboxSummary.waitingOverTwoMinutes).isEqualTo(before + 1)
+        assertThat(confirmed(confirm(second, now, current, resend = true)).status).isEqualTo(ManualNotificationConfirmInsertStatus.CREATED)
     }
 
     @Test
@@ -1116,6 +1674,7 @@ class JdbcManualNotificationDispatchAdapterTest(
         now: OffsetDateTime,
         selection: ManualNotificationSelection,
         selectionHash: String = "a".repeat(64),
+        resend: Boolean = false,
     ): ManualNotificationConfirmAttempt =
         adapter.confirmManualDispatch(
             ManualNotificationConfirmTransactionInput(
@@ -1125,7 +1684,7 @@ class JdbcManualNotificationDispatchAdapterTest(
                 selectionHash = selectionHash,
                 now = now,
                 selection = selection,
-                resendConfirmed = false,
+                resendConfirmed = resend,
             ),
         )
 

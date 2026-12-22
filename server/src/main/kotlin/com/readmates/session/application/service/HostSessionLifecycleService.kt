@@ -34,6 +34,13 @@ class HostSessionLifecycleService(
     @Transactional
     override fun updateVisibility(command: UpdateHostSessionVisibilityCommand): HostSessionVisibilityUpdateResult {
         val current = draftPort.lockVisibilitySnapshot(HostSessionIdCommand(command.host, command.sessionId))
+        if (
+            current.detail.accessScope == SessionAccessScope.MEMBER_ONLY ||
+            command.accessScope == SessionAccessScope.MEMBER_ONLY ||
+            command.visibility == SessionRecordVisibility.MEMBER_ONLY
+        ) {
+            throw HostSessionRecordStagingRequiredException()
+        }
         if (command.accessScope == null) {
             requireLegacyVisibilityWriteAllowed(current, command.visibility)
         }

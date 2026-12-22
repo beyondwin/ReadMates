@@ -161,6 +161,9 @@ private class ManualNotificationConfirmation(
         session: ManualNotificationSessionContext,
         targetSnapshot: ManualNotificationTargetSnapshot,
     ): ManualNotificationConfirmAttempt {
+        if (input.resendConfirmed && waitingOnPrevious(input)) {
+            return rejected(ManualNotificationConfirmRejection.DELIVERY_PENDING)
+        }
         val duplicate = findStoredDispatchByRevision(input.clubId, input.selection)
         return if (duplicate != null && !input.resendConfirmed) {
             ManualNotificationConfirmAttempt.Confirmed(
@@ -225,6 +228,12 @@ private class ManualNotificationConfirmation(
                 clubId.dbString(),
                 eventId.dbString(),
             ).firstOrNull()
+
+    private fun waitingOnPrevious(input: ManualNotificationConfirmTransactionInput): Boolean =
+        readQueries
+            .recentDispatches(input.clubId, input.selection.sessionId, input.selection.eventType, input.selection.contentRevision)
+            .firstOrNull()
+            ?.resendAfter != null
 
     private fun findStoredDispatchByRevision(
         clubId: UUID,

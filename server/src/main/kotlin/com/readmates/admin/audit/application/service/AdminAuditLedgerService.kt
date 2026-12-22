@@ -142,7 +142,10 @@ class AdminAuditLedgerService(
                 "SUPPORT_ACCESS_GRANT_CREATED",
                 "SUPPORT_ACCESS_GRANT_REVOKED",
                 -> AdminAuditSourceSlice.S4
-                "ADMIN_NOTIFICATION_REPLAY_CONFIRMED" -> AdminAuditSourceSlice.S5
+                "ADMIN_MAIL_RECONCILED",
+                "ADMIN_RECORD_DELIVERY_RECOVERED",
+                "ADMIN_NOTIFICATION_REPLAY_CONFIRMED",
+                -> AdminAuditSourceSlice.S5
                 else -> AdminAuditSourceSlice.PLATFORM
             }
         val category =
@@ -267,6 +270,23 @@ class AdminAuditLedgerService(
             else -> "대상 없음"
         }
 
+    private fun deliveryRecoveryMetadata(metadata: Map<String, Any?>): List<AdminAuditMetadata> =
+        listOfNotNull(
+            metadata.string("eventId")?.let { AdminAuditMetadata("eventId", it, "id") },
+            metadata.number("appCount")?.let { AdminAuditMetadata("appCount", it, "count") },
+            metadata.number("emailCount")?.let { AdminAuditMetadata("emailCount", it, "count") },
+        )
+
+    private fun mailDecisionMetadata(metadata: Map<String, Any?>): List<AdminAuditMetadata> =
+        listOfNotNull(
+            metadata.string("deliveryId")?.let { AdminAuditMetadata("deliveryId", it, "id") },
+            metadata.string("decision")?.let { AdminAuditMetadata("decision", it, "status") },
+            metadata
+                .string("reopenReason")
+                ?.takeIf { it in setOf("MISREAD", "CONFLICTING_LOG") }
+                ?.let { AdminAuditMetadata("reopenReason", it, "status") },
+        )
+
     private fun platformMetadata(
         actionType: String,
         metadata: Map<String, Any?>,
@@ -280,6 +300,8 @@ class AdminAuditLedgerService(
                 )
             "SUPPORT_ACCESS_GRANT_REVOKED" ->
                 listOfNotNull(metadata.string("grantId")?.let { AdminAuditMetadata("grantId", it, "id") })
+            "ADMIN_RECORD_DELIVERY_RECOVERED" -> deliveryRecoveryMetadata(metadata)
+            "ADMIN_MAIL_RECONCILED" -> mailDecisionMetadata(metadata)
             "ADMIN_NOTIFICATION_REPLAY_CONFIRMED" ->
                 listOfNotNull(
                     metadata.selectionHashPrefix(),
@@ -393,6 +415,8 @@ private fun platformSummary(actionType: String): String =
     when (actionType) {
         "SUPPORT_ACCESS_GRANT_CREATED" -> "support grant가 생성되었습니다."
         "SUPPORT_ACCESS_GRANT_REVOKED" -> "support grant가 회수되었습니다."
+        "ADMIN_RECORD_DELIVERY_RECOVERED" -> "기존 요청으로 기록 공지의 전달을 복구했습니다."
+        "ADMIN_MAIL_RECONCILED" -> "메일 서비스 기록과 보류된 발송을 대조했습니다."
         "ADMIN_NOTIFICATION_REPLAY_CONFIRMED" -> "알림 재처리가 확정되었습니다."
         else -> "platform admin 이벤트가 기록되었습니다."
     }

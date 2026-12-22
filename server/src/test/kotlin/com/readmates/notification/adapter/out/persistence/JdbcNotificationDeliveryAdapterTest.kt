@@ -1,8 +1,11 @@
 package com.readmates.notification.adapter.out.persistence
 
 import com.readmates.notification.application.config.NotificationRuntimeProperties
+import com.readmates.notification.application.model.ManualNotificationAudience
+import com.readmates.notification.application.model.ManualNotificationRequestedChannels
 import com.readmates.notification.application.model.NotificationEventMessage
 import com.readmates.notification.application.model.NotificationEventPayload
+import com.readmates.notification.application.model.NotificationManualDispatchPayload
 import com.readmates.notification.application.port.out.MailDeliveryCommand
 import com.readmates.notification.application.port.out.MailDeliveryFailure
 import com.readmates.notification.application.port.out.MailDeliveryFailureKind
@@ -18,6 +21,7 @@ import com.readmates.support.ReadmatesMySqlIntegrationTestSupport
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -327,6 +331,171 @@ class JdbcNotificationDeliveryAdapterTest(
         assertThat(memberNotificationRows(manualEventId)).isEqualTo(1)
     }
 
+    private fun plannedEmail(): UUID {
+        insertEventOutboxRow()
+        deliveryAdapter.persistPlannedDeliveries(message())
+        return pendingEmailDeliveryIdFor("member1@example.com")
+    }
+
+    @Test
+    fun `first send skips an opted out reader without replacing their app alert`() {
+        val id = plannedEmail()
+        disableMemberPreference("member1@example.com", "email_enabled")
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+        assertThat(memberNotificationRows()).isEqualTo(3)
+    }
+
+    @Test
+    fun `first claim cannot email a member who has left`() {
+        val id = plannedEmail()
+        jdbcTemplate.update(
+            "update memberships set status = 'INACTIVE' where id = ?",
+            membershipIdForEmail("member1@example.com").toString(),
+        )
+        assertThat(deliveryAdapter.claimEmailDeliveries(20).map { it.id }).doesNotContain(id)
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+    }
+
+    @Test
+    fun `automatic retry checks the latest attendance for each recipient`() {
+        val id = plannedEmail()
+        jdbcTemplate.update(
+            "update notification_deliveries set status = 'FAILED', attempt_count = 1, next_attempt_at = utc_timestamp(6) where id = ?",
+            id.toString(),
+        )
+        jdbcTemplate.update(
+            "update session_participants set attendance_status = 'ABSENT' where session_id = ? and membership_id = ?",
+            sessionId.toString(),
+            membershipIdForEmail("member1@example.com").toString(),
+        )
+        val claimed = deliveryAdapter.claimEmailDeliveries(20)
+        assertThat(claimed.map { it.id }).doesNotContain(id)
+        assertThat(claimed).isNotEmpty()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+    }
+
+    @Test
+    fun `first send does not advertise a replaced document`() {
+        val id = plannedEmail()
+        jdbcTemplate.update(
+            "update notification_event_outbox set payload_json = json_set(payload_json, '$.documentVersion', 7000) where id = ?",
+            eventId.toString(),
+        )
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+    }
+
+    @Test
+    fun `admin replay skips email after a preference change`() {
+        val id = prepareReplay()
+        disableMemberPreference("member1@example.com", "feedback_document_published_enabled")
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+        assertThat(memberNotificationRows()).isEqualTo(3)
+    }
+
+    @Test
+    fun `admin replay skips a former member before sending`() {
+        val id = prepareReplay()
+        jdbcTemplate.update(
+            "update memberships set status = 'INACTIVE' where id = ?",
+            membershipIdForEmail("member1@example.com").toString(),
+        )
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+    }
+
+    @Test
+    fun `admin replay keeps the original eligible recipient`() {
+        val id = prepareReplay()
+        assertThat(deliveryAdapter.claimEmailDelivery(id)?.id).isEqualTo(id)
+        assertThat(statusFor(id)).isEqualTo("SENDING")
+    }
+
+    @Test
+    fun `admin replay does not send after attendance was corrected`() {
+        val id = prepareReplay()
+        jdbcTemplate.update(
+            "update session_participants set attendance_status = 'ABSENT' where session_id = ? and membership_id = ?",
+            sessionId.toString(),
+            membershipIdForEmail("member1@example.com").toString(),
+        )
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("SKIPPED")
+    }
+
+    @Test
+    fun `admin replay blocks an obsolete feedback version`() {
+        val id = prepareReplay()
+        jdbcTemplate.update(
+            "update notification_event_outbox set payload_json = json_set(payload_json, '$.documentVersion', 7000) where id = ?",
+            eventId.toString(),
+        )
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(
+            jdbcTemplate.queryForObject("select skip_reason from notification_deliveries where id = ?", String::class.java, id.toString()),
+        ).isEqualTo("REPLAY_SOURCE_UNAVAILABLE")
+    }
+
+    @Test
+    fun `admin replay requires a readable session`() {
+        val id = prepareReplay()
+        try {
+            updateSessionState("DRAFT")
+            assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+            assertThat(statusFor(id)).isEqualTo("SKIPPED")
+        } finally {
+            updateSessionState("PUBLISHED")
+        }
+    }
+
+    @Test
+    fun `manual feedback replay accepts the same record revision used at dispatch`() {
+        val id = prepareReplay()
+        val revisionId = UUID.randomUUID().toString()
+        val hostId = membershipIdForEmail("host@example.com").toString()
+        jdbcTemplate.update(
+            """
+            insert into session_record_revisions
+              (id, session_id, club_id, version, source, snapshot_json, snapshot_sha256, applied_by_membership_id)
+            values (?, ?, ?, 900001, 'MANUAL', '{}', repeat('a',64), ?)
+            """.trimIndent(),
+            revisionId,
+            sessionId.toString(),
+            clubId.toString(),
+            hostId,
+        )
+        try {
+            val manual =
+                NotificationManualDispatchPayload(
+                    id = UUID.randomUUID(),
+                    requestedByMembershipId = UUID.fromString(hostId),
+                    requestedChannels = ManualNotificationRequestedChannels.BOTH,
+                    audience = ManualNotificationAudience.CONFIRMED_ATTENDEES,
+                    contentRevision = "a".repeat(64),
+                )
+            jdbcTemplate.update(
+                "update notification_event_outbox set payload_json = ? where id = ?",
+                objectMapper.writeValueAsString(message().payload.copy(manualDispatch = manual)),
+                eventId.toString(),
+            )
+            assertThat(deliveryAdapter.claimEmailDelivery(id)?.id).isEqualTo(id)
+        } finally {
+            jdbcTemplate.update("delete from session_record_revisions where id = ?", revisionId)
+        }
+    }
+
+    private fun prepareReplay(): UUID {
+        val id = plannedEmail()
+        jdbcTemplate.update(
+            "update notification_deliveries set last_replay_preview_id = ? where id = ?",
+            UUID.randomUUID().toString(),
+            id.toString(),
+        )
+        return id
+    }
+
     @Test
     fun `claimEmailDelivery leases only due email rows and mark sent requires active lease`() {
         insertEventOutboxRow()
@@ -357,6 +526,33 @@ class JdbcNotificationDeliveryAdapterTest(
     }
 
     @Test
+    fun `recovery skips a locked expired delivery and reclaims it once unlocked`() {
+        insertEventOutboxRow()
+        deliveryAdapter.persistPlannedDeliveries(message())
+        val held = pendingEmailDeliveryIdFor("member1@example.com")
+        val free = pendingEmailDeliveryIdFor("member5@example.com")
+        setSendingLease(held, -86_400_000_000L)
+        setSendingLease(free, -86_400_000_000L)
+        Executors.newSingleThreadExecutor().use { pool ->
+            requireNotNull(jdbcTemplate.dataSource).connection.use { connection ->
+                connection.autoCommit = false
+                try {
+                    connection.prepareStatement("select id from notification_deliveries where id = ? for update").use { query ->
+                        query.setString(1, held.toString())
+                        query.executeQuery().use { assertThat(it.next()).isTrue() }
+                    }
+                    val claimed = pool.submit<UUID?> { deliveryAdapter.claimEmailDelivery(free)?.id }
+                    assertThat(claimed.get(5, TimeUnit.SECONDS)).isEqualTo(free)
+                } finally {
+                    connection.rollback()
+                }
+            }
+        }
+        assertThat(deliveryAdapter.claimEmailDelivery(held)?.id).isEqualTo(held)
+        assertThat(deliveryAdapter.claimEmailDelivery(held)).isNull()
+    }
+
+    @RepeatedTest(8)
     fun `processing service concurrent claims do not send duplicate email delivery recipients`() {
         insertEventOutboxRow()
         deliveryAdapter.persistPlannedDeliveries(message())
@@ -384,6 +580,25 @@ class JdbcNotificationDeliveryAdapterTest(
         assertThat(processedCounts.sum() + remainingProcessedCount).isEqualTo(3)
         assertThat(mailPort.recipients()).hasSize(3).doesNotHaveDuplicates()
         assertThat(emailDeliveryRowsByStatus(NotificationDeliveryStatus.SENT)).isEqualTo(3)
+    }
+
+    @Test
+    fun `an expired SMTP handoff is held and only the original late acknowledgement can finish it`() {
+        insertEventOutboxRow()
+        deliveryAdapter.persistPlannedDeliveries(message())
+        val id = pendingEmailDeliveryIdFor("member1@example.com")
+        val claimed = requireNotNull(deliveryAdapter.claimEmailDelivery(id))
+        assertThat(deliveryAdapter.beginSmtpAttempt(id, claimed.lockedAt.minusSeconds(1), UUID.randomUUID())).isFalse()
+        assertThat(deliveryAdapter.beginSmtpAttempt(id, claimed.lockedAt, UUID.randomUUID())).isTrue()
+        assertThat(deliveryAdapter.beginSmtpAttempt(id, claimed.lockedAt, UUID.randomUUID())).isFalse()
+        setSendingLease(id, -86_400_000_000L)
+        assertThat(deliveryAdapter.claimEmailDelivery(id)).isNull()
+        assertThat(statusFor(id)).isEqualTo("DEAD")
+        assertThat(lastErrorFor(id)).isEqualTo("MAIL_AMBIGUOUS")
+        assertThat(deliveryAdapter.restoreDeadEmailDeliveryForClub(clubId, id)).isFalse()
+        assertThat(deliveryAdapter.markDeliverySent(id, claimed.lockedAt.minusSeconds(1))).isFalse()
+        assertThat(deliveryAdapter.markDeliverySent(id, claimed.lockedAt)).isTrue()
+        assertThat(statusFor(id)).isEqualTo("SENT")
     }
 
     @Test

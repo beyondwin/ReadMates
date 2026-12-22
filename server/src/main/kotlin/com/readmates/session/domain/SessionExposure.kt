@@ -2,6 +2,7 @@ package com.readmates.session.domain
 
 enum class SessionAccessScope {
     HOST_ONLY,
+    MEMBER_ONLY,
     GUEST_READABLE,
 }
 
@@ -22,10 +23,10 @@ data class SessionExposure(
             isPublic: Boolean,
         ): SessionExposure {
             val access =
-                if (sessionVisibility in setOf("MEMBER", "PUBLIC")) {
-                    SessionAccessScope.GUEST_READABLE
-                } else {
-                    SessionAccessScope.HOST_ONLY
+                when (sessionVisibility) {
+                    "MEMBER_ONLY" -> SessionAccessScope.MEMBER_ONLY
+                    "MEMBER", "PUBLIC" -> SessionAccessScope.GUEST_READABLE
+                    else -> SessionAccessScope.HOST_ONLY
                 }
             val publicSite =
                 if (
@@ -49,10 +50,12 @@ data class CompatibilityExposure(
 )
 
 fun SessionExposure.toCompatibility(state: String): CompatibilityExposure {
-    require(!(accessScope == SessionAccessScope.HOST_ONLY && siteVisibility == PublicSiteVisibility.PUBLIC_RECORD))
+    require(accessScope != SessionAccessScope.MEMBER_ONLY || state in setOf("CLOSED", "PUBLISHED"))
+    require(siteVisibility == PublicSiteVisibility.HIDDEN || accessScope == SessionAccessScope.GUEST_READABLE)
     require(siteVisibility != PublicSiteVisibility.PUBLIC_RECORD || state in setOf("CLOSED", "PUBLISHED"))
     return when {
         accessScope == SessionAccessScope.HOST_ONLY -> CompatibilityExposure("HOST_ONLY", "MEMBER", false)
+        accessScope == SessionAccessScope.MEMBER_ONLY -> CompatibilityExposure("MEMBER_ONLY", "MEMBER", false)
         siteVisibility == PublicSiteVisibility.PUBLIC_RECORD -> CompatibilityExposure("PUBLIC", "PUBLIC", true)
         else -> CompatibilityExposure("MEMBER", "MEMBER", false)
     }

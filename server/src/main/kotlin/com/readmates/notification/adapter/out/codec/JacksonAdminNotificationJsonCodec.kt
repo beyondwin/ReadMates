@@ -10,7 +10,16 @@ import java.util.UUID
 class JacksonAdminNotificationJsonCodec(
     private val objectMapper: ObjectMapper,
 ) : AdminNotificationJsonCodec {
-    override fun filterJson(filter: AdminNotificationFilter): String = objectMapper.writeValueAsString(filter)
+    override fun filterJson(filter: AdminNotificationFilter): String =
+        objectMapper.writeValueAsString(
+            buildMap {
+                put("clubId", filter.clubId?.toString())
+                put("eventStatus", filter.eventStatus?.name)
+                put("deliveryStatus", filter.deliveryStatus?.name)
+                put("channel", filter.channel?.name)
+                filter.eventId?.let { put("eventId", it.toString()) }
+            },
+        )
 
     override fun metadataJson(
         previewId: UUID,

@@ -106,8 +106,11 @@ internal class ManualNotificationDispatchReadQueries(
               notification_manual_dispatches.requested_channels,
               notification_manual_dispatches.created_at,
               users.email as requested_by_email,
-              notification_manual_dispatches.target_count
+              notification_manual_dispatches.target_count,
+              $RESEND_AFTER as resend_after
             from notification_manual_dispatches
+            join notification_event_outbox on notification_event_outbox.id = notification_manual_dispatches.event_id
+              and notification_event_outbox.club_id = notification_manual_dispatches.club_id
             join memberships on memberships.id = notification_manual_dispatches.requested_by_membership_id
               and memberships.club_id = notification_manual_dispatches.club_id
             join users on users.id = memberships.user_id
@@ -115,7 +118,7 @@ internal class ManualNotificationDispatchReadQueries(
               and notification_manual_dispatches.session_id = ?
               and notification_manual_dispatches.event_type = ?
               and notification_manual_dispatches.content_revision = ?
-            order by notification_manual_dispatches.created_at desc
+            order by notification_manual_dispatches.created_at desc, notification_manual_dispatches.id desc
             limit 5
             """.trimIndent(),
             { resultSet, _ -> rows.recentDispatch(resultSet) },
@@ -265,6 +268,13 @@ internal class ManualNotificationDispatchReadQueries(
               notification_manual_dispatches.expected_in_app_count,
               notification_manual_dispatches.expected_email_count,
               notification_event_outbox.status as event_status,
+              outcomes.*,
+              $hostNoticeSections,
+              case when announced.snapshot_sha256 = notification_manual_dispatches.content_revision
+                   then announced.version end as announced_version,
+              current_record.version as current_version,
+              case when announced.snapshot_sha256 = notification_manual_dispatches.content_revision
+                   then announced.snapshot_sha256 = current_record.snapshot_sha256 end as same_record_content,
               notification_manual_dispatches.created_at
             from notification_manual_dispatches
             join notification_event_outbox on notification_event_outbox.id = notification_manual_dispatches.event_id
@@ -274,6 +284,37 @@ internal class ManualNotificationDispatchReadQueries(
             join memberships on memberships.id = notification_manual_dispatches.requested_by_membership_id
               and memberships.club_id = notification_manual_dispatches.club_id
             join users on users.id = memberships.user_id
+            left join lateral (
+              select version, snapshot_sha256, snapshot_json from session_record_revisions r
+              where r.club_id = sessions.club_id and r.session_id = sessions.id
+                and notification_manual_dispatches.event_type in ('SESSION_RECORD_UPDATED', 'FEEDBACK_DOCUMENT_PUBLISHED')
+                and r.applied_at <= notification_manual_dispatches.created_at
+              order by version desc limit 1
+            ) announced on true
+            left join lateral (
+              select version, snapshot_sha256, snapshot_json from session_record_revisions r
+              where r.club_id = sessions.club_id and r.session_id = sessions.id
+                and notification_manual_dispatches.event_type in ('SESSION_RECORD_UPDATED', 'FEEDBACK_DOCUMENT_PUBLISHED')
+              order by version desc limit 1
+            ) current_record on true
+            join lateral (
+              select
+                count(case when d.channel = 'IN_APP' and d.status = 'SENT' then 1 end) as app_sent,
+                count(case when d.channel = 'EMAIL' and d.status = 'SENT' then 1 end) as email_sent,
+                count(case when d.channel = 'EMAIL' and d.status in ('PENDING', 'SENDING') then 1 end) as email_pending,
+                count(case when d.channel = 'EMAIL' and d.status = 'FAILED' then 1 end) as email_retry,
+                count(case when d.channel = 'EMAIL' and d.status = 'DEAD'
+                  and coalesce(d.last_error, '') <> 'MAIL_AMBIGUOUS' then 1 end) as email_stopped,
+                count(case when d.channel = 'EMAIL' and d.status = 'DEAD'
+                  and d.last_error = 'MAIL_AMBIGUOUS' then 1 end) as email_unknown,
+                count(case when d.channel = 'EMAIL' and d.status = 'SKIPPED'
+                  and d.skip_reason in ('REPLAY_INELIGIBLE', 'SEND_INELIGIBLE', 'RSVP_REMINDER_INELIGIBLE') then 1 end) as email_skipped,
+                count(case when d.channel = 'EMAIL' and d.status = 'SKIPPED'
+                  and d.skip_reason in ('REPLAY_SOURCE_UNAVAILABLE', 'SEND_SOURCE_UNAVAILABLE') then 1 end) as source_unavailable,
+                min(case when d.channel = 'EMAIL' and d.status = 'FAILED' then d.next_attempt_at end) as next_retry_at
+              from notification_deliveries d force index (notification_deliveries_event_club_idx)
+              where d.club_id = notification_manual_dispatches.club_id and d.event_id = notification_manual_dispatches.event_id
+            ) outcomes on true
             where ${predicates.joinToString(" and ")}
             order by notification_manual_dispatches.created_at desc, notification_manual_dispatches.id desc
             limit ?

@@ -25,6 +25,7 @@ class MySqlQueryPlanTest(
     @AfterEach
     fun cleanupLargeFixture() {
         largeFixture.cleanupAllPerformanceFixtures()
+        largeFixture.cleanupOtherClubMembers()
     }
 
     @Test
@@ -235,6 +236,7 @@ class MySqlQueryPlanTest(
     @Test
     fun `notes feed large fixture keeps every union branch on indexed access`() {
         largeFixture.seedNotesFeed(sessionCount = 80)
+        largeFixture.seedOtherClubReviews()
 
         val plan =
             jdbcTemplate.explain(
@@ -391,6 +393,7 @@ class MySqlQueryPlanTest(
 
     @Test
     fun `host member paged query uses indexed access on memberships`() {
+        largeFixture.seedOtherClubMembers()
         val plan =
             jdbcTemplate.explain(
                 """
@@ -597,7 +600,9 @@ class MySqlQueryPlanTest(
                 "00000000-0000-0000-0000-000000000306",
             )
 
-        notificationPlan.assertUsesIndexFor("notification_event_outbox", "host closing latest notification event")
+        notificationPlan.assertUsesIndexFor("e", "host closing latest notification event")
+        notificationPlan.assertUsesIndexFor("m", "host closing dispatch counts")
+        notificationPlan.assertUsesIndexFor("d", "host closing delivery evidence")
     }
 
     private fun membershipIdFor(email: String): String =

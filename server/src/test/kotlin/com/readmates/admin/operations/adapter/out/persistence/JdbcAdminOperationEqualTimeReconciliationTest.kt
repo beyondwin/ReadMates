@@ -72,6 +72,121 @@ class JdbcAdminOperationEqualTimeReconciliationTest(
     }
 
     @Test
+    fun `a failed closing write rolls back the freshness watermark`() {
+        val type = AdminOperationSourceType.CLOSING_RISK
+        val first = AdminOperationSourceFreshness(type, AdminOperationSourceStatus.AVAILABLE, instant(1), instant(1), true)
+        adapter.recordSourceFreshness(first)
+        val later = first.copy(generatedAt = instant(2), lastSuccessfulAt = instant(2))
+        val mismatched = batch(signal(observedAt = instant(2))).copy(sourceType = type)
+        org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
+            adapter.commitClosingScan(later, mismatched, instant(2))
+        }
+        assertThat(adapter.sourceFreshness().single { it.sourceType == type }.lastSuccessfulAt).isEqualTo(instant(1))
+    }
+
+    @Test
+    fun `a rejected closing number on page three leaves no cases or events from earlier pages`() {
+        val type = AdminOperationSourceType.CLOSING_RISK
+        val first = AdminOperationSourceFreshness(type, AdminOperationSourceStatus.AVAILABLE, instant(1), instant(1), true)
+        adapter.recordSourceFreshness(first)
+        val later = first.copy(generatedAt = instant(2), lastSuccessfulAt = instant(2))
+        val items =
+            (1..402).map { number ->
+                signal("closing:$number", observedAt = instant(2)).copy(
+                    sourceType = type,
+                    closingSessionNumber = if (number == 402) 0 else number,
+                )
+            }
+        val broken = batch(*items.toTypedArray()).copy(sourceType = type)
+        org.junit.jupiter.api.assertThrows<NoSuchElementException> {
+            adapter.commitClosingScan(later, broken, instant(2))
+        }
+        assertThat(adapter.sourceFreshness().single { it.sourceType == type }.lastSuccessfulAt).isEqualTo(instant(1))
+        assertThat(jdbcTemplate.queryForObject("select count(*) from admin_operation_cases", Int::class.java)).isZero()
+        assertThat(jdbcTemplate.queryForObject("select count(*) from admin_operation_case_events", Int::class.java)).isZero()
+    }
+
+    @Test
+    fun `late closing scan cannot undo a mixed bulk reopen or its history`() {
+        val type = AdminOperationSourceType.CLOSING_RISK
+
+        fun commit(
+            hour: Int,
+            numbers: List<Int>,
+        ) {
+            val time = instant(hour)
+            val signals =
+                numbers.mapIndexed { index, number ->
+                    signal("closing:$index", observedAt = time).copy(sourceType = type, closingSessionNumber = number)
+                }
+            val scan = batch(*signals.toTypedArray(), generatedAt = time).copy(sourceType = type)
+            val freshness = AdminOperationSourceFreshness(type, AdminOperationSourceStatus.AVAILABLE, time, time, true)
+            adapter.commitClosingScan(freshness, scan, time)
+        }
+        commit(1, listOf(1, 2, 3))
+        commit(2, emptyList())
+        commit(4, listOf(1, 9, 3, 4))
+        commit(3, emptyList())
+        assertThat(adapter.sourceFreshness().single { it.sourceType == type }.lastSuccessfulAt).isEqualTo(instant(4))
+        val rows =
+            jdbcTemplate.queryForList(
+                """
+                select concat(closing_session_number, '-', state, '-', reopen_count, '-', version)
+                from admin_operation_cases order by source_key
+                """.trimIndent(),
+                String::class.java,
+            )
+        assertThat(rows).containsExactly("1-OPEN-1-2", "9-OPEN-1-2", "3-OPEN-1-2", "4-OPEN-0-0")
+        assertThat(jdbcTemplate.queryForObject("select count(*) from admin_operation_case_events", Int::class.java)).isEqualTo(10)
+    }
+
+    @Test
+    fun `the closing number survives a time only refresh and converges on ties`() {
+        val type = AdminOperationSourceType.CLOSING_RISK
+        val club = UUID.fromString("00000000-0000-0000-0000-000000000001")
+
+        fun refresh(
+            number: Int?,
+            time: Int,
+        ): Int? {
+            val item = signal(observedAt = instant(time)).copy(sourceType = type, clubId = club, closingSessionNumber = number)
+            val updated = adapter.reconcile(batch(item).copy(sourceType = type), instant(time)).single()
+            return adapter.get(updated.id)?.closingSessionNumber
+        }
+        assertThat(refresh(null, 1)).isNull()
+        assertThat(refresh(41, 2)).isEqualTo(41)
+        assertThat(refresh(41, 3)).isEqualTo(41)
+        assertThat(refresh(42, 3)).isEqualTo(42)
+        assertThat(refresh(41, 3)).isEqualTo(42)
+        assertThat(refresh(43, 2)).isEqualTo(42)
+        assertThat(refresh(40, 4)).isEqualTo(40)
+    }
+
+    @Test
+    fun `an older scan cannot reopen or create a closing case after a newer exclusion`() {
+        val type = AdminOperationSourceType.CLOSING_RISK
+        val first = signal(observedAt = instant(4)).copy(sourceType = type)
+        val opened = adapter.reconcile(batch(first).copy(sourceType = type), instant(4)).single()
+        val missing = batch(generatedAt = instant(6)).copy(sourceType = type, clearedSourceKeys = emptySet())
+        adapter.reconcile(missing, instant(6))
+        val late = first.copy(observedAt = instant(5))
+        adapter.reconcile(batch(late).copy(sourceType = type), instant(7))
+        assertThat(adapter.get(opened.id)?.outOfScope).isTrue()
+        adapter.recordSourceFreshness(
+            AdminOperationSourceFreshness(type, AdminOperationSourceStatus.AVAILABLE, instant(6), instant(6), true),
+        )
+        val stale = batch(late, late.copy(sourceKey = "old")).copy(sourceType = type)
+        assertThat(adapter.reconcile(stale, instant(7))).isEmpty()
+        assertThat(adapter.history(opened.id, 10)).hasSize(2)
+        val fresh = first.copy(observedAt = instant(8))
+        adapter.reconcile(batch(fresh).copy(sourceType = type), instant(8))
+        val current = adapter.get(opened.id)
+        assertThat(current?.state).isEqualTo(AdminOperationCaseState.OPEN)
+        assertThat(current?.outOfScope).isFalse()
+        assertThat(current?.reopenCount).isEqualTo(1)
+    }
+
+    @Test
     fun `equal-time authoritative omission does not resolve an active observation`() {
         val observedAt = instant(hour = 5)
         val opened = adapter.reconcile(batch(signal(observedAt = observedAt)), observedAt).single()

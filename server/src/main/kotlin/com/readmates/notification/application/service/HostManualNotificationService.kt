@@ -160,6 +160,7 @@ class HostManualNotificationService(
                     recentDispatches = recent,
                 ),
             warnings = warningsFor(targetSnapshot),
+            comparison = targetSnapshot.comparison,
         )
     }
 
@@ -402,6 +403,11 @@ class HostManualNotificationService(
                 NotificationApplicationException(
                     NotificationApplicationError.MANUAL_NOTIFICATION_RECIPIENT_INVALID,
                     "Manual notification recipient selection is invalid",
+                )
+            ManualNotificationConfirmRejection.DELIVERY_PENDING ->
+                NotificationApplicationException(
+                    NotificationApplicationError.MANUAL_NOTIFICATION_DELIVERY_PENDING,
+                    "Previous manual dispatch is waiting for its first delivery",
                 )
             ManualNotificationConfirmRejection.RECIPIENTS_CHANGED ->
                 NotificationApplicationException(

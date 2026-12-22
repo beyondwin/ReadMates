@@ -4,6 +4,7 @@ import com.readmates.notification.application.model.ManualNotificationAudience
 import com.readmates.notification.application.model.ManualNotificationRequestedChannels
 import com.readmates.notification.application.model.NotificationDeliveryItem
 import com.readmates.notification.application.model.NotificationEventMessage
+import com.readmates.notification.application.model.RecordDeliveryRecovery
 import com.readmates.notification.application.model.notificationDeliveryDedupeKey
 import com.readmates.notification.domain.NotificationChannel
 import com.readmates.notification.domain.NotificationDeliveryStatus
@@ -23,14 +24,42 @@ internal class NotificationDeliveryPlanningOperations(
     fun persistPlannedDeliveries(
         jdbcTemplate: JdbcTemplate,
         message: NotificationEventMessage,
-    ): List<NotificationDeliveryItem> {
-        val persistedMessage = loadPersistedEventMessage(jdbcTemplate, message.eventId)
-        val existingDeliveries = deliveryItemsForEvent(jdbcTemplate, persistedMessage)
-        if (existingDeliveries.isNotEmpty()) {
-            return existingDeliveries
-        }
+    ): List<NotificationDeliveryItem> = plan(jdbcTemplate, loadPersistedEventMessage(jdbcTemplate, message.eventId), null)
 
-        val recipients = recipientsFor(jdbcTemplate, persistedMessage)
+    fun recover(
+        jdbcTemplate: JdbcTemplate,
+        command: RecordDeliveryRecovery,
+    ): List<NotificationDeliveryItem> = plan(jdbcTemplate, loadPersistedEventMessage(jdbcTemplate, command.eventId), command)
+
+    private fun plan(
+        jdbcTemplate: JdbcTemplate,
+        persistedMessage: NotificationEventMessage,
+        recovery: RecordDeliveryRecovery?,
+    ): List<NotificationDeliveryItem> {
+        val manual = persistedMessage.payload.manualDispatch
+        val gated = manual?.contentRevision != null && persistedMessage.eventType in recoverableRecords
+        if (recovery != null && (!gated || recovery.clubId != persistedMessage.clubId)) return emptyList()
+        val gate = RecordDeliveryGate(jdbcTemplate)
+        if (gated && !gate.lock(persistedMessage, recovery)) return emptyList()
+        val existingDeliveries = deliveryItemsForEvent(jdbcTemplate, persistedMessage)
+        if (existingDeliveries.isNotEmpty()) return if (recovery == null) existingDeliveries else emptyList()
+
+        return createDeliveries(jdbcTemplate, persistedMessage, recovery, gate.takeIf { gated })
+    }
+
+    private fun createDeliveries(
+        jdbcTemplate: JdbcTemplate,
+        persistedMessage: NotificationEventMessage,
+        recovery: RecordDeliveryRecovery?,
+        gate: RecordDeliveryGate?,
+    ): List<NotificationDeliveryItem> {
+        val recipients =
+            if (gate != null) {
+                val eligible = gate.eligible(persistedMessage)
+                frozenManualRecipients(jdbcTemplate, persistedMessage).filter { it.membershipId in eligible }
+            } else {
+                recipientsFor(jdbcTemplate, persistedMessage)
+            }
         if (recipients.isEmpty()) {
             return emptyList()
         }
@@ -40,10 +69,15 @@ internal class NotificationDeliveryPlanningOperations(
                 deliveryRowsForRecipient(persistedMessage, recipient)
             }
 
+        if (recovery != null && !rows.matchRecovery(recovery)) return emptyList()
         insertDeliveryRows(jdbcTemplate, persistedMessage, rows)
         insertMemberNotifications(jdbcTemplate, persistedMessage, recipients)
         return deliveryItemsForEvent(jdbcTemplate, persistedMessage)
     }
+
+    private fun List<DeliveryInsertRow>.matchRecovery(command: RecordDeliveryRecovery): Boolean =
+        count { it.channel == NotificationChannel.IN_APP } == command.appCount &&
+            count { it.channel == NotificationChannel.EMAIL } == command.emailCount
 
     private fun loadPersistedEventMessage(
         jdbcTemplate: JdbcTemplate,
@@ -264,7 +298,7 @@ internal class NotificationDeliveryPlanningOperations(
             where sessions.club_id = ?
               and sessions.id = ?
               and sessions.state = 'PUBLISHED'
-              and sessions.visibility in ('MEMBER', 'PUBLIC')
+              and sessions.visibility in ('MEMBER', 'PUBLIC', 'MEMBER_ONLY')
               and memberships.status = 'ACTIVE'
               and memberships.id <> ?
             """.trimIndent(),

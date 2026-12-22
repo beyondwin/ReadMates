@@ -71,6 +71,31 @@ class ArchiveAndNotesDbTest(
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    fun `members only session requires active membership even for a previous participant`() {
+        val id = "00000000-0000-0000-0000-000000000306"
+        jdbcTemplate.update("update sessions set visibility = 'MEMBER_ONLY', access_scope = 'MEMBER_ONLY' where id = ?", id)
+        val detail = "/api/archive/sessions/$id"
+        for (email in listOf("host@example.com", "member5@example.com")) {
+            mockMvc.get(detail) { with(user(email)) }.andExpect { status { isOk() } }
+            mockMvc.get("/api/archive/sessions") { with(user(email)) }.andExpect {
+                jsonPath("$.items[*].sessionNumber") { value(hasItem(6)) }
+            }
+        }
+        for (status in listOf(MembershipStatus.VIEWER, MembershipStatus.SUSPENDED)) {
+            val actor = membershipSessionCookie("archive.${UUID.randomUUID()}@example.com", status)
+            insertViewerSessionParticipant(createdMembershipIds.last(), id)
+            mockMvc.get(detail) { cookie(actor) }.andExpect { status { isNotFound() } }
+            mockMvc.get("/api/archive/sessions") { cookie(actor) }.andExpect {
+                status { isOk() }
+                jsonPath("$.items[*].sessionNumber") { value(not(hasItem(6))) }
+            }
+        }
+        mockMvc.get("/api/public/clubs/reading-sai/browse/archive/$id").andExpect { status { isNotFound() } }
+        mockMvc.get("/api/public/clubs/reading-sai/sessions/$id").andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `archive sessions are returned newest first from seeded sessions`() {
         mockMvc
             .get("/api/archive/sessions") {

@@ -22,6 +22,7 @@ import com.readmates.shared.paging.CursorPage
 import com.readmates.shared.paging.PageRequest
 import org.slf4j.MDC
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -35,6 +36,7 @@ import java.util.UUID
 import kotlin.math.max
 
 private const val MAX_EVENT_LAST_ERROR_LENGTH = 500
+private const val LEASE_RECOVERY_BATCH_SIZE = 200
 
 @Repository
 class JdbcNotificationEventOutboxAdapter(
@@ -210,6 +212,17 @@ class JdbcNotificationEventOutboxAdapter(
     }
 
     override fun markPublished(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+    ): Boolean =
+        try {
+            acknowledgePublication(id, lockedAt)
+        } catch (_: CannotAcquireLockException) {
+            // Kafka already accepted the event. Retry only this lease-guarded, single SQL statement.
+            acknowledgePublication(id, lockedAt)
+        }
+
+    private fun acknowledgePublication(
         id: UUID,
         lockedAt: OffsetDateTime,
     ): Boolean =
@@ -438,18 +451,33 @@ class JdbcNotificationEventOutboxAdapter(
     private fun currentRequestId(): String? = MDC.get("requestId")?.takeIf { it.isNotBlank() }
 
     private fun resetStalePublishingRows(jdbcTemplate: JdbcTemplate) {
-        jdbcTemplate.update(
-            """
-            update notification_event_outbox
-            set status = 'PENDING',
-                locked_at = null,
-                next_attempt_at = utc_timestamp(6),
-                updated_at = utc_timestamp(6)
-            where status = 'PUBLISHING'
-              and $NOTIFICATION_CLAIM_LEASE_EXPIRED_PREDICATE
-            """.trimIndent(),
-            -claimLeaseMicroseconds,
-        )
+        // Take the same non-blocking locks as the pending claim. The owner may be
+        // committing a broker acknowledgement while another relay is recovering leases.
+        val expired =
+            jdbcTemplate.queryForList(
+                """
+                select id from notification_event_outbox
+                where status = 'PUBLISHING' and $NOTIFICATION_CLAIM_LEASE_EXPIRED_PREDICATE
+                for update skip locked
+                """.trimIndent(),
+                String::class.java,
+                -claimLeaseMicroseconds,
+            )
+        expired.chunked(LEASE_RECOVERY_BATCH_SIZE).forEach { ids ->
+            jdbcTemplate.update(
+                """
+                update notification_event_outbox force index (primary)
+                set status = 'PENDING',
+                    locked_at = null,
+                    next_attempt_at = utc_timestamp(6),
+                    updated_at = utc_timestamp(6)
+                where status = 'PUBLISHING' and $NOTIFICATION_CLAIM_LEASE_EXPIRED_PREDICATE
+                  and id in (${ids.joinToString { "?" }})
+                """.trimIndent(),
+                -claimLeaseMicroseconds,
+                *ids.toTypedArray(),
+            )
+        }
     }
 
     private fun maskEmail(email: String?): String {

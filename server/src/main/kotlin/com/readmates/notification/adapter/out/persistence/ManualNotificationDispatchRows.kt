@@ -1,5 +1,6 @@
 package com.readmates.notification.adapter.out.persistence
 
+import com.readmates.notification.application.model.DispatchDeliveryCounts
 import com.readmates.notification.application.model.ManualNotificationAudience
 import com.readmates.notification.application.model.ManualNotificationConfirmSummary
 import com.readmates.notification.application.model.ManualNotificationDispatchListItem
@@ -14,6 +15,7 @@ import com.readmates.notification.application.port.out.ManualNotificationSession
 import com.readmates.notification.domain.NotificationEventOutboxStatus
 import com.readmates.notification.domain.NotificationEventType
 import com.readmates.shared.db.utcOffsetDateTime
+import com.readmates.shared.db.utcOffsetDateTimeOrNull
 import com.readmates.shared.db.uuid
 import java.sql.ResultSet
 
@@ -69,6 +71,7 @@ internal object ManualNotificationDispatchRows {
 
     fun recentDispatch(resultSet: ResultSet): ManualNotificationRecentDispatch =
         ManualNotificationRecentDispatch(
+            resendAfter = resultSet.utcOffsetDateTimeOrNull("resend_after"),
             manualDispatchId = resultSet.uuid("id"),
             eventType = NotificationEventType.valueOf(resultSet.getString("event_type")),
             requestedChannels = ManualNotificationRequestedChannels.valueOf(resultSet.getString("requested_channels")),
@@ -94,6 +97,27 @@ internal object ManualNotificationDispatchRows {
             expectedInAppCount = resultSet.getInt("expected_in_app_count"),
             expectedEmailCount = resultSet.getInt("expected_email_count"),
             eventStatus = NotificationEventOutboxStatus.valueOf(resultSet.getString("event_status")),
+            delivery =
+                DispatchDeliveryCounts(
+                    appSent = resultSet.getInt("app_sent"),
+                    emailSent = resultSet.getInt("email_sent"),
+                    emailPending = resultSet.getInt("email_pending"),
+                    emailRetry = resultSet.getInt("email_retry"),
+                    emailStopped = resultSet.getInt("email_stopped"),
+                    emailUnknown = resultSet.getInt("email_unknown"),
+                    emailSkipped = resultSet.getInt("email_skipped"),
+                    sourceUnavailable = resultSet.getInt("source_unavailable"),
+                    nextRetryAt = resultSet.utcOffsetDateTimeOrNull("next_retry_at"),
+                ),
+            changedSections =
+                if (resultSet.getObject("same_record_content", Boolean::class.javaObjectType) == false) {
+                    NoticeSection.entries.filter { resultSet.getBoolean("changed_${it.name}") }.map { it.name }
+                } else {
+                    emptyList()
+                },
+            announcedRecordVersion = resultSet.getObject("announced_version", Long::class.javaObjectType),
+            currentRecordVersion = resultSet.getObject("current_version", Long::class.javaObjectType),
+            sameRecordContent = resultSet.getObject("same_record_content", Boolean::class.javaObjectType),
             createdAt = resultSet.utcOffsetDateTime("created_at"),
         )
 

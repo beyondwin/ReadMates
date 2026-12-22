@@ -101,6 +101,7 @@ internal class MyJourneyQueries {
             currentMember.membershipId.dbString(),
             currentMember.clubId.dbString(),
             currentMember.clubId.dbString(),
+            currentMember.isActive,
             cursor?.date,
             cursor?.date,
             cursor?.date,
@@ -124,6 +125,7 @@ internal class MyJourneyQueries {
             currentMember.membershipId.dbString(),
             currentMember.clubId.dbString(),
             currentMember.clubId.dbString(),
+            currentMember.isActive,
         )
 }
 
@@ -213,7 +215,7 @@ private val MY_JOURNEY_ELIGIBILITY_SQL =
     """
     sessions.club_id = ?
       and sessions.state in ('CLOSED', 'PUBLISHED')
-      and sessions.visibility in ('MEMBER', 'PUBLIC')
+      and (sessions.visibility in ('MEMBER', 'PUBLIC') or (? and sessions.visibility = 'MEMBER_ONLY'))
       and (
         current_participant.attendance_status = 'ATTENDED'
         or coalesce(my_questions.question_count, 0) > 0

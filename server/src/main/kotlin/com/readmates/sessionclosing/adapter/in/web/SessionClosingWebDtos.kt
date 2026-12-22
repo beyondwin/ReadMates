@@ -49,6 +49,15 @@ data class ClosingNotificationEventResponse(
     val eventType: String,
     val status: String,
     val createdAt: String,
+    val emailSent: Int = 0,
+    val inAppSent: Int = 0,
+    val expectedEmail: Int? = null,
+    val expectedInApp: Int? = null,
+    val replaySkipped: Int = 0,
+    val sendSkipped: Int = 0,
+    val unknownEmails: Int = 0,
+    val previousFailedEmails: Int = 0,
+    val deliveryIssue: String? = null,
 )
 
 fun HostSessionClosingStatus.toResponse() =
@@ -95,4 +104,13 @@ private fun NotificationClosingEvent.toResponse() =
         eventType = eventType,
         status = status.name,
         createdAt = createdAt.toString(),
+        emailSent = emailSent,
+        inAppSent = inAppSent,
+        expectedEmail = expectedEmail,
+        expectedInApp = expectedInApp,
+        replaySkipped = replaySkipped,
+        sendSkipped = sendSkipped,
+        unknownEmails = unknownEmails,
+        previousFailedEmails = previousFailedEmails,
+        deliveryIssue = deliveryIssue,
     )

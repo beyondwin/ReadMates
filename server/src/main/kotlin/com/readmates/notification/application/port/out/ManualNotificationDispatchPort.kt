@@ -6,6 +6,7 @@ import com.readmates.notification.application.model.ManualNotificationDispatchLi
 import com.readmates.notification.application.model.ManualNotificationMemberOption
 import com.readmates.notification.application.model.ManualNotificationRecentDispatch
 import com.readmates.notification.application.model.ManualNotificationSelection
+import com.readmates.notification.application.model.NoticeAudienceComparison
 import com.readmates.notification.application.model.NotificationEventPayload
 import com.readmates.notification.domain.NotificationEventType
 import com.readmates.shared.paging.CursorPage
@@ -35,8 +36,7 @@ fun ManualNotificationSessionContext.contentRevision(eventType: NotificationEven
         NotificationEventType.SESSION_REMINDER_DUE ->
             ManualNotificationContentRevision.reminder(sessionId, date)
         NotificationEventType.FEEDBACK_DOCUMENT_PUBLISHED ->
-            sessionRecordContentRevision?.let(ManualNotificationContentRevision::sessionRecord)
-                ?: feedbackDocumentVersion?.let { ManualNotificationContentRevision.feedbackDocument(sessionId, it) }
+            ManualNotificationContentRevision.feedbackDispatch(sessionId, feedbackDocumentVersion, sessionRecordContentRevision)
         NotificationEventType.SESSION_RECORD_UPDATED ->
             sessionRecordContentRevision?.let(ManualNotificationContentRevision::sessionRecord)
         NotificationEventType.REVIEW_PUBLISHED,
@@ -56,6 +56,8 @@ data class ManualNotificationTargetSnapshot(
     val targetMembershipIds: List<UUID> = emptyList(),
     val inAppMembershipIds: List<UUID> = emptyList(),
     val emailMembershipIds: List<UUID> = emptyList(),
+    val previousDispatchId: UUID? = null,
+    val comparison: NoticeAudienceComparison? = null,
 )
 
 data class ManualNotificationPreviewRecord(
@@ -107,6 +109,7 @@ enum class ManualNotificationConfirmRejection {
     CONTENT_REVISION_STALE,
     RECIPIENT_INVALID,
     RECIPIENTS_CHANGED,
+    DELIVERY_PENDING,
     AUDIENCE_EMPTY,
 }
 
@@ -134,7 +137,7 @@ fun ManualNotificationTargetSnapshot.snapshotHash(): String =
             targetMembershipIds.sorted(),
             inAppMembershipIds.sorted(),
             emailMembershipIds.sorted(),
-        ).joinToString("|"),
+        ).joinToString("|") + (previousDispatchId?.let { "|$it" } ?: ""),
     )
 
 fun ManualNotificationSessionContext.manualDispatchDisabledReason(eventType: NotificationEventType): String? =

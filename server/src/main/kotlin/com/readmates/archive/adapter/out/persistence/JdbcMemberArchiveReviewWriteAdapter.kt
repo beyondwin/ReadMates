@@ -46,7 +46,7 @@ class JdbcMemberArchiveReviewWriteAdapter(
                     where sessions.club_id = ?
                       and sessions.id = ?
                       and sessions.state = 'PUBLISHED'
-                      and sessions.visibility in ('MEMBER', 'PUBLIC')
+                      and sessions.visibility in ('MEMBER', 'PUBLIC', 'MEMBER_ONLY')
                     """.trimIndent(),
                     { resultSet, _ -> resultSet.toArchiveReviewWriteTarget() },
                     command.member.membershipId.dbString(),

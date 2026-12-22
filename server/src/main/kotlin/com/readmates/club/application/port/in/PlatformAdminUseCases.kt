@@ -68,5 +68,10 @@ interface GetAdminClubOperationsUseCase {
 }
 
 interface ListAdminTodayClosingRisksUseCase {
+    fun operationClosingRisks(
+        admin: PlatformActor,
+        sessionIds: Set<UUID>? = null,
+    ): AdminTodayClosingRiskSnapshot
+
     fun todayClosingRisks(admin: PlatformActor): AdminTodayClosingRiskSnapshot
 }

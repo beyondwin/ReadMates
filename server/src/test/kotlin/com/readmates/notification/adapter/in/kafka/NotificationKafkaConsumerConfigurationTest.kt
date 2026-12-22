@@ -22,6 +22,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.core.KafkaOperations
 import org.springframework.kafka.core.KafkaTemplate
@@ -61,6 +62,7 @@ class NotificationKafkaConsumerConfigurationTest {
                 "readmates.notifications.kafka.bootstrap-servers=kafka-a:9092,kafka-b:9092",
                 "readmates.notifications.kafka.consumer-group=notification-workers",
             ).run { context ->
+                assertThat(context).hasSingleBean(KafkaListenerEndpointRegistry::class.java)
                 val consumerFactory =
                     context.getBean(
                         "notificationEventConsumerFactory",

@@ -41,12 +41,13 @@ class JdbcPersonalReadingAdapter(
                 """
                 select s.id from sessions s join session_participants p on p.session_id=s.id and p.club_id=s.club_id
                 where s.club_id=? and s.id=? and p.membership_id=? and p.participation_status='ACTIVE'
-                and (s.state='OPEN' or (s.state in ('CLOSED','PUBLISHED') and s.visibility in ('MEMBER','PUBLIC')))
+                and (s.state='OPEN' or (s.state in ('CLOSED','PUBLISHED') and (s.visibility in ('MEMBER','PUBLIC') or (? and s.visibility='MEMBER_ONLY'))))
                 for update
                 """.trimIndent(),
                 member.clubId.dbString(),
                 sessionId.dbString(),
                 member.membershipId.dbString(),
+                member.isActive,
             ).isNotEmpty()
 
     override fun books(member: CurrentMember): List<ReadingBook> {
@@ -109,6 +110,7 @@ class JdbcPersonalReadingAdapter(
                 owner,
                 owner,
                 club,
+                member.isActive,
             ).filter {
                 it.attended || it.progress != null || it.line != null || it.review != null ||
                     it.participating || it.questions.isNotEmpty() || it.passages.isNotEmpty()
@@ -177,6 +179,6 @@ private val BOOKS =
     left join reading_checkins c on c.session_id=s.id and c.club_id=s.club_id and c.membership_id=?
     left join one_line_reviews l on l.session_id=s.id and l.club_id=s.club_id and l.membership_id=?
     left join long_reviews r on r.session_id=s.id and r.club_id=s.club_id and r.membership_id=?
-    where s.club_id=? and (s.state='OPEN' or (s.state in ('CLOSED','PUBLISHED') and s.visibility in ('MEMBER','PUBLIC')))
+    where s.club_id=? and (s.state='OPEN' or (s.state in ('CLOSED','PUBLISHED') and (s.visibility in ('MEMBER','PUBLIC') or (? and s.visibility='MEMBER_ONLY'))))
     order by s.session_date desc,s.number desc
     """.trimIndent()

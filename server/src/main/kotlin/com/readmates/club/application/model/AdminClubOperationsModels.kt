@@ -55,6 +55,16 @@ data class AdminClubClosingRisks(
     val trackingUnavailable: Boolean = false,
 )
 
+data class AdminClosingNotificationIssue(
+    val reason: String,
+    val eventId: UUID?,
+    val nextAttemptAt: OffsetDateTime?,
+    val overdueEmails: Int,
+    val oldestOverdueMinutes: Long?,
+    val stoppedEmails: Int,
+    val unknownEmails: Int,
+)
+
 data class AdminClubClosingRiskItem(
     val sessionId: UUID,
     val sessionNumber: Int,
@@ -63,6 +73,7 @@ data class AdminClubClosingRiskItem(
     val overallState: String,
     val primaryBlocker: String?,
     val hostClosingHref: String,
+    val notificationIssue: AdminClosingNotificationIssue? = null,
     val firstDetectedAt: OffsetDateTime? = null,
     val lastSeenAt: OffsetDateTime? = null,
     val resolvedAt: OffsetDateTime? = null,
@@ -75,6 +86,7 @@ data class AdminTodayClosingRiskSnapshot(
     val schema: String = "admin.today_closing_risks.v1",
     val generatedAt: OffsetDateTime,
     val items: List<AdminTodayClosingRiskItem>,
+    val clearedSessionIds: Set<UUID> = emptySet(),
     val trackingUnavailable: Boolean = false,
 )
 
@@ -89,6 +101,7 @@ data class AdminTodayClosingRiskItem(
     val overallState: String,
     val primaryBlocker: String?,
     val hostClosingHref: String,
+    val notificationIssue: AdminClosingNotificationIssue? = null,
     val firstDetectedAt: OffsetDateTime? = null,
     val lastSeenAt: OffsetDateTime? = null,
     val resolvedAt: OffsetDateTime? = null,
@@ -105,6 +118,14 @@ data class AdminClubNotificationHealth(
     val failureClusters: List<AdminClubNotificationFailureCluster>,
     val recentFailed7d: Int = 0,
     val priorFailed7d: Int = 0,
+    val recordFailures: List<AdminRecordMailFailure> = emptyList(),
+)
+
+data class AdminRecordMailFailure(
+    val eventId: UUID,
+    val sessionNumber: Int,
+    val eventType: String,
+    val failedEmails: Int,
 )
 
 data class AdminClubNotificationFailureCluster(

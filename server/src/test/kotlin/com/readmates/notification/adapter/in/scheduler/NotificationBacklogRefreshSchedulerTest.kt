@@ -26,8 +26,8 @@ class NotificationBacklogRefreshSchedulerTest {
         val earliestStart = Instant.now().plusSeconds(17)
         ApplicationContextRunner()
             .withUserConfiguration(
-                NotificationWorkerConfiguration::class.java,
                 NotificationBacklogRefreshScheduler::class.java,
+                NotificationWorkerConfiguration::class.java,
                 BacklogSchedulerTestConfiguration::class.java,
             ).withPropertyValues(
                 "readmates.notifications.worker.backlog-refresh-interval=71s",

@@ -227,6 +227,32 @@ class JdbcNotificationEventOutboxAdapterTest(
         ).isEqualTo("PUBLISHING")
     }
 
+    @Test
+    fun `recovery skips a locked expired event and claims it after the lock is released`() {
+        insertClub()
+        val held = enqueueTestEvent("event-outbox-adapter-test-locked-expired")
+        val other = enqueueTestEvent("event-outbox-adapter-test-free-expired")
+        jdbcTemplate.setPublishingLease(held, -86_400_000_000L)
+        jdbcTemplate.setPublishingLease(other, -86_400_000_000L)
+        Executors.newSingleThreadExecutor().use { pool ->
+            requireNotNull(jdbcTemplate.dataSource).connection.use { connection ->
+                connection.autoCommit = false
+                try {
+                    connection.prepareStatement("select id from notification_event_outbox where id = ? for update").use { query ->
+                        query.setString(1, held)
+                        query.executeQuery().use { assertThat(it.next()).isTrue() }
+                    }
+                    val claimed = pool.submit<List<String>> { adapter.claimPublishable(10).map { it.id.toString() } }
+                    assertThat(claimed.get(5, TimeUnit.SECONDS)).containsExactly(other)
+                } finally {
+                    connection.rollback()
+                }
+            }
+        }
+        assertThat(adapter.claimPublishable(10).map { it.id.toString() }).containsExactly(held)
+        assertThat(adapter.claimPublishable(10)).isEmpty()
+    }
+
     @RepeatedTest(8)
     fun `relay service concurrent claims do not publish duplicate event ids`() {
         insertClub()

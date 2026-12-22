@@ -411,6 +411,40 @@ class HostSessionRecordControllerDbTest(
     }
 
     @Test
+    fun `members only record cannot be rewritten via publication or direct access changes`() {
+        val id = VISIBILITY_SESSION_ID
+        jdbcTemplate.update("update sessions set state = 'OPEN' where id = ?", id)
+        jdbcTemplate.update(
+            "update sessions set state = 'CLOSED', visibility = 'MEMBER_ONLY', access_scope = 'MEMBER_ONLY' where id = ?",
+            id,
+        )
+        for (site in listOf("HIDDEN", "PUBLIC_RECORD")) {
+            mockMvc
+                .put("/api/host/sessions/$id/publication") {
+                    with(user("host@example.com"))
+                    with(csrf())
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"publicSummary":"unreviewed","siteVisibility":"$site"}"""
+                }.andExpect {
+                    status { isConflict() }
+                    jsonPath("$.code") { value("SESSION_RECORD_STAGING_REQUIRED") }
+                }
+        }
+        mockMvc
+            .patch("/api/host/sessions/$id/access-scope") {
+                with(user("host@example.com"))
+                with(csrf())
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"accessScope":"GUEST_READABLE"}"""
+            }.andExpect {
+                status { isConflict() }
+                jsonPath("$.code") { value("SESSION_RECORD_STAGING_REQUIRED") }
+            }
+        assertThat(jdbcTemplate.queryForObject("select access_scope from sessions where id = ?", String::class.java, id))
+            .isEqualTo("MEMBER_ONLY")
+    }
+
+    @Test
     fun `required rollout rejects historical legacy publication and visibility writes`() {
         jdbcTemplate.update(
             "update sessions set state = 'OPEN' where id = ?",

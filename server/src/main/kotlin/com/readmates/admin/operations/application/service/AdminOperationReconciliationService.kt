@@ -58,9 +58,13 @@ class AdminOperationReconciliationService(
 
     private fun reconcileBatch(batch: AdminOperationSignalBatch): AdminOperationSourceFreshness {
         val freshness = batch.toFreshness()
-        cases.recordSourceFreshness(freshness)
-        if (batch.status in SUCCESSFUL_SOURCE_STATUSES) {
-            cases.reconcile(batch, OffsetDateTime.now(clock))
+        if (batch.sourceType == AdminOperationSourceType.CLOSING_RISK && batch.status in SUCCESSFUL_SOURCE_STATUSES) {
+            cases.commitClosingScan(freshness, batch, OffsetDateTime.now(clock))
+        } else {
+            cases.recordSourceFreshness(freshness)
+            if (batch.status in SUCCESSFUL_SOURCE_STATUSES) {
+                cases.reconcile(batch, OffsetDateTime.now(clock))
+            }
         }
         runCatching { metrics.recordReconciliation(freshness.sourceType, freshness.status) }
         return freshness
@@ -119,6 +123,11 @@ private object AdminOperationSignalBatchValidator {
         require(signal.sourceType == sourceType) { "Signal source ownership mismatch" }
         require(signal.sourceKey.isNotBlank() && signal.hasAllowlistedIdentity()) { "Invalid signal identity" }
         require(signal.summaryCode.isNotBlank() && signal.hasAllowlistedSummary()) { "Invalid signal summary" }
+        signal.closingSessionNumber?.let {
+            require(sourceType == AdminOperationSourceType.CLOSING_RISK && signal.clubId != null && it > 0) {
+                "Invalid closing session number"
+            }
+        }
         require(signal.impactCount >= 0) { "Signal impact cannot be negative" }
         require(signal.detailHref.isSafeRelativeHref()) { "Unsafe signal detail link" }
     }

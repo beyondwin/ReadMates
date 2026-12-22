@@ -56,6 +56,8 @@ class AdminOperationCasePolicy {
                 "SIGNAL_OPENED",
                 "SIGNAL_REOPENED",
                 "SIGNAL_CLEARED",
+                "CLOSING_OUT_OF_SCOPE",
+                "CLOSING_CLUB_SUSPENDED",
             )
     }
 }

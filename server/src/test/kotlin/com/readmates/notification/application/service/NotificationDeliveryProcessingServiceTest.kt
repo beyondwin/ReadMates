@@ -108,28 +108,21 @@ class NotificationDeliveryProcessingServiceTest {
     }
 
     @Test
-    fun `processClaimed records only fixed safe retry and dead transition codes`() {
+    fun `processClaimed never reschedules ambiguous mail`() {
         val deliveryPort = ProcessingRecordingDeliveryPort()
         val service =
             notificationDeliveryProcessingService(
                 deliveryStatusPort = deliveryPort,
                 mailPort = FailingMailPort(MailDeliveryFailureKind.AMBIGUOUS),
             )
-        val retryable = processingClaimedDelivery(attemptCount = 1)
-        val exhausted = processingClaimedDelivery(attemptCount = 4)
+        val first = processingClaimedDelivery(attemptCount = 0)
 
-        service.processClaimed(retryable)
-        service.processClaimed(exhausted)
+        service.processClaimed(first)
 
-        val retryMark = deliveryPort.failed.single()
-        assertThat(retryMark.id).isEqualTo(retryable.id)
-        assertThat(retryMark.lockedAt).isEqualTo(retryable.lockedAt)
-        assertThat(retryMark.delayMinutes).isEqualTo(15L)
-        assertThat(retryMark.error).isEqualTo("MAIL_AMBIGUOUS")
-
+        assertThat(deliveryPort.failed).isEmpty()
         val deadMark = deliveryPort.dead.single()
-        assertThat(deadMark.id).isEqualTo(exhausted.id)
-        assertThat(deadMark.lockedAt).isEqualTo(exhausted.lockedAt)
+        assertThat(deadMark.id).isEqualTo(first.id)
+        assertThat(deadMark.lockedAt).isEqualTo(first.lockedAt)
         assertThat(deadMark.error).isEqualTo("MAIL_AMBIGUOUS")
     }
 
@@ -252,6 +245,12 @@ private class ProcessingRecordingDeliveryPort : NotificationDeliveryStatusPort {
     val dead = mutableListOf<ProcessingDeadMark>()
 
     override fun findDeliveryStatus(id: UUID): NotificationDeliveryStatus? = error("unused")
+
+    override fun beginSmtpAttempt(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+        attemptId: UUID,
+    ): Boolean = true
 
     override fun markDeliverySent(
         id: UUID,

@@ -12,7 +12,10 @@ interface AdminClubOperationsSnapshotPort {
 }
 
 interface AdminTodayClosingRisksPort {
-    fun loadTodayClosingRisks(limit: Int): AdminTodayClosingRiskSnapshot
+    fun loadTodayClosingRisks(
+        limit: Int?,
+        sessionIds: Set<UUID>? = null,
+    ): AdminTodayClosingRiskSnapshot
 }
 
 interface AdminClosingRiskLedgerPort {

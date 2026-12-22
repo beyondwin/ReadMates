@@ -2,6 +2,7 @@ package com.readmates.session.adapter.out.persistence
 
 import com.readmates.session.application.CreatedSessionResponse
 import com.readmates.session.application.HostSessionNotFoundException
+import com.readmates.session.application.model.BookPollConflict
 import com.readmates.session.application.model.HostSessionCommand
 import com.readmates.session.application.model.UpdateHostSessionCommand
 import com.readmates.session.application.model.UpdateHostSessionVisibilityCommand
@@ -27,8 +28,19 @@ internal class HostSessionDraftWriteOperations(
         val sessionId = UUID.randomUUID()
         val values = policy.normalizeCreate(command)
         queries.lockClub(host.clubId)
+        command.sourcePollId?.let {
+            if (!queries.lockSelectedBook(command, it)) throw BookPollConflict()
+        }
         val nextNumber = queries.nextSessionNumber(host.clubId)
         insertDraft(sessionId, nextNumber, command, values)
+        command.sourcePollId?.let {
+            jdbcTemplate.update(
+                "insert into book_poll_sessions(poll_id, club_id, session_id) values (?, ?, ?)",
+                it.dbString(),
+                host.clubId.dbString(),
+                sessionId.dbString(),
+            )
+        }
         return createdResponse(sessionId, nextNumber, command, values)
     }
 

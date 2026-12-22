@@ -25,6 +25,47 @@ internal class LargeReadPathFixture(
         refreshTableStatistics()
     }
 
+    // A six-member, single-club fixture makes a full scan cheaper than a club lookup.
+    fun seedOtherClubMembers() {
+        jdbcTemplate.update(
+            """
+            insert into users (id, email, name, short_name)
+            with recursive readers(n) as (select 1 union all select n + 1 from readers where n < 100)
+            select concat('10000000-0000-0000-0301-', lpad(n, 12, '0')),
+                   concat('fixture-reader-', n, '@example.test'), concat('Reader ', n), concat('Reader ', n)
+            from readers
+            """.trimIndent(),
+        )
+        jdbcTemplate.update(
+            """
+            insert into memberships (id, club_id, user_id, role, status, joined_at, short_name, avatar_key)
+            select replace(id, '-0301-', '-0302-'), ?, id, 'MEMBER', 'ACTIVE', utc_timestamp(6), short_name, 'mushroom-green-book'
+            from users where id like '10000000-0000-0000-0301-%'
+            """.trimIndent(),
+            OTHER_CLUB_ID,
+        )
+        jdbcTemplate.execute("analyze table memberships, users")
+    }
+
+    fun seedOtherClubReviews() {
+        seedOtherClubMembers()
+        jdbcTemplate.update(
+            """
+            insert into long_reviews (id, club_id, session_id, membership_id, body, visibility)
+            select concat('10000000-0000-0000-0003-', right(id, 12)), club_id, id, ?, 'Other club review', 'PUBLIC'
+            from sessions where club_id = ? and id like '10000000-0000-0000-0000-%'
+            """.trimIndent(),
+            fixtureId("0302", 1),
+            OTHER_CLUB_ID,
+        )
+        jdbcTemplate.execute("analyze table long_reviews")
+    }
+
+    fun cleanupOtherClubMembers() {
+        jdbcTemplate.update("delete from memberships where id like '10000000-0000-0000-0302-%'")
+        jdbcTemplate.update("delete from users where id like '10000000-0000-0000-0301-%'")
+    }
+
     fun cleanupNotesFeed() {
         jdbcTemplate.update("delete from highlights where id like '10000000-0000-0000-0004-%'")
         jdbcTemplate.update("delete from long_reviews where id like '10000000-0000-0000-0003-%'")

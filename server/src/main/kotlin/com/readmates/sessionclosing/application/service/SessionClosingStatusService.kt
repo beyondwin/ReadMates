@@ -123,7 +123,7 @@ private fun SessionClosingSnapshot.checklistItems(signals: ClosingSignals) =
             done = signals.notificationSent,
             label = "Member notification sent",
             detail = "Members have a notification path back into the reflection loop.",
-            href = "/app/host/notifications",
+            href = "/app/host/sessions/$sessionId/closing?view=notifications",
         ),
         publicChecklist(
             id = ClosingChecklistId.PUBLIC_RECORD_VISIBLE,

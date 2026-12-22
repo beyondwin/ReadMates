@@ -70,7 +70,7 @@ internal class ArchiveListQueries {
                   and latest_feedback_document.club_id = sessions.club_id
                 where sessions.club_id = ?
                   and sessions.state in ('CLOSED', 'PUBLISHED')
-                  and sessions.visibility in ('MEMBER', 'PUBLIC')
+                  and (sessions.visibility in ('MEMBER', 'PUBLIC') or (? and sessions.visibility = 'MEMBER_ONLY'))
                   and (
                     ? is null
                     or sessions.number < ?
@@ -95,6 +95,7 @@ internal class ArchiveListQueries {
                 currentMember.membershipId.dbString(),
                 currentMember.clubId.dbString(),
                 currentMember.clubId.dbString(),
+                currentMember.isActive,
                 cursor?.number,
                 cursor?.number,
                 cursor?.number,

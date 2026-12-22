@@ -172,30 +172,34 @@ class RedisAiGenerationFailureRecoveryTest(
 
     @Test
     fun `queue probe prunes expired quarantine and refuses live quarantine or over cap`() {
-        assertThat(recovery.repairProcessingRecoveryIndex(NOW))
+        // Other Spring contexts share this Redis database and prune entries against wall time.
+        val probeAt = Instant.now().plusSeconds(60)
+        assertThat(recovery.repairProcessingRecoveryIndex(probeAt))
             .isEqualTo(AiGenerationIndexRepairResult.PASS_COMPLETED)
         val quarantined = UUID.randomUUID()
-        redis.opsForZSet().add(QUARANTINE_KEY, quarantined.toString(), NOW.plusSeconds(1).toEpochMilli().toDouble())
+        redis.opsForZSet().add(QUARANTINE_KEY, quarantined.toString(), probeAt.plusSeconds(1).toEpochMilli().toDouble())
 
-        assertThat(queueProbe.probe(NOW)).isEqualTo(
+        // Model a scheduled wall-clock sample between insertion and the explicit probes.
+        queueProbe.probe(Instant.now())
+        assertThat(queueProbe.probe(probeAt)).isEqualTo(
             ActiveAiGenerationJobProbe.Unavailable(
                 ActiveAiGenerationJobProbe.UnavailableReason.QUARANTINED,
             ),
         )
-        assertThat(queueProbe.probe(NOW.plusSeconds(1))).isEqualTo(ActiveAiGenerationJobProbe.Available(0))
+        assertThat(queueProbe.probe(probeAt.plusSeconds(1))).isEqualTo(ActiveAiGenerationJobProbe.Available(0))
         val expiredQuarantineScore: Double? = redis.opsForZSet().score(QUARANTINE_KEY, quarantined.toString())
         assertThat(expiredQuarantineScore).isNull()
 
         repeat(properties.job.recoveryIndexRepairMaxMembers) {
             redis.opsForZSet().add(ACTIVE_KEY, UUID.randomUUID().toString(), it.toDouble())
         }
-        assertThat(queueProbe.probe(NOW.plusSeconds(1))).isEqualTo(ActiveAiGenerationJobProbe.Available(0))
+        assertThat(queueProbe.probe(probeAt.plusSeconds(1))).isEqualTo(ActiveAiGenerationJobProbe.Available(0))
         redis.opsForZSet().add(
             ACTIVE_KEY,
             UUID.randomUUID().toString(),
             properties.job.recoveryIndexRepairMaxMembers.toDouble(),
         )
-        assertThat(queueProbe.probe(NOW.plusSeconds(1))).isEqualTo(
+        assertThat(queueProbe.probe(probeAt.plusSeconds(1))).isEqualTo(
             ActiveAiGenerationJobProbe.Unavailable(
                 ActiveAiGenerationJobProbe.UnavailableReason.OVER_CAP,
             ),

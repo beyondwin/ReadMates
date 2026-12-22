@@ -69,7 +69,8 @@ class NotificationDeliveryEngineTest {
         val result = engine.sendClaimed(engineClaimedDelivery())
 
         assertThat(result).isEqualTo(DeliveryEngineResult.Sent)
-        assertThat(mailPort.sent).containsExactly(
+        assertThat(mailPort.sent.single().attemptId).isNotNull()
+        assertThat(mailPort.sent.map { it.copy(attemptId = null) }).containsExactly(
             MailDeliveryCommand(
                 to = "member@example.com",
                 subject = "Feedback document is ready",
@@ -123,7 +124,7 @@ class NotificationDeliveryEngineTest {
     }
 
     @Test
-    fun `sendClaimed retries ambiguous mail failure then marks it dead at exact attempt ceiling`() {
+    fun `sendClaimed parks an ambiguous response on the first failure`() {
         val deliveryPort = EngineRecordingDeliveryPort()
         val registry = SimpleMeterRegistry()
         val engine =
@@ -133,15 +134,23 @@ class NotificationDeliveryEngineTest {
                 metrics = ReadmatesOperationalMetrics(registry),
             )
 
-        val retry = engine.sendClaimed(engineClaimedDelivery(attemptCount = 1))
-        val exhausted = engine.sendClaimed(engineClaimedDelivery(attemptCount = 4))
+        val result = engine.sendClaimed(engineClaimedDelivery(attemptCount = 0))
 
-        assertThat(retry).isEqualTo(DeliveryEngineResult.RetryableFailure("MAIL_AMBIGUOUS"))
-        assertThat(exhausted).isEqualTo(DeliveryEngineResult.Dead)
-        assertThat(deliveryPort.failed.single().error).isEqualTo("MAIL_AMBIGUOUS")
+        assertThat(result).isEqualTo(DeliveryEngineResult.Dead)
+        assertThat(deliveryPort.failed).isEmpty()
         assertThat(deliveryPort.dead.map { it.id }).containsExactly(engineClaimedDelivery().id)
         assertThat(deliveryPort.dead.single().error).isEqualTo("MAIL_AMBIGUOUS")
         assertThat(engineCounter(registry, "readmates.notifications.dead")).isEqualTo(1.0)
+    }
+
+    @Test
+    fun `denied SMTP start never contacts the mail service`() {
+        val mail = EngineRecordingMailPort()
+        val engine = notificationDeliveryEngine(deliveryStatusPort = EngineRecordingDeliveryPort(beginResult = false), mailPort = mail)
+
+        assertThatThrownBy { engine.sendClaimed(engineClaimedDelivery()) }
+            .isInstanceOf(IllegalStateException::class.java)
+        assertThat(mail.sent).isEmpty()
     }
 
     @Test
@@ -349,6 +358,7 @@ private data class EngineDeadMark(
 )
 
 private class EngineRecordingDeliveryPort(
+    private val beginResult: Boolean = true,
     private val markSentResult: Boolean = true,
     private val markFailedResult: Boolean = true,
     private val markDeadResult: Boolean = true,
@@ -358,6 +368,12 @@ private class EngineRecordingDeliveryPort(
     val dead = mutableListOf<EngineDeadMark>()
 
     override fun findDeliveryStatus(id: UUID): NotificationDeliveryStatus? = error("unused")
+
+    override fun beginSmtpAttempt(
+        id: UUID,
+        lockedAt: OffsetDateTime,
+        attemptId: UUID,
+    ): Boolean = beginResult
 
     override fun markDeliverySent(
         id: UUID,

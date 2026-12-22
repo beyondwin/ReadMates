@@ -27,6 +27,7 @@ import java.io.InputStream
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.util.Properties
+import java.util.UUID
 
 class SmtpMailDeliveryAdapterTest {
     @Test
@@ -34,8 +35,10 @@ class SmtpMailDeliveryAdapterTest {
         val sender = CapturingJavaMailSender()
         val adapter = SmtpMailDeliveryAdapter(sender, notificationProperties())
 
+        val attempt = UUID.randomUUID()
         adapter.send(
             MailDeliveryCommand(
+                attemptId = attempt,
                 to = "member@example.com",
                 subject = "8회차 책이 공개되었습니다",
                 text = "plain body",
@@ -44,6 +47,7 @@ class SmtpMailDeliveryAdapterTest {
         )
 
         val message = sender.singleMessage()
+        assertThat(message.getHeader("X-ReadMates-Attempt", null)).isEqualTo(attempt.toString())
         assertThat(message.subject).isEqualTo("8회차 책이 공개되었습니다")
         assertThat(message.getRecipients(Message.RecipientType.TO).single().toString()).isEqualTo("member@example.com")
         assertThat(message.from.single().toString()).contains("ReadMates", "no-reply@example.com")

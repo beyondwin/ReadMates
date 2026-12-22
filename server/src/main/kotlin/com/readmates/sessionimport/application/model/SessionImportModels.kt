@@ -47,6 +47,7 @@ data class SessionImportTarget(
     val bookTitle: String,
     val meetingDate: LocalDate,
     val attendees: List<SessionImportAttendee>,
+    val state: String? = null,
 )
 
 data class SessionImportAttendee(

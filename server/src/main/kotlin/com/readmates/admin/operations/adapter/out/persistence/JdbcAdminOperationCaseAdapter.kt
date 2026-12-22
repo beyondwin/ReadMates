@@ -12,6 +12,7 @@ import com.readmates.admin.operations.application.port.out.WriteAdminOperationCa
 import com.readmates.shared.paging.CursorPage
 import com.readmates.shared.paging.PageRequest
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -39,7 +40,17 @@ class JdbcAdminOperationCaseAdapter internal constructor(
 
     override fun sourceFreshness(): List<AdminOperationSourceFreshness> = reader.sourceFreshness()
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    override fun commitClosingScan(
+        freshness: AdminOperationSourceFreshness,
+        batch: AdminOperationSignalBatch,
+        now: OffsetDateTime,
+    ) {
+        writer.recordSourceFreshness(freshness)
+        writer.reconcile(batch, now)
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     override fun reconcile(
         batch: AdminOperationSignalBatch,
         now: OffsetDateTime,

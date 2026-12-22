@@ -96,6 +96,8 @@ private class RecordingAdminNotificationReadPort : AdminNotificationOperationsRe
     var lastDeliveryFilter: AdminNotificationFilter? = null
     var lastDeliveryPageRequest: PageRequest? = null
 
+    override fun issues(): Nothing = error("unexpected issues")
+
     override fun snapshot(): AdminNotificationOperationsSnapshot {
         snapshotCalls += 1
         return adminSnapshot()

@@ -32,6 +32,15 @@ interface LoadAdminOperationCasesPort {
 }
 
 interface WriteAdminOperationCasesPort {
+    fun commitClosingScan(
+        freshness: AdminOperationSourceFreshness,
+        batch: AdminOperationSignalBatch,
+        now: OffsetDateTime,
+    ) {
+        recordSourceFreshness(freshness)
+        reconcile(batch, now)
+    }
+
     fun reconcile(
         batch: AdminOperationSignalBatch,
         now: OffsetDateTime,

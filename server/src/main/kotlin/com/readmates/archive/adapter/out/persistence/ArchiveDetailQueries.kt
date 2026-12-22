@@ -58,7 +58,7 @@ internal class ArchiveDetailQueries {
                 where sessions.id = ?
                   and sessions.club_id = ?
                   and sessions.state in ('CLOSED', 'PUBLISHED')
-                  and sessions.visibility in ('MEMBER', 'PUBLIC')
+                  and (sessions.visibility in ('MEMBER', 'PUBLIC') or (? and sessions.visibility = 'MEMBER_ONLY'))
                 """.trimIndent(),
                 { resultSet, _ ->
                     ArchiveSessionDetailHeader(
@@ -81,5 +81,6 @@ internal class ArchiveDetailQueries {
                 currentMember.membershipId.dbString(),
                 sessionId.dbString(),
                 currentMember.clubId.dbString(),
+                currentMember.isActive,
             ).firstOrNull()
 }

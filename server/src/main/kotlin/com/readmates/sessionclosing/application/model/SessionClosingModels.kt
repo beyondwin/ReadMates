@@ -57,6 +57,15 @@ data class NotificationClosingEvent(
     val eventType: String,
     val status: NotificationClosingStatus,
     val createdAt: OffsetDateTime,
+    val emailSent: Int = 0,
+    val inAppSent: Int = 0,
+    val expectedEmail: Int? = null,
+    val expectedInApp: Int? = null,
+    val replaySkipped: Int = 0,
+    val sendSkipped: Int = 0,
+    val unknownEmails: Int = 0,
+    val previousFailedEmails: Int = 0,
+    val deliveryIssue: String? = null,
 )
 
 data class SessionClosingSnapshot(

@@ -52,6 +52,9 @@ data class BookPoll(
     val reason: String?,
     val books: List<BookCandidate>,
     val myVote: Int?,
+    val hostSessionId: UUID? = null,
+    val currentMeeting: Boolean = false,
+    val meetingDate: LocalDate? = null,
 )
 
 class BookPollConflict : RuntimeException()

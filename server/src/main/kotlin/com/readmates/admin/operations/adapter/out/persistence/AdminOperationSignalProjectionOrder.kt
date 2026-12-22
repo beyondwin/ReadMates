@@ -7,7 +7,7 @@ internal object AdminOperationSignalProjectionOrder {
     /**
      * Equal-time observations choose one whole projection with this stable order:
      * more severe, greater impact, then lexicographically smaller safe summary,
-     * detail link, and club identifier. The source identity and observation instant
+     * detail link, club identifier, then larger known meeting number. The source identity and observation instant
      * are equal by construction and therefore do not participate.
      */
     fun preferred(
@@ -28,6 +28,7 @@ internal object AdminOperationSignalProjectionOrder {
             impactCount = impactCount,
             detailHref = detailHref,
             observedAt = lastObservedAt,
+            closingSessionNumber = closingSessionNumber,
         )
 
     private val COMPARATOR =
@@ -37,5 +38,6 @@ internal object AdminOperationSignalProjectionOrder {
             { it.summaryCode },
             { it.detailHref },
             { it.clubId?.toString().orEmpty() },
+            { -(it.closingSessionNumber ?: 0) },
         )
 }

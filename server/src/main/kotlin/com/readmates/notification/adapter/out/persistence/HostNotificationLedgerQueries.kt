@@ -203,6 +203,7 @@ internal class HostNotificationLedgerQueries(
                 select
                   notification_deliveries.id,
                   notification_deliveries.event_id,
+                  notification_deliveries.status = 'DEAD' and notification_deliveries.last_error = 'MAIL_AMBIGUOUS' as outcome_unknown,
                   notification_deliveries.channel,
                   notification_deliveries.status,
                   case when notification_deliveries.channel = 'EMAIL' then users.email else null end as recipient_email,

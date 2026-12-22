@@ -30,7 +30,7 @@ class JdbcSessionImportWriteAdapter(
             jdbcTemplate
                 .query(
                     """
-                    select sessions.id, sessions.club_id, sessions.number, sessions.book_title, sessions.session_date
+                    select sessions.id, sessions.club_id, sessions.number, sessions.book_title, sessions.session_date, sessions.state
                     from sessions
                     join memberships on memberships.club_id = sessions.club_id
                     where sessions.id = ?
@@ -47,6 +47,7 @@ class JdbcSessionImportWriteAdapter(
                             bookTitle = rs.getString("book_title"),
                             meetingDate = rs.getObject("session_date", LocalDate::class.java),
                             attendees = emptyList(),
+                            state = rs.getString("state"),
                         )
                     },
                     sessionId.dbString(),

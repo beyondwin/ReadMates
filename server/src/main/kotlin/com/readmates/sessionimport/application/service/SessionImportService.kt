@@ -180,8 +180,11 @@ class SessionImportService(
         if (command.format != SESSION_IMPORT_FORMAT) {
             issues += SessionImportIssue("INVALID_FORMAT", "이 파일은 readmates-session-import:v1 형식이 아닙니다.")
         }
+        if (command.recordVisibility == SessionRecordVisibility.MEMBER_ONLY && target.state !in setOf("CLOSED", "PUBLISHED")) {
+            issues += SessionImportIssue("SESSION_NOT_CLOSED", "정식 멤버 전용 기록은 모임을 마친 뒤 반영할 수 있습니다.")
+        }
         if (command.recordVisibility == SessionRecordVisibility.HOST_ONLY) {
-            issues += SessionImportIssue("HOST_ONLY_VISIBILITY", "호스트 전용 공개 범위에서는 세션 기록 import를 저장할 수 없습니다.")
+            issues += SessionImportIssue("HOST_ONLY_VISIBILITY", "호스트 전용에서는 기록을 가져올 수 없습니다. 정식 멤버만 또는 게스트 공개를 선택하세요.")
         }
         if (command.session.number != target.sessionNumber) {
             issues +=

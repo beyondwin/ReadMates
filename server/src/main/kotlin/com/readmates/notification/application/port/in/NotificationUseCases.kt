@@ -2,6 +2,7 @@ package com.readmates.notification.application.port.`in`
 
 import com.readmates.notification.application.model.AdminNotificationDelivery
 import com.readmates.notification.application.model.AdminNotificationFilter
+import com.readmates.notification.application.model.AdminNotificationIssue
 import com.readmates.notification.application.model.AdminNotificationOperationsSnapshot
 import com.readmates.notification.application.model.AdminNotificationOutboxEvent
 import com.readmates.notification.application.model.AdminNotificationReplayConfirmCommand
@@ -108,6 +109,10 @@ interface RecordHostConfirmedNotificationEventUseCase {
     fun record(command: RecordHostConfirmedNotificationEventCommand): UUID
 }
 
+fun interface RunMailWorkerUseCase {
+    fun runBatch(limit: Int)
+}
+
 interface ProcessNotificationDeliveriesUseCase {
     fun processPending(limit: Int): Int
 
@@ -163,6 +168,10 @@ interface ManageHostNotificationsUseCase {
         host: CurrentMember,
         id: UUID,
     ): HostNotificationDetail
+}
+
+fun interface ListAdminNotificationIssuesUseCase {
+    fun issues(admin: CurrentPlatformAdmin): List<AdminNotificationIssue>
 }
 
 interface ManageAdminNotificationOperationsUseCase {

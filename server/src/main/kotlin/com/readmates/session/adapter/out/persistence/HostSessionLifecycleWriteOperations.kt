@@ -90,7 +90,7 @@ internal class HostSessionLifecycleWriteOperations(
                 where id = ?
                   and club_id = ?
                   and state = 'CLOSED'
-                  and access_scope = 'GUEST_READABLE'
+                  and access_scope in ('GUEST_READABLE', 'MEMBER_ONLY')
                   and updated_at = coalesce(?, updated_at)
                   and coalesce((
                     select max(r.version) from session_record_revisions r
@@ -102,6 +102,11 @@ internal class HostSessionLifecycleWriteOperations(
                     where public_session_publications.session_id = sessions.id
                       and public_session_publications.club_id = sessions.club_id
                       and public_session_publications.visibility in ('MEMBER', 'PUBLIC')
+                      and (sessions.access_scope <> 'MEMBER_ONLY' or (
+                        public_session_publications.visibility = 'MEMBER'
+                        and public_session_publications.site_visibility = 'HIDDEN'
+                        and public_session_publications.is_public = false
+                      ))
                       and trim(public_session_publications.public_summary) <> ''
                   )
                 """.trimIndent(),

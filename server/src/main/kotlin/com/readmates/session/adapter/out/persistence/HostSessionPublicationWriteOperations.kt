@@ -1,7 +1,9 @@
 package com.readmates.session.adapter.out.persistence
 
 import com.readmates.session.application.HostPublicationResponse
+import com.readmates.session.application.HostSessionRecordStagingRequiredException
 import com.readmates.session.application.model.UpsertPublicationCommand
+import com.readmates.session.domain.SessionAccessScope
 import com.readmates.sessionrecord.application.model.SessionRecordVisibility
 import com.readmates.shared.db.dbString
 import org.springframework.jdbc.core.JdbcTemplate
@@ -17,6 +19,11 @@ internal class HostSessionPublicationWriteOperations(
         stagingRequired: Boolean,
     ): HostPublicationResponse {
         val locked = queries.lockExposure(command.host, command.sessionId)
+        if (locked.exposure.accessScope == SessionAccessScope.MEMBER_ONLY ||
+            command.visibility == SessionRecordVisibility.MEMBER_ONLY
+        ) {
+            throw HostSessionRecordStagingRequiredException()
+        }
         if (stagingRequired && command.siteVisibility == null) {
             queries.requireLegacyPublicationWriteAllowed(command.host, command.sessionId)
         }

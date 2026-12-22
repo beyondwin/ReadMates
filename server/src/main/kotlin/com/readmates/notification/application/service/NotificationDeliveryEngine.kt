@@ -61,7 +61,11 @@ class NotificationDeliveryEngine(
         command: MailDeliveryCommand,
     ): DeliveryEngineResult =
         try {
-            mailDeliveryPort.send(command)
+            val attemptId = UUID.randomUUID()
+            if (!deliveryStatusPort.beginSmtpAttempt(item.id, item.lockedAt, attemptId)) {
+                throw staleDeliveryLeaseException(item.id, NotificationDeliveryStatus.SENDING)
+            }
+            mailDeliveryPort.send(command.copy(attemptId = attemptId))
             markSent(item)
         } catch (failure: MailDeliveryFailure) {
             handleMailFailure(item, failure.kind)
@@ -86,7 +90,7 @@ class NotificationDeliveryEngine(
     ): DeliveryEngineResult {
         val error = kind.storageCode
         val attemptsExhausted = item.attemptCount + 1 >= runtimeProperties.kafka.maxDeliveryAttempts
-        if (kind == MailDeliveryFailureKind.PERMANENT || attemptsExhausted) {
+        if (kind != MailDeliveryFailureKind.RETRYABLE || attemptsExhausted) {
             return markDead(item, error)
         }
 

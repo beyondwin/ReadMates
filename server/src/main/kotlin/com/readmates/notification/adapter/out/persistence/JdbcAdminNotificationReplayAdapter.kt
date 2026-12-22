@@ -1,5 +1,7 @@
 package com.readmates.notification.adapter.out.persistence
 
+import com.readmates.notification.application.NotificationApplicationError
+import com.readmates.notification.application.NotificationApplicationException
 import com.readmates.notification.application.model.AdminNotificationFilter
 import com.readmates.notification.application.model.AdminNotificationReplaySnapshot
 import com.readmates.notification.application.model.AdminNotificationReplayTarget
@@ -33,6 +35,18 @@ class JdbcAdminNotificationReplayAdapter(
         targetLimit: Int,
     ): AdminNotificationReplaySnapshot {
         if (!filter.isEligibleReplayFilter()) return AdminNotificationReplaySnapshot(emptyList(), 0, emptyList())
+        filter.eventId?.let { eventId ->
+            val exists =
+                jdbcTemplate.queryForObject(
+                    "select count(*) from notification_event_outbox where id = ? and club_id = ?",
+                    Int::class.java,
+                    eventId.dbString(),
+                    filter.clubId?.dbString(),
+                )
+            if (exists != 1) {
+                throw NotificationApplicationException(NotificationApplicationError.NOTIFICATION_NOT_FOUND, "Dispatch not found")
+            }
+        }
         val targetScope = exactReplayScope(filter)
         val exclusionScope = replayClassificationScope(filter)
         val targets =
@@ -172,12 +186,18 @@ class JdbcAdminNotificationReplayAdapter(
               on target.preview_id = ?
              and target.delivery_id = delivery.id
              and target.club_id = delivery.club_id
+            join admin_notification_replay_previews as preview
+              on preview.id = target.preview_id
+             and (json_extract(preview.filter_json, '$.eventId') is null
+                  or delivery.event_id = json_unquote(json_extract(preview.filter_json, '$.eventId')))
             set delivery.status = 'PENDING',
                 delivery.last_replay_preview_id = target.preview_id,
                 delivery.attempt_count = 0,
                 delivery.next_attempt_at = ?,
                 delivery.locked_at = null,
                 delivery.last_error = null,
+                delivery.smtp_decision = null, delivery.smtp_review_id = null,
+                delivery.smtp_attempt_id = null,
                 delivery.updated_at = ?
             where binary delivery.channel = binary 'EMAIL'
               and binary delivery.status = binary target.expected_status
@@ -339,6 +359,10 @@ private fun exactReplayScope(filter: AdminNotificationFilter): ReplayScope {
         predicates += "club_id = ?"
         args += it.dbString()
     }
+    filter.eventId?.let {
+        predicates += "event_id = ?"
+        args += it.dbString()
+    }
     filter.channel?.let {
         predicates += "binary channel = binary ?"
         args += it.name
@@ -358,6 +382,10 @@ private fun replayClassificationScope(filter: AdminNotificationFilter): ReplaySc
     val args = mutableListOf<Any>()
     filter.clubId?.let {
         predicates += "club_id = ?"
+        args += it.dbString()
+    }
+    filter.eventId?.let {
+        predicates += "event_id = ?"
         args += it.dbString()
     }
     filter.channel?.let {

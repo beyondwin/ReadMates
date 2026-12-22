@@ -77,7 +77,32 @@ class JdbcBookPollAdapter(
                 poll.id.toString(),
                 member.clubId.toString(),
             )
-        return poll.copy(books = choices.map { it.first }, myVote = choices.firstNotNullOfOrNull { it.second })
+        val result = poll.copy(books = choices.map { it.first }, myVote = choices.firstNotNullOfOrNull { it.second })
+        if (poll.selected == null) return result
+        return db
+            .query(
+                """
+                select s.id, m.role, s.state, s.session_date, sp.participation_status
+                from book_poll_sessions link
+                join sessions s on s.club_id=link.club_id and s.id=link.session_id
+                join memberships m on m.club_id=s.club_id and m.id=? and m.user_id=? and m.status='ACTIVE'
+                left join session_participants sp on sp.club_id=s.club_id and sp.session_id=s.id and sp.membership_id=m.id
+                where link.club_id=? and link.poll_id=?
+                """.trimIndent(),
+                { rs, _ ->
+                    val host = member.isHost && rs.getString("role") == "HOST"
+                    val current = rs.getString("state") == "OPEN" && rs.getString("participation_status") == "ACTIVE"
+                    result.copy(
+                        hostSessionId = rs.uuid("id").takeIf { host },
+                        currentMeeting = current,
+                        meetingDate = rs.getObject("session_date", LocalDate::class.java).takeIf { host || current },
+                    )
+                },
+                member.membershipId.toString(),
+                member.userId.toString(),
+                member.clubId.toString(),
+                poll.id.toString(),
+            ).singleOrNull() ?: result
     }
 
     override fun create(

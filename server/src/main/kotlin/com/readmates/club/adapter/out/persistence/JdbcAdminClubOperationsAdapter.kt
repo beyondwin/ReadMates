@@ -1,5 +1,6 @@
 package com.readmates.club.adapter.out.persistence
 
+import com.readmates.club.application.model.AdminClosingNotificationIssue
 import com.readmates.club.application.model.AdminClubAiUsage
 import com.readmates.club.application.model.AdminClubClosingRiskItem
 import com.readmates.club.application.model.AdminClubClosingRisks
@@ -11,15 +12,21 @@ import com.readmates.club.application.model.AdminClubOperationsSnapshot
 import com.readmates.club.application.model.AdminClubReadinessSummary
 import com.readmates.club.application.model.AdminClubSafeLink
 import com.readmates.club.application.model.AdminClubSessionProgress
+import com.readmates.club.application.model.AdminRecordMailFailure
 import com.readmates.club.application.model.AdminTodayClosingRiskItem
 import com.readmates.club.application.model.AdminTodayClosingRiskSnapshot
 import com.readmates.club.application.port.out.AdminClubOperationsSnapshotPort
 import com.readmates.club.application.port.out.AdminTodayClosingRisksPort
+import com.readmates.feedback.application.FeedbackDocumentParser
+import com.readmates.feedback.application.isReadable
+import com.readmates.shared.db.CLOSING_EVENT_TYPES
+import com.readmates.shared.db.LATEST_CLOSING_DELIVERY_JOIN
 import com.readmates.shared.db.dbString
 import com.readmates.shared.db.utcOffsetDateTimeOrNull
 import com.readmates.shared.db.uuid
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.sql.ResultSet
 import java.time.Clock
@@ -54,19 +61,60 @@ class JdbcAdminClubOperationsAdapter(
         )
     }
 
-    override fun loadTodayClosingRisks(limit: Int): AdminTodayClosingRiskSnapshot {
-        val items =
-            jdbcTemplate
-                .query(
-                    TODAY_CLOSING_RISK_SQL,
-                ) { rs, _ -> rs.toTodayClosingRiskItem() }
-                .mapNotNull { it }
-                .sortedWith(TODAY_CLOSING_RISK_ORDER)
-                .take(limit.coerceAtLeast(0))
-
+    @Transactional(readOnly = true)
+    override fun loadTodayClosingRisks(
+        limit: Int?,
+        sessionIds: Set<UUID>?,
+    ): AdminTodayClosingRiskSnapshot {
+        val generatedAt = OffsetDateTime.now(clock)
+        val items = mutableListOf<AdminTodayClosingRiskItem>()
+        val cleared = mutableSetOf<UUID>()
+        var cursor: ClosingCursor? = null
+        require(sessionIds == null || sessionIds.size in 1..TODAY_CLOSING_RISK_SCAN_LIMIT)
+        while (limit == null || items.size < limit) {
+            val page = closingPage(cursor, sessionIds)
+            page.forEach { row ->
+                if (row.risk != null) {
+                    items += row.risk
+                } else if (limit == null) {
+                    cleared += UUID.fromString(row.id)
+                }
+            }
+            if (sessionIds != null || page.size < TODAY_CLOSING_RISK_SCAN_LIMIT) break
+            cursor = page.last()
+        }
         return AdminTodayClosingRiskSnapshot(
-            generatedAt = OffsetDateTime.now(clock),
-            items = items,
+            generatedAt = generatedAt,
+            clearedSessionIds = cleared,
+            items = items.sortedWith(TODAY_CLOSING_RISK_ORDER).take(limit?.coerceAtLeast(0) ?: items.size),
+        )
+    }
+
+    private fun closingPage(
+        cursor: ClosingCursor?,
+        sessionIds: Set<UUID>?,
+    ): List<ClosingCursor> {
+        val (condition, args) =
+            when {
+                sessionIds != null ->
+                    "and sessions.id in (${sessionIds.joinToString { "?" }})" to
+                        sessionIds.map { it.dbString() }.toTypedArray<Any>()
+                cursor != null ->
+                    "and (sessions.session_date, sessions.number, sessions.id) < (?, ?, ?)" to
+                        arrayOf<Any>(cursor.date, cursor.number, cursor.id)
+                else -> "" to emptyArray()
+            }
+        return jdbcTemplate.query(
+            "$TODAY_CLOSING_RISK_SQL $condition $CLOSING_PAGE_ORDER",
+            { rs, _ ->
+                ClosingCursor(
+                    rs.getObject("session_date", LocalDate::class.java),
+                    rs.getInt("number"),
+                    rs.getString("id"),
+                    rs.toTodayClosingRiskItem(),
+                )
+            },
+            *args,
         )
     }
 
@@ -223,16 +271,9 @@ class JdbcAdminClubOperationsAdapter(
                     order by session_feedback_documents.version desc, session_feedback_documents.created_at desc
                     limit 1
                   ) as feedback_source_text,
-                  (
-                    select notification_event_outbox.status
-                    from notification_event_outbox
-                    where notification_event_outbox.club_id = sessions.club_id
-                      and notification_event_outbox.aggregate_id = sessions.id
-                      and notification_event_outbox.event_type in ('FEEDBACK_DOCUMENT_PUBLISHED', 'NEXT_BOOK_PUBLISHED')
-                    order by notification_event_outbox.created_at desc, notification_event_outbox.id desc
-                    limit 1
-                  ) as latest_notification_status
+                  $CLOSING_NOTICE_COLUMNS
                 from sessions
+                $CLOSING_NOTICE_JOINS
                 left join public_session_publications
                   on public_session_publications.club_id = sessions.club_id
                  and public_session_publications.session_id = sessions.id
@@ -261,8 +302,33 @@ class JdbcAdminClubOperationsAdapter(
                     clubId.dbString(),
                 ),
             failureClusters = failureClusters(clubId),
+            recordFailures = recordFailures(clubId),
             recentFailed7d = notificationFailureWindowCount(clubId, prior = false),
             priorFailed7d = notificationFailureWindowCount(clubId, prior = true),
+        )
+
+    private fun recordFailures(clubId: UUID): List<AdminRecordMailFailure> =
+        jdbcTemplate.query(
+            """
+            select e.id, s.number, e.event_type, count(*) as failed_emails
+            from notification_deliveries d
+            join notification_event_outbox e on e.id = d.event_id and e.club_id = d.club_id
+            join sessions s on s.id = e.aggregate_id and s.club_id = e.club_id
+            where d.club_id = ? and d.channel = 'EMAIL' and d.status in ('FAILED', 'DEAD')
+              and e.event_type in $CLOSING_EVENT_TYPES
+            group by e.id, s.number, e.event_type
+            order by max(d.updated_at) desc, e.id desc
+            limit 5
+            """.trimIndent(),
+            { rs, _ ->
+                AdminRecordMailFailure(
+                    eventId = rs.uuid("id"),
+                    sessionNumber = rs.getInt("number"),
+                    eventType = rs.getString("event_type"),
+                    failedEmails = rs.getInt("failed_emails"),
+                )
+            },
+            clubId.dbString(),
         )
 
     private fun notificationStatusCount(
@@ -385,6 +451,7 @@ private fun ResultSet.toClosingRiskCandidate(clubSlug: String): AdminClubClosing
         meetingDate = getObject("session_date", LocalDate::class.java),
         overallState = closingState.overallState,
         primaryBlocker = closingState.primaryBlocker,
+        notificationIssue = closingNotificationIssue(closingState),
         hostClosingHref = "/clubs/$clubSlug/app/host/sessions/$sessionId/closing",
     )
 }
@@ -405,7 +472,39 @@ private fun ResultSet.toTodayClosingRiskItem(): AdminTodayClosingRiskItem? {
         meetingDate = getObject("session_date", LocalDate::class.java),
         overallState = closingState.overallState,
         primaryBlocker = closingState.primaryBlocker,
+        notificationIssue = closingNotificationIssue(closingState),
         hostClosingHref = "/clubs/$clubSlug/app/host/sessions/$sessionId/closing",
+    )
+}
+
+private fun ResultSet.closingNotificationIssue(state: ClosingRiskState): AdminClosingNotificationIssue? {
+    if (state.primaryBlocker != "MEMBER_NOTIFICATION_REQUIRED") return null
+    val relay = getString("relay_status")
+    val status = getString("latest_notification_status")
+    val overdue = getInt("overdue_emails")
+    val stopped = getInt("stopped_emails")
+    val reason =
+        when {
+            relay == null -> "NOT_REQUESTED"
+            relay == "DEAD" -> "RELAY_STOPPED"
+            relay == "FAILED" -> "RELAY_FAILED"
+            relay != "PUBLISHED" -> "RELAY_PENDING"
+            stopped > 0 -> "EMAIL_STOPPED"
+            getInt("unknown_emails") > 0 -> "EMAIL_UNKNOWN"
+            overdue > 0 -> "EMAIL_OVERDUE"
+            status == "FAILED" -> "RETRY_SCHEDULED"
+            status == "NO_DELIVERY" || status == "SOURCE_UNAVAILABLE" -> status
+            getInt("working_emails") > 0 -> "EMAIL_PENDING"
+            else -> "CHECK_DELIVERY"
+        }
+    return AdminClosingNotificationIssue(
+        reason = reason,
+        eventId = getString("notice_id")?.let(UUID::fromString),
+        nextAttemptAt = utcOffsetDateTimeOrNull("next_attempt_at"),
+        overdueEmails = overdue,
+        oldestOverdueMinutes = if (overdue > 0) getLong("oldest_overdue_minutes") else null,
+        stoppedEmails = stopped,
+        unknownEmails = getInt("unknown_emails"),
     )
 }
 
@@ -419,8 +518,8 @@ private fun ResultSet.toClosingRiskFacts(): ClosingRiskFacts {
                 getInt("highlight_count") > 0 ||
                 getInt("one_liner_count") > 0,
         feedbackMissing = feedbackSourceText == null,
-        feedbackInvalid = feedbackSourceText != null && FEEDBACK_DOCUMENT_MARKERS.none { feedbackSourceText.contains(it) },
-        notificationSent = getString("latest_notification_status") in setOf("PUBLISHED", "SENT"),
+        feedbackInvalid = feedbackSourceText != null && !FeedbackDocumentParser().isReadable(feedbackSourceText),
+        notificationSent = getString("latest_notification_status") == "SENT",
         publicVisible =
             getBoolean("is_public") &&
                 getTimestamp("published_at") != null &&
@@ -462,8 +561,36 @@ private data class ClosingRiskState(
 private const val COST_SCALE = 4
 private const val CLOSING_RISK_ITEM_LIMIT = 5
 private const val CLOSING_RISK_SCAN_LIMIT = 50
+
+private data class ClosingCursor(
+    val date: LocalDate,
+    val number: Int,
+    val id: String,
+    val risk: AdminTodayClosingRiskItem?,
+)
+
 private const val TODAY_CLOSING_RISK_SCAN_LIMIT = 200
-private val FEEDBACK_DOCUMENT_MARKERS = listOf("<!-- readmates-feedback:v1 -->", "<!-- readmates-feedback:v2 -->")
+private const val CLOSING_NOTICE_COLUMNS = """
+latest_notice.id as notice_id, latest_notice.relay_status, latest_notice.delivery_status as latest_notification_status,
+mail.next_attempt_at, mail.overdue_emails, mail.oldest_overdue_minutes, mail.stopped_emails, mail.unknown_emails, mail.working_emails
+"""
+private const val CLOSING_NOTICE_JOINS = """
+$LATEST_CLOSING_DELIVERY_JOIN
+left join lateral (
+  select
+    count(case when d.status = 'DEAD' and coalesce(d.last_error, '') <> 'MAIL_AMBIGUOUS' then 1 end) as stopped_emails,
+    count(case when d.status = 'DEAD' and d.last_error = 'MAIL_AMBIGUOUS' then 1 end) as unknown_emails,
+    count(case when d.status in ('PENDING','SENDING') then 1 end) as working_emails,
+    min(case when d.status in ('PENDING','FAILED') then d.next_attempt_at end) as next_attempt_at,
+    count(case when d.status in ('PENDING','FAILED')
+      and d.next_attempt_at <= utc_timestamp(6) - interval 5 minute then 1 end) as overdue_emails,
+    timestampdiff(minute, min(case when d.status in ('PENDING','FAILED') then d.next_attempt_at end),
+      utc_timestamp(6)) as oldest_overdue_minutes
+  from notification_deliveries d force index (notification_deliveries_event_club_idx)
+  where d.club_id = latest_notice.club_id and d.event_id = latest_notice.id
+    and d.channel = 'EMAIL' and latest_notice.relay_status = 'PUBLISHED' and latest_notice.delivery_status <> 'SENT'
+) mail on true
+"""
 private const val TODAY_CLOSING_RISK_SQL = """
 select
   clubs.id as club_id,
@@ -499,23 +626,18 @@ select
     order by session_feedback_documents.version desc, session_feedback_documents.created_at desc
     limit 1
   ) as feedback_source_text,
-  (
-    select notification_event_outbox.status
-    from notification_event_outbox
-    where notification_event_outbox.club_id = sessions.club_id
-      and notification_event_outbox.aggregate_id = sessions.id
-      and notification_event_outbox.event_type in ('FEEDBACK_DOCUMENT_PUBLISHED', 'NEXT_BOOK_PUBLISHED')
-    order by notification_event_outbox.created_at desc, notification_event_outbox.id desc
-    limit 1
-  ) as latest_notification_status
+  $CLOSING_NOTICE_COLUMNS
 from sessions
 join clubs on clubs.id = sessions.club_id
+$CLOSING_NOTICE_JOINS
 left join public_session_publications
   on public_session_publications.club_id = sessions.club_id
  and public_session_publications.session_id = sessions.id
 where sessions.state in ('CLOSED', 'PUBLISHED')
   and clubs.status = 'ACTIVE'
-order by sessions.session_date desc, sessions.number desc
+"""
+private const val CLOSING_PAGE_ORDER = """
+order by sessions.session_date desc, sessions.number desc, sessions.id desc
 limit $TODAY_CLOSING_RISK_SCAN_LIMIT
 """
 private val CLOSING_RISK_STATE_RANK =

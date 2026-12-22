@@ -2,6 +2,7 @@
 
 package com.readmates.notification.adapter.`in`.web
 
+import com.readmates.notification.application.model.AdminMailWorkerActivity
 import com.readmates.notification.application.model.AdminNotificationClubHealth
 import com.readmates.notification.application.model.AdminNotificationClubRef
 import com.readmates.notification.application.model.AdminNotificationDelivery
@@ -16,6 +17,7 @@ import com.readmates.notification.application.model.AdminNotificationReplayPrevi
 import com.readmates.notification.application.model.AdminNotificationStatusSummary
 import com.readmates.notification.domain.NotificationChannel
 import com.readmates.notification.domain.NotificationDeliveryStatus
+import java.util.UUID
 
 data class AdminNotificationOperationsSnapshotResponse(
     val generatedAt: String,
@@ -25,6 +27,7 @@ data class AdminNotificationOperationsSnapshotResponse(
     val failureClusters: List<AdminNotificationFailureClusterResponse>,
     val clubHealth: List<AdminNotificationClubHealthResponse>,
     val recentManualDispatches: List<AdminNotificationManualDispatchSummaryResponse>,
+    val mailWorker: AdminMailWorkerActivity?,
 )
 
 data class AdminNotificationRelaySummaryResponse(
@@ -74,6 +77,19 @@ data class AdminNotificationOutboxEventResponse(
     val updatedAt: String,
     val safeErrorCode: String?,
     val manualDispatch: AdminNotificationManualDispatchMetadataResponse?,
+    val sessionNumber: Int?,
+    val waitingSeconds: Long?,
+)
+
+data class HandoffView(
+    val key: String,
+    val version: Long,
+    val assignment: String,
+    val lastCheck: String?,
+    val checkedAt: String?,
+    val changedAt: String?,
+    val closingCaseId: String?,
+    val ownerReason: String?,
 )
 
 data class AdminNotificationDeliveryResponse(
@@ -83,9 +99,16 @@ data class AdminNotificationDeliveryResponse(
     val channel: String,
     val status: String,
     val maskedRecipient: String?,
+    val sessionNumber: Int?,
+    val eventType: String?,
     val attemptCount: Int,
     val createdAt: String,
     val updatedAt: String,
+    val attemptSuffix: String? = null,
+    val providerDecision: String? = null,
+    val reviewId: String? = null,
+    val heldMinutes: Long? = null,
+    val handoff: HandoffView? = null,
     val safeErrorCode: String?,
 )
 
@@ -99,6 +122,8 @@ data class AdminNotificationManualDispatchMetadataResponse(
     val manualDispatchId: String,
     val requestedBy: String,
     val targetCount: Int,
+    val expectedInAppCount: Int?,
+    val expectedEmailCount: Int?,
 )
 
 data class AdminNotificationReplayPreviewRequestBody(
@@ -110,6 +135,11 @@ data class AdminNotificationReplayFilterRequestBody(
     val clubId: String? = null,
     val deliveryStatus: NotificationDeliveryStatus? = null,
     val channel: NotificationChannel? = null,
+)
+
+data class EventReplayPreviewRequestBody(
+    val clubId: UUID,
+    val eventId: UUID,
 )
 
 data class AdminNotificationReplayConfirmRequestBody(
@@ -137,6 +167,7 @@ data class AdminNotificationReplayConfirmResponse(
 fun AdminNotificationOperationsSnapshot.toResponse(): AdminNotificationOperationsSnapshotResponse =
     AdminNotificationOperationsSnapshotResponse(
         generatedAt = generatedAt.toString(),
+        mailWorker = mailWorker,
         outboxSummary = outboxSummary,
         deliverySummary = deliverySummary,
         relaySummary =
@@ -165,9 +196,14 @@ fun AdminNotificationOutboxEvent.toResponse(): AdminNotificationOutboxEventRespo
         updatedAt = updatedAt.toString(),
         safeErrorCode = safeErrorCode,
         manualDispatch = manualDispatch?.toResponse(),
+        sessionNumber = sessionNumber,
+        waitingSeconds = waitingSeconds,
     )
 
-fun AdminNotificationDelivery.toResponse(): AdminNotificationDeliveryResponse =
+fun AdminNotificationDelivery.toResponse(
+    viewer: String,
+    owner: Boolean,
+): AdminNotificationDeliveryResponse =
     AdminNotificationDeliveryResponse(
         deliveryId = deliveryId.toString(),
         eventId = eventId.toString(),
@@ -175,9 +211,32 @@ fun AdminNotificationDelivery.toResponse(): AdminNotificationDeliveryResponse =
         channel = channel.name,
         status = status.name,
         maskedRecipient = maskedRecipient,
+        sessionNumber = sessionNumber,
+        eventType = eventType?.name,
         attemptCount = attemptCount,
         createdAt = createdAt.toString(),
         updatedAt = updatedAt.toString(),
+        attemptSuffix = attemptSuffix,
+        providerDecision = providerDecision,
+        reviewId = reviewId,
+        heldMinutes = heldMinutes,
+        handoff =
+            handoff?.let {
+                HandoffView(
+                    it.key,
+                    it.version,
+                    when (it.assigneeId?.toString()) {
+                        null -> "FREE"
+                        viewer -> "MINE"
+                        else -> "OTHER"
+                    },
+                    it.lastCheck,
+                    it.checkedAt?.toString(),
+                    it.changedAt?.toString(),
+                    it.closingCaseId?.toString(),
+                    it.ownerReason.takeIf { owner },
+                )
+            },
         safeErrorCode = safeErrorCode,
     )
 
@@ -225,7 +284,13 @@ private fun AdminNotificationClubRef.toResponse(): AdminNotificationClubRefRespo
     AdminNotificationClubRefResponse(clubId.toString(), slug, name)
 
 private fun AdminNotificationManualDispatchMetadata.toResponse(): AdminNotificationManualDispatchMetadataResponse =
-    AdminNotificationManualDispatchMetadataResponse(manualDispatchId.toString(), requestedBy, targetCount)
+    AdminNotificationManualDispatchMetadataResponse(
+        manualDispatchId.toString(),
+        requestedBy,
+        targetCount,
+        expectedInAppCount,
+        expectedEmailCount,
+    )
 
 data class AdminNotificationReplayOutcomeResponse(
     val confirmedAt: String,

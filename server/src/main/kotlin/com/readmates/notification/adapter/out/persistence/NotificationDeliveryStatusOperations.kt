@@ -38,13 +38,15 @@ internal class NotificationDeliveryStatusOperations {
             set status = 'SENT',
                 sent_at = utc_timestamp(6),
                 locked_at = null,
+                smtp_lease_at = null,
                 last_error = null,
                 updated_at = utc_timestamp(6)
             where id = ?
-              and status = 'SENDING'
-              and locked_at = ?
+              and ((status = 'SENDING' and locked_at = ?)
+                or (status = 'DEAD' and last_error = 'MAIL_AMBIGUOUS' and smtp_lease_at = ?))
             """.trimIndent(),
             id.dbString(),
+            lockedAt.toUtcLocalDateTime(),
             lockedAt.toUtcLocalDateTime(),
         ) > 0
 
@@ -62,6 +64,7 @@ internal class NotificationDeliveryStatusOperations {
                 attempt_count = attempt_count + 1,
                 next_attempt_at = timestampadd(MINUTE, ?, utc_timestamp(6)),
                 locked_at = null,
+                smtp_lease_at = null,
                 last_error = ?,
                 updated_at = utc_timestamp(6)
             where id = ?
@@ -87,6 +90,7 @@ internal class NotificationDeliveryStatusOperations {
                 attempt_count = attempt_count + 1,
                 next_attempt_at = utc_timestamp(6),
                 locked_at = null,
+                smtp_lease_at = null,
                 last_error = ?,
                 updated_at = utc_timestamp(6)
             where id = ?
@@ -108,13 +112,17 @@ internal class NotificationDeliveryStatusOperations {
             update notification_deliveries
             set status = 'PENDING',
                 last_replay_preview_id = null,
+                smtp_decision = null, smtp_review_id = null,
+                smtp_attempt_id = null,
                 next_attempt_at = utc_timestamp(6),
                 locked_at = null,
+                smtp_lease_at = null,
                 updated_at = utc_timestamp(6)
             where club_id = ?
               and id = ?
               and channel = 'EMAIL'
               and status = 'DEAD'
+              and smtp_lease_at is null and coalesce(last_error, '') <> 'MAIL_AMBIGUOUS'
             """.trimIndent(),
             clubId.dbString(),
             id.dbString(),

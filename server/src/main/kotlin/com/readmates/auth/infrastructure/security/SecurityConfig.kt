@@ -138,7 +138,12 @@ class SecurityConfig(
                     methodAndPath("POST", Regex("^/api/admin/clubs/[^/]+/domains$")),
                     methodAndPath("POST", Regex("^/api/admin/domains/[^/]+/check$")),
                     methodAndPath("POST", Regex("^/api/admin/notifications/replay-preview$")),
+                    methodAndPath("POST", Regex("^/api/admin/notifications/event-replay-preview$")),
+                    methodAndPath("POST", Regex("^/api/admin/notifications/stopped-event-replay-preview$")),
                     methodAndPath("POST", Regex("^/api/admin/notifications/replay-confirm$")),
+                    methodAndPath("POST", Regex("^/api/admin/notifications/reconcile$")),
+                    methodAndPath("POST", Regex("^/api/admin/notifications/handoff$")),
+                    methodAndPath("POST", Regex("^/api/admin/notifications/recover-record$")),
                     methodAndPath(
                         "POST",
                         Regex("^/api/admin/operations/cases/[^/]+/(acknowledge|snooze|resolve)$"),

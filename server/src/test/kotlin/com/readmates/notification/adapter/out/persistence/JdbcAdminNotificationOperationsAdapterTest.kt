@@ -61,10 +61,41 @@ class JdbcAdminNotificationOperationsAdapterTest(
     private val adapter by lazy { JdbcAdminNotificationOperationsAdapter(jdbcTemplate, runtimeProperties) }
 
     @Test
+    fun `worker activity separates no history from idle success failure and stale starts`() {
+        val activity = JdbcMailWorkerActivityAdapter(jdbcTemplate)
+        val clear =
+            "update notification_worker_activity set started_at = null, failed_at = null, completed_at = null, processed_count = null"
+        jdbcTemplate.update(clear)
+        try {
+            assertThat(adapter.snapshot().mailWorker?.state).isEqualTo("UNOBSERVED")
+            activity.started()
+            assertThat(adapter.snapshot().mailWorker?.state).isEqualTo("STARTED")
+            activity.completed(0)
+            assertThat(adapter.snapshot().mailWorker?.state).isEqualTo("COMPLETED")
+            assertThat(adapter.snapshot().mailWorker?.processedCount).isZero()
+            activity.failed()
+            assertThat(adapter.snapshot().mailWorker?.state).isEqualTo("FAILED")
+            jdbcTemplate.update(clear)
+            jdbcTemplate.update("update notification_worker_activity set started_at = utc_timestamp(6) - interval 3 minute")
+            assertThat(adapter.snapshot().mailWorker?.state).isEqualTo("STALE")
+            activity.started()
+            activity.completed(2)
+            assertThat(adapter.snapshot().mailWorker?.processedCount).isEqualTo(2)
+        } finally {
+            jdbcTemplate.update(clear)
+        }
+    }
+
+    @Test
     fun `snapshot and ledgers expose safe admin notification operations`() {
         seedOperationsRows()
 
         val snapshot = adapter.snapshot()
+        val issues = adapter.issues()
+        assertThat(issues.filter { it.clubId != null }.sumOf { it.count })
+            .isEqualTo((snapshot.deliverySummary.dead + snapshot.deliverySummary.failed + snapshot.relaySummary.staleSending).toLong())
+        assertThat(issues.filter { it.clubId == null }.sumOf { it.count })
+            .isEqualTo((snapshot.outboxSummary.dead + snapshot.outboxSummary.failed + snapshot.relaySummary.stalePublishing).toLong())
         val eventPage =
             adapter.listEvents(
                 AdminNotificationFilter(),
@@ -140,6 +171,27 @@ class JdbcAdminNotificationOperationsAdapterTest(
         assertThat(relaySummary.stalePublishing).isEqualTo(1)
         assertThat(relaySummary.sending).isEqualTo(2)
         assertThat(relaySummary.staleSending).isEqualTo(1)
+    }
+
+    @Test
+    fun `overdue delivery under replay stays one club issue without platform backlog`() {
+        seedOperationsRows()
+        jdbcTemplate.update(
+            "update notification_event_outbox set status = 'PUBLISHED' where id in (?, ?)",
+            FAILED_EVENT_ID.toString(),
+            SECOND_CLUB_EVENT_ID.toString(),
+        )
+        jdbcTemplate.update(
+            "update notification_deliveries set status = 'PENDING', last_replay_preview_id = ? where id in (?, ?)",
+            UUID.randomUUID().toString(),
+            DEAD_DELIVERY_ID.toString(),
+            SECOND_DELIVERY_ID.toString(),
+        )
+        setDeliveryLease(DEAD_DELIVERY_ID, -Duration.ofDays(1).toMillis() * 1000L)
+        val issues = adapter.issues()
+        assertThat(issues.map { it.clubId }).containsExactlyInAnyOrder(BASELINE_CLUB_ID, SECOND_CLUB_ID)
+        assertThat(issues.map { it.count }).containsOnly(1L)
+        assertThat(issues.none { it.hasDead }).isTrue()
     }
 
     private fun setOutboxLease(

@@ -66,7 +66,8 @@ class NotificationDispatchServiceTest {
 
         assertThat(deliveryPort.persistedMessages).containsExactly(message())
         assertThat(deliveryPort.claimedIds).containsExactly(emailDelivery().id)
-        assertThat(mailPort.sent).containsExactly(
+        assertThat(mailPort.sent.single().attemptId).isNotNull()
+        assertThat(mailPort.sent.map { it.copy(attemptId = null) }).containsExactly(
             MailDeliveryCommand(
                 to = "member@example.com",
                 subject = "다음 책이 공개되었습니다",
@@ -136,6 +137,29 @@ class NotificationDispatchServiceTest {
         assertThat(deliveryPort.failed.map { it.delayMinutes }).containsExactly(15L)
         assertThat(deliveryPort.failed.single().error).isEqualTo("MAIL_RETRYABLE")
         assertThat(deliveryPort.dead).isEmpty()
+    }
+
+    @Test
+    fun `worker handles persisted failures without blocking the next event`() {
+        val deliveryPort = FakeDeliveryPort(deliveries = listOf(emailDelivery(attemptCount = 1)))
+        val service = notificationDispatchService(deliveryPort, FailingMailPort(MailDeliveryFailureKind.RETRYABLE), workerEnabled = true)
+
+        service.dispatch(message())
+
+        assertThat(deliveryPort.failed.single().delayMinutes).isEqualTo(15L)
+    }
+
+    @Test
+    fun `worker resumes pending retries and expired claims without consumer retries`() {
+        val statuses = listOf(NotificationDeliveryStatus.PENDING, NotificationDeliveryStatus.FAILED, NotificationDeliveryStatus.SENDING)
+        statuses.forEach { status ->
+            val deliveryPort = FakeDeliveryPort(deliveries = listOf(emailDelivery(status = status)), claimable = false)
+            val mailPort = RecordingMailPort()
+
+            notificationDispatchService(deliveryPort, mailPort, workerEnabled = true).dispatch(message())
+
+            assertThat(mailPort.sent).isEmpty()
+        }
     }
 
     @Test
@@ -209,16 +233,16 @@ class NotificationDispatchServiceTest {
     @Test
     fun `dispatch retryable exception from mail failure does not retain raw provider exception`() {
         val deliveryPort = FakeDeliveryPort(deliveries = listOf(emailDelivery(attemptCount = 1)))
-        val mailPort = FailingMailPort(MailDeliveryFailureKind.AMBIGUOUS)
+        val mailPort = FailingMailPort(MailDeliveryFailureKind.RETRYABLE)
         val service = notificationDispatchService(deliveryPort, mailPort)
 
         assertThatThrownBy { service.dispatch(message()) }
             .isInstanceOf(NotificationDeliveryRetryableException::class.java)
             .hasNoCause()
-            .hasMessageContaining("MAIL_AMBIGUOUS")
+            .hasMessageContaining("MAIL_RETRYABLE")
             .hasMessageNotContaining("member@example.com")
 
-        assertThat(deliveryPort.failed.single().error).isEqualTo("MAIL_AMBIGUOUS")
+        assertThat(deliveryPort.failed.single().error).isEqualTo("MAIL_RETRYABLE")
     }
 
     @Test
@@ -437,6 +461,7 @@ class NotificationDispatchServiceTest {
                     ),
                 transactionalOps = NotificationDeliveryTransactionalOperations(deliveryPort, deliveryPort),
                 meterRegistry = registry,
+                runtimeProperties = dispatchRuntime(workerEnabled = true),
             )
 
         assertThatThrownBy { service.dispatch(message()) }
@@ -453,28 +478,37 @@ class NotificationDispatchServiceTest {
         metrics: ReadmatesOperationalMetrics = dispatchTestMetrics(),
         maxAttempts: Int = 5,
         retryDelayMinutesConfig: List<Long> = listOf(5L, 15L, 60L, 240L),
+        workerEnabled: Boolean = false,
         meterRegistry: io.micrometer.core.instrument.MeterRegistry = SimpleMeterRegistry(),
-    ): NotificationDispatchService =
-        NotificationDispatchService(
+    ): NotificationDispatchService {
+        val runtime = dispatchRuntime(workerEnabled, maxAttempts, retryDelayMinutesConfig)
+        return NotificationDispatchService(
             deliveryStatusPort = deliveryPort,
             deliveryEngine =
                 NotificationDeliveryEngine(
                     deliveryStatusPort = deliveryPort,
                     mailDeliveryPort = mailPort,
                     metrics = metrics,
-                    runtimeProperties =
-                        NotificationRuntimeProperties(
-                            worker =
-                                NotificationRuntimeProperties.Worker(
-                                    retryDelays = retryDelayMinutesConfig.map(Duration::ofMinutes),
-                                ),
-                            kafka = NotificationRuntimeProperties.Kafka(maxDeliveryAttempts = maxAttempts),
-                        ),
+                    runtimeProperties = runtime,
                     clock = Clock.fixed(Instant.parse("2026-04-29T01:03:00Z"), ZoneOffset.UTC),
                 ),
             transactionalOps = NotificationDeliveryTransactionalOperations(deliveryPort, deliveryPort),
             meterRegistry = meterRegistry,
+            runtimeProperties = runtime,
         )
+    }
+
+    private fun dispatchRuntime(
+        workerEnabled: Boolean,
+        maxAttempts: Int = 5,
+        retryDelays: List<Long> = listOf(5L, 15L, 60L, 240L),
+    ) = NotificationRuntimeProperties(
+        enabled = true,
+        senderName = "Test",
+        senderEmail = "test@example.test",
+        worker = NotificationRuntimeProperties.Worker(enabled = workerEnabled, retryDelays = retryDelays.map(Duration::ofMinutes)),
+        kafka = NotificationRuntimeProperties.Kafka(maxDeliveryAttempts = maxAttempts),
+    )
 
     private fun message(): NotificationEventMessage =
         NotificationEventMessage(
@@ -633,6 +667,12 @@ class NotificationDispatchServiceTest {
             } else {
                 deliveries.firstOrNull { it.id == id }?.status
             }
+
+        override fun beginSmtpAttempt(
+            id: UUID,
+            lockedAt: OffsetDateTime,
+            attemptId: UUID,
+        ): Boolean = true
 
         override fun markDeliverySent(
             id: UUID,

@@ -52,6 +52,14 @@ class AdminClubOperationsService(
         }
     }
 
+    override fun operationClosingRisks(
+        admin: PlatformActor,
+        sessionIds: Set<UUID>?,
+    ): AdminTodayClosingRiskSnapshot {
+        requireViewClubOperations(admin)
+        return todayClosingRisksPort.loadTodayClosingRisks(limit = null, sessionIds = sessionIds)
+    }
+
     override fun todayClosingRisks(admin: PlatformActor): AdminTodayClosingRiskSnapshot {
         requireViewClubOperations(admin)
         return todayClosingRisksPort.loadTodayClosingRisks(TODAY_CLOSING_RISK_LIMIT).let { snapshot ->

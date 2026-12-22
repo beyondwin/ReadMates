@@ -1,5 +1,6 @@
 package com.readmates.notification.application.service
 
+import com.readmates.notification.application.config.NotificationRuntimeProperties
 import com.readmates.notification.application.model.NotificationDeliveryItem
 import com.readmates.notification.application.model.NotificationDeliveryRetryableException
 import com.readmates.notification.application.model.NotificationEventMessage
@@ -19,7 +20,9 @@ class NotificationDispatchService(
     private val deliveryEngine: NotificationDeliveryEngine,
     private val transactionalOps: NotificationDeliveryTransactionalOperations,
     private val meterRegistry: MeterRegistry,
+    runtimeProperties: NotificationRuntimeProperties,
 ) : DispatchNotificationEventUseCase {
+    private val workerHandlesRetries = runtimeProperties.enabled && runtimeProperties.worker.enabled
     private val operationalLogger = LoggerFactory.getLogger(javaClass)
     private val unknownStatusCounter =
         Counter
@@ -47,7 +50,9 @@ class NotificationDispatchService(
             DeliveryEngineResult.Dead,
             -> null
 
-            is DeliveryEngineResult.RetryableFailure -> NotificationDeliveryRetryableException(result.message)
+            is DeliveryEngineResult.RetryableFailure ->
+                // Failure and next attempt have been persisted before the engine returns.
+                if (workerHandlesRetries) null else NotificationDeliveryRetryableException(result.message)
         }
     }
 
@@ -62,9 +67,12 @@ class NotificationDispatchService(
             NotificationDeliveryStatus.PENDING,
             NotificationDeliveryStatus.FAILED,
             NotificationDeliveryStatus.SENDING,
-            -> return NotificationDeliveryRetryableException(
-                "Email delivery $deliveryId is not claimable with status $status",
-            )
+            -> {
+                if (workerHandlesRetries) return null
+                return NotificationDeliveryRetryableException(
+                    "Email delivery $deliveryId is not claimable with status $status",
+                )
+            }
 
             null,
             -> {

@@ -13,6 +13,7 @@ import java.util.UUID
 internal class ManualNotificationAudienceQueries(
     private val jdbcTemplate: JdbcTemplate,
     private val reminderPolicy: PendingReminderPolicy,
+    private val history: NoticeAudienceHistory,
 ) {
     fun validateMembershipEdits(
         clubId: UUID,
@@ -49,7 +50,8 @@ internal class ManualNotificationAudienceQueries(
         return if (finalIds.isEmpty()) {
             emptySnapshot(baseIds, includedIds, selection)
         } else {
-            eligibleSnapshot(clubId, baseIds, includedIds, finalIds, selection)
+            val targets = eligibleSnapshot(clubId, baseIds, includedIds, finalIds, selection)
+            history.compare(clubId, selection, targets)
         }
     }
 

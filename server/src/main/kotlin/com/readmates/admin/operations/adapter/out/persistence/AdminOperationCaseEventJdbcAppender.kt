@@ -1,6 +1,7 @@
 package com.readmates.admin.operations.adapter.out.persistence
 
 import com.readmates.admin.operations.application.model.AdminOperationAction
+import com.readmates.admin.operations.application.model.AdminOperationCase
 import com.readmates.admin.operations.application.model.AdminOperationCaseState
 import com.readmates.shared.db.dbString
 import com.readmates.shared.db.toUtcLocalDateTime
@@ -13,6 +14,36 @@ import java.util.UUID
 internal class AdminOperationCaseEventJdbcAppender(
     private val jdbcTemplate: JdbcTemplate,
 ) {
+    fun appendAutomatic(
+        rows: List<AdminOperationCase>,
+        target: AdminOperationCaseState,
+        reason: String,
+        now: OffsetDateTime,
+    ) {
+        if (rows.isEmpty()) return
+        val creation = reason == "SIGNAL_OPENED"
+        val args =
+            rows.flatMap {
+                listOf<Any?>(
+                    UUID.randomUUID().dbString(),
+                    it.id.dbString(),
+                    if (creation) null else it.state.name,
+                    target.name,
+                    reason,
+                    now.toUtcLocalDateTime(),
+                    if (creation) 0L else it.version + 1,
+                )
+            }
+        jdbcTemplate.update(
+            """
+            insert into admin_operation_case_events
+              (id, case_id, from_state, to_state, reason_code, occurred_at, case_version)
+            values ${rows.joinToString { "(?, ?, ?, ?, ?, ?, ?)" }}
+            """.trimIndent(),
+            *args.toTypedArray(),
+        )
+    }
+
     fun append(
         caseId: UUID,
         fromState: AdminOperationCaseState?,
