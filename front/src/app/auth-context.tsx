@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { isReadmatesApiError } from "@/shared/api/errors";
 import type { AuthMeResponse } from "@/shared/auth/auth-contracts";
 import {
   READMATES_SESSION_EXPIRED_EVENT,
@@ -23,7 +24,32 @@ async function fetchAuthMeOutcome(): Promise<FetchAuthMeOutcome> {
   }
 }
 
-export function AuthProvider({ children }: PropsWithChildren) {
+/** fetch rejects with a TypeError when the network fails. */
+function isTemporaryFailure(error: unknown) {
+  return isReadmatesApiError(error) ? error.status >= 500 : error instanceof TypeError;
+}
+
+/**
+ * The provider never repeats its first check, so sharing a temporary failure with the router would leave it anonymous
+ * after the page recovers. It checks once more by itself. The router keeps its own error.
+ */
+async function initialAuthOutcome(
+  read: Promise<AuthMeResponse>,
+  isCurrent: () => boolean,
+): Promise<FetchAuthMeOutcome> {
+  try {
+    return { kind: "ok", auth: await read };
+  } catch (error) {
+    return isTemporaryFailure(error) && isCurrent() ? fetchAuthMeOutcome() : { kind: "error" };
+  }
+}
+
+type AuthProviderProps = PropsWithChildren<{
+  /** Returns the account read that the router already started for the first page, at most once. */
+  takeInitialAuth?: () => Promise<AuthMeResponse> | undefined;
+}>;
+
+export function AuthProvider({ children, takeInitialAuth }: AuthProviderProps) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
   const latestAuthRequestId = useRef(0);
   const latestExpiryEpisode = useRef(0);
@@ -41,8 +67,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const requestId = latestAuthRequestId.current + 1;
     latestAuthRequestId.current = requestId;
 
-    fetchAuthMeOutcome().then((outcome) => {
-      if (!cancelled && latestAuthRequestId.current === requestId) {
+    const isCurrent = () => !cancelled && latestAuthRequestId.current === requestId;
+
+    const initialAuth = takeInitialAuth?.();
+    (initialAuth ? initialAuthOutcome(initialAuth, isCurrent) : fetchAuthMeOutcome()).then((outcome) => {
+      if (isCurrent()) {
         if (outcome.kind === "ok") {
           setState({ status: "ready", auth: outcome.auth });
         } else if (outcome.kind === "expired") {
@@ -56,7 +85,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [takeInitialAuth]);
 
   useEffect(() => {
     const onSessionExpired = (event: Event) => {

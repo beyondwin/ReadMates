@@ -20,12 +20,33 @@ const requestReads = new WeakMap<Request, AdminRequestReads>();
 /** The account that each cache was filled for. It is set once: another account starts with a new document. */
 const cacheAccounts = new WeakMap<QueryClient, string>();
 
+/** Present only while the router that owns the cache is being created. */
+const initialAuthReceivers = new WeakMap<QueryClient, (read: Promise<AuthMeResponse>) => void>();
+
+/**
+ * Creating a router starts the loaders of the first page synchronously. Returns the account read that an admin page
+ * started there, so the app does not request it twice. Later navigations and other routers are never captured.
+ */
+export function captureInitialAdminAuth<T>(
+  queryClient: QueryClient,
+  createRouter: () => T,
+): { router: T; initialAuth: Promise<AuthMeResponse> | undefined } {
+  let initialAuth: Promise<AuthMeResponse> | undefined;
+  initialAuthReceivers.set(queryClient, (read) => { initialAuth = read; });
+  try {
+    const router = createRouter();
+    return { router, initialAuth };
+  } finally {
+    initialAuthReceivers.delete(queryClient);
+  }
+}
+
 /**
  * Another tab can sign in to a different account. The shell loader does not run again between child pages,
  * so its name, role and cached lists would stay. Opening the same address as a new document replaces them all.
  */
 async function checkAccess(queryClient: QueryClient, args: LoaderFunctionArgs): Promise<AuthMeResponse> {
-  const auth = await requirePlatformAdminLoaderAuth(args);
+  const auth = await requirePlatformAdminLoaderAuth(args, initialAuthReceivers.get(queryClient));
   // The late answer of an abandoned navigation must not claim or fill the cache.
   args.request.signal.throwIfAborted();
   const account = JSON.stringify([auth.userId, auth.platformAdmin?.role]);

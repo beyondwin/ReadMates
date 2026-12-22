@@ -9,12 +9,12 @@ import { LivingArchivePreviewRouteLifetime } from "@/features/public/route/livin
 import { AuthProvider } from "./app/auth-context";
 import { createReadmatesRouter } from "./app/router";
 
-const { router, queryClient } = createReadmatesRouter();
+const { router, queryClient, takeInitialAuth } = createReadmatesRouter();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <AuthProvider takeInitialAuth={takeInitialAuth}>
         <LivingArchivePreviewRouteLifetime router={router} />
         <RouterProvider router={router} />
       </AuthProvider>

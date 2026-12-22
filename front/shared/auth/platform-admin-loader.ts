@@ -9,8 +9,14 @@ type PlatformAdminLoaderArgs = {
   request?: Request;
 };
 
-export async function requirePlatformAdminLoaderAuth(args?: PlatformAdminLoaderArgs) {
-  const auth = await readmatesFetch<AuthMeResponse>("/api/auth/me", undefined, { clubSlug: undefined });
+/** `onAuthRead` receives the account read itself, before the admin rules turn it into a redirect. */
+export async function requirePlatformAdminLoaderAuth(
+  args?: PlatformAdminLoaderArgs,
+  onAuthRead?: (read: Promise<AuthMeResponse>) => void,
+) {
+  const read = readmatesFetch<AuthMeResponse>("/api/auth/me", undefined, { clubSlug: undefined });
+  onAuthRead?.(read);
+  const auth = await read;
 
   if (!auth.authenticated) {
     throw redirect(loginPathForReturnTo(returnToFromRequest(args?.request)));
