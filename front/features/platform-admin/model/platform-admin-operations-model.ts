@@ -40,12 +40,12 @@ const SUMMARY_LABELS: Record<AdminOperationSummaryCode, AdminOperationSummaryLab
     description: "클럽 상세에서 조건을 검토하세요.",
   },
   NOTIFICATION_DELIVERY_FAILURE: {
-    title: "알림 전달 실패가 반복되고 있습니다",
-    description: "같은 원인의 실패를 확인하세요.",
+    title: "알림 전달 실패·재처리 확인",
+    description: "이 클럽의 전달 실패와 전송 지연, 재처리 결과를 확인하세요.",
   },
   NOTIFICATION_PLATFORM_BACKLOG: {
     title: "알림 처리 지연이 감지되었습니다",
-    description: "알림 운영 상태를 확인하세요.",
+    description: "발행 대기열에서 중단되거나 지연된 공지를 확인하세요.",
   },
   AI_JOB_FAILED: {
     title: "AI 작업이 실패했습니다",
@@ -128,6 +128,7 @@ export type AdminOperationCaseView = AdminOperationCase & {
   stateLabel: string;
   sourceLabel: string;
   closingLabel?: string;
+  closingNotice?: import("./closing-notification").ClosingNotice;
   impactLabel: string;
   ageLabel: string;
 };
@@ -160,6 +161,27 @@ export type AdminOperationsView = {
   sourceStatusLabel: string;
   nextCursor: string | null;
 };
+
+export const unresolvedStates = ["OPEN", "ACKNOWLEDGED", "SNOOZED"] as const;
+export type OperationsScope = "inbox" | "critical" | "mine" | "snoozed" | "closing" | "history";
+
+export function operationsScopeFilter(scope: OperationsScope): AdminOperationCaseFilter {
+  switch (scope) {
+    case "closing": return { states: unresolvedStates, sources: ["CLOSING_RISK"] };
+    case "history": return { states: ["RESOLVED"] };
+    case "snoozed": return { states: ["SNOOZED"] };
+    case "critical": return { states: unresolvedStates, severities: ["CRITICAL"] };
+    case "mine": return { states: unresolvedStates, assignee: "ME" };
+    case "inbox": return { states: unresolvedStates };
+  }
+}
+
+export function todaySearch(params: URLSearchParams): AdminOperationsSearchState {
+  const search = parseAdminOperationsSearch(params);
+  // Unscoped historic detail links and continuation cursors can include ended cases.
+  if (search.caseId || search.filter.cursor || search.filter.states?.length) return search;
+  return { ...search, filter: { ...search.filter, states: unresolvedStates } };
+}
 
 export function parseAdminOperationsSearch(params: URLSearchParams): AdminOperationsSearchState {
   const states = parseAllowedList(params.get("state"), CASE_STATES);
@@ -249,6 +271,31 @@ export function buildAdminOperationsView(
   };
 }
 
+// Only the previously observed number is available after a meeting leaves scope.
+export function closingCaseLabels(items: readonly AdminOperationCase[]) {
+  const closing = items.filter(item => item.sourceType === "CLOSING_RISK");
+  const occurrences = new Map<string, number>();
+  const prefixes = new Set<string>();
+  const collisions = new Set<string>();
+  const key = (item: AdminOperationCase) => JSON.stringify([item.clubId, item.closingSessionNumber]);
+  for (const item of closing) {
+    const group = key(item);
+    occurrences.set(group, (occurrences.get(group) ?? 0) + 1);
+    const prefix = item.id.slice(0, 8);
+    if (prefixes.has(prefix)) collisions.add(prefix);
+    prefixes.add(prefix);
+  }
+  const labels = new Map<string, string>();
+  for (const item of closing) {
+    const number = item.closingSessionNumber;
+    const known = number && Number.isSafeInteger(number) && number > 0 ? number + "회" : "";
+    const prefix = item.id.slice(0, 8);
+    const reference = "관리 번호 " + (collisions.has(prefix) ? item.id : prefix);
+    labels.set(item.id, known && occurrences.get(key(item)) === 1 ? known : [known, reference].filter(Boolean).join(" · "));
+  }
+  return labels;
+}
+
 function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseView {
   return {
     ...item,
@@ -258,7 +305,7 @@ function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseV
       description: "처리 이력에서 해결 시점과 사유를 확인하세요.",
     } : adminOperationSummaryLabel(item.summaryCode),
     severityLabel: SEVERITY_LABELS[item.severity] ?? "상태 확인",
-    stateLabel: STATE_LABELS[item.state] ?? "상태 확인",
+    stateLabel: item.state === "RESOLVED" && item.outOfScope ? "대상 제외" : STATE_LABELS[item.state] ?? "상태 확인",
     sourceLabel: SOURCE_LABELS[item.sourceType] ?? "운영 신호",
     impactLabel: `영향 ${item.impactCount}건`,
     ageLabel: formatAge(item.firstObservedAt, now),

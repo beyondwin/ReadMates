@@ -2,6 +2,9 @@ import { readmatesFetch } from "@/shared/api/client";
 import type { CursorPage } from "@/shared/query/cursor-pagination";
 import type {
   AdminNotificationDelivery,
+  MailHandoffRequest,
+  RecordDeliveryRecovery,
+  MailReconciliation,
   AdminNotificationFilters,
   AdminNotificationOperationsSnapshot,
   AdminNotificationOutboxEvent,
@@ -15,7 +18,12 @@ import type {
 function notificationSearch(filters: AdminNotificationFilters): string {
   const params = new URLSearchParams();
   if (filters.clubId) params.set("clubId", filters.clubId);
+  if (filters.eventId) params.set("eventId", filters.eventId);
+  if (filters.waitingOnly) params.set("waitingOnly", "true");
   if (filters.eventStatus) params.set("status", filters.eventStatus);
+  if (filters.heldOnly) params.set("heldOnly", "true");
+  if (filters.ownerReviewOnly) params.set("ownerReviewOnly", "true");
+  if (filters.unassignedOnly) params.set("unassignedOnly", "true");
   if (filters.deliveryStatus) params.set("status", filters.deliveryStatus);
   if (filters.channel) params.set("channel", filters.channel);
   if (filters.cursor) params.set("cursor", filters.cursor);
@@ -48,9 +56,42 @@ export function fetchAdminNotificationDeliveries(filters: AdminNotificationFilte
 }
 
 export function previewAdminNotificationReplay(filter: AdminNotificationReplayFilter = {}) {
+  if (filter.eventId !== undefined) {
+    return readmatesFetch<AdminNotificationReplayPreview>(
+      filter.deliveryStatus === "DEAD"
+        ? "/api/admin/notifications/stopped-event-replay-preview"
+        : "/api/admin/notifications/event-replay-preview",
+      { method: "POST", body: JSON.stringify({ clubId: filter.clubId, eventId: filter.eventId }) },
+      { clubSlug: undefined },
+    );
+  }
   return readmatesFetch<AdminNotificationReplayPreview>(
     "/api/admin/notifications/replay-preview",
     { method: "POST", body: JSON.stringify({ filter }) },
+    { clubSlug: undefined },
+  );
+}
+
+export function recoverRecordDelivery(request: RecordDeliveryRecovery) {
+  return readmatesFetch<{ eventId: string; appRegistered: number; emailQueued: number }>(
+    "/api/admin/notifications/recover-record",
+    { method: "POST", body: JSON.stringify(request) },
+    { clubSlug: undefined },
+  );
+}
+
+export function updateMailHandoff(request: MailHandoffRequest) {
+  return readmatesFetch<Pick<MailHandoffRequest, "deliveryId" | "version">>(
+    "/api/admin/notifications/handoff",
+    { method: "POST", body: JSON.stringify(request) },
+    { clubSlug: undefined },
+  );
+}
+
+export function reconcileAdminMail(request: MailReconciliation) {
+  return readmatesFetch<Pick<MailReconciliation, "deliveryId" | "decision">>(
+    "/api/admin/notifications/reconcile",
+    { method: "POST", body: JSON.stringify(request) },
     { clubSlug: undefined },
   );
 }

@@ -5,6 +5,7 @@ import { AdminOperationStateActions } from "./admin-operation-state-actions";
 
 function renderActions(overrides: Partial<React.ComponentProps<typeof AdminOperationStateActions>> = {}) {
   const props: React.ComponentProps<typeof AdminOperationStateActions> = {
+    target: "모임 A · 전달 확인 · 영향 1건",
     allowedActions: ["ACKNOWLEDGE", "SNOOZE", "RESOLVE"],
     pending: false,
     message: null,
@@ -22,6 +23,8 @@ describe("AdminOperationStateActions", () => {
     const user = userEvent.setup();
     const { props } = renderActions();
 
+    await user.click(screen.getByRole("button", { name: "보류 기간" }));
+    expect(screen.getByText(/보류해도 담당자는 바뀌지 않습니다/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "1시간 보류" }));
     await user.click(screen.getByRole("button", { name: "4시간 보류" }));
     await user.click(screen.getByRole("button", { name: "24시간 보류" }));
@@ -43,7 +46,9 @@ describe("AdminOperationStateActions", () => {
     await user.click(screen.getByRole("button", { name: "해결 확인" }));
     expect(screen.getByRole("dialog", { name: "해결 상태 확인" })).toBeInTheDocument();
 
+    expect(screen.getByRole("dialog")).toHaveTextContent("모임 A · 전달 확인 · 영향 1건");
     await dismiss(user);
+    expect(screen.getByRole("button", { name: "해결 확인" })).toHaveFocus();
 
     expect(props.onResolve).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog", { name: "해결 상태 확인" })).not.toBeInTheDocument();
@@ -63,10 +68,7 @@ describe("AdminOperationStateActions", () => {
     renderActions({ pending: true });
 
     expect(screen.getByRole("button", { name: "확인 처리" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "1시간 보류" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "4시간 보류" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "24시간 보류" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "7일 보류" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "보류 기간" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "해결 확인" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("상태를 반영하고 있습니다.");
   });

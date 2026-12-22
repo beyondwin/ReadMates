@@ -137,10 +137,19 @@ export function labelAdminAuditActorRole(role: AdminAuditActorRole): string {
 }
 
 // Some action summaries describe a completed operation even on a denied or failed request.
-export function adminAuditTitle(item: Pick<AdminAuditLedgerItem, "actionType" | "outcome" | "summary">) {
+export function adminAuditTitle(item: Pick<AdminAuditLedgerItem, "actionType" | "outcome" | "summary" | "safeMetadata">) {
   switch (item.actionType) {
     case "SUPPORT_ACCESS_GRANT_CREATED": return "지원 권한 발급";
     case "SUPPORT_ACCESS_GRANT_REVOKED": return "지원 권한 회수";
+    case "ADMIN_RECORD_DELIVERY_RECOVERED": return "기록 공지 전달 복구";
+    case "ADMIN_MAIL_RECONCILED":
+      if (item.outcome !== "SUCCESS") return "보류 메일 대조";
+      switch (item.safeMetadata.find(entry => entry.label === "decision")?.value) {
+        case "ACCEPTED": return "메일 서비스 수락 확인";
+        case "REJECTED": return "메일 서비스 최종 거절 확인";
+        case "REOPEN": return "메일 대조 정정 · 다시 보류";
+        default: return "보류 메일 대조";
+      }
     case "ADMIN_NOTIFICATION_REPLAY_CONFIRMED":
       return item.outcome === "SUCCESS" ? item.summary : "알림 재처리";
     case "ADMIN_NOTIFICATION_REPLAY_PREVIEW_PREPARED": return "알림 재처리 대상 확인";
@@ -152,6 +161,7 @@ export function adminAuditTitle(item: Pick<AdminAuditLedgerItem, "actionType" | 
 }
 
 const metadataLabels = new Map([
+  ["reopenReason", "정정 사유"], ["decision", "메일 서비스 기록"], ["deliveryId", "전달 번호"],
   ["selectionHashPrefix", "재처리 대상 식별값"], ["scope", "권한 범위"], ["grantId", "발급 번호"],
   ["matchedCount", "대상 수"], ["replayedCount", "재처리 수"], ["skippedCount", "제외 수"],
   ["expiresAt", "만료 시각"], ["consumedAt", "사용 시각"], ["expiryBucket", "유효 기간"],
@@ -162,6 +172,11 @@ const metadataLabels = new Map([
 
 export function auditMetadataText({ label, value }: AdminAuditLedgerItem["safeMetadata"][number]) {
   const title = metadataLabels.get(label) ?? label;
+  if (label === "decision" && value === "REOPEN") return { title: "정정 결과", value: "다시 보류" };
+  if (label === "reopenReason") return { title, value: value === "MISREAD" ? "응답 선택 오류" : "기록 불일치" };
+  if (label === "decision" && (value === "ACCEPTED" || value === "REJECTED")) {
+    return { title, value: value === "ACCEPTED" ? "수락 확인" : "최종 거절 확인" };
+  }
   if (label === "scope" && value === "METADATA_READ") return { title, value: "기본 정보 열람" };
   if (label === "reasonPresent" && (value === "true" || value === "false")) {
     return { title, value: value === "true" ? "입력함" : "입력하지 않음" };

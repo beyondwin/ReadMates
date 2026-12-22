@@ -49,10 +49,10 @@ export function platformAdminClubsQuery() {
   });
 }
 
-export function platformAdminTodayClosingRisksQuery() {
+export function platformAdminTodayClosingRisksQuery(sessionId?: string) {
   return queryOptions<PlatformAdminTodayClosingRisksResponse>({
-    queryKey: platformAdminKeys.todayClosingRisks(),
-    queryFn: () => platformAdminApi.fetchPlatformAdminTodayClosingRisks(),
+    queryKey: sessionId ? [...platformAdminKeys.todayClosingRisks(), sessionId] : platformAdminKeys.todayClosingRisks(),
+    queryFn: () => platformAdminApi.fetchPlatformAdminTodayClosingRisks(sessionId),
   });
 }
 

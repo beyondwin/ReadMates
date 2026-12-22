@@ -20,6 +20,16 @@ const snapshot: AdminClubOperationsSnapshot = {
 };
 
 describe("AdminClubOperationsPage", () => {
+  it("opens a failed record email in the original club and event even after closing", () => {
+    const notificationHealth = {
+      ...snapshot.notificationHealth,
+      recordFailures: [{ sessionNumber: 4, eventType: "FEEDBACK_DOCUMENT_PUBLISHED" as const, eventId: "event-4a", failedEmails: 2 }],
+    };
+    render(<MemoryRouter><AdminClubOperationsPage snapshot={{ ...snapshot, notificationHealth }} supportGrantCount={0} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /4회 · 피드백 공유.*실패 2건/ }))
+      .toHaveAttribute("href", "/admin/notifications?clubId=club-1&eventId=event-4a");
+  });
+
   it("renders snapshot heading and support grant count", () => {
     render(
       <MemoryRouter>

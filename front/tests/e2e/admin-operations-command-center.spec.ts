@@ -130,7 +130,9 @@ async function installOperationsHarness(
     domainsRequiringAction: [],
   }));
   await routeEmptyRecentChanges(page);
-  await page.route("**/api/bff/api/admin/clubs", (route) => json(route, 200, { items: [] }));
+  await page.route("**/api/bff/api/admin/clubs", (route) => json(route, 200, {
+    items: [{ clubId: "club-reading-room", slug: "reading-room", name: "화요일 독서회", nextMeetingAt: null }],
+  }));
 
   await page.route("**/api/bff/api/admin/operations/cases**", async (route) => {
     const request = route.request();
@@ -256,7 +258,7 @@ async function expectNoUnsafeText(page: Page) {
 test("opening the queue waits for a deliberate selection before requesting detail", async ({ page }) => {
   const harness = await installOperationsHarness(page);
   await page.goto("/admin/today");
-  const row = page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ });
+  const row = page.getByRole("button", { name: /알림 전달 실패·재처리 확인/ });
   await expect(row).toBeVisible();
   await expect(page.getByRole("region", { name: "처리할 일 상세" })).toHaveCount(0);
   expect(harness.detailRequests).toBe(0);
@@ -284,6 +286,7 @@ test("OPERATOR snoozes with a preset while preserving selection and filters", as
   const harness = await installOperationsHarness(page, { role: "OPERATOR" });
   await openSelectedCase(page, "case=case-notification&state=open&source=notification");
 
+  await page.getByRole("button", { name: "보류 기간", exact: true }).click();
   await page.getByRole("button", { name: "4시간 보류", exact: true }).click();
 
   await expect(page.getByRole("region", { name: "처리할 일 상세" }).getByText("현재 상태 · 보류됨")).toBeVisible();
@@ -294,6 +297,13 @@ test("OPERATOR snoozes with a preset while preserving selection and filters", as
   expect(harness.mutationBodies[0]?.action).toBe("snooze");
   expect(harness.mutationBodies[0]?.body.expectedVersion).toBe(3);
   expect(String(harness.mutationBodies[0]?.body.snoozedUntil)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.getByRole("button", { name: "목록으로" }).click();
+  const row = page.locator(".admin-operations-queue__row").first();
+  await expect(row).toContainText("보류 종료");
+  const headline = row.locator(".admin-operations-queue__headline strong");
+  expect(await headline.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(120);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test("SUPPORT reads list and detail without controls and direct lifecycle POST is forbidden", async ({ page }) => {
@@ -358,14 +368,21 @@ test("unavailable-source retry performs exactly one list refetch and no lifecycl
 test("mobile presents list then detail then restores the list", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installOperationsHarness(page);
-  await page.goto("/admin/today?case=case-notification&source=notification");
+  await page.goto("/admin/today?source=notification");
 
   await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
-  await page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ }).click();
+  await page.getByRole("button", { name: /알림 전달 실패·재처리 확인/ }).click();
   await expect(page.getByRole("button", { name: "목록으로" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "알림 운영에서 확인" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "해결 확인" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: /필터 펼치기/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
 
+  await page.reload();
+  await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
   await page.getByRole("button", { name: "목록으로" }).click();
+  await expect(page).toHaveURL(/view=list/);
+  await page.reload();
   await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
   await expect(page).toHaveURL(/case=case-notification/);
   await expect(page).toHaveURL(/source=notification/);
@@ -377,7 +394,12 @@ test("Escape close backdrop and navigation never confirm resolution", async ({ p
 
   await page.getByRole("button", { name: "해결 확인" }).click();
   await expect(page.getByRole("dialog", { name: "해결 상태 확인" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("영향 2건");
+  await expect(page.getByRole("button", { name: "닫기" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "확인 처리" })).not.toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "해결 확인" })).toBeFocused();
   await expect(page.getByRole("dialog", { name: "해결 상태 확인" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "해결 확인" }).click();
@@ -385,18 +407,26 @@ test("Escape close backdrop and navigation never confirm resolution", async ({ p
   await expect(page.getByRole("dialog", { name: "해결 상태 확인" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "해결 확인" }).click();
-  const backdrop = await page.getByTestId("resolve-backdrop").boundingBox();
-  expect(backdrop).not.toBeNull();
-  await page.mouse.click(
-    (backdrop?.x ?? 0) + (backdrop?.width ?? 16) - 8,
-    (backdrop?.y ?? 0) + (backdrop?.height ?? 16) - 8,
-  );
+  await page.mouse.click(4, 4);
   await expect(page.getByRole("dialog", { name: "해결 상태 확인" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "해결 확인" }).click();
   await page.goto("/admin/clubs");
   await expect(page).toHaveURL(/\/admin\/clubs$/);
   expect(harness.mutationRequests).toBe(0);
+});
+
+test("revoking permission while the resolution dialog is open leaves the case unchanged", async ({ page }) => {
+  const harness = await installOperationsHarness(page);
+  await openSelectedCase(page);
+  await page.getByRole("button", { name: "해결 확인" }).click();
+  await expect(page.getByRole("dialog")).toContainText("화요일 독서회");
+  await page.route("**/admin/operations/cases/case-notification/resolve", route =>
+    json(route, 403, { code: "FORBIDDEN", status: 403 }));
+  await page.getByRole("button", { name: "신호 재검증 후 해결" }).click();
+  await expect(page.getByText(/상태 변경 권한이 더 이상/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "해결 확인" })).toHaveCount(0);
+  expect(harness.item.state).toBe("OPEN");
 });
 
 test("responsive command-center screenshots are non-empty and public-safe", async ({ page }) => {

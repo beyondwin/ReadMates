@@ -25,6 +25,8 @@ const HISTORY_LABELS: Record<string, string> = {
   SIGNAL_OPENED: "신호가 처음 감지됨",
   SIGNAL_REOPENED: "문제 신호 다시 발생",
   SIGNAL_CLEARED: "문제 신호 사라짐",
+  CLOSING_CLUB_SUSPENDED: "제외 당시 클럽 정지 확인",
+  CLOSING_OUT_OF_SCOPE: "마감 확인 대상에서 제외됨",
 };
 
 const SOURCE_DETAIL_LABELS: Record<string, string> = {
@@ -63,12 +65,14 @@ export function AdminOperationsInspector({
     <section className="admin-operations-inspector" aria-label="처리할 일 상세">
       <header className="admin-operations-inspector__header">
         <div className="admin-operations-inspector__state-line">
-          <span>심각도 · {selectedCase.severityLabel}</span>
+          <span>{selectedCase.closingNotice?.step ?? `심각도 · ${selectedCase.severityLabel}`}</span>
           <span>현재 상태 · {selectedCase.stateLabel}</span>
           {selectedCase.reopenCount > 0 ? <span>다시 발생 {selectedCase.reopenCount}회</span> : null}
         </div>
         <h2 className="h2 admin-operation-wrap">{selectedCase.summary.title}</h2>
+        {selectedCase.closingNotice && <strong className="nr-notice-title">{selectedCase.closingNotice.label}</strong>}
         <p className="admin-operation-wrap">{selectedCase.summary.description}</p>
+        {selectedCase.closingNotice?.evidence && <small className="nr-notice-data">{selectedCase.closingNotice.evidence}</small>}
       </header>
 
       <dl className="admin-operations-inspector__facts">
@@ -77,9 +81,39 @@ export function AdminOperationsInspector({
           <dd><Link to={"/admin/clubs/" + encodeURIComponent(selectedCase.clubId)}>{clubs.get(selectedCase.clubId) ?? "클럽 상세"}</Link></dd>
         </div>}
         <div>
-          <dt>영향 범위</dt>
-          <dd>{selectedCase.impactLabel}</dd>
+          <dt>{selectedCase.closingNotice ? "업무" : "영향 범위"}</dt>
+          <dd>{selectedCase.closingNotice ? "회차 마감" : selectedCase.impactLabel}</dd>
         </div>
+        {selectedCase.assignedToMe && <div><dt>담당</dt><dd>내 담당</dd></div>}
+        {selectedCase.state === "SNOOZED" && selectedCase.snoozedUntil && (
+          <div><dt>보류 종료</dt><dd>{formatObservationTime(selectedCase.snoozedUntil)}</dd></div>
+        )}
+      </dl>
+
+      <Link className="btn btn-primary admin-operations-inspector__detail-link admin-operation-control--touch" to={selectedCase.closingNotice?.href ?? selectedCase.detailHref}>
+        {selectedCase.closingNotice?.action ?? (selectedCase.outOfScope ? "클럽 상태 확인" : SOURCE_DETAIL_LABELS[selectedCase.sourceType] ?? "운영 상세에서 확인")}
+      </Link>
+
+      <div className="admin-operations-inspector__lifecycle" aria-label="처리 상태 관리">
+        <h3 className="h3">상태 관리</h3>
+        {detailLoading ? <p role="status">최신 상태를 확인하고 있습니다.</p> : null}
+        {detailUnavailable && !permissionDenied ? (
+          <p role="alert">상세 이력을 불러오지 못했습니다. 목록 정보는 계속 확인할 수 있습니다.</p>
+        ) : null}
+        {permissionDenied ? (
+          <p className="admin-operations-inspector__permission" role="alert">
+            상태 변경 권한이 더 이상 유효하지 않습니다. 새로고침 후 권한을 확인해 주세요.
+          </p>
+        ) : lifecycleControls ?? (
+          <p className="admin-operations-inspector__permission">
+            {selectedCase.state === "RESOLVED"
+              ? selectedCase.outOfScope ? "다시 확인할 수 있을 때 미완료 업무가 남아 있으면 자동으로 열립니다." : "해결로 분류된 업무입니다."
+              : "현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다."}
+          </p>
+        )}
+      </div>
+
+      <dl className="admin-operations-inspector__facts nr-case-evidence">
         <div>
           <dt>발생 위치</dt>
           <dd>{selectedCase.sourceLabel}</dd>
@@ -108,29 +142,6 @@ export function AdminOperationsInspector({
         </div>
       </dl>
 
-      <Link className="btn btn-primary admin-operations-inspector__detail-link admin-operation-control--touch" to={selectedCase.detailHref}>
-        {SOURCE_DETAIL_LABELS[selectedCase.sourceType] ?? "운영 상세에서 확인"}
-      </Link>
-
-      <div className="admin-operations-inspector__lifecycle" aria-label="처리 상태 관리">
-        <h3 className="h3">상태 관리</h3>
-        {detailLoading ? <p role="status">최신 상태를 확인하고 있습니다.</p> : null}
-        {detailUnavailable && !permissionDenied ? (
-          <p role="alert">상세 이력을 불러오지 못했습니다. 목록 정보는 계속 확인할 수 있습니다.</p>
-        ) : null}
-        {permissionDenied ? (
-          <p className="admin-operations-inspector__permission" role="alert">
-            상태 변경 권한이 더 이상 유효하지 않습니다. 새로고침 후 권한을 확인해 주세요.
-          </p>
-        ) : lifecycleControls ?? (
-          <p className="admin-operations-inspector__permission">
-            {selectedCase.state === "RESOLVED"
-              ? "해결로 분류된 업무입니다."
-              : "현재 역할은 상태 변경 없이 운영 근거만 확인할 수 있습니다."}
-          </p>
-        )}
-      </div>
-
       <div className="admin-operations-inspector__history">
         <h3 className="h3">처리 이력</h3>
         {history.length === 0 ? (
@@ -145,7 +156,7 @@ export function AdminOperationsInspector({
                   ? "보류 기간이 끝나 다시 열림"
                   : HISTORY_LABELS[event.reasonCode] ?? "상태 변경 기록"}</strong>
                 <span>
-                  {CASE_STATE_LABELS[event.toState] ?? "상태 확인"} · {formatObservationTime(event.occurredAt)}
+                  {event.reasonCode === "CLOSING_OUT_OF_SCOPE" || event.reasonCode === "CLOSING_CLUB_SUSPENDED" ? "대상 제외" : CASE_STATE_LABELS[event.toState] ?? "상태 확인"} · {formatObservationTime(event.occurredAt)}
                 </span>
               </li>
             ))}

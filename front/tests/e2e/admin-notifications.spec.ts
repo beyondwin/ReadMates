@@ -175,3 +175,121 @@ test("an interrupted confirmation recovers by reading the scoped receipt without
   await expect(page).not.toHaveURL(/replay=/);
   expect(posts).toBe(1);
 });
+
+test("a selected dispatch never falls back to replaying the whole club on an older server", async ({ page }) => {
+  await routePlatformAdminShell(page, "OWNER");
+  await routeNotifications(page);
+  await page.route("**/api/bff/api/admin/clubs", route => json(route, 200, {
+    items: [{ clubId: "club-1", slug: "reading-sai", name: "읽는사이" }],
+  }));
+  let broad = 0;
+  let selected = 0;
+  await page.route("**/api/bff/api/admin/notifications/replay-preview", route => {
+    broad++;
+    return route.abort();
+  });
+  await page.route("**/api/bff/api/admin/notifications/event-replay-preview", route => {
+    selected++;
+    expect(route.request().postDataJSON()).toEqual({ clubId: "club-1", eventId: "event-1" });
+    return json(route, 404, {});
+  });
+  await page.goto("/admin/notifications");
+  await page.getByRole("button", { name: "이 요청만 보기" }).first().click();
+  await expect(page).toHaveURL(/clubId=club-1&eventId=event-1/);
+  await page.getByRole("button", { name: "대상 확인" }).click();
+  await expect(page.getByRole("alert")).toContainText("이 요청의 대상");
+  await expect(page.getByRole("button", { name: "재처리 확정" })).toHaveCount(0);
+  expect(selected).toBe(1);
+  expect(broad).toBe(0);
+  await page.goto("/admin/notifications?eventId=event-1");
+  await expect(page.getByRole("alert")).toContainText("발송 요청");
+  await expect(page.getByRole("button", { name: "대상 확인" })).toBeDisabled();
+});
+
+test("closing inspection cannot broaden a stopped-only recovery on an older server", async ({ page }) => {
+  await routePlatformAdminShell(page, "OWNER");
+  await routeNotifications(page);
+  await page.route("**/api/bff/api/admin/clubs", route => json(route, 200, {
+    items: [{ clubId: "club-1", slug: "reading-sai", name: "읽는사이" }],
+  }));
+  const attempts: string[] = [];
+  await page.route("**/api/bff/api/admin/notifications/*replay-preview", route => {
+    attempts.push(new URL(route.request().url()).pathname.split("/").at(-1)!);
+    expect(route.request().postDataJSON()).toEqual({ clubId: "club-1", eventId: "event-1" });
+    return json(route, 404, {});
+  });
+  const url = "/admin/notifications?clubId=club-1&eventId=event-1&review=";
+  for (const mode of ["inspect", "stopped&review=inspect", "unsupported"]) {
+    await page.goto(url + mode);
+    await expect(page.getByText(/전달 내역만 확인/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "대상 확인" })).toHaveCount(0);
+  }
+  await page.goto(url + "stopped");
+  await expect(page.getByRole("heading", { name: /중단된 메일만 다시 보내기/ })).toBeVisible();
+  await page.getByRole("button", { name: "대상 확인" }).click();
+  await expect(page.getByRole("alert")).toContainText("이 요청의 대상");
+  await expect(page.getByRole("button", { name: "재처리 확정" })).toHaveCount(0);
+  expect(attempts).toEqual(["stopped-event-replay-preview"]);
+});
+
+test("held queue rejects a legacy unfiltered page and recovers without offering replay", async ({ page }) => {
+  await routePlatformAdminShell(page, "OWNER");
+  await routeNotifications(page);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/admin/notifications");
+  const request = page.waitForRequest(req => {
+    const url = new URL(req.url());
+    return url.pathname.endsWith("/notifications/deliveries") && url.searchParams.has("heldOnly");
+  });
+  await page.getByRole("button", { name: "대조 대기 메일" }).click();
+  const params = new URL((await request).url()).searchParams;
+  expect(params.get("heldOnly")).toBe("true");
+  expect(params.get("status")).toBe("DEAD");
+  expect(params.get("channel")).toBe("EMAIL");
+  await expect(page.getByText(/보류 메일을 구분할 수 없습니다/)).toBeVisible();
+  await expect(page.getByText("m***@example.com", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "대상 확인" })).toHaveCount(0);
+  await page.route("**/api/bff/api/admin/notifications/deliveries**", route =>
+    json(route, 200, { items: [], nextCursor: null }));
+  await page.getByRole("button", { name: "대조 대기 다시 시도" }).click();
+  await expect(page.getByText("대조를 기다리는 메일이 없습니다.")).toBeVisible();
+  await expect(page.getByText(/보류 메일을 구분할 수 없습니다/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("waiting list checks delivery evidence and stays scoped when returning from a request", async ({ page }) => {
+  await routePlatformAdminShell(page, "OWNER");
+  await routeNotifications(page);
+  await page.route("**/api/bff/api/admin/clubs", route => json(route, 200, {
+    items: [{ clubId: "club-1", slug: "reading-sai", name: "읽는사이" }],
+  }));
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.goto("/admin/notifications");
+  await page.getByRole("button", { name: "전달 시작 대기", exact: true }).click();
+  await expect(page.getByText(/전달 대기 요청을 구분할 수 없습니다/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "이 요청만 보기" })).toHaveCount(0);
+
+  const waiting = {
+    eventId: "waiting-1", source: "MANUAL", eventType: "FEEDBACK_DOCUMENT_PUBLISHED", status: "PUBLISHED",
+    club: { clubId: "club-1", slug: "reading-sai", name: "읽는사이" }, attemptCount: 1,
+    waitingSeconds: 125, createdAt: "2026-05-27T00:00:00Z", updatedAt: "2026-05-27T00:00:00Z",
+  };
+  const listRequests: URL[] = [];
+  await page.route("**/api/bff/api/admin/notifications/events**", route => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.has("eventId")) listRequests.push(url);
+    return json(route, 200, { items: [waiting], nextCursor: null });
+  });
+  await page.route("**/api/bff/api/admin/notifications/deliveries**", route =>
+    json(route, 200, { items: [], nextCursor: null }));
+  await page.getByRole("button", { name: "전달을 기다리는 요청 다시 시도" }).click();
+  await expect(page.getByText("전달 지연 · 2분 경과")).toBeVisible();
+  await page.getByRole("button", { name: "이 요청만 보기" }).click();
+  await expect(page.getByRole("region", { name: "선택한 발송 요청" })).toContainText("전달 지연");
+  await expect(page.getByRole("button", { name: "대상 확인" })).toHaveCount(0);
+  await page.getByRole("button", { name: "목록으로 돌아가기" }).click();
+  await expect(page.getByRole("button", { name: "전달 시작 대기", pressed: true })).toBeVisible();
+  await expect.poll(() => listRequests.at(-1)?.searchParams.get("clubId")).toBe("club-1");
+  expect(listRequests.every(url => url.searchParams.get("waitingOnly") === "true")).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

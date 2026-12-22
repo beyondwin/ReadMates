@@ -27,9 +27,9 @@ export function fetchPlatformAdminClubs() {
   return readmatesFetch<PlatformAdminClubListResponse>("/api/admin/clubs", undefined, { clubSlug: undefined });
 }
 
-export function fetchPlatformAdminTodayClosingRisks() {
+export function fetchPlatformAdminTodayClosingRisks(sessionId?: string) {
   return readmatesFetch<PlatformAdminTodayClosingRisksResponse>(
-    "/api/admin/today/closing-risks",
+    "/api/admin/today/closing-risks" + (sessionId ? "?sessionId=" + encodeURIComponent(sessionId) : ""),
     undefined,
     { clubSlug: undefined },
   );

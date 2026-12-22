@@ -37,7 +37,7 @@ function operationCase(overrides: Partial<AdminOperationCaseView> = {}): AdminOp
     },
     summary: {
       title: "긴 한글 처리할 일 제목이 작은 화면에서도 안전하게 줄바꿈됩니다",
-      description: "같은 원인의 실패를 확인하세요.",
+      description: "실패한 건과 재처리 결과를 확인하세요.",
     },
     severityLabel: "경고",
     stateLabel: "미확인",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type LifecycleAction = "ACKNOWLEDGE" | "SNOOZE" | "RESOLVE";
 
@@ -8,6 +8,7 @@ export type AdminOperationActionMessage = {
 };
 
 type Props = {
+  target: string;
   allowedActions: readonly LifecycleAction[];
   pending: boolean;
   message: AdminOperationActionMessage | null;
@@ -20,6 +21,7 @@ type Props = {
 const HOUR_MS = 60 * 60 * 1_000;
 
 export function AdminOperationStateActions({
+  target,
   allowedActions,
   pending,
   message,
@@ -30,14 +32,27 @@ export function AdminOperationStateActions({
 }: Props) {
   const [resolveOpen, setResolveOpen] = useState(false);
 
+  const [choosing, setChoosing] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const canResolve = allowedActions.includes("RESOLVE");
+
   useEffect(() => {
-    if (!resolveOpen) return;
+    const element = dialog.current;
+    if (!resolveOpen || !element || !canResolve) return;
+    const button = trigger.current;
+    if (element.showModal) element.showModal();
+    else element.setAttribute("open", "");
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setResolveOpen(false);
     }
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [resolveOpen]);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      element.close?.();
+      button?.focus();
+    };
+  }, [resolveOpen, canResolve]);
 
   function snooze(hours: number) {
     onSnooze(new Date(now().getTime() + hours * HOUR_MS).toISOString());
@@ -57,28 +72,30 @@ export function AdminOperationStateActions({
           </button>
         ) : null}
         {allowedActions.includes("SNOOZE") ? (
-          <>
-            <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => snooze(1)}>
-              1시간 보류
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => snooze(4)}>
-              4시간 보류
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => snooze(24)}>
-              24시간 보류
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => snooze(168)}>
-              7일 보류
-            </button>
-          </>
+          <button type="button" className="btn btn-secondary" disabled={pending}
+            aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+            보류 기간
+          </button>
         ) : null}
         {allowedActions.includes("RESOLVE") ? (
-          <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => setResolveOpen(true)}>
+          <button type="button" className="btn btn-secondary" ref={trigger} disabled={pending} onClick={() => setResolveOpen(true)}>
             해결 확인
           </button>
         ) : null}
       </div>
 
+      {choosing && allowedActions.includes("SNOOZE") && (
+        <p className="small">보류해도 담당자는 바뀌지 않습니다. 기간이 지나면 다시 확인할 수 있어요.</p>
+      )}
+      {choosing && allowedActions.includes("SNOOZE") && (
+        <div className="admin-operation-actions__controls nr-snooze-options" role="group" aria-label="보류 기간 선택">
+          {[1, 4, 24, 168].map(hours => (
+            <button key={hours} type="button" className="btn btn-secondary" disabled={pending} onClick={() => snooze(hours)}>
+              {hours === 168 ? "7일" : hours + "시간"} 보류
+            </button>
+          ))}
+        </div>
+      )}
       {pending ? <p role="status">상태를 반영하고 있습니다.</p> : null}
       {message ? (
         <p role={message.kind === "success" ? "status" : "alert"}>
@@ -88,17 +105,22 @@ export function AdminOperationStateActions({
         </p>
       ) : null}
 
-      {resolveOpen && allowedActions.includes("RESOLVE") ? (
-        <div
+      {resolveOpen && canResolve ? (
+        <dialog
+          ref={dialog}
+          aria-labelledby="resolve-title"
+          aria-describedby="resolve-target resolve-description"
+          onCancel={() => setResolveOpen(false)}
           className="admin-operation-actions__backdrop"
           data-testid="resolve-backdrop"
-          onMouseDown={(event) => {
+          onClick={(event) => {
             if (event.target === event.currentTarget) setResolveOpen(false);
           }}
         >
-          <div className="admin-operation-actions__dialog" role="dialog" aria-modal="true" aria-labelledby="resolve-title">
+          <div className="admin-operation-actions__dialog">
             <h4 id="resolve-title">해결 상태 확인</h4>
-            <p>원인을 다시 확인하고 문제가 사라졌을 때만 해결된 것으로 표시합니다.</p>
+            <strong id="resolve-target">{target}</strong>
+            <p id="resolve-description">원인을 다시 확인하고 문제가 사라졌을 때만 해결된 것으로 표시합니다. 알림을 보내거나 모임을 마감하지 않습니다.</p>
             <div className="admin-operation-actions__dialog-buttons">
               <button type="button" className="btn btn-secondary" onClick={() => setResolveOpen(false)}>
                 닫기
@@ -108,7 +130,7 @@ export function AdminOperationStateActions({
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       ) : null}
     </div>
   );

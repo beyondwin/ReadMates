@@ -7,6 +7,7 @@ import type {
 import {
   adminOperationSummaryLabel,
   buildAdminOperationsView,
+  closingCaseLabels,
   episodeElapsed,
   hasSourceIssue,
   parseAdminOperationsSearch,
@@ -140,12 +141,12 @@ describe("platform admin operations model", () => {
         description: "클럽 상세에서 조건을 검토하세요.",
       },
       NOTIFICATION_DELIVERY_FAILURE: {
-        title: "알림 전달 실패가 반복되고 있습니다",
-        description: "같은 원인의 실패를 확인하세요.",
+        title: "알림 전달 실패·재처리 확인",
+        description: "이 클럽의 전달 실패와 전송 지연, 재처리 결과를 확인하세요.",
       },
       NOTIFICATION_PLATFORM_BACKLOG: {
         title: "알림 처리 지연이 감지되었습니다",
-        description: "알림 운영 상태를 확인하세요.",
+        description: "발행 대기열에서 중단되거나 지연된 공지를 확인하세요.",
       },
       AI_JOB_FAILED: {
         title: "AI 작업이 실패했습니다",
@@ -353,5 +354,22 @@ describe("current operation episode", () => {
     expect(episodeElapsed(view({}, { generatedAt: "invalid" }), [opened])).toBeNull();
     expect(episodeElapsed(view({}, { sources: [] }), [opened])).toBeNull();
     expect(episodeElapsed(view({ source: { ...operationCase().source, status: "PARTIAL" } }), [opened])).toBeNull();
+  });
+});
+
+describe("closing case identity when the book is no longer available", () => {
+  it("distinguishes repeated numbers and legacy rows with colliding management id prefixes", () => {
+    const row = (id: string, closingSessionNumber: number | null, clubId = "one") =>
+      operationCase({ id, sourceType: "CLOSING_RISK", clubId, state: "RESOLVED", closingSessionNumber });
+    const labels = closingCaseLabels([
+      row("00000000-abcd-1", 7), row("00000000-abcd-2", 7), row("three", 8), row("four", 7, "other"),
+      row("00000000-abcd-3", null), row("00000000-abcd-4", 0), operationCase(),
+    ]);
+    expect(labels.get("three")).toBe("8회");
+    expect(labels.get("four")).toBe("7회");
+    expect(labels.get("00000000-abcd-1")).toContain("7회 · 관리 번호");
+    expect(labels.get("00000000-abcd-3")).toMatch(/^관리 번호/);
+    expect(new Set(labels.values()).size).toBe(6);
+    expect(labels.has("case-notification")).toBe(false);
   });
 });

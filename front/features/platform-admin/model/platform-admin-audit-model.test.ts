@@ -135,13 +135,27 @@ it.each(["FAILED", "DENIED", "UNKNOWN", "PREPARED", "SUCCESS"] as const)(
   "keeps the grant action separate from its %s result",
   outcome => {
     expect(adminAuditTitle({
-      actionType: "SUPPORT_ACCESS_GRANT_CREATED", outcome, summary: "support grant가 생성되었습니다.",
+      actionType: "SUPPORT_ACCESS_GRANT_CREATED", outcome, safeMetadata: [], summary: "support grant가 생성되었습니다.",
     })).toBe("지원 권한 발급");
   },
 );
 
 it("never describes a failed replay as confirmed", () => {
   expect(adminAuditTitle({
-    actionType: "ADMIN_NOTIFICATION_REPLAY_CONFIRMED", outcome: "FAILED", summary: "알림 재처리가 확정되었습니다.",
+    actionType: "ADMIN_NOTIFICATION_REPLAY_CONFIRMED", outcome: "FAILED", safeMetadata: [], summary: "알림 재처리가 확정되었습니다.",
   })).toBe("알림 재처리");
+});
+
+it.each([
+  ["ACCEPTED", "메일 서비스 수락 확인"],
+  ["REJECTED", "메일 서비스 최종 거절 확인"],
+  ["REOPEN", "메일 대조 정정 · 다시 보류"],
+  ["UNKNOWN", "보류 메일 대조"],
+])("distinguishes %s in mail audit rows before opening the detail", (value, title) => {
+  const item = auditItem({
+    actionType: "ADMIN_MAIL_RECONCILED", actionCategory: "NOTIFICATION",
+    safeMetadata: [{ label: "decision", value, kind: "status" }],
+  });
+  expect(adminAuditTitle(item)).toBe(title);
+  expect(adminAuditTitle({ ...item, outcome: "DENIED" })).toBe("보류 메일 대조");
 });

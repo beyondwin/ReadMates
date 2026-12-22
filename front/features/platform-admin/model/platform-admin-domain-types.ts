@@ -90,6 +90,16 @@ export type PlatformAdminClubListResponse = {
 export type PlatformAdminTodayClosingRiskState = "BLOCKED" | "IN_PROGRESS" | "READY" | (string & {});
 export type PlatformAdminClosingRiskLedgerState = "ACTIVE" | "RESOLVED" | "UNTRACKED" | (string & {});
 
+export type ClosingNotificationIssue = {
+  reason: string;
+  eventId: string | null;
+  nextAttemptAt: string | null;
+  overdueEmails: number;
+  oldestOverdueMinutes: number | null;
+  stoppedEmails: number;
+  unknownEmails?: number;
+};
+
 export type PlatformAdminTodayClosingRisk = {
   clubId: string;
   clubSlug: string;
@@ -100,6 +110,7 @@ export type PlatformAdminTodayClosingRisk = {
   meetingDate: string;
   overallState: PlatformAdminTodayClosingRiskState;
   primaryBlocker: string | null;
+  notificationIssue?: ClosingNotificationIssue | null;
   hostClosingHref: string | null;
   firstDetectedAt?: string | null;
   lastSeenAt?: string | null;

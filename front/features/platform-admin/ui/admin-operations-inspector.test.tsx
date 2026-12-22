@@ -29,8 +29,8 @@ const selectedCase: AdminOperationCaseView = {
     authoritative: true,
   },
   summary: {
-    title: "알림 전달 실패가 반복되고 있습니다",
-    description: "같은 원인의 실패를 확인하세요.",
+    title: "알림 전달 실패·재처리 확인",
+    description: "실패한 건과 재처리 결과를 확인하세요.",
   },
   severityLabel: "경고",
   stateLabel: "미확인",

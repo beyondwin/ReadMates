@@ -1,11 +1,12 @@
-import { closingRiskBlockerLabel, closingRiskStateLabel } from "../model/platform-admin-club-operations-model";
+import { closingSessionId, closingRiskBlockerLabel, closingRiskStateLabel } from "../model/platform-admin-club-operations-model";
 import { platformAdminAuditLedgerQuery } from "../queries/platform-admin-audit-queries";
 import { AdminRecentChanges } from "../ui/admin-recent-changes";
-import { AdminHostClubs } from "../ui/admin-club-names";
-import { platformAdminClubsQuery, platformAdminTodayClosingRisksQuery } from "../queries/platform-admin-queries";
+import { AdminClubNames, AdminHostClubs } from "../ui/admin-club-names";
+import { closingNotice } from "../model/closing-notification";
+import { platformAdminClubsQuery, platformAdminSummaryQuery, platformAdminTodayClosingRisksQuery } from "../queries/platform-admin-queries";
 import { AdminClubPriorities } from "../ui/admin-club-priorities";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import type {
   AdminOperationCase,
@@ -17,7 +18,10 @@ import type {
 } from "@/features/platform-admin/api/platform-admin-operations-contracts";
 import {
   buildAdminOperationsView,
-  parseAdminOperationsSearch,
+  closingCaseLabels,
+  todaySearch,
+  operationsScopeFilter,
+  unresolvedStates,
   serializeAdminOperationsSearch,
 } from "@/features/platform-admin/model/platform-admin-operations-model";
 import {
@@ -34,31 +38,38 @@ import {
 } from "@/features/platform-admin/ui/admin-operation-state-actions";
 import { AdminTodayLedger, type AdminTodayFilters } from "@/features/platform-admin/ui/admin-today-ledger";
 
+function closingIdForCase(item: Pick<AdminOperationCase, "sourceType" | "clubId" | "detailHref">) {
+  if (item.sourceType !== "CLOSING_RISK" || !item.clubId) return undefined;
+  return closingSessionId(item.detailHref.match(/^\/clubs\/[^/]+\/app\/host\/sessions\/([^/]+)\/closing$/)?.[1] ?? null);
+}
+
 export function AdminTodayRoute() {
+  const names = useContext(AdminClubNames);
   const hosted = useContext(AdminHostClubs);
   const clubs = useQuery(platformAdminClubsQuery());
+  const admin = useQuery(platformAdminSummaryQuery());
+  const canInspect = admin.isSuccess && ["OWNER", "OPERATOR"].includes(admin.data.platformRole);
   const recent = useQuery({ ...platformAdminAuditLedgerQuery({ range: "7d" }), retry: false });
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchState = useMemo(() => parseAdminOperationsSearch(searchParams), [searchParams]);
+  const searchState = useMemo(() => todaySearch(searchParams), [searchParams]);
   const listQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(searchState.filter, { active: true }));
-  const needsClosingInfo = listQuery.data?.pages.some((page) =>
-    page.items.some((item) => item.sourceType === "CLOSING_RISK"),
-  ) ?? false;
-  const risks = useQuery({
-    ...platformAdminTodayClosingRisksQuery(),
-    enabled: needsClosingInfo,
-    retry: false,
-  });
   const listResponse = useMemo(() => combineCasePages(listQuery.data?.pages ?? []), [listQuery.data?.pages]);
   const listView = useMemo(
     () => (listResponse ? buildAdminOperationsView(listResponse, searchState.caseId) : null),
     [listResponse, searchState.caseId],
   );
-  const selectedCaseId = listView?.selectedCaseId ?? null;
+  const selectedCaseId = listView?.selectedCaseId ?? (searchParams.get("view") === "list" ? null : searchState.caseId);
+  const detached = !!selectedCaseId && !listView?.selectedCaseId;
+  const validId = !!selectedCaseId && /^[a-zA-Z0-9_-]{1,100}$/.test(selectedCaseId);
   const detailQuery = useQuery({
-    ...platformAdminOperationCaseQuery(selectedCaseId ?? ""),
-    enabled: selectedCaseId !== null,
+    ...platformAdminOperationCaseQuery(listQuery.isSuccess && validId ? selectedCaseId : ""),
+    staleTime: 0,
+    enabled: validId && listQuery.isSuccess,
+    retry: false,
+    refetchOnMount: "always",
+    refetchInterval: detached ? 30_000 : false,
+    refetchIntervalInBackground: false,
   });
   const acknowledgeMutation = useAcknowledgeAdminOperationCaseMutation();
   const snoozeMutation = useSnoozeAdminOperationCaseMutation();
@@ -66,53 +77,92 @@ export function AdminTodayRoute() {
   const [actionMessage, setActionMessage] = useState<
     (AdminOperationActionMessage & { caseId: string | null }) | null
   >(null);
+  const [refreshingConflict, setRefreshingConflict] = useState(false);
   const [mutationPermissionDenied, setMutationPermissionDenied] = useState(false);
 
+  const rejected = !!selectedCaseId && (!validId || [400, 401, 403, 404].some(status => hasHttpStatus(detailQuery.error, status))
+    || (!!detailQuery.data && detailQuery.data.item.id !== selectedCaseId));
+  const unavailable = rejected || detailQuery.isError;
+  const verifying = detailQuery.isFetching && !detailQuery.isFetchedAfterMount;
   const baseView = useMemo(() => {
     if (!listResponse || !listView) return null;
-    if (!detailQuery.data || detailQuery.data.item.id !== listView.selectedCaseId) return listView;
-    const listedCase = listResponse.items.find((item) => item.id === detailQuery.data.item.id);
-    const selectedItem =
-      listedCase && listedCase.version > detailQuery.data.item.version ? listedCase : detailQuery.data.item;
-    return buildAdminOperationsView(
-      {
-        ...listResponse,
-        items: listResponse.items.map((item) => (item.id === selectedItem.id ? selectedItem : item)),
-      },
-      selectedItem.id,
+    if (unavailable) return { ...listView, selectedCaseId: null, selectedCase: null };
+    if (!detailQuery.data || verifying) return listView;
+    const detail = detailQuery.data.item;
+    // Include the linked case for club and session enrichment only.
+    const items = detached ? [...listResponse.items, detail] : listResponse.items.map(item =>
+      item.id === detail.id && item.version <= detail.version ? detail : item,
     );
-  }, [detailQuery.data, listResponse, listView]);
+    return buildAdminOperationsView({ ...listResponse, items }, detail.id);
+  }, [detailQuery.data, detached, listResponse, listView, unavailable, verifying]);
 
-  const view = useMemo(() => {
+  const sessionIds = [...new Set((baseView?.items ?? []).flatMap(item => {
+    const id = closingIdForCase(item);
+    return id && item.state !== "RESOLVED" ? [id] : [];
+  }))];
+  const batches = useQueries({
+    queries: Array.from({ length: Math.ceil(sessionIds.length / 25) }, (_, index) => ({
+      ...platformAdminTodayClosingRisksQuery(sessionIds.slice(index * 25, index * 25 + 25).join(",")),
+      retry: false,
+      refetchInterval: 30_000,
+      refetchIntervalInBackground: false,
+    })),
+  });
+  const failedLookups = batches.filter(batch => batch.isError);
+  const byId = new Map(batches.flatMap(batch => batch.isError ? [] : batch.data?.items ?? []).map(risk => [risk.sessionId, risk]));
+  const view = (() => {
     if (!baseView) return null;
+    const labels = closingCaseLabels(baseView.items);
     const items = baseView.items.map((item) => {
-      if (item.sourceType !== "CLOSING_RISK" || !item.clubId) return item;
-      const risk = risks.data?.items.find(
-        (entry) => entry.clubId === item.clubId && entry.hostClosingHref === item.detailHref,
-      );
+      if (item.sourceType !== "CLOSING_RISK") return item;
+      const identity = labels.get(item.id);
+      if (!item.clubId) return { ...item, summary: { ...item.summary, title: identity + " · 회차 마감" } };
+      if (item.state === "RESOLVED" && item.outOfScope) {
+        return {
+          ...item,
+          summary: {
+            title: identity + (item.clubSuspendedAtExclusion ? " · 정지 당시 제외" : " · 마감 확인 중단"),
+            description: item.clubSuspendedAtExclusion
+              ? "확인 대상에서 제외될 당시 클럽이 정지 상태였습니다. 마감 완료 여부는 확인되지 않았습니다."
+              : "클럽이나 회차가 확인 대상에서 빠졌습니다. 실제 마감 완료 여부는 확인되지 않았습니다.",
+          },
+          detailHref: "/admin/clubs/" + encodeURIComponent(item.clubId) + "#club-overview",
+        };
+      }
+      const sessionId = closingIdForCase(item);
+      const entry = sessionId && item.state !== "RESOLVED" ? byId.get(sessionId) : undefined;
+      const risk = entry?.clubId === item.clubId && entry.hostClosingHref === item.detailHref ? entry : undefined;
       const canOpenHost = risk && hosted.has(risk.clubSlug);
+      const loading = sessionId && item.state !== "RESOLVED" && batches.some(batch => batch.isFetching);
       const target = risk
         ? risk.sessionNumber + "회 · " + risk.bookTitle
-        : risks.isFetching ? "모임 확인 중…" : "회차 마감";
+        : identity + (loading ? " · 모임 확인 중…" : " · 회차 마감");
+      const notice = risk && item.state !== "RESOLVED" ? closingNotice(risk, item.clubId, canInspect) : undefined;
       const closingLabel = risk?.primaryBlocker
         ? closingRiskBlockerLabel(risk.primaryBlocker)
         : closingRiskStateLabel(risk?.overallState ?? "");
       return {
         ...item,
-        closingLabel,
+        closingLabel: notice?.label ?? closingLabel,
+        closingNotice: notice,
         summary: {
           title: target,
           description: item.state === "RESOLVED"
             ? "처리 이력에서 해결 시점과 사유를 확인하세요."
-            : closingLabel + (canOpenHost ? " · 호스트 마감 화면에서 확인하세요." : " · 클럽 운영 현황에서 회차를 확인하세요."),
+            : notice?.advice ?? closingLabel + (canOpenHost ? " · 호스트 마감 화면에서 확인하세요." : " · 클럽 운영 현황에서 회차를 확인하세요."),
         },
         detailHref: canOpenHost
           ? item.detailHref
-          : "/admin/clubs/" + encodeURIComponent(item.clubId) + "#club-closing",
+          : "/admin/clubs/" + encodeURIComponent(item.clubId) +
+            (sessionId ? "?closingSession=" + encodeURIComponent(sessionId) : "") + "#club-closing",
       };
     });
-    return { ...baseView, items, selectedCase: items.find((item) => item.id === baseView.selectedCaseId) ?? null };
-  }, [baseView, hosted, risks.data, risks.isFetching]);
+    return {
+      ...baseView,
+      items: detached ? items.filter(item => item.id !== selectedCaseId) : items,
+      selectedCase: items.find(item => item.id === baseView.selectedCaseId) ?? null,
+    };
+  })();
 
   const detailBehindList = Boolean(
     detailQuery.data &&
@@ -129,18 +179,13 @@ export function AdminTodayRoute() {
     });
   }, [detailBehindList, detailQuery.data?.item.version, queryClient, selectedCaseId, view?.selectedCase?.version]);
 
-  useEffect(() => {
-    if (
-      !searchState.caseId ||
-      searchParams.has("onboarding") ||
-      !view ||
-      view.selectedCaseId === searchState.caseId
-    )
-      return;
-    setSearchParams(serializeAdminOperationsSearch({ caseId: view.selectedCaseId, filter: searchState.filter }), {
-      replace: true,
-    });
-  }, [searchParams, searchState.caseId, searchState.filter, setSearchParams, view]);
+  function closeDetail() {
+    setActionMessage(null);
+    const filter = { ...searchState.filter };
+    // Without a case or cursor the route defaults to unresolved work.
+    if (!filter.states?.length && !filter.cursor) filter.states = [...unresolvedStates, "RESOLVED"];
+    setSearchParams(serializeAdminOperationsSearch({ caseId: null, filter }), { replace: true });
+  }
 
   if (listQuery.isPending) {
     return (
@@ -171,29 +216,40 @@ export function AdminTodayRoute() {
 
   const currentCase = view.selectedCase;
   const pending =
-    detailQuery.isPending ||
+    detailQuery.isPending || detailBehindList || verifying || refreshingConflict ||
     acknowledgeMutation.isPending ||
     snoozeMutation.isPending ||
     resolveMutation.isPending;
 
-  async function runMutation(operation: () => Promise<unknown>) {
+  async function runMutation(result: string, operation: () => Promise<unknown>) {
     setActionMessage(null);
     try {
       await operation();
-      setActionMessage({ caseId: selectedCaseId, kind: "success", text: "처리 상태를 변경했습니다." });
+      setActionMessage({ caseId: selectedCaseId, kind: "success", text: result });
     } catch (error) {
       if (hasHttpStatus(error, 403)) {
         setMutationPermissionDenied(true);
         return;
       }
-      if (hasAdminOperationErrorCode(error, "CASE_VERSION_CONFLICT")) {
-        setActionMessage({ caseId: selectedCaseId, kind: "conflict", text: "최신 상태 확인이 필요합니다." });
-        if (selectedCaseId) {
-          await queryClient.refetchQueries({
-            queryKey: adminOperationsKeys.detail(selectedCaseId),
-            exact: true,
-          });
+      if (selectedCaseId && hasAdminOperationErrorCode(error, "CASE_VERSION_CONFLICT")) {
+        setRefreshingConflict(true);
+        try {
+          await Promise.all([
+            listQuery.refetch(),
+            queryClient.invalidateQueries({ queryKey: adminOperationsKeys.detail(selectedCaseId), exact: true }),
+          ]);
+          setActionMessage({ caseId: selectedCaseId, kind: "conflict", text: "다른 운영자가 먼저 처리했습니다." });
+        } finally {
+          setRefreshingConflict(false);
         }
+        return;
+      }
+      if (hasAdminOperationErrorCode(error, "CASE_SOURCE_UNAVAILABLE", 503)) {
+        setActionMessage({
+          caseId: selectedCaseId,
+          kind: "error",
+          text: "현재 상태를 확인할 수 없어 해결 처리하지 않았습니다. 잠시 후 다시 확인해 주세요.",
+        });
         return;
       }
       if (hasAdminOperationErrorCode(error, "CASE_STILL_ACTIVE")) {
@@ -215,12 +271,17 @@ export function AdminTodayRoute() {
   function changeFilter(key: keyof AdminTodayFilters, value: string) {
     const filter: AdminOperationCaseFilter = { ...searchState.filter };
     delete filter.cursor;
-    if (key === "state") filter.states = value ? [value.toUpperCase() as AdminOperationCaseState] : undefined;
+    if (key === "state") {
+      filter.states = value === "inbox" ? unresolvedStates
+        : value === "all" ? [...unresolvedStates, "RESOLVED"] : [value.toUpperCase() as AdminOperationCaseState];
+    }
     if (key === "severity")
       filter.severities = value ? [value.toUpperCase() as AdminOperationSeverity] : undefined;
     if (key === "source") filter.sources = value ? [value.toUpperCase() as AdminOperationSourceType] : undefined;
     if (key === "assignee") filter.assignee = value === "me" ? "ME" : undefined;
-    setSearchParams(serializeAdminOperationsSearch({ caseId: selectedCaseId, filter }));
+    const params = serializeAdminOperationsSearch({ caseId: searchState.caseId, filter });
+    if (searchParams.get("view") === "list") params.set("view", "list");
+    setSearchParams(params);
   }
 
   const permissionDenied = mutationPermissionDenied || hasHttpStatus(detailQuery.error, 403);
@@ -228,11 +289,16 @@ export function AdminTodayRoute() {
     !permissionDenied && currentCase && currentCase.allowedActions.length > 0 ? (
       <AdminOperationStateActions
         key={currentCase.id + "-" + currentCase.version}
+        target={[
+          currentCase.clubId ? names.get(currentCase.clubId) ?? "클럽명 확인 필요" : "플랫폼",
+          currentCase.summary.title,
+          currentCase.impactLabel,
+        ].join(" · ")}
         allowedActions={currentCase.allowedActions}
         pending={pending}
-        message={actionMessage?.caseId === currentCase.id ? actionMessage : null}
+        message={actionMessage?.caseId === currentCase.id && actionMessage.kind !== "success" ? actionMessage : null}
         onAcknowledge={() =>
-          void runMutation(() =>
+          void runMutation("확인했습니다. 원인을 처리한 뒤 해결 여부를 확인하세요.", () =>
             acknowledgeMutation.mutateAsync({
               caseId: currentCase.id,
               expectedVersion: currentCase.version,
@@ -240,7 +306,7 @@ export function AdminTodayRoute() {
           )
         }
         onSnooze={(snoozedUntil) =>
-          void runMutation(() =>
+          void runMutation("보류했습니다. 보류 기간이 끝나면 다시 확인합니다.", () =>
             snoozeMutation.mutateAsync({
               caseId: currentCase.id,
               expectedVersion: currentCase.version,
@@ -249,7 +315,7 @@ export function AdminTodayRoute() {
           )
         }
         onResolve={() =>
-          void runMutation(() =>
+          void runMutation("원인이 사라져 해결 처리했습니다.", () =>
             resolveMutation.mutateAsync({
               caseId: currentCase.id,
               expectedVersion: currentCase.version,
@@ -261,14 +327,34 @@ export function AdminTodayRoute() {
 
   return (
     <AdminTodayLedger
-      closingNotice={needsClosingInfo && risks.isError ? (
+      closingNotice={<>
+        {selectedCaseId && (detached || unavailable || detailBehindList) && (
+          <div className="nr-closing-notice" role={unavailable ? "alert" : "status"}>
+            <span>{rejected ? "요청한 업무를 열 수 없습니다. 주소와 권한을 확인하세요."
+              : detailQuery.isError ? "업무를 불러오지 못했습니다. 잠시 뒤 다시 확인하세요."
+              : detailBehindList ? "목록보다 이전 상태입니다. 최신 상세를 확인한 뒤 처리할 수 있습니다."
+              : currentCase ? "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
+              : "요청한 업무를 확인하고 있습니다."}</span>
+            {!rejected && (detailQuery.isError || detailBehindList) && (
+              <button type="button" disabled={detailQuery.isFetching} onClick={() => void detailQuery.refetch()}>상세 다시 확인</button>
+            )}
+            <button type="button" className={currentCase && detached ? "nr-dismiss-case" : undefined} onClick={closeDetail}>상세 닫기</button>
+          </div>
+        )}
+        {actionMessage?.kind === "conflict" && actionMessage.caseId === currentCase?.id && !lifecycleControls && (
+          <p className="nr-case-result" role="alert">{actionMessage.text}</p>
+        )}
+        {actionMessage?.kind === "success" && (!selectedCaseId || actionMessage.caseId === selectedCaseId) && (
+          <p className="nr-case-result" role="status">{actionMessage.text}</p>
+        )}
+        {failedLookups.length > 0 ? (
         <div className="nr-closing-notice" role="status">
           <span>마감할 모임 정보를 불러오지 못했어요.</span>
-          <button type="button" disabled={risks.isFetching} onClick={() => void risks.refetch()}>
+          <button type="button" disabled={failedLookups.some(batch => batch.isFetching)} onClick={() => failedLookups.forEach(batch => void batch.refetch())}>
             마감 정보 다시 확인
           </button>
         </div>
-      ) : null}
+      ) : null}</>}
       priorities={
         <>
           {clubs.isError ? (
@@ -284,7 +370,7 @@ export function AdminTodayRoute() {
       view={view}
       filters={filtersFrom(searchState.filter)}
       history={
-        !detailBehindList && detailQuery.data?.item.id === view.selectedCaseId ? detailQuery.data.history : []
+        !verifying && !detailBehindList && detailQuery.data?.item.id === view.selectedCaseId ? detailQuery.data.history : []
       }
       lifecycleControls={lifecycleControls}
       detailLoading={detailQuery.isPending || detailBehindList}
@@ -292,8 +378,22 @@ export function AdminTodayRoute() {
       permissionDenied={permissionDenied}
       refreshing={listQuery.isFetching && !listQuery.isPending}
       onFilterChange={changeFilter}
-      onClearFilters={() => setSearchParams({})}
+      onScopeChange={(scope) => {
+        setActionMessage(null);
+        setSearchParams(scope === "inbox" ? {} : serializeAdminOperationsSearch({
+          caseId: null, filter: operationsScopeFilter(scope),
+        }));
+      }}
+      onClearFilters={() => { setActionMessage(null); setSearchParams({}); }}
       hasCursor={Boolean(searchState.filter.cursor)}
+      mobileSelection={{
+        caseId: searchParams.get("view") === "list" ? null : searchState.caseId,
+        onBack: detached ? closeDetail : () => {
+          const params = serializeAdminOperationsSearch(searchState);
+          params.set("view", "list");
+          setSearchParams(params, { replace: true });
+        },
+      }}
       onSelectCase={(caseId) => {
         setActionMessage(null);
         setSearchParams(serializeAdminOperationsSearch({ caseId, filter: searchState.filter }));
@@ -329,19 +429,21 @@ function combineCasePages(pages: readonly AdminOperationCasesResponse[]): AdminO
 
 function filtersFrom(filter: AdminOperationCaseFilter): AdminTodayFilters {
   return {
-    state: filter.states?.join(",").toLowerCase() ?? "",
+    state: !filter.states?.length || filter.states.length === 4 ? "all"
+      : filter.states.length === unresolvedStates.length && unresolvedStates.every(state => filter.states?.includes(state))
+        ? "inbox" : filter.states.join(",").toLowerCase(),
     severity: filter.severities?.join(",").toLowerCase() ?? "",
     source: filter.sources?.join(",").toLowerCase() ?? "",
     assignee: filter.assignee?.toLowerCase() ?? "",
   };
 }
 
-function hasAdminOperationErrorCode(error: unknown, code: string): boolean {
+function hasAdminOperationErrorCode(error: unknown, code: string, status = 409): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
     "status" in error &&
-    error.status === 409 &&
+    error.status === status &&
     "code" in error &&
     error.code === code
   );

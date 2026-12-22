@@ -4,6 +4,7 @@ import {
   episodeElapsed,
   hasSourceIssue,
   type OperationHistoryEvent,
+  type OperationsScope,
   type AdminOperationsView,
 } from "@/features/platform-admin/model/platform-admin-operations-model";
 import { AdminOperationMobileDetail } from "./admin-operation-mobile-detail";
@@ -31,8 +32,10 @@ type Props = {
   hasNextPage?: boolean;
   loadingMore?: boolean;
   hasCursor?: boolean;
+  onScopeChange?: (scope: OperationsScope) => void;
   onClearFilters?: () => void;
   onFilterChange: (key: keyof AdminTodayFilters, value: string) => void;
+  mobileSelection?: { caseId: string | null; onBack: () => void };
   onSelectCase: (caseId: string) => void;
   onLoadMore?: () => void;
   onRetrySource?: (sourceType: AdminOperationsView["sources"][number]["sourceType"]) => void;
@@ -53,62 +56,74 @@ export function AdminTodayLedger({
   loadingMore = false,
   onFilterChange,
   hasCursor = false,
+  onScopeChange,
   onClearFilters,
+  mobileSelection,
   onSelectCase,
   onLoadMore,
   onRetrySource,
 }: Props) {
   const mobileLayout = useMobileOperationsLayout();
   const degraded = hasSourceIssue(view.sources);
-  const activeCount = Object.values(filters).filter(Boolean).length;
+  const activeCount = Object.values(filters).filter(value => value && value !== "inbox").length;
+  const scope = activeScope(filters);
+  const summary = view.mobileSummary;
   const [filtersOpen, setFiltersOpen] = useState(activeCount > 0 || hasCursor);
+  const focused = mobileLayout && !!view.selectedCaseId && mobileSelection?.caseId === view.selectedCaseId;
   const quickFilters = mobileLayout || (!view.selectedCase && view.items.length > 0);
 
   return (
-    <section className="admin-today-ledger" aria-labelledby="admin-today-title">
+    <section className="admin-today-ledger" data-focused={focused} aria-labelledby="admin-today-title">
       <AdminPageHeading id="admin-today-title" title="오늘의 운영" generatedAt={view.generatedAt} />
-      <header className="admin-today-ledger__header">
+      {!focused && <header className="admin-today-ledger__header">
         <div className="nr-today-overview">
-          <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
-            {degraded && "확인된 "}{view.mobileSummary.open} · {view.mobileSummary.critical} · {view.mobileSummary.assignedToMe}
-          </p>
+          {onScopeChange ? (
+            <div className="nr-work-scopes" role="group" aria-label="처리할 일 요약">
+              <span>{degraded ? "확인된 업무 기준" : "전체 업무 기준"}</span>
+              {([
+                ["inbox", summary.open], ["critical", summary.critical],
+                ["mine", summary.assignedToMe], ["snoozed", summary.snoozed],
+              ] as const).map(([key, label]) => (
+                <button type="button" key={key} aria-pressed={!hasCursor && scope === key}
+                  onClick={() => { setFiltersOpen(false); onScopeChange(key); }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="admin-today-ledger__summary" aria-label="처리할 일 요약">
+              {degraded && "확인된 "}{summary.label}
+            </p>
+          )}
           {priorities && <a href="#today-priorities">일정과 변경 ↓</a>}
         </div>
-      </header>
+      </header>}
 
-      {quickFilters && (
+      {!focused && (quickFilters || onScopeChange) && (
         <div className="nr-case-filters">
-          {(
-            [
-              ["", "전체"],
-              ["open", "미확인"],
-              ["acknowledged", "확인됨"],
-              ["resolved", "해결됨"],
-            ] as const
-          ).map(([value, label]) => (
+          {onScopeChange && ([["closing", "회차 마감"], ["history", "해결 · 대상 제외"]] as const)
+            .map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={!hasCursor && scope === key}
+                onClick={() => { setFiltersOpen(false); onScopeChange(key); }}>
+                {label}
+              </button>
+            ))}
+          {quickFilters && (
             <button
+              className="nr-filter-toggle"
               type="button"
-              key={value}
-              aria-pressed={filters.state === value}
-              onClick={() => onFilterChange("state", value)}
+              aria-expanded={filtersOpen}
+              aria-controls="today-filters"
+              onClick={() => setFiltersOpen(!filtersOpen)}
             >
-              {label}
+              필터 {activeCount > 0 && !scope && `· ${activeCount}개 적용`} {filtersOpen ? "접기" : "펼치기"}
             </button>
-          ))}
-          <button
-            className="nr-filter-toggle"
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls="today-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            필터 {activeCount > 0 && `· ${activeCount}개 적용`} {filtersOpen ? "접기" : "펼치기"}
-          </button>
+          )}
         </div>
       )}
       <div
         id="today-filters"
-        hidden={quickFilters && !filtersOpen}
+        hidden={focused || (quickFilters && !filtersOpen)}
         className="admin-today-ledger__toolbar"
         aria-label="처리할 일 필터"
       >
@@ -117,11 +132,12 @@ export function AdminTodayLedger({
           value={filters.state}
           onChange={(value) => onFilterChange("state", value)}
           options={[
-            ["", "모든 상태"],
+            [onScopeChange ? "inbox" : "", "미해결 전체"],
+            ["all", "이력 포함 전체"],
             ["open", "미확인"],
             ["acknowledged", "확인됨"],
             ["snoozed", "보류됨"],
-            ["resolved", "해결됨"],
+            ["resolved", "해결 · 대상 제외"],
           ]}
         />
         <FilterSelect
@@ -208,6 +224,7 @@ export function AdminTodayLedger({
       {closingNotice}
       {mobileLayout ? (
         <AdminOperationMobileDetail
+          mobileSelection={mobileSelection}
           view={view}
           history={history}
           lifecycleControls={lifecycleControls}
@@ -241,13 +258,26 @@ export function AdminTodayLedger({
           />}
         </div>
       )}
-      {priorities && (
+      {!focused && priorities && (
         <div id="today-priorities" tabIndex={-1}>
           {priorities}
         </div>
       )}
     </section>
   );
+}
+
+function activeScope(filters: AdminTodayFilters): OperationsScope | undefined {
+  if (filters.source === "closing_risk" && filters.state === "inbox" && !filters.severity && !filters.assignee) return "closing";
+  if (filters.source) return;
+  if (filters.state === "inbox") {
+    if (!filters.severity && !filters.assignee) return "inbox";
+    if (filters.severity === "critical" && !filters.assignee) return "critical";
+    if (!filters.severity && filters.assignee === "me") return "mine";
+  }
+  if (filters.severity || filters.assignee) return;
+  if (filters.state === "snoozed") return "snoozed";
+  if (filters.state === "resolved") return "history";
 }
 
 function FilterSelect({

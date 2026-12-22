@@ -1,3 +1,4 @@
+import type { ClosingNotificationIssue } from "./platform-admin-domain-types";
 import { formatObservationTime } from "./platform-admin-operations-model";
 import type {
   ClubAiUsageSummary,
@@ -29,6 +30,12 @@ export type AdminClubOperationsSnapshot = {
     failed: number;
     dead: number;
     lastSuccessAt: string | null;
+    recordFailures?: Array<{
+      eventId: string;
+      sessionNumber: number;
+      eventType: "FEEDBACK_DOCUMENT_PUBLISHED" | "SESSION_RECORD_UPDATED";
+      failedEmails: number;
+    }>;
     failureClusters: Array<{ safeErrorCode: string; count: number }>;
     recentFailed7d: number;
     priorFailed7d: number;
@@ -58,6 +65,7 @@ export type AdminClubClosingRiskItem = {
   meetingDate: string;
   overallState: string;
   primaryBlocker: string | null;
+  notificationIssue?: ClosingNotificationIssue | null;
   hostClosingHref: string;
   firstDetectedAt?: string | null;
   lastSeenAt?: string | null;
@@ -183,4 +191,8 @@ export function blockerNextAction(code: string): ClubNextAction | null {
     default:
       return null;
   }
+}
+
+export function closingSessionId(value: string | null) {
+  return value && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value) ? value : undefined;
 }

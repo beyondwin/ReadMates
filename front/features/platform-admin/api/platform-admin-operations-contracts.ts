@@ -28,7 +28,9 @@ export type AdminOperationReasonCode =
   | "OPERATOR_RESOLVED"
   | "SIGNAL_OPENED"
   | "SIGNAL_REOPENED"
-  | "SIGNAL_CLEARED";
+  | "SIGNAL_CLEARED"
+  | "CLOSING_OUT_OF_SCOPE"
+  | "CLOSING_CLUB_SUSPENDED";
 
 export type AdminOperationAssigneeFilter = "ME";
 
@@ -67,6 +69,9 @@ export type AdminOperationCaseCore = {
   lastObservedAt: string;
   snoozedUntil: string | null;
   resolvedAt: string | null;
+  outOfScope?: boolean;
+  clubSuspendedAtExclusion?: boolean;
+  closingSessionNumber?: number | null;
   assignedToMe: boolean;
   reopenCount: number;
   version: number;

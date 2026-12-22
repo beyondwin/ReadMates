@@ -152,3 +152,22 @@ test("owner views club operations closing risks without mobile horizontal overfl
   }));
   expect(width.scrollWidth).toBeLessThanOrEqual(width.clientWidth);
 });
+
+test("a linked closing risk outside the club summary stays on the requested club and session", async ({ page }) => {
+  await routePlatformAdminShell(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const risk = { sessionId: "session-6", sessionNumber: 6, bookTitle: "겨울의 정원", clubSlug: "reading-sai",
+    meetingDate: "2026-06-11", overallState: "BLOCKED", primaryBlocker: "FEEDBACK_DOCUMENT_INVALID" };
+  await page.route("**/api/bff/api/admin/today/closing-risks", (route) => json(route, 200, {
+    items: [{ ...risk, clubId: "other", bookTitle: "다른 클럽" }, { ...risk, clubId: CLUB_ID }],
+  }));
+  await page.goto(`/admin/clubs/${CLUB_ID}?closingSession=session-6#club-closing`);
+  const selected = page.getByRole("region", { name: "선택한 회차" });
+  await expect(selected.getByText("No.06 · 겨울의 정원")).toBeVisible();
+  await expect(selected.getByRole("link")).toHaveCount(0);
+  await expect(page.getByText("다른 클럽")).toHaveCount(0);
+  await page.reload();
+  await expect(selected.getByText("No.06 · 겨울의 정원")).toBeVisible();
+  await page.goto(`/admin/clubs/${CLUB_ID}?closingSession=not-listed#club-closing`);
+  await expect(selected.getByText(/현재 목록에서 선택한 회차를 확인할 수 없어요/)).toBeVisible();
+});

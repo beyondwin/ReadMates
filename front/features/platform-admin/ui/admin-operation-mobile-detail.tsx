@@ -17,6 +17,7 @@ type Props = {
   permissionDenied?: boolean;
   hasNextPage?: boolean;
   loadingMore?: boolean;
+  mobileSelection?: { caseId: string | null; onBack: () => void };
   onSelectCase: (caseId: string) => void;
   onLoadMore?: () => void;
 };
@@ -30,14 +31,16 @@ export function AdminOperationMobileDetail({
   permissionDenied = false,
   hasNextPage = false,
   loadingMore = false,
+  mobileSelection,
   onSelectCase,
   onLoadMore,
 }: Props) {
-  const [detailCaseId, setDetailCaseId] = useState<string | null>(null);
+  const [localCaseId, setDetailCaseId] = useState<string | null>(null);
   const listContainerRef = useRef<HTMLDivElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const restoreSelectionRef = useRef(false);
   const listScrollPositionRef = useRef({ left: 0, top: 0 });
+  const detailCaseId = mobileSelection ? mobileSelection.caseId : localCaseId;
   const showDetail = detailCaseId !== null && view.selectedCase?.id === detailCaseId;
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export function AdminOperationMobileDetail({
     restoreSelectionRef.current = false;
     const selectedRow = listContainerRef.current
       ?.querySelector<HTMLElement>('[data-scroll-marker="selected"]');
-    selectedRow?.focus({ preventScroll: true });
+    (selectedRow ?? listContainerRef.current)?.focus({ preventScroll: true });
     selectedRow?.scrollIntoView?.({ block: "nearest" });
     window.scrollTo({
       behavior: "auto",
@@ -63,11 +66,13 @@ export function AdminOperationMobileDetail({
       <div className="admin-operation-mobile-detail">
         <button
           ref={backButtonRef}
+          aria-label="목록으로"
           type="button"
           className="btn btn-secondary admin-operation-mobile-detail__back admin-operation-control--touch"
           onClick={() => {
             restoreSelectionRef.current = true;
-            setDetailCaseId(null);
+            if (mobileSelection) mobileSelection.onBack();
+            else setDetailCaseId(null);
           }}
         >
           목록으로
@@ -86,7 +91,7 @@ export function AdminOperationMobileDetail({
   }
 
   return (
-    <div ref={listContainerRef} className="admin-operation-mobile-detail">
+    <div ref={listContainerRef} tabIndex={-1} className="admin-operation-mobile-detail">
       <AdminOperationsQueue
         incomplete={hasSourceIssue(view.sources)}
         items={view.items}
@@ -94,7 +99,7 @@ export function AdminOperationMobileDetail({
         onSelectCase={(caseId) => {
           listScrollPositionRef.current = { left: window.scrollX, top: window.scrollY };
           onSelectCase(caseId);
-          setDetailCaseId(caseId);
+          if (!mobileSelection) setDetailCaseId(caseId);
         }}
         hasNextPage={hasNextPage}
         loadingMore={loadingMore}

@@ -142,18 +142,124 @@ function renderRoute(client: QueryClient, initialEntry = "/admin/today") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  operationsApi.fetchDetail.mockReset();
   operationsApi.fetchList.mockResolvedValue(listResponse());
   operationsApi.fetchDetail.mockResolvedValue(detailResponse());
 });
 
 describe("AdminTodayRoute", () => {
+  it("opens a linked case outside the current page without counting it as a row", async () => {
+    const user = userEvent.setup();
+    operationsApi.fetchList.mockResolvedValue({ ...listResponse(), nextCursor: "next" });
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(operationCase({ id: "older", version: 8 })));
+    renderRoute(freshClient(), "/admin/today?case=older&state=open&source=notification");
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    expect(operationsApi.fetchDetail).toHaveBeenCalledWith("older");
+    expect(operationsApi.fetchList).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("1+건")).toBeVisible();
+    expect(screen.getByText(/현재 목록에 없는 업무입니다/)).toBeVisible();
+    expect(screen.getByLabelText("current location")).toHaveTextContent("case=older");
+    await user.click(screen.getByRole("button", { name: "상세 닫기" }));
+    expect(screen.getByLabelText("current location")).toHaveTextContent("/admin/today?state=open&source=notification");
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+  });
+
+  it.each([403, 404, 503])("does not offer mutations for failed direct reads (%s)", async (status) => {
+    operationsApi.fetchDetail.mockRejectedValueOnce(Object.assign(new Error(), { status }));
+    renderRoute(freshClient(), "/admin/today?case=missing");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(status === 503 ? "다시" : "열 수 없습니다");
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+    expect(screen.getByLabelText("current location")).toHaveTextContent("case=missing");
+    if (status === 503) {
+      operationsApi.fetchDetail.mockResolvedValue(detailResponse(operationCase({ id: "missing" })));
+      await userEvent.click(screen.getByRole("button", { name: "상세 다시 확인" }));
+      expect(await screen.findByRole("region", { name: "처리할 일 상세" })).toBeVisible();
+      expect(operationsApi.fetchList).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("rejects a different detail ID even if the list has that ID", async () => {
+    renderRoute(freshClient(), "/admin/today?case=wrong-id");
+    expect(await screen.findByRole("alert")).toHaveTextContent("열 수 없습니다");
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+  });
+
+  it("keeps the clicked row selected when a linked response arrives late", async () => {
+    let finish!: (response: AdminOperationCaseDetailResponse) => void;
+    const late = new Promise<AdminOperationCaseDetailResponse>(resolve => { finish = resolve; });
+    operationsApi.fetchDetail.mockReturnValueOnce(late);
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=slow");
+    await waitFor(() => expect(operationsApi.fetchDetail).toHaveBeenCalledWith("slow"));
+    await userEvent.click(screen.getByRole("button", { name: /알림 전달 실패/ }));
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    finish(detailResponse(operationCase({ id: "slow", state: "RESOLVED", allowedActions: [] })));
+    await waitFor(() => expect(client.isFetching({ queryKey: adminOperationsKeys.detail("slow") })).toBe(0));
+    expect(screen.getByLabelText("current location")).toHaveTextContent("case=case-notification");
+    expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled();
+    expect(screen.queryByText(/현재 목록에 없는 업무/)).toBeNull();
+  });
+
+  it("preserves the history scope when dismissing an unfiltered old URL", async () => {
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(operationCase({ id: "old" })));
+    renderRoute(freshClient(), "/admin/today?case=old&source=notification");
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    await userEvent.click(screen.getByRole("button", { name: "상세 닫기" }));
+    expect(screen.getByRole("combobox", { name: "상태 필터" })).toHaveValue("all");
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenLastCalledWith({
+      states: ["OPEN", "ACKNOWLEDGED", "SNOOZED", "RESOLVED"], sources: ["NOTIFICATION"],
+    }));
+  });
+
+  it("does not expose a cached case after a new denial", async () => {
+    const client = freshClient();
+    client.setQueryData(adminOperationsKeys.detail("old"), detailResponse(operationCase({ id: "old" })));
+    operationsApi.fetchDetail.mockRejectedValueOnce(Object.assign(new Error(), { status: 403 }));
+    renderRoute(client, "/admin/today?case=old");
+    expect(await screen.findByRole("alert")).toHaveTextContent("열 수 없습니다");
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+  });
+
+  it("keeps writes disabled while the detail is behind the list", async () => {
+    const current = operationCase({ version: 7 });
+    operationsApi.fetchList.mockResolvedValue(listResponse([current]));
+    renderRoute(freshClient(), "/admin/today?case=case-notification");
+    const retry = await screen.findByRole("button", { name: "상세 다시 확인" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(screen.getByRole("button", { name: "확인 처리" })).toBeDisabled();
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(current));
+    await userEvent.click(retry);
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(operationsApi.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it("queries unresolved cases before paging and replaces filters for global counts", async () => {
+    const user = userEvent.setup();
+    const client = seededClient();
+    operationsApi.fetchList.mockResolvedValue(listResponse());
+    renderRoute(client, "/admin/today?source=notification");
+    const states = ["OPEN", "ACKNOWLEDGED", "SNOOZED"];
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states, sources: ["NOTIFICATION"] }));
+    await user.click(await screen.findByRole("button", { name: "내 담당 1건" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states, assignee: "ME" }));
+    await user.click(await screen.findByRole("button", { name: "긴급 0건" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states, severities: ["CRITICAL"] }));
+    await user.click(await screen.findByRole("button", { name: "보류 0건" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states: ["SNOOZED"] }));
+    await user.click(await screen.findByRole("button", { name: "회차 마감" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states, sources: ["CLOSING_RISK"] }));
+    await user.click(await screen.findByRole("button", { name: "해결 · 대상 제외" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenCalledWith({ states: ["RESOLVED"] }));
+  });
+
   it("restores a seeded case selection and renders the queue and inspector", async () => {
     const { container } = renderRoute(seededClient(), "/admin/today?case=case-notification");
 
     expect(await screen.findByRole("heading", { name: "오늘의 운영" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "처리할 일 목록" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "처리할 일 상세" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /알림 전달 실패·재처리 확인/ })).toHaveAttribute("aria-pressed", "true");
     expect(findUnnamedInteractiveElements(container)).toEqual([]);
   });
 
@@ -168,7 +274,7 @@ describe("AdminTodayRoute", () => {
         "/admin/today?case=case-notification&state=open",
       );
     });
-    expect(screen.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /알림 전달 실패·재처리 확인/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("does not expose lifecycle mutation buttons to support", async () => {
@@ -216,6 +322,7 @@ describe("AdminTodayRoute", () => {
       state: "ACKNOWLEDGED",
       version: 6,
     });
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(currentListCase));
     const client = seededClient([currentListCase]);
     client.setQueryData(
       platformAdminOperationCaseQuery(currentListCase.id).queryKey,
@@ -226,6 +333,8 @@ describe("AdminTodayRoute", () => {
 
     expect(await screen.findAllByText("현재 상태 · 확인됨")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "확인 처리" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "보류 기간" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "보류 기간" }));
     await user.click(screen.getByRole("button", { name: "4시간 보류" }));
 
     await waitFor(() => {
@@ -240,6 +349,7 @@ describe("AdminTodayRoute", () => {
   it("loads cursor continuations into one queue while preserving filters and selection", async () => {
     const user = userEvent.setup();
     const first = operationCase({ id: "case-first", severity: "CRITICAL" });
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(first));
     const second = operationCase({ id: "case-second", severity: "WARNING" });
     operationsApi.fetchList.mockImplementation(async (filter: { cursor?: string }) => {
       if (filter.cursor === "cursor-page-2") return listResponse([second]);
@@ -288,7 +398,7 @@ describe("AdminTodayRoute", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "신호가 아직 활성 상태입니다. 운영 상세에서 원인을 해소한 뒤 다시 확인해 주세요.",
     );
-    expect(operationsApi.fetchDetail).not.toHaveBeenCalled();
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1);
   });
 
   it("restores user-selected filters through browser history", async () => {
@@ -305,7 +415,7 @@ describe("AdminTodayRoute", () => {
       expect(screen.getByLabelText("current location")).toHaveTextContent(
         "/admin/today?case=case-notification",
       );
-      expect(filter).toHaveValue("");
+      expect(filter).toHaveValue("all");
     });
   });
 

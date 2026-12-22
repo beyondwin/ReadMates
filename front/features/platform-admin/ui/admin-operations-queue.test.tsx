@@ -30,8 +30,8 @@ function queueItem(overrides: Partial<AdminOperationCaseView> = {}): AdminOperat
       authoritative: true,
     },
     summary: {
-      title: "알림 전달 실패가 반복되고 있습니다",
-      description: "같은 원인의 실패를 확인하세요.",
+      title: "알림 전달 실패·재처리 확인",
+      description: "실패한 건과 재처리 결과를 확인하세요.",
     },
     severityLabel: "경고",
     stateLabel: "미확인",
@@ -43,6 +43,31 @@ function queueItem(overrides: Partial<AdminOperationCaseView> = {}): AdminOperat
 }
 
 describe("AdminOperationsQueue", () => {
+  it("shows the snooze deadline in the queue without treating it as assignment", () => {
+    const item = queueItem({ state: "SNOOZED", stateLabel: "보류됨", snoozedUntil: "2026-08-04T11:00:00Z" });
+    render(<AdminOperationsQueue items={[item]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /보류 종료 .*20:00/ })).not.toHaveTextContent("내 담당");
+  });
+
+  it("distinguishes expanding loaded rows from fetching another page", async () => {
+    const user = userEvent.setup();
+    const more = vi.fn();
+    const items = Array.from({ length: 4 }, (_, i) => queueItem({ id: String(i) }));
+    render(<AdminOperationsQueue items={items} selectedCaseId={null} onSelectCase={vi.fn()} hasNextPage onLoadMore={more} />);
+    await user.click(screen.getByRole("button", { name: "4건 펼치기" }));
+    expect(more).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "처리할 일 더 보기" }));
+    expect(more).toHaveBeenCalledTimes(1);
+  });
+
+  it("separates cases outside monitoring from verified resolutions", () => {
+    render(<AdminOperationsQueue items={[
+      queueItem({ id: "cleared", state: "RESOLVED" }),
+      queueItem({ id: "excluded", state: "RESOLVED", outOfScope: true }),
+    ]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+    expect(screen.getByText("조회 2건 · 해결 1건 · 대상 제외 1건")).toBeVisible();
+  });
+
   it("shows the decision fields and exposes the selected row state", async () => {
     const user = userEvent.setup();
     const onSelectCase = vi.fn();
@@ -54,7 +79,7 @@ describe("AdminOperationsQueue", () => {
       />,
     );
 
-    const row = screen.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ });
+    const row = screen.getByRole("button", { name: /알림 전달 실패·재처리 확인/ });
     expect(row).toHaveAttribute("aria-pressed", "true");
     expect(row).toHaveTextContent("알림");
     expect(row).toHaveTextContent("영향 2건");

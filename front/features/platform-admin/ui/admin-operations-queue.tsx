@@ -24,19 +24,21 @@ export function AdminOperationsQueue({
 }: Props) {
   const names = useContext(AdminClubNames);
   const [expanded, setExpanded] = useState(false);
-  const resolved = items.filter((item) => item.state === "RESOLVED").length;
+  const ended = items.filter((item) => item.state === "RESOLVED");
+  const excluded = ended.filter((item) => item.outOfScope).length;
+  const resolved = ended.length - excluded;
   const shortList = !expanded && !selectedCaseId && items.length > 3;
   return (
     <section className="admin-operations-queue" aria-label="처리할 일 목록">
-      <div className="admin-operations-queue__header">
-        <h2 className="h3">{resolved ? "처리 현황" : "처리할 일"}</h2>
-        <span>{resolved
-          ? `조회 ${items.length}건 · 해결 ${resolved}건${hasNextPage ? " · 다음 페이지 있음" : ""}`
+      <div className="admin-operations-queue__header" data-history={ended.length > 0}>
+        <h2 className="h3">{ended.length ? "처리 현황" : "처리할 일"}</h2>
+        <span>{ended.length
+          ? `조회 ${items.length}건 · 해결 ${resolved}건${excluded ? " · 대상 제외 " + excluded + "건" : ""}${hasNextPage ? " · 다음 페이지 있음" : ""}`
           : `${items.length}${hasNextPage ? "+" : ""}건`}</span>
         {items.length > 3 && !selectedCaseId && (
           <button type="button" className="nr-show-cases" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>
-            {expanded ? "세 건만 보기" : "모두 보기"}
+            {expanded ? "세 건만 보기" : hasNextPage ? `${items.length}건 펼치기` : "모두 보기"}
           </button>
         )}
       </div>
@@ -67,7 +69,7 @@ export function AdminOperationsQueue({
               <span className="admin-operations-queue__headline">
                 <strong className="admin-operation-wrap">{item.summary.title}</strong>
                 <span className="admin-operations-queue__severity">
-                  {item.state !== "RESOLVED" && `${item.severityLabel} · `}{item.stateLabel}
+                  {item.state !== "RESOLVED" && `${item.closingNotice?.step ?? item.severityLabel} · `}{item.stateLabel}{item.assignedToMe && item.state !== "RESOLVED" && <span className="nr-owner-label"> · 내 담당</span>}
                 </span>
               </span>
               <span className="nr-case-observed">
@@ -82,6 +84,11 @@ export function AdminOperationsQueue({
               </span>
               <span className="nr-case-reason">
                 {item.state === "RESOLVED" ? "처리 이력" : item.closingLabel ?? item.impactLabel}
+                {item.state === "SNOOZED" && item.snoozedUntil && (
+                  <time className="nr-case-deadline" dateTime={item.snoozedUntil}>
+                    보류 종료 {formatObservationTime(item.snoozedUntil)}
+                  </time>
+                )}
               </span>
               <span aria-hidden="true" className="nr-admin-row-arrow"><ReaderIcon name="next" size={16} /></span>
               <span className="rm-sr-only">

@@ -106,7 +106,7 @@ test("owner sees the durable operations queue inside the admin shell", async ({ 
   await expect(page.getByRole("heading", { name: "오늘의 운영" })).toBeVisible();
   await expect(page.getByRole("region", { name: "처리할 일 목록" })).toBeVisible();
   await expect(page.getByRole("region", { name: "처리할 일 상세" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /알림 전달 실패가 반복되고 있습니다/ })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: /알림 전달 실패·재처리 확인/ })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -140,7 +140,7 @@ test("mobile shows every linked queue condition and resets the selection in one 
   await expect(page.getByText("미확인 · 확인됨")).toBeVisible();
   await expect(page.getByText("알림 · 회차 마감")).toBeVisible();
   await expect(page.getByText("긴급 · 경고")).toBeVisible();
-  await expect(page.getByRole("button", { name: "미확인", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "미해결 1건", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("checkbox", { name: "내 담당만" })).toBeChecked();
   await expect(page.locator(".admin-command-status")).toBeHidden();
   await page.getByRole("button", { name: "메뉴", exact: true }).click();
@@ -150,6 +150,6 @@ test("mobile shows every linked queue condition and resets the selection in one 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("button", { name: "조건 초기화" }).click();
   await expect(page).toHaveURL(/\/admin\/today$/);
-  await expect(page.getByRole("button", { name: "전체", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "미해결 1건", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("알림 · 회차 마감")).toHaveCount(0);
 });

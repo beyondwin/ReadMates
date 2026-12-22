@@ -41,6 +41,7 @@ function Outcome({ result }: { result: AdminNotificationReplayOutcome }) {
         <p className="small muted">처음 1분간 발송 상태를 자동으로 확인합니다. 이후에는 결과를 다시 확인해 주세요.</p>
       )}
       {result.dead > 0 && <p>전달 이력에서 실패 원인을 확인한 뒤 대상을 다시 검토하세요.</p>}
+      {result.skipped > 0 && <p>수신 조건이나 원문이 달라져 생략한 메일은 다시 보내지 않습니다.</p>}
       {result.unknown > 0 && <p>다른 요청으로 넘어갔거나 이 요청과 연결할 수 없는 메일이 있습니다.</p>}
       {result.sent > 0 && (
         <p className="small muted">발송 완료는 메일 서비스 기준입니다. 수신함 도착 여부는 확인할 수 없습니다.</p>

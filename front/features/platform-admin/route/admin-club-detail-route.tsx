@@ -1,3 +1,4 @@
+import { closingSessionId } from "../model/platform-admin-club-operations-model";
 import { AdminPageHeading } from "../ui/admin-page-heading";
 import {StewardshipSection} from "./stewardship-section";
 import { hostStateLabels } from "../model/first-host";
@@ -14,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router";
 import {
   platformAdminClubsQuery,
+  platformAdminTodayClosingRisksQuery,
   platformAdminSupportGrantsQuery,
   platformAdminSummaryQuery,
   useUpdatePlatformAdminClubMutation,
@@ -32,6 +34,19 @@ export function AdminClubDetailRoute() {
   const operationsQuery = useQuery(platformAdminClubOperationsQuery(clubId));
   const club = clubs.data?.items.find((entry) => entry.clubId === clubId) ?? null;
   const location = useLocation();
+  const closingId = new URLSearchParams(location.search).get("closingSession");
+  const closing = operationsQuery.data?.closingRisks;
+  const localRisk = closing?.items.find((item) => item.sessionId === closingId)
+    ?? closing?.recentlyResolvedItems?.find((item) => item.sessionId === closingId);
+  const lookup = useQuery({
+    ...platformAdminTodayClosingRisksQuery(closingSessionId(closingId)),
+    enabled: Boolean(closingId && closing && !localRisk),
+    staleTime: 0,
+    retry: false,
+  });
+  const matchingRisk = lookup.data?.items.find((item) =>
+    item.clubId === clubId && item.clubSlug === club?.slug && item.sessionId === closingId,
+  );
   const summaryQuery = useQuery(platformAdminSummaryQuery());
   const summary = summaryQuery.isError ? undefined : summaryQuery.data;
   const role = summary?.platformRole ?? "SUPPORT";
@@ -51,7 +66,7 @@ export function AdminClubDetailRoute() {
     if (operationsQuery.data?.club.clubId && location.hash === "#club-closing") {
       document.getElementById("club-closing")?.scrollIntoView();
     }
-  }, [location.hash, operationsQuery.data?.club.clubId]);
+  }, [location.hash, closingId, operationsQuery.data?.club.clubId]);
 
   if (clubs.isError) {
     return (
@@ -145,8 +160,16 @@ export function AdminClubDetailRoute() {
       )}
       {operationsQuery.data ? (
         <AdminClubOperationsPage
+          canInspectMail={role === "OWNER" || role === "OPERATOR"}
           canOpenHost={hosted.has(club.slug)}
           snapshot={operationsQuery.data}
+          selectedClosing={closingId ? {
+            item: localRisk ?? (!lookup.isError && !lookup.isFetching && matchingRisk
+              ? { ...matchingRisk, hostClosingHref: matchingRisk.hostClosingHref ?? "" }
+              : undefined),
+            loading: !localRisk && lookup.isFetching,
+            onRetry: () => { void lookup.refetch(); },
+          } : undefined}
           supportGrantCount={supportGrantsQuery.isError ? null : (supportGrantsQuery.data?.length ?? null)}
         />
       ) : null}

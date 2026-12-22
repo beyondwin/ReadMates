@@ -1,3 +1,4 @@
+import { closingNotice } from "../model/closing-notification";
 import { ReaderIcon } from "@readmates/design-system";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
@@ -22,10 +23,12 @@ import {
 type AdminClubOperationsPageProps = {
   snapshot: AdminClubOperationsSnapshot;
   canOpenHost?: boolean;
+  canInspectMail?: boolean;
   supportGrantCount: number | null;
+  selectedClosing?: { item?: AdminClubClosingRiskItem; loading: boolean; onRetry: () => void };
 };
 
-export function AdminClubOperationsPage({ snapshot, supportGrantCount, canOpenHost = false }: AdminClubOperationsPageProps) {
+export function AdminClubOperationsPage({ snapshot, supportGrantCount, selectedClosing, canInspectMail, canOpenHost = false }: AdminClubOperationsPageProps) {
   const notifDelta = notificationFailureDelta(snapshot);
   const aiDelta = aiFailureDelta(snapshot);
   const clubQuery = "?clubId=" + encodeURIComponent(snapshot.club.clubId);
@@ -115,7 +118,8 @@ export function AdminClubOperationsPage({ snapshot, supportGrantCount, canOpenHo
             </Panel>
           </div>
         </details>
-        <ClosingRiskPanel snapshot={snapshot} canOpenHost={canOpenHost} />
+        <RecordMailFailures snapshot={snapshot} />
+        <ClosingRiskPanel canInspectMail={canInspectMail} selectedClosing={selectedClosing} snapshot={snapshot} canOpenHost={canOpenHost} />
       </section>
 
       {otherLinks.length > 0 && (
@@ -173,7 +177,28 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   );
 }
 
-function ClosingRiskPanel({ snapshot, canOpenHost }: { snapshot: AdminClubOperationsSnapshot; canOpenHost: boolean }) {
+function RecordMailFailures({ snapshot }: { snapshot: AdminClubOperationsSnapshot }) {
+  const failures = snapshot.notificationHealth.recordFailures;
+  if (!failures?.length) return null;
+  return (
+    <section className="nr-record-mail" aria-label="기록 공지 메일 실패">
+      <h4 className="h6 editorial">기록 공지 메일 실패</h4>
+      <p className="small muted">마감한 회차도 포함해 최근 변경된 요청을 최대 5개까지 보여 드립니다.</p>
+      {failures.map(({ eventId, eventType, sessionNumber, failedEmails }) => (
+        <Link key={eventId} to={`/admin/notifications?${new URLSearchParams({ clubId: snapshot.club.clubId, eventId })}`}>
+          <span>{sessionNumber}회 · {eventType === "SESSION_RECORD_UPDATED" ? "모임 기록 변경" : "피드백 공유"}
+            <small>요청 {eventId.slice(0, 8)}</small>
+          </span>
+          <strong>실패 {failedEmails}건 <span aria-hidden="true">→</span></strong>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
+function ClosingRiskPanel({
+  snapshot, canOpenHost, canInspectMail, selectedClosing,
+}: Pick<AdminClubOperationsPageProps, "snapshot" | "selectedClosing" | "canInspectMail"> & { canOpenHost: boolean }) {
   const closingRisks = snapshot.closingRisks;
   const visibleItems = closingRisks?.items ?? [];
   const resolvedItems = closingRisks?.recentlyResolvedItems ?? [];
@@ -198,12 +223,33 @@ function ClosingRiskPanel({ snapshot, canOpenHost }: { snapshot: AdminClubOperat
         </div>
       </div>
 
+      {selectedClosing && (
+        <section aria-label="선택한 회차">
+          <h5 className="h6 editorial">선택한 회차</h5>
+          {selectedClosing.item ? (
+            <ClosingRiskRow
+              mailClub={canInspectMail ? snapshot.club.clubId : undefined}
+              item={selectedClosing.item}
+              variant={selectedClosing.item.ledgerState === "RESOLVED" ? "resolved" : "active"}
+              canOpenHost={canOpenHost && Boolean(selectedClosing.item.hostClosingHref)}
+            />
+          ) : selectedClosing.loading ? (
+            <p role="status">선택한 회차를 확인하고 있어요.</p>
+          ) : (
+            <p role="status">
+              현재 목록에서 선택한 회차를 확인할 수 없어요.{" "}
+              <button type="button" className="btn btn-quiet" onClick={selectedClosing.onRetry}>다시 확인</button>
+            </p>
+          )}
+        </section>
+      )}
       {visibleItems.length > 0 ? (
         <details className="nr-operation-breakdown">
           <summary>회차별 마감 사유 보기</summary>
           <div className="admin-club-operations__closing-risk-list">
             {visibleItems.map((item) => (
               <ClosingRiskRow canOpenHost={canOpenHost}
+                mailClub={canInspectMail ? snapshot.club.clubId : undefined}
                 key={item.sessionId}
                 item={item}
                 showUnavailableTracking={!closingRisks?.trackingUnavailable}
@@ -237,16 +283,19 @@ function ClosingRiskPanel({ snapshot, canOpenHost }: { snapshot: AdminClubOperat
 }
 
 function ClosingRiskRow({
+  mailClub,
   canOpenHost,
   item,
   variant = "active",
   showUnavailableTracking = true,
 }: {
   canOpenHost: boolean;
+  mailClub?: string;
   item: AdminClubClosingRiskItem;
   variant?: "active" | "resolved";
   showUnavailableTracking?: boolean;
 }) {
+  const notice = variant === "active" ? closingNotice(item, mailClub ?? "", Boolean(mailClub)) : undefined;
   const ageLabel = variant === "active" ? closingRiskAgeLabel(item) : null;
   const occurrenceLabel = closingRiskOccurrenceLabel(item);
   const trackingLabel = closingRiskTrackingLabel(item);
@@ -264,12 +313,17 @@ function ClosingRiskRow({
         </strong>
         <span>{resolvedAtLabel ?? item.meetingDate}</span>
       </div>
-      <span className="admin-club-operations__closing-risk-badge" data-state={closingRiskSafeStateCode(item.overallState)}>
-        {closingRiskStateLabel(item.overallState)}
+      <span className="admin-club-operations__closing-risk-badge" data-state={notice ? "NOTICE" : closingRiskSafeStateCode(item.overallState)}>
+        {notice?.step ?? closingRiskStateLabel(item.overallState)}
       </span>
       <span className="admin-club-operations__closing-risk-blocker">
-        {closingRiskBlockerLabel(item.primaryBlocker)}
+        {notice?.label ?? closingRiskBlockerLabel(item.primaryBlocker)}
       </span>
+      {notice && <div className="nr-club-notice">
+        <p>{notice.advice}</p>
+        {notice.evidence && <small className="nr-notice-data">{notice.evidence}</small>}
+        {notice.href && <Link className="btn btn-ghost btn-sm" to={notice.href}>{notice.action}</Link>}
+      </div>}
       {ageLabel ? <span className="admin-club-operations__closing-risk-age">{ageLabel}</span> : null}
       {firstDetectedLabel ? (
         <span className="admin-club-operations__closing-risk-date">{firstDetectedLabel}</span>
