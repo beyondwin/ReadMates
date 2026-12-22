@@ -37,26 +37,56 @@ class JdbcAdminOperationCaseCountsTest(
         assertThat(counts.snoozed).isEqualTo(1)
     }
 
+    @Test
+    fun `unassigned count excludes resolved cases and cases held by any admin`() {
+        insertCase("00000000-0000-0000-0000-00000000c021", "unassigned-open", "OPEN")
+        insertCase("00000000-0000-0000-0000-00000000c022", "unassigned-snoozed", "SNOOZED")
+        insertCase("00000000-0000-0000-0000-00000000c023", "unassigned-resolved", "RESOLVED")
+        insertCase("00000000-0000-0000-0000-00000000c024", "held-by-me", "ACKNOWLEDGED", OWNER_USER_ID)
+        insertCase("00000000-0000-0000-0000-00000000c025", "held-by-other", "ACKNOWLEDGED", OPERATOR_USER_ID)
+
+        val counts = adapter.counts(UUID.fromString(OWNER_USER_ID))
+
+        assertThat(counts.open).isEqualTo(4)
+        assertThat(counts.unassigned).isEqualTo(2)
+        assertThat(counts.assignedToMe).isEqualTo(1)
+    }
+
+    @Test
+    fun `counts are zero without any case`() {
+        val counts = adapter.counts(UUID.fromString(OWNER_USER_ID))
+
+        assertThat(counts.open).isZero()
+        assertThat(counts.unassigned).isZero()
+    }
+
     private fun insertCase(
         id: String,
         sourceKey: String,
         state: String,
+        assigneeAdminId: String? = null,
     ) {
         jdbcTemplate.update(
             """
             insert into admin_operation_cases (
-              id, source_type, source_key, state, severity, safe_summary_code,
+              id, source_type, source_key, state, severity, safe_summary_code, assignee_admin_id,
               first_observed_at, last_observed_at, snoozed_until, resolved_at, impact_count, detail_href
             )
-            values (?, 'NOTIFICATION', ?, ?, 'WARNING', 'NOTIFICATION_DELIVERY_BACKLOG',
+            values (?, 'NOTIFICATION', ?, ?, 'WARNING', 'NOTIFICATION_DELIVERY_BACKLOG', ?,
                     '2026-08-04 05:00:00.000000', '2026-08-04 05:00:00.000000', ?, ?, 1,
                     '/admin/notifications')
             """.trimIndent(),
             id,
             sourceKey,
             state,
+            assigneeAdminId,
             if (state == "SNOOZED") "2026-08-04 06:00:00.000000" else null,
             if (state == "RESOLVED") "2026-08-04 06:00:00.000000" else null,
         )
+    }
+
+    private companion object {
+        const val OWNER_USER_ID = "00000000-0000-0000-0000-000000000901"
+        const val OPERATOR_USER_ID = "00000000-0000-0000-0000-000000000902"
     }
 }

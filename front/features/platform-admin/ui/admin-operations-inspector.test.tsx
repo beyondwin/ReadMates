@@ -144,6 +144,52 @@ it("names the target and states only whether the case is assigned to the viewer"
   expect(screen.getByRole("link", { name: "클럽명 확인 필요" })).toHaveAttribute("href", "/admin/clubs/club-1");
 });
 
+describe("assignment and next role", () => {
+  const show = (overrides: Partial<AdminOperationCaseView>) => render(
+    <MemoryRouter>
+      <AdminOperationsInspector selectedCase={{ ...selectedCase, ...overrides }} history={[]} lifecycleControls={null} />
+    </MemoryRouter>,
+  );
+  const notice = (step: string) => ({
+    closingLabel: "기록 공지 전",
+    closingNotice: { step, label: "기록 공지 전", advice: "호스트가 공지할 차례예요.", evidence: "" },
+  });
+
+  it.each([
+    ["UNASSIGNED", false, "미배정"],
+    ["ME", true, "내 담당"],
+    ["OTHER", false, "다른 관리자 담당"],
+  ] as const)("names the %s assignment", (assignment, assignedToMe, label) => {
+    show({ assignment, assignedToMe });
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.queryByText("내 담당 아님")).toBeNull();
+  });
+
+  it.each(["UNASSIGNED", "OTHER"] as const)("does not present %s as open work after resolution", (assignment) => {
+    show({ assignment, state: "RESOLVED", stateLabel: "해결됨" });
+    expect(screen.queryByText(/미배정|관리자 담당|내 담당/)).toBeNull();
+  });
+
+  it("keeps the host step apart from the administrator who holds the case", () => {
+    show({ sourceType: "CLOSING_RISK", assignment: "OTHER", ...notice("호스트 확인") });
+    expect(screen.getByText("호스트 확인")).toBeVisible();
+    expect(screen.getByText("다른 관리자 담당")).toBeVisible();
+    expect(screen.queryByText(/심각도/)).toBeNull();
+  });
+
+  it("does not hide an urgent signal behind the closing step", () => {
+    show({ sourceType: "CLOSING_RISK", severity: "CRITICAL", severityLabel: "긴급", ...notice("처리 대기") });
+    expect(screen.getByText("처리 대기")).toBeVisible();
+    expect(screen.getByText("심각도 · 긴급")).toBeVisible();
+  });
+
+  it("shows the same host step as the list when only the blocker is known", () => {
+    show({ sourceType: "CLOSING_RISK", closingLabel: "모임 종료 필요" });
+    expect(screen.getByText("호스트 확인")).toBeVisible();
+    expect(screen.getByText("심각도 · 경고")).toBeVisible();
+  });
+});
+
 it.each([
   ["OPERATOR_RESOLVED", "운영자가 해결로 표시"],
   ["SIGNAL_CLEARED", "문제 신호 사라짐"],

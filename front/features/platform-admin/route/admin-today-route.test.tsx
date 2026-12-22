@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
@@ -936,6 +936,190 @@ it("keeps the quick filters usable without a count when nothing is collected", a
   }
   expect(operationsApi.fetchList).toHaveBeenLastCalledWith({
     states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"], severities: ["CRITICAL"],
+  });
+});
+
+describe("unassigned platform work", () => {
+  const states = ["OPEN", "ACKNOWLEDGED", "SNOOZED"];
+  const assignedResult = "확인했습니다. ‘내 담당’ 목록에서 이어서 처리하세요.";
+  const generalResult = "확인했습니다. 원인을 처리한 뒤 해결 여부를 확인하세요.";
+  const unassigned =operationCase({ assignedToMe: false, assignment: "UNASSIGNED" });
+  const counted = (items = [unassigned], count = 2): AdminOperationCasesResponse => {
+    const response = listResponse(items);
+    return { ...response, counts: { ...response.counts, unassigned: count } };
+  };
+  const search = () => Object.fromEntries(
+    new URLSearchParams(screen.getByLabelText("current location").textContent?.split("?")[1] ?? ""),
+  );
+
+  it("replaces the other conditions, cursor and selection with every unassigned unresolved case", async () => {
+    operationsApi.fetchList.mockResolvedValue(counted());
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(unassigned));
+    renderRoute(freshClient(), "/admin/today?case=case-notification&severity=warning&source=notification&assignee=me&cursor=next");
+    await userEvent.click(await screen.findByRole("button", { name: "미배정 2건" }));
+
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenLastCalledWith({ states, assignee: "UNASSIGNED" }));
+    expect(search()).toEqual({ state: "open,acknowledged,snoozed", assignee: "unassigned" });
+    expect(await screen.findByRole("button", { name: "미배정 2건" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+  });
+
+  it("combines with the other filters and can be cleared on its own", async () => {
+    operationsApi.fetchList.mockResolvedValue(counted());
+    renderRoute(freshClient(), "/admin/today?severity=warning&assignee=me");
+    expect(await screen.findByRole("checkbox", { name: "내 담당만" })).toBeChecked();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "미배정만" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "미배정만" })).toBeChecked());
+    expect(screen.getByRole("checkbox", { name: "내 담당만" })).not.toBeChecked();
+    expect(operationsApi.fetchList).toHaveBeenLastCalledWith({ states, severities: ["WARNING"], assignee: "UNASSIGNED" });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "미배정만" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "미배정만" })).not.toBeChecked());
+    expect(operationsApi.fetchList).toHaveBeenLastCalledWith({ states, severities: ["WARNING"] });
+    expect(search()).toEqual({ state: "open,acknowledged,snoozed", severity: "warning" });
+  });
+
+  it.each([
+    ["with the new field", { assignment: "ME" as const }],
+    ["without the new field", { assignment: undefined }],
+  ])("keeps the same detail open after an acknowledged case leaves the list %s", async (_name, assignment) => {
+    operationsApi.fetchList.mockResolvedValue(counted());
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(unassigned));
+    renderRoute(
+      freshClient(),
+      "/admin/today?case=case-notification&state=open,acknowledged,snoozed&assignee=unassigned",
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+
+    const acknowledged = operationCase({
+      ...assignment, state: "ACKNOWLEDGED", assignedToMe: true, version: 4, allowedActions: ["SNOOZE", "RESOLVE"],
+    });
+    operationsApi.acknowledge.mockResolvedValue({ schema: "admin.operation_cases.v1", ...acknowledged });
+    operationsApi.fetchList.mockResolvedValue(counted([], 1));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(acknowledged));
+    await userEvent.click(screen.getByRole("button", { name: "확인 처리" }));
+
+    expect(operationsApi.acknowledge).toHaveBeenCalledExactlyOnceWith("case-notification", 3);
+    expect(await screen.findByText("현재 상태 · 확인됨")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: "보류 기간" })).toBeEnabled());
+    // One sentence gives both the result and the new place of the case.
+    expect(screen.getAllByText(assignedResult)).toHaveLength(1);
+    expect(screen.getByText(assignedResult).closest("[role=status]")).not.toBeNull();
+    expect(screen.queryByText(generalResult)).toBeNull();
+    expect(screen.queryByText(/현재 목록에 없는 업무/)).toBeNull();
+    expect(screen.queryByText(/확인 처리하면 내 담당이 됩니다/)).toBeNull();
+    expect(screen.getByRole("button", { name: "미배정 1건" })).toHaveAttribute("aria-pressed", "true");
+    expect(search()).toMatchObject({ case: "case-notification", assignee: "unassigned" });
+    // The operator's own assignment explains the drop, so the detail is not read a third time.
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole("button", { name: "상세 닫기" }));
+    expect(search()).toEqual({ state: "open,acknowledged,snoozed", assignee: "unassigned" });
+  });
+
+  it("reports the new assignment once while the case stays in the list", async () => {
+    operationsApi.fetchList.mockResolvedValue(counted());
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(unassigned));
+    renderRoute(freshClient(), "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "확인 처리" })).toHaveAccessibleDescription("확인 처리하면 내 담당이 됩니다.");
+
+    const mine = operationCase({ assignment: "ME", state: "ACKNOWLEDGED", version: 4, allowedActions: ["SNOOZE", "RESOLVE"] });
+    operationsApi.acknowledge.mockResolvedValue({ schema: "admin.operation_cases.v1", ...mine });
+    operationsApi.fetchList.mockResolvedValue(counted([mine], 1));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(mine));
+    await userEvent.click(screen.getByRole("button", { name: "확인 처리" }));
+
+    expect(await screen.findAllByText(assignedResult)).toHaveLength(1);
+    expect(screen.queryByText(generalResult)).toBeNull();
+  });
+
+  it.each([
+    ["another administrator already holds the case", { assignment: "OTHER" as const, assignedToMe: false }, { assignment: "OTHER" as const, assignedToMe: false }],
+    ["the operator already holds the case", { assignment: "ME" as const, assignedToMe: true }, { assignment: "ME" as const, assignedToMe: true }],
+    ["the earlier assignment is unknown", { assignment: undefined, assignedToMe: false }, { assignment: undefined, assignedToMe: true }],
+    ["the response does not confirm the assignment", { assignment: "UNASSIGNED" as const, assignedToMe: false }, { assignment: "OTHER" as const, assignedToMe: false }],
+  ])("does not claim a new assignment when %s", async (_name, before, after) => {
+    const open = operationCase(before);
+    operationsApi.fetchList.mockResolvedValue(listResponse([open]));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(open));
+    renderRoute(freshClient(), "/admin/today?case=case-notification");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.queryAllByText(/확인 처리하면 내 담당이 됩니다/)).toHaveLength(before.assignment === "UNASSIGNED" ? 1 : 0);
+
+    const acknowledged = operationCase({ ...after, state: "ACKNOWLEDGED", version: 4, allowedActions: ["SNOOZE", "RESOLVE"] });
+    operationsApi.acknowledge.mockResolvedValue({ schema: "admin.operation_cases.v1", ...acknowledged });
+    operationsApi.fetchList.mockResolvedValue(listResponse([acknowledged]));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(acknowledged));
+    await userEvent.click(screen.getByRole("button", { name: "확인 처리" }));
+
+    expect(await screen.findByText(generalResult)).toBeVisible();
+    expect(screen.queryByText(assignedResult)).toBeNull();
+  });
+
+  it("keeps the next step of the remaining row while a dropped case is open", async () => {
+    const remaining = operationCase({ id: "case-other", assignedToMe: false, assignment: "UNASSIGNED" });
+    operationsApi.fetchList.mockResolvedValue(counted([remaining], 1));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse());
+    renderRoute(freshClient(), "/admin/today?case=case-notification&assignee=unassigned");
+    await screen.findByRole("region", { name: "처리할 일 상세" });
+    expect(screen.getByRole("button", { name: /알림 전달 실패/ }))
+      .toHaveTextContent("알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.");
+  });
+
+  it("offers a reset when an older server starts to reject the open filter", async () => {
+    operationsApi.fetchList.mockResolvedValue(counted());
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(unassigned));
+    const client = freshClient();
+    renderRoute(client, "/admin/today?state=open,acknowledged,snoozed&assignee=unassigned");
+    await screen.findByRole("region", { name: "처리할 일 목록" });
+
+    operationsApi.fetchList.mockImplementation(async (filter: { assignee?: string }) => {
+      if (filter.assignee === "UNASSIGNED") throw Object.assign(new Error(), { status: 400 });
+      return listResponse();
+    });
+    await act(() => client.refetchQueries({ queryKey: adminOperationsKeys.lists() }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("목록을 갱신하지 못했습니다");
+    expect(screen.queryByRole("button", { name: "목록 다시 확인" })).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "조건 초기화" }));
+    await waitFor(() => expect(operationsApi.fetchList).toHaveBeenLastCalledWith({ states }));
+    expect(await screen.findByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(search()).toEqual({});
+  });
+
+  it("does not offer the filter when the server has no count for it", async () => {
+    renderRoute(freshClient(), "/admin/today?severity=warning");
+    expect(await screen.findByRole("button", { name: "내 담당 1건" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /미배정/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "미배정만" })).toBeNull();
+  });
+
+  it("recovers from a saved filter that the server rejects", async () => {
+    operationsApi.fetchList.mockImplementation(async (filter: { assignee?: string }) => {
+      if (filter.assignee === "UNASSIGNED") throw Object.assign(new Error(), { status: 400 });
+      return listResponse();
+    });
+    renderRoute(freshClient(), "/admin/today?assignee=unassigned");
+    expect(await screen.findByRole("alert")).toHaveTextContent("이 조건으로는 처리할 일을 조회할 수 없습니다.");
+    await userEvent.click(screen.getByRole("button", { name: "조건 초기화" }));
+    expect(await screen.findByRole("region", { name: "처리할 일 목록" })).toBeVisible();
+    expect(search()).toEqual({});
+  });
+
+  it("keeps the filter usable without a number when nothing is collected", async () => {
+    operationsApi.fetchList.mockResolvedValue({
+      ...listResponse([]),
+      counts: { open: 0, critical: 0, assignedToMe: 0, snoozed: 0, unassigned: 0 },
+      sources: [{ ...operationCase().source, status: "UNAVAILABLE", authoritative: false }],
+    });
+    renderRoute(freshClient());
+    await userEvent.click(await screen.findByRole("button", { name: "미배정" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "미배정" })).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByText("정보를 수집하지 못해 처리할 일이 있는지 알 수 없습니다.")).toBeVisible();
   });
 });
 

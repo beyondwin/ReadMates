@@ -31,6 +31,9 @@ internal class AdminOperationCaseJdbcReader(
             predicates += "assignee_admin_id = ?"
             arguments += adminId.dbString()
         }
+        if (filter.assignee == AdminOperationAssigneeFilter.UNASSIGNED) {
+            predicates += "assignee_admin_id is null"
+        }
         AdminOperationCaseJdbcCursor.appendContinuation(page.cursor, predicates, arguments)
         val where = predicates.takeIf { it.isNotEmpty() }?.joinToString(" and ", prefix = "where ").orEmpty()
         val limit = page.limit.coerceAtLeast(1)
@@ -66,7 +69,8 @@ internal class AdminOperationCaseJdbcReader(
                   sum(case when state <> 'RESOLVED' then 1 else 0 end) as open_count,
                   sum(case when state <> 'RESOLVED' and severity = 'CRITICAL' then 1 else 0 end) as critical_count,
                   sum(case when state <> 'RESOLVED' and assignee_admin_id = ? then 1 else 0 end) as assigned_count,
-                  sum(case when state = 'SNOOZED' then 1 else 0 end) as snoozed_count
+                  sum(case when state = 'SNOOZED' then 1 else 0 end) as snoozed_count,
+                  sum(case when state <> 'RESOLVED' and assignee_admin_id is null then 1 else 0 end) as unassigned_count
                 from admin_operation_cases
                 """.trimIndent(),
                 { rs, _ ->
@@ -75,6 +79,7 @@ internal class AdminOperationCaseJdbcReader(
                         critical = rs.getLong("critical_count"),
                         assignedToMe = rs.getLong("assigned_count"),
                         snoozed = rs.getLong("snoozed_count"),
+                        unassigned = rs.getLong("unassigned_count"),
                     )
                 },
                 adminId.dbString(),

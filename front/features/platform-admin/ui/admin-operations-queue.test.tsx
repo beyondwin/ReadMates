@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AdminOperationCaseView } from "@/features/platform-admin/model/platform-admin-operations-model";
+import { AdminClubNames } from "./admin-club-names";
 import { AdminOperationsQueue } from "./admin-operations-queue";
 
 function queueItem(overrides: Partial<AdminOperationCaseView> = {}): AdminOperationCaseView {
@@ -182,6 +183,12 @@ describe("a single unresolved case", () => {
     expect(row.textContent?.match(/모임 기록 작성 필요/g)).toHaveLength(1);
   });
 
+  it("keeps the next step while the open detail belongs to a case outside the list", () => {
+    render(<AdminOperationsQueue items={[closing]} selectedCaseId="dropped" detailOpen onSelectCase={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /7회 · 페인트/, pressed: false }))
+      .toHaveTextContent("클럽 운영 현황에서 회차를 확인하세요.");
+  });
+
   it.each([
     ["the detail is open", { selectedCaseId: closing.id, detailOpen: true }, [closing]],
     ["more pages exist", { hasNextPage: true }, [closing]],
@@ -190,6 +197,100 @@ describe("a single unresolved case", () => {
   ])("does not repeat the detail text when %s", (_, props, items) => {
     render(<AdminOperationsQueue items={items} selectedCaseId={null} onSelectCase={vi.fn()} {...props} />);
     expect(screen.queryByText(/클럽 운영 현황에서 회차를/)).toBeNull();
+  });
+});
+
+describe("who holds a case", () => {
+  const row = () => screen.getByRole("button", { name: /알림 전달 실패/ });
+  const show = (overrides: Partial<AdminOperationCaseView>) =>
+    render(<AdminOperationsQueue items={[queueItem(overrides)]} selectedCaseId={null} onSelectCase={vi.fn()} />);
+
+  it.each([
+    ["UNASSIGNED", false, "미배정"],
+    ["ME", true, "내 담당"],
+    ["OTHER", false, "다른 관리자 담당"],
+  ] as const)("names the %s assignment of an unresolved case", (assignment, assignedToMe, label) => {
+    show({ assignment, assignedToMe });
+    expect(within(row()).getByText(label)).toBeVisible();
+    expect(row()).toHaveTextContent("경고 · 미확인");
+  });
+
+  it("does not call a case unassigned when the server omits the assignment", () => {
+    const { unmount } = show({ assignedToMe: false });
+    expect(row()).not.toHaveTextContent(/미배정|담당/);
+    unmount();
+    show({ assignedToMe: true });
+    expect(within(row()).getByText("내 담당")).toBeVisible();
+  });
+
+  it.each(["UNASSIGNED", "ME", "OTHER"] as const)("leaves %s out of a resolved row", (assignment) => {
+    show({ assignment, assignedToMe: assignment === "ME", state: "RESOLVED", stateLabel: "해결됨" });
+    expect(row()).not.toHaveTextContent(/미배정|담당/);
+  });
+});
+
+describe("several closing cases", () => {
+  const advice = "호스트가 출석 명단과 수신 대상을 확인한 뒤 기록을 공지할 차례예요.";
+  const closing = (id: string, title: string, overrides: Partial<AdminOperationCaseView>) => queueItem({
+    id, sourceType: "CLOSING_RISK", clubId: "club-" + id, summary: { title, description: "상세 설명" }, ...overrides,
+  });
+  const notice = (step: string, label: string, text: string) => ({
+    closingLabel: label, closingNotice: { step, label, advice: text, evidence: "" },
+  });
+  const host = closing("host", "7회 · 페인트", {
+    assignment: "UNASSIGNED", severity: "CRITICAL", severityLabel: "긴급", ...notice("호스트 확인", "기록 공지 전", advice),
+  });
+  const waiting = closing("waiting", "7회 · 모모", notice("처리 대기", "메일 처리 중", "메일 처리 결과를 기다리고 있어요."));
+  const check = closing("check", "3회 · 아몬드", notice("점검 필요", "메일 중단 2건", "오류를 확인하세요."));
+  const record = closing("record", "4회 · 소년이 온다", { closingLabel: "모임 기록 작성 필요" });
+  const unknown = closing("unknown", "5회 · 데미안", { closingLabel: "멤버 알림 확인" });
+  const names = new Map([["club-host", "화요일 독서회"], ["club-waiting", "골목 독서회"]]);
+  const show = (props: Partial<Parameters<typeof AdminOperationsQueue>[0]> = {}) => render(
+    <AdminClubNames.Provider value={names}>
+      <AdminOperationsQueue items={[host, waiting, check]} selectedCaseId={null} onSelectCase={vi.fn()} {...props} />
+    </AdminClubNames.Provider>,
+  );
+  const row = (name: RegExp) => screen.getByRole("button", { name });
+
+  it("sets apart the book, club, blocker, and next role of each row", () => {
+    show();
+    expect(row(/7회 · 페인트/)).toHaveTextContent("화요일 독서회");
+    expect(row(/7회 · 페인트/)).toHaveTextContent("호스트 확인 기록 공지 전");
+    expect(row(/7회 · 페인트/)).toHaveTextContent(advice);
+    expect(row(/7회 · 모모/)).toHaveTextContent("골목 독서회");
+    expect(row(/7회 · 모모/)).toHaveTextContent("처리 대기 메일 처리 중");
+    expect(row(/3회 · 아몬드/)).toHaveTextContent("점검 필요 메일 중단 2건");
+    for (const other of [row(/7회 · 모모/), row(/3회 · 아몬드/)]) expect(other).not.toHaveTextContent("호스트");
+  });
+
+  it("keeps the urgent signal, the assignment, and the host step together", () => {
+    show();
+    expect(row(/7회 · 페인트/)).toHaveTextContent("긴급 · 미확인");
+    expect(within(row(/7회 · 페인트/)).getByText("미배정")).toBeVisible();
+    expect(within(row(/7회 · 페인트/)).getAllByText("호스트 확인")).toHaveLength(1);
+  });
+
+  it("names the host only for blockers that the host can clear", () => {
+    show({ items: [record, unknown] });
+    expect(row(/4회 · 소년이 온다/)).toHaveTextContent("호스트 확인 모임 기록 작성 필요");
+    expect(row(/5회 · 데미안/)).toHaveTextContent("멤버 알림 확인");
+    expect(row(/5회 · 데미안/)).not.toHaveTextContent("호스트");
+  });
+
+  it("leaves the host step to the open detail and keeps it on the other rows", () => {
+    const second = { ...host, id: "second", summary: { ...host.summary, title: "8회 · 파친코" } };
+    show({ items: [host, second], selectedCaseId: host.id, detailOpen: true });
+    expect(row(/7회 · 페인트/)).not.toHaveTextContent(advice);
+    expect(row(/8회 · 파친코/)).toHaveTextContent(advice);
+  });
+
+  it("opens a row from the keyboard", async () => {
+    const onSelectCase = vi.fn();
+    show({ onSelectCase });
+    await userEvent.tab();
+    expect(row(/7회 · 페인트/)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelectCase).toHaveBeenCalledWith("host");
   });
 });
 

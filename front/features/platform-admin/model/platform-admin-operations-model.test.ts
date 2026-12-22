@@ -10,6 +10,7 @@ import {
   closingCaseLabels,
   episodeElapsed,
   hasSourceIssue,
+  operationsScopeFilter,
   parseAdminOperationsSearch,
   queueCoverage,
   serializeAdminOperationsSearch,
@@ -336,6 +337,48 @@ it("does not present an uncollected total as a confirmed zero", () => {
   const stored = view([failed], { open: 3, critical: 1, assignedToMe: 0, snoozed: 1 });
   expect(stored.countsUnknown).toBe(false);
   expect(stored.mobileSummary.label).toBe("미해결 3건 · 긴급 1건 · 내 담당 0건 · 보류 1건");
+});
+
+describe("platform case assignment", () => {
+  const counts = { open: 3, critical: 1, assignedToMe: 1, snoozed: 0 };
+  const failed = { ...operationCase().source, status: "UNAVAILABLE" as const, authoritative: false };
+
+  it("reads and writes the unassigned filter within unresolved work", () => {
+    const filter = operationsScopeFilter("unassigned");
+    expect(filter).toEqual({ states: ["OPEN", "ACKNOWLEDGED", "SNOOZED"], assignee: "UNASSIGNED" });
+    const params = serializeAdminOperationsSearch({ caseId: null, filter });
+    expect(params.get("assignee")).toBe("unassigned");
+    expect(parseAdminOperationsSearch(params)).toEqual({ caseId: null, filter });
+  });
+
+  it("separates a confirmed zero, an unknown count and a server without the count", () => {
+    const summary = (overrides: Partial<AdminOperationCasesResponse>) =>
+      buildAdminOperationsView(response(overrides), null).mobileSummary;
+
+    const counted = summary({ counts: { ...counts, unassigned: 2 } });
+    expect(counted.unassigned).toBe("미배정 2건");
+    expect(counted.label).toBe("미해결 3건 · 긴급 1건 · 미배정 2건 · 내 담당 1건 · 보류 0건");
+    expect(summary({ counts: { ...counts, unassigned: 0 } }).unassigned).toBe("미배정 0건");
+    expect(summary({ counts: { ...counts, unassigned: 2 }, sources: [failed] }).unassigned).toBe("미배정 2건");
+
+    const zero = { open: 0, critical: 0, assignedToMe: 0, snoozed: 0, unassigned: 0 };
+    expect(summary({ counts: zero, sources: [failed], items: [] }).unassigned).toBe("미배정");
+
+    for (const unassigned of [undefined, null, -1, 1.5, "2"]) {
+      const unsupported = summary({ counts: { ...counts, unassigned: unassigned as never } });
+      expect(unsupported.unassigned).toBeUndefined();
+      expect(unsupported.label).not.toContain("미배정");
+    }
+  });
+
+  it("passes on a known assignment and never guesses a missing or unknown one", () => {
+    const assignment = (overrides: Partial<AdminOperationCase>) =>
+      buildAdminOperationsView(response({ items: [operationCase(overrides)] }), null).items[0].assignment;
+    for (const value of ["ME", "OTHER", "UNASSIGNED"] as const) expect(assignment({ assignment: value })).toBe(value);
+    expect(assignment({ assignedToMe: false })).toBeUndefined();
+    expect(assignment({ assignedToMe: true })).toBeUndefined();
+    expect(assignment({ assignment: "TEAM" as never })).toBeUndefined();
+  });
 });
 
 it("points a delivery failure to a club only when the case belongs to one", () => {

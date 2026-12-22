@@ -145,6 +145,12 @@ describe("platform admin operations queries", () => {
     ]);
   });
 
+  it("caches every assignee filter separately", () => {
+    const keys = ([undefined, "ME", "UNASSIGNED"] as const)
+      .map((assignee) => JSON.stringify(adminOperationsKeys.pages({ states: ["OPEN"], assignee })));
+    expect(new Set(keys).size).toBe(3);
+  });
+
   it("binds list and detail query functions to their normalized keys", async () => {
     vi.mocked(fetchAdminOperationCases).mockResolvedValue(listResponse);
     vi.mocked(fetchAdminOperationCase).mockResolvedValue(detailResponse);

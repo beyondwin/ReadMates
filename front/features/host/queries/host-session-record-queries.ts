@@ -95,8 +95,9 @@ function updateEditorDraft(
   draft: HostSessionRecordDraft | null,
   preserveExistingStaleness = false,
 ) {
+  const queryKey = hostSessionRecordKeys.editor(sessionId, context);
   client.setQueryData<HostSessionRecordEditor>(
-    hostSessionRecordKeys.editor(sessionId, context),
+    queryKey,
     (editor) => {
       if (!editor) {
         return editor;
@@ -115,6 +116,11 @@ function updateEditorDraft(
       };
     },
   );
+  // A read that started before this write can still return the previous draft. Restart it,
+  // including a route loader's read, so the older response cannot replace the saved draft.
+  if (client.isFetching({ queryKey, exact: true }) > 0) {
+    void client.invalidateQueries({ queryKey, exact: true, refetchType: "all" });
+  }
 }
 
 export function useSaveHostSessionRecordDraftMutation(context?: ReadmatesApiContext) {

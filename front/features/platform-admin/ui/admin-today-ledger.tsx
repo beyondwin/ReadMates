@@ -94,8 +94,9 @@ export function AdminTodayLedger({
               <span>{view.countsUnknown ? "건수 확인 불가" : stale ? "마지막 확인 기준" : degraded ? "확인된 업무 기준" : "전체 업무 기준"}</span>
               {([
                 ["inbox", summary.open], ["critical", summary.critical],
+                ["unassigned", summary.unassigned],
                 ["mine", summary.assignedToMe], ["snoozed", summary.snoozed],
-              ] as const).map(([key, label]) => (
+              ] as const).map(([key, label]) => label && (
                 <button type="button" key={key} aria-pressed={!hasCursor && scope === key}
                   onClick={() => { setFiltersOpen(false); onScopeChange(key); }}>
                   {label}
@@ -184,6 +185,16 @@ export function AdminTodayLedger({
           />
           내 담당만
         </label>
+        {(summary.unassigned || filters.assignee === "unassigned") && (
+          <label className="admin-today-ledger__assignee admin-operation-control--touch">
+            <input
+              type="checkbox"
+              checked={filters.assignee === "unassigned"}
+              onChange={(event) => onFilterChange("assignee", event.target.checked ? "unassigned" : "")}
+            />
+            미배정만
+          </label>
+        )}
         {hasCursor && <span>이어서 보는 중</span>}
         {onClearFilters && (activeCount > 0 || hasCursor) && (
           <button type="button" className="nr-reset-cases" onClick={onClearFilters}>
@@ -292,6 +303,7 @@ function activeScope(filters: AdminTodayFilters): OperationsScope | undefined {
   if (filters.state === "inbox") {
     if (!filters.severity && !filters.assignee) return "inbox";
     if (filters.severity === "critical" && !filters.assignee) return "critical";
+    if (!filters.severity && filters.assignee === "unassigned") return "unassigned";
     if (!filters.severity && filters.assignee === "me") return "mine";
   }
   if (filters.severity || filters.assignee) return;

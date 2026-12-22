@@ -85,6 +85,8 @@ ReadMates의 주요 기술 의사결정을 기록한다. 새 결정을 내릴 �
 | [0126](0126-delivery-start.md) | 수동 공지의 전달 시작과 재발송 보호 | Accepted | 2026-12-22 | notification, front |
 | [0127](0127-mail-owner-review.md) | 소유자 확인이 필요한 조사 | Accepted | 2026-12-22 | notification, front |
 | [0128](0128-recover-record-delivery.md) | 전달 전 기록 공지의 복구 | Accepted | 2026-12-22 | notification, front |
+| [0129](0129-operation-assignment.md) | 플랫폼 운영 업무의 담당 구분 | Accepted | 2026-12-22 | admin, front |
+| [0130](0130-inbox-confirmation.md) | 모두 읽음 요청의 멤버십 확인 | Accepted | 2026-12-22 | notification, front |
 
 ADR 본문의 경로·명령·검증 결과는 결정 당시 기록입니다. 현재 실행 명령은 [테스트 가이드](../test-guide.md)를 따릅니다. 특히 서버의 기본 `test` task는 비활성화되어 있으므로 `unitTest`, `integrationTest`, `architectureTest` 중 맞는 lane을 선택합니다.
 

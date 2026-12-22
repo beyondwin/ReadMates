@@ -79,6 +79,9 @@ vi.mock("@/features/host/hooks/use-session-record-draft-controller", () => ({
         setExpectedDraftRevision(revision);
       },
       copyInput: vi.fn(),
+      editingLocked: false,
+      runLocked: <T,>(operation: () => Promise<T>) => operation(),
+      requireReload: vi.fn(),
       adoptEditor: (nextEditor: HostSessionRecordEditor) => {
         routeMocks.adoptEditor(nextEditor);
         setExpectedDraftRevision(nextEditor.draft?.draftRevision ?? null);

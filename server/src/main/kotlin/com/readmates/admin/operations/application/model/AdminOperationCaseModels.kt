@@ -39,6 +39,13 @@ enum class AdminOperationAction {
 
 enum class AdminOperationAssigneeFilter {
     ME,
+    UNASSIGNED,
+}
+
+enum class AdminOperationAssignment {
+    UNASSIGNED,
+    ME,
+    OTHER,
 }
 
 data class AdminOperationCaseFilter(
@@ -53,6 +60,7 @@ data class AdminOperationCaseCounts(
     val critical: Long,
     val assignedToMe: Long,
     val snoozed: Long,
+    val unassigned: Long,
 )
 
 data class AdminOperationCase(
@@ -75,7 +83,14 @@ data class AdminOperationCase(
     val outOfScope: Boolean = false,
     val clubSuspendedAtExclusion: Boolean = false,
     val closingSessionNumber: Int? = null,
-)
+) {
+    fun assignmentFor(adminId: UUID): AdminOperationAssignment =
+        when (assigneeAdminId) {
+            null -> AdminOperationAssignment.UNASSIGNED
+            adminId -> AdminOperationAssignment.ME
+            else -> AdminOperationAssignment.OTHER
+        }
+}
 
 data class AdminOperationCaseEvent(
     val id: UUID,

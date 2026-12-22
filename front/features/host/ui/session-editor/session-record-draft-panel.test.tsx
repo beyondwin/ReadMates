@@ -472,6 +472,49 @@ describe("SessionRecordDraftPanelBody", () => {
     expect(result.current.expectedDraftRevision).toBe(8);
   });
 
+  it("resumes a pending autosave when reloading the latest draft fails", async () => {
+    vi.useFakeTimers();
+    const pendingSnapshot = { ...draftSnapshot, publicationSummary: "저장 대기 중인 입력" };
+    const onSave = vi.fn().mockResolvedValue(editor(pendingSnapshot, 5).draft);
+    const { result } = renderHook(() => useSessionRecordDraftController({
+      editor: editor(),
+      onSave,
+      onReload: vi.fn().mockRejectedValue(new Error("offline")),
+    }));
+
+    act(() => result.current.updateSnapshot(pendingSnapshot));
+    let reloaded: boolean | undefined;
+    await act(async () => {
+      reloaded = await result.current.reloadDraft();
+    });
+    expect(reloaded).toBe(false);
+    expect(result.current.snapshot).toEqual(pendingSnapshot);
+    expect(result.current.saveState).toBe("dirty");
+
+    await act(async () => vi.advanceTimersByTimeAsync(600));
+    expect(onSave).toHaveBeenCalledWith({
+      sessionId: "session-1",
+      request: { expectedDraftRevision: 4, snapshot: pendingSnapshot },
+    });
+    expect(result.current.saveState).toBe("saved");
+  });
+
+  it("does not pair an older snapshot with a committed revision when its reload fails", async () => {
+    const { result } = renderHook(() => useSessionRecordDraftController({
+      editor: editor(),
+      onSave: vi.fn(),
+      onReload: vi.fn().mockRejectedValue(new Error("offline")),
+    }));
+
+    await act(async () => {
+      result.current.adoptDraftRevision(8);
+      await result.current.reloadDraft();
+    });
+
+    expect(result.current.snapshot).toEqual(draftSnapshot);
+    expect(result.current.expectedDraftRevision).toBe(4);
+  });
+
   it("maps validation issues to summary highlights reviews and feedback", () => {
     render(
       <SessionRecordDraftPanelBody
@@ -601,6 +644,41 @@ describe("SessionRecordDraftPanelBody", () => {
     expect(onSnapshotChange).toHaveBeenCalledWith(draftSnapshot);
     expect(onReloadDraft).toHaveBeenCalledTimes(1);
     expect(onCopyInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps fields focusable but not editable while the latest draft is being adopted", async () => {
+    const user = userEvent.setup();
+    const onSnapshotChange = vi.fn();
+    const onReloadDraft = vi.fn();
+    render(
+      <SessionRecordDraftPanelBody
+        snapshot={draftSnapshot}
+        state="CLOSED"
+        saveState="error"
+        editingLocked
+        validationIssues={[]}
+        draftLiveBaseStale={false}
+        onSnapshotChange={onSnapshotChange}
+        onReloadDraft={onReloadDraft}
+        onCopyInput={vi.fn()}
+      />,
+    );
+
+    for (const field of screen.getAllByRole("textbox")) {
+      expect(field).toHaveAttribute("readonly");
+      expect(field).toBeEnabled();
+    }
+    const summary = screen.getByRole("textbox", { name: "공개 요약" });
+    await user.type(summary, "잠긴 입력");
+    expect(summary).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "공개 기록에 게시" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "하이라이트 1 · 회원 1 삭제" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "저장 다시 시도" })).toBeDisabled();
+    const reload = screen.getByRole("button", { name: "최신 초안 불러오기" });
+    await user.click(reload);
+    expect(reload).toHaveFocus();
+    expect(onReloadDraft).not.toHaveBeenCalled();
+    expect(onSnapshotChange).not.toHaveBeenCalled();
   });
 
   it("contains long file names URLs and Markdown inside overflow-safe fields", () => {

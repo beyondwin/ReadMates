@@ -207,6 +207,83 @@ describe("host session record queries", () => {
     });
   });
 
+  it("does not let an editor read started before a save erase the saved draft on return", async () => {
+    let resolveOlderRead: (value: ReturnType<typeof editor>) => void = () => undefined;
+    vi.mocked(fetchHostSessionRecordEditor)
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        resolveOlderRead = resolve;
+      }))
+      .mockResolvedValue({ ...editor(), draft: draft() } as never);
+    vi.mocked(saveHostSessionRecordDraft).mockResolvedValue(draft());
+    const context = { clubSlug: "reading-sai" };
+    const { client, Wrapper } = createWrapper();
+    const key = hostSessionRecordKeys.editor("session-28", context);
+    client.setQueryData(key, editor());
+    const { result } = renderHook(() => useSaveHostSessionRecordDraftMutation(context), { wrapper: Wrapper });
+
+    const opened = client.fetchQuery({
+      ...hostSessionRecordEditorQuery("session-28", context),
+      staleTime: 0,
+    });
+    await waitFor(() => expect(fetchHostSessionRecordEditor).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({
+        sessionId: "session-28",
+        request: { expectedDraftRevision: null, snapshot: draft().snapshot },
+      });
+    });
+    await act(async () => {
+      resolveOlderRead(editor());
+      await opened;
+    });
+
+    await expect(opened).resolves.toMatchObject({ draft: { draftRevision: 3 } });
+    expect(client.getQueryData(key)).toMatchObject({ draft: { draftRevision: 3 } });
+  });
+
+  it("keeps the stale block reported by the read that replaces an older one after a save", async () => {
+    let resolveOlderRead: (value: ReturnType<typeof editor>) => void = () => undefined;
+    vi.mocked(fetchHostSessionRecordEditor)
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        resolveOlderRead = resolve;
+      }))
+      .mockResolvedValue({
+        ...editor(),
+        liveRevision: 3,
+        draft: draft(),
+        draftLiveBaseStale: true,
+        validationSummary: { valid: false, issues: ["LIVE_REVISION_STALE"] },
+      } as never);
+    vi.mocked(saveHostSessionRecordDraft).mockResolvedValue(draft());
+    const context = { clubSlug: "reading-sai" };
+    const { client, Wrapper } = createWrapper();
+    const key = hostSessionRecordKeys.editor("session-28", context);
+    client.setQueryData(key, editor());
+    const { result } = renderHook(() => useSaveHostSessionRecordDraftMutation(context), { wrapper: Wrapper });
+
+    const opened = client.fetchQuery({
+      ...hostSessionRecordEditorQuery("session-28", context),
+      staleTime: 0,
+    });
+    await waitFor(() => expect(fetchHostSessionRecordEditor).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({
+        sessionId: "session-28",
+        request: { expectedDraftRevision: null, snapshot: draft().snapshot },
+      });
+    });
+    await act(async () => {
+      resolveOlderRead(editor());
+      await opened;
+    });
+
+    expect(client.getQueryData(key)).toMatchObject({
+      liveRevision: 3,
+      draftLiveBaseStale: true,
+      validationSummary: { valid: false, issues: ["LIVE_REVISION_STALE"] },
+    });
+  });
+
   it("does not clear metadata staleness when an already-stale draft autosaves", async () => {
     vi.mocked(saveHostSessionRecordDraft).mockResolvedValue({
       ...draft(),

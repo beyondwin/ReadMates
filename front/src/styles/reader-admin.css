@@ -871,6 +871,15 @@
   .nr-admin .nr-work-scopes > span { flex-basis: 100%; }
   .nr-admin .nr-work-scopes button { font-size: 14px; }
 }
+/* Five scopes do not fit one phone row. Older servers still show four. */
+@media (max-width: 480px) {
+  .nr-admin .nr-work-scopes:has(button:nth-of-type(5)) {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-items: start;
+  }
+  .nr-admin .nr-work-scopes:has(button:nth-of-type(5)) > span { grid-column: 1 / -1; }
+}
 .nr-admin .nr-today-overview {
   display: flex;
   flex-wrap: wrap;
@@ -1239,7 +1248,9 @@
   line-height: 1.5;
   color: var(--text-2);
 }
-.nr-admin .nr-owner-label { white-space: nowrap; }
+.nr-admin .admin-operations-queue__severity { text-align: end; }
+.nr-admin .admin-operations-queue__severity .nr-owner-label { display: block; color: var(--text-2); font-size: 13px; font-weight: 650; }
+.nr-admin .nr-case-reason .nr-case-step { margin-inline-end: 4px; color: var(--text); font-weight: 700; white-space: nowrap; }
 .nr-admin .nr-case-reason .nr-case-deadline {
   display: block;
   font-weight: 650;
@@ -1544,7 +1555,7 @@
   }
   .nr-admin .nr-case-columns span:last-child { text-align: end; }
   .nr-admin .admin-today-ledger__columns:has(.admin-operations-queue:only-child) .admin-operations-queue__severity {
-    grid-column: 4;
+    grid-area: 1 / 4 / 3 / 5;
     justify-self: end;
   }
   .nr-admin .admin-operations-queue:only-child .nr-case-observed { grid-area: 1 / 1 / 3 / 2; }

@@ -123,6 +123,64 @@ class PlatformAdminOperationsControllerTest {
     }
 
     @Test
+    fun `every response derives assignment from the stored assignee and the current admin`() {
+        listOf(null to "UNASSIGNED", ADMIN_ID to "ME", OTHER_ADMIN_ID to "OTHER").forEach { (assigneeId, assignment) ->
+            val case = sampleCase().copy(assigneeAdminId = assigneeId)
+            val view = sampleView().copy(case = case)
+            useCases.page = samplePage().copy(cases = CursorPage(items = listOf(view), nextCursor = null))
+            useCases.detail = AdminOperationCaseDetail(case = view, history = emptyList())
+            useCases.mutationResult = case
+            val assignedToMe = assigneeId == ADMIN_ID
+
+            mockMvc.get("/api/admin/operations/cases").andExpect {
+                status { isOk() }
+                jsonPath("$.items[0].assignment") { value(assignment) }
+                jsonPath("$.items[0].assignedToMe") { value(assignedToMe) }
+                jsonPath("$.items[0].assigneeAdminId") { doesNotExist() }
+            }
+            mockMvc.get("/api/admin/operations/cases/$CASE_ID").andExpect {
+                status { isOk() }
+                jsonPath("$.item.assignment") { value(assignment) }
+                jsonPath("$.item.assignedToMe") { value(assignedToMe) }
+                jsonPath("$.item.assigneeAdminId") { doesNotExist() }
+            }
+            mockMvc
+                .post("/api/admin/operations/cases/$CASE_ID/resolve") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"expectedVersion":3}"""
+                }.andExpect {
+                    status { isOk() }
+                    jsonPath("$.assignment") { value(assignment) }
+                    jsonPath("$.assignedToMe") { value(assignedToMe) }
+                    jsonPath("$.assigneeAdminId") { doesNotExist() }
+                }
+        }
+    }
+
+    @Test
+    fun `list accepts the unassigned filter and rejects combined assignees`() {
+        useCases.page = samplePage()
+
+        mockMvc
+            .get("/api/admin/operations/cases?assignee=UNASSIGNED")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.counts.unassigned") { value(1) }
+            }
+        assertThat(useCases.lastFilter)
+            .isEqualTo(AdminOperationCaseFilter(assignee = AdminOperationAssigneeFilter.UNASSIGNED))
+
+        listOf("ME,UNASSIGNED", "OTHER", "unassigned").forEach { assignee ->
+            mockMvc
+                .get("/api/admin/operations/cases?assignee=$assignee")
+                .andExpect {
+                    status { isBadRequest() }
+                    jsonPath("$.code") { value("INVALID_FILTER") }
+                }
+        }
+    }
+
+    @Test
     fun `list rejects malformed cursor with a safe typed error`() {
         mockMvc
             .get("/api/admin/operations/cases?cursor=not-a-canonical-cursor")
@@ -437,7 +495,7 @@ class PlatformAdminOperationsControllerTest {
     private fun samplePage(): AdminOperationCasePage =
         AdminOperationCasePage(
             generatedAt = OffsetDateTime.parse("2026-08-04T00:00:00Z"),
-            counts = AdminOperationCaseCounts(open = 2, critical = 1, assignedToMe = 0, snoozed = 1),
+            counts = AdminOperationCaseCounts(open = 2, critical = 1, assignedToMe = 0, snoozed = 1, unassigned = 1),
             sources = listOf(SOURCE_FRESHNESS),
             cases = CursorPage(items = listOf(sampleView()), nextCursor = "next-safe-cursor"),
         )

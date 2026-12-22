@@ -1,4 +1,5 @@
 import { AdminClubNames } from "./admin-club-names";
+import { CaseNextRole, CaseOwner } from "./admin-operations-queue";
 import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -72,7 +73,10 @@ export function AdminOperationsInspector({
     <section className="admin-operations-inspector" aria-label="처리할 일 상세">
       <header className="admin-operations-inspector__header">
         <div className="admin-operations-inspector__state-line">
-          <span>{selectedCase.closingNotice?.step ?? `심각도 · ${selectedCase.severityLabel}`}</span>
+          <CaseNextRole item={selectedCase} />
+          {(!selectedCase.closingNotice || selectedCase.severity === "CRITICAL") && (
+            <span>심각도 · {selectedCase.severityLabel}</span>
+          )}
           <span>현재 상태 · {selectedCase.stateLabel}</span>
           {selectedCase.reopenCount > 0 ? <span>다시 발생 {selectedCase.reopenCount}회</span> : null}
         </div>
@@ -93,9 +97,8 @@ export function AdminOperationsInspector({
           <dt>{selectedCase.closingNotice ? "업무" : "영향 범위"}</dt>
           <dd>{selectedCase.closingNotice ? "회차 마감" : selectedCase.impactLabel}</dd>
         </div>
-        {/* The response does not say whether someone else owns the case. */}
         {(selectedCase.assignedToMe || selectedCase.state !== "RESOLVED") && (
-          <div><dt>담당</dt><dd>{selectedCase.assignedToMe ? "내 담당" : "내 담당 아님"}</dd></div>
+          <div><dt>운영 담당</dt><dd><CaseOwner item={selectedCase} fallback="내 담당 아님" /></dd></div>
         )}
         {selectedCase.state === "SNOOZED" && selectedCase.snoozedUntil && (
           <div><dt>보류 종료</dt><dd>{formatObservationTime(selectedCase.snoozedUntil)}</dd></div>

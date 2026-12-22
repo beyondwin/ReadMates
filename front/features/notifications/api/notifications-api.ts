@@ -10,6 +10,14 @@ export async function markMemberNotificationRead(id: string, context?: Readmates
   await readmatesFetch<void>(`/api/me/notifications/${encodeURIComponent(id)}/read`, { method: "POST" }, context);
 }
 
-export function markAllMemberNotificationsRead(context?: ReadmatesApiContext): Promise<{ updatedCount: number }> {
-  return readmatesFetch<{ updatedCount: number }>("/api/me/notifications/read-all", { method: "POST" }, context);
+/** The server refuses this unless the session still belongs to the expected membership. */
+export function markAllMemberNotificationsRead(
+  expectedMembershipId: string,
+  context?: ReadmatesApiContext,
+): Promise<{ updatedCount: number }> {
+  return readmatesFetch<{ updatedCount: number }>(
+    "/api/me/notifications/read-all-for-membership",
+    { method: "POST", body: JSON.stringify({ expectedMembershipId }) },
+    context,
+  );
 }

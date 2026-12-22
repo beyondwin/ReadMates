@@ -237,6 +237,18 @@ data class NotificationTestMailAuditResponse(
     val createdAt: String,
 )
 
+// Not a data class, and parsed here rather than by Jackson, so the received value stays out of logs and errors.
+class MarkAllReadForMembershipRequest(
+    val expectedMembershipId: String?,
+) {
+    fun membershipIdOrNull(): UUID? =
+        expectedMembershipId?.let { value ->
+            runCatching { UUID.fromString(value) }
+                .getOrNull()
+                ?.takeIf { it.toString().equals(value, ignoreCase = true) }
+        }
+}
+
 data class NotificationPreferencesRequest(
     val emailEnabled: Boolean,
     val events: Map<NotificationEventType, Boolean>,

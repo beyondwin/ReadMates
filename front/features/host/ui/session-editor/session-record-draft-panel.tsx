@@ -68,7 +68,7 @@ function saveStateMessage(state: DraftSaveState) {
     saving: "저장 중",
     saved: "저장됨",
     error: "저장되지 않은 변경이 있습니다.",
-    stale: "다른 호스트가 먼저 수정했습니다.",
+    stale: "화면의 내용이 최신 초안과 다를 수 있습니다.",
   }[state];
 }
 
@@ -77,6 +77,7 @@ export type SessionRecordDraftPanelBodyProps = {
   meeting?: RecordMeeting;
   state?: SessionState;
   saveState: DraftSaveState;
+  editingLocked?: boolean;
   validationIssues: string[];
   draftLiveBaseStale: boolean;
   onSnapshotChange: (snapshot: SessionRecordDraftSnapshot) => void;
@@ -92,6 +93,7 @@ export function SessionRecordDraftPanelBody({
   meeting,
   state,
   saveState,
+  editingLocked = false,
   validationIssues,
   draftLiveBaseStale,
   onSnapshotChange,
@@ -110,10 +112,24 @@ export function SessionRecordDraftPanelBody({
   const errorDescriptionId = (section: ValidationSection) =>
     isSectionInvalid(section) ? validationErrorId(section) : undefined;
   const exposure = sessionExposureFromCompatibility(state ?? "DRAFT", snapshot.visibility);
+  // Stays focusable while locked, so keyboard focus is kept when a reload fails.
+  const reloadButton = (
+    <button
+      className="btn btn-quiet btn-sm"
+      type="button"
+      aria-disabled={editingLocked || undefined}
+      onClick={() => {
+        if (!editingLocked) void onReloadDraft();
+      }}
+    >
+      최신 초안 불러오기
+    </button>
+  );
   return (
     <div
       role="region"
       aria-label="공통 초안 편집기"
+      aria-busy={editingLocked || undefined}
       className="stack"
       style={{ "--stack": "18px", minWidth: 0 } as CSSProperties}
     >
@@ -134,7 +150,7 @@ export function SessionRecordDraftPanelBody({
               <button
                 className="btn btn-quiet btn-sm"
                 type="button"
-                disabled={rebasePending || saveState !== "saved"}
+                disabled={editingLocked || rebasePending || saveState !== "saved"}
                 onClick={() => void onRebaseDraft()}
               >
                 {rebasePending ? "최신 정보 확인 중…" : "최신 정보 확인 완료"}
@@ -148,13 +164,12 @@ export function SessionRecordDraftPanelBody({
             <button
               className="btn btn-quiet btn-sm"
               type="button"
+              disabled={editingLocked}
               onClick={() => onSnapshotChange(snapshot)}
             >
               저장 다시 시도
             </button>
-            <button className="btn btn-quiet btn-sm" type="button" onClick={() => void onReloadDraft()}>
-              최신 초안 불러오기
-            </button>
+            {reloadButton}
             <button className="btn btn-ghost btn-sm" type="button" onClick={() => void onCopyInput()}>
               내 입력 복사
             </button>
@@ -162,9 +177,7 @@ export function SessionRecordDraftPanelBody({
         ) : null}
         {saveState === "stale" ? (
           <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-            <button className="btn btn-quiet btn-sm" type="button" onClick={() => void onReloadDraft()}>
-              최신 초안 불러오기
-            </button>
+            {reloadButton}
             <button className="btn btn-ghost btn-sm" type="button" onClick={() => void onCopyInput()}>
               내 입력 복사
             </button>
@@ -193,7 +206,7 @@ export function SessionRecordDraftPanelBody({
         state={state ?? "DRAFT"}
         accessScope={exposure.accessScope}
         siteVisibility={exposure.siteVisibility}
-        disabled={saveState === "saving"}
+        disabled={editingLocked || saveState === "saving"}
         onAccessScopeChange={(nextAccessScope) => onSnapshotChange({
           ...snapshot,
           visibility: compatibilityVisibilityForExposure(nextAccessScope, exposure.siteVisibility),
@@ -226,6 +239,7 @@ export function SessionRecordDraftPanelBody({
           aria-invalid={isSectionInvalid("summary") || undefined}
           aria-describedby={errorDescriptionId("summary")}
           rows={6}
+          readOnly={editingLocked}
           value={snapshot.publicationSummary}
           style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
           onChange={(event) => onSnapshotChange({
@@ -252,7 +266,7 @@ export function SessionRecordDraftPanelBody({
           </p>
         ) : null}
         <RecordEntries kind="highlights" entries={snapshot.highlights} attendees={meeting?.attendees ?? []}
-          errorId={errorDescriptionId("highlights")}
+          errorId={errorDescriptionId("highlights")} locked={editingLocked}
           onChange={entries => onSnapshotChange({ ...snapshot, highlights: entries })} />
       </section>
 
@@ -273,7 +287,7 @@ export function SessionRecordDraftPanelBody({
           </p>
         ) : null}
         <RecordEntries kind="oneLineReviews" entries={snapshot.oneLineReviews} attendees={meeting?.attendees ?? []}
-          errorId={errorDescriptionId("reviews")}
+          errorId={errorDescriptionId("reviews")} locked={editingLocked}
           onChange={entries => onSnapshotChange({ ...snapshot, oneLineReviews: entries })} />
       </section>
 
@@ -286,7 +300,7 @@ export function SessionRecordDraftPanelBody({
         <h3 className="h4" style={{ margin: 0 }}>피드백 문서</h3>
         <p className="small">피드백은 공개 사이트에 올라가지 않습니다. 참여자가 여럿이면 ‘### 01.’부터 끝까지 복사해 번호와 내용을 바꾸세요.</p>
         {meeting && !snapshot.feedbackDocument.markdown.trim() && (
-          <button className="btn btn-quiet btn-sm nr-feedback-template" type="button" onClick={() => {
+          <button className="btn btn-quiet btn-sm nr-feedback-template" type="button" disabled={editingLocked} onClick={() => {
             const template = feedbackTemplate(meeting);
             onSnapshotChange({ ...snapshot, feedbackDocument: {
               fileName: snapshot.feedbackDocument.fileName || "feedback.md",
@@ -312,6 +326,7 @@ export function SessionRecordDraftPanelBody({
             aria-label="피드백 파일 이름"
             aria-invalid={isSectionInvalid("feedback") || undefined}
             aria-describedby={errorDescriptionId("feedback")}
+            readOnly={editingLocked}
             value={snapshot.feedbackDocument.fileName}
             style={{ minWidth: 0, maxWidth: "100%" }}
             onChange={(event) => onSnapshotChange({
@@ -327,6 +342,7 @@ export function SessionRecordDraftPanelBody({
             aria-label="피드백 문서 제목"
             aria-invalid={isSectionInvalid("feedback") || undefined}
             aria-describedby={errorDescriptionId("feedback")}
+            readOnly={editingLocked}
             value={snapshot.feedbackDocument.title}
             style={{ minWidth: 0, maxWidth: "100%" }}
             onChange={(event) => onSnapshotChange({
@@ -344,6 +360,7 @@ export function SessionRecordDraftPanelBody({
             aria-invalid={isSectionInvalid("feedback") || undefined}
             aria-describedby={errorDescriptionId("feedback")}
             rows={12}
+            readOnly={editingLocked}
             value={snapshot.feedbackDocument.markdown}
             style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
             onChange={(event) => onSnapshotChange({

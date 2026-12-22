@@ -33,6 +33,10 @@ import {
   type HostSessionEditorLocation,
 } from "@/features/host/model/host-session-editor-navigation";
 import {
+  isNewerRecordVersion,
+  recordDraftVersion,
+} from "@/features/host/model/host-session-record-editor-model";
+import {
   hostNotificationKeys,
 } from "@/features/host/queries/host-notification-queries";
 import {
@@ -423,6 +427,7 @@ export function EditHostSessionRoute({
 
   return (
     <EditHostSessionRecordWorkflow
+      key={`${clubSlug ?? ""}:${sessionId}`}
       session={sessionQuery.data}
       recordEditor={recordEditorQuery.data}
       historyPage={historyQuery.data ?? { items: [], nextCursor: null }}
@@ -434,7 +439,16 @@ export function EditHostSessionRoute({
       notificationDispatches={dispatchesQuery.data?.items ?? []}
       context={context}
       actions={actions}
-      reloadRecordEditor={async () => (await recordEditorQuery.refetch()).data}
+      reloadRecordEditor={async () => {
+        // If this read fails, the next visit must not reuse the older cached editor.
+        await queryClient.invalidateQueries({
+          queryKey: hostSessionRecordKeys.editor(sessionId, context),
+          exact: true,
+          refetchType: "none",
+        });
+        // Without throwOnError a failed refetch resolves with the older cached editor.
+        return (await recordEditorQuery.refetch({ throwOnError: true })).data;
+      }}
       returnTarget={returnTarget}
       clubSlug={clubSlug}
       LinkComponent={LinkComponent}
@@ -503,7 +517,6 @@ export function EditHostSessionRecordWorkflow({
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [applyPreviewRefreshing, setApplyPreviewRefreshing] = useState(false);
   const [rebaseError, setRebaseError] = useState<string | null>(null);
-  const rebasedDraftRevisionRef = useRef<number | null>(null);
   const [confirmationMessage, setConfirmationMessage] = useState<null | {
     kind: "alert" | "status";
     text: string;
@@ -532,14 +545,9 @@ export function EditHostSessionRecordWorkflow({
   });
   useDraftRouteNavigationGuard(controller.shouldBlockNavigation);
 
-  const reloadAuthoritativeDraft = useCallback(async () => {
-    rebasedDraftRevisionRef.current = null;
-    await controller.reloadDraft();
-  }, [controller]);
-
   const onApplyCompleted = useCallback(async () => {
     await Promise.all([
-      reloadAuthoritativeDraft(),
+      controller.reloadDraft(),
       queryClient.invalidateQueries({
         queryKey: hostSessionRecordKeys.historyRoot(recordEditor.sessionId, context),
       }),
@@ -548,14 +556,21 @@ export function EditHostSessionRecordWorkflow({
       }),
     ]);
     navigation.onChange({ section: "overview", source: "manual" });
-  }, [context, navigation, queryClient, recordEditor.sessionId, reloadAuthoritativeDraft]);
+  }, [context, controller, navigation, queryClient, recordEditor.sessionId]);
 
-  const rebaseDraft = useCallback(async () => {
+  const rebaseDraft = useCallback(() => controller.runLocked(async () => {
     if (controller.expectedDraftRevision === null) {
       setRebaseError("먼저 작업 초안을 저장해 주세요.");
       return;
     }
     setRebaseError(null);
+    const readLatest = async () => {
+      try {
+        return await reloadRecordEditor();
+      } catch {
+        return undefined;
+      }
+    };
     try {
       const draft = await rebaseMutation.mutateAsync({
         sessionId: recordEditor.sessionId,
@@ -565,35 +580,29 @@ export function EditHostSessionRecordWorkflow({
           expectedSessionUpdatedAt: recordEditor.liveSessionUpdatedAt,
         },
       });
-      rebasedDraftRevisionRef.current = draft.draftRevision;
-      let previewDraftRevision = draft.draftRevision;
-      try {
-        const latest = await reloadRecordEditor();
-        if (latest) {
-          controller.adoptEditor(latest);
-          const latestDraftRevision = latest.draft?.draftRevision;
-          if (latestDraftRevision !== undefined && latestDraftRevision > draft.draftRevision) {
-            previewDraftRevision = latestDraftRevision;
-            rebasedDraftRevisionRef.current = null;
-          }
-          if (latest.draftLiveBaseStale) {
-            setRebaseError(
-              "재확인 중 모임이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
-            );
-          }
-        }
-      } catch {
-        // Keep the successful rebase response as the revision authority when refresh fails.
+      controller.adoptDraftRevision(draft.draftRevision);
+      const latest = await readLatest();
+      if (latest && (
+        !latest.draft
+        || isNewerRecordVersion(recordDraftVersion(latest.draft), recordDraftVersion(draft))
+      )) {
+        controller.adoptEditor(latest);
+      } else {
+        // The rebase response carries the content of its own revision, so adopt both together
+        // when the refresh fails or returns an older draft.
+        controller.adoptEditor({ ...recordEditor, ...latest, draft, draftLiveBaseStale: false });
       }
-      controller.adoptDraftRevision(previewDraftRevision);
+      if (latest?.draftLiveBaseStale) {
+        setRebaseError(
+          "재확인 중 모임이 다시 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.",
+        );
+      }
     } catch (error) {
-      try {
-        const latest = await reloadRecordEditor();
-        if (latest) {
-          controller.adoptEditor(latest);
-        }
-      } catch {
-        // Keep the current saved draft visible and leave the retry action available.
+      const latest = await readLatest();
+      if (latest) {
+        controller.adoptEditor(latest);
+      } else {
+        controller.requireReload();
       }
       const code = apiErrorCode(error);
       setRebaseError(
@@ -602,11 +611,10 @@ export function EditHostSessionRecordWorkflow({
           : "재확인 결과를 확인하지 못했습니다. 최신 상태를 불러온 뒤 다시 시도해 주세요.",
       );
     }
-  }, [controller, rebaseMutation, recordEditor, reloadRecordEditor]);
+  }), [controller, rebaseMutation, recordEditor, reloadRecordEditor]);
 
-  const requestApplyPreview = useCallback(async () => {
-    const expectedDraftRevision =
-      rebasedDraftRevisionRef.current ?? controller.getExpectedDraftRevision();
+  const requestApplyPreview = useCallback(() => controller.runLocked(async () => {
+    const expectedDraftRevision = controller.getExpectedDraftRevision();
     if (expectedDraftRevision === null) {
       setConfirmationMessage({ kind: "alert", text: "먼저 작업 초안을 저장해 주세요." });
       return null;
@@ -646,7 +654,7 @@ export function EditHostSessionRecordWorkflow({
     } finally {
       setApplyPreviewRefreshing(false);
     }
-  }, [
+  }), [
     controller,
     previewMutation,
     recordEditor.liveRevision,
@@ -666,7 +674,7 @@ export function EditHostSessionRecordWorkflow({
     }
   }, [requestApplyPreview]);
 
-  const confirmApply = useCallback(async () => {
+  const confirmApply = useCallback(() => controller.runLocked(async () => {
     if (!applyPreview || !pendingApply) {
       return;
     }
@@ -697,7 +705,7 @@ export function EditHostSessionRecordWorkflow({
         setConfirmationOpen(false);
         setApplyPreview(null);
         setPendingApply(null);
-        await reloadAuthoritativeDraft();
+        await controller.reloadDraft();
         setConfirmationMessage({
           kind: "alert",
           text: "기록 상태가 변경되었습니다. 최신 초안을 확인한 뒤 새 반영 요청을 만들어 주세요.",
@@ -719,14 +727,14 @@ export function EditHostSessionRecordWorkflow({
         text: "변경사항을 반영하지 못했습니다. 현재 적용본은 바뀌지 않았습니다.",
       });
     }
-  }, [
+  }), [
     applyMutation,
     applyPreview,
     context,
+    controller,
     onApplyCompleted,
     pendingApply,
     queryClient,
-    reloadAuthoritativeDraft,
   ]);
 
   return (
@@ -748,21 +756,39 @@ export function EditHostSessionRecordWorkflow({
           historyNextCursor: effectiveHistory.nextCursor,
           historyLoadingMore,
           snapshot: controller.snapshot,
-          saveState: controller.saveState,
+          // A draft that is still being adopted is not yet the saved draft on screen.
+          saveState: controller.editingLocked && controller.saveState === "saved"
+            ? "saving"
+            : controller.saveState,
+          editingLocked: controller.editingLocked,
           expectedDraftRevision: controller.expectedDraftRevision,
           restoring: restoreMutation.isPending,
           rebasePending: rebaseMutation.isPending,
           rebaseError,
           onSnapshotChange: (nextSnapshot) => {
-            rebasedDraftRevisionRef.current = null;
-            controller.updateSnapshot(nextSnapshot);
+            if (!confirmationOpen) {
+              controller.updateSnapshot(nextSnapshot);
+            }
           },
-          onReloadDraft: reloadAuthoritativeDraft,
+          onReloadDraft: async (options) => {
+            setConfirmationMessage(null);
+            if (await controller.reloadDraft(options) === false) {
+              setConfirmationMessage({
+                kind: "alert",
+                text: "최신 초안을 불러오지 못했습니다. 입력한 내용은 그대로 남아 있습니다.",
+              });
+            }
+          },
           onRebaseDraft: rebaseDraft,
           onDraftCommitted: async ({ draftRevision }) => {
-            rebasedDraftRevisionRef.current = null;
+            setConfirmationMessage(null);
             controller.adoptDraftRevision(draftRevision);
-            await reloadAuthoritativeDraft();
+            if (await controller.reloadDraft({ preserveUnsaved: true }) === false) {
+              setConfirmationMessage({
+                kind: "alert",
+                text: "가져온 초안은 저장했지만 화면에 불러오지 못했습니다. 최신 초안을 불러와 주세요.",
+              });
+            }
             navigation.onChange({ section: "records", source: "manual" });
           },
           onLoadMoreHistory: async (cursor) => {
@@ -792,19 +818,18 @@ export function EditHostSessionRecordWorkflow({
             },
             onConfirm: confirmApply,
           },
-          onRestore: async ({ revisionId, expectedDraftRevision }) => {
+          onRestore: ({ revisionId, expectedDraftRevision }) => controller.runLocked(async () => {
             const draft = await restoreMutation.mutateAsync({
               sessionId: recordEditor.sessionId,
               revisionId,
               request: { expectedDraftRevision },
             });
-            rebasedDraftRevisionRef.current = null;
             controller.adoptEditor({
               ...recordEditor,
               draft,
               draftLiveBaseStale: draft.baseLiveRevision !== recordEditor.liveRevision,
             });
-          },
+          }),
           onRestoreCompleted: () => {
             navigation.onChange({ section: "records", source: "manual" });
           },

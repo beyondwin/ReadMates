@@ -19,6 +19,7 @@ import com.readmates.shared.paging.PageRequest
 import com.readmates.shared.security.CurrentMember
 import com.readmates.shared.security.CurrentPlatformAdmin
 import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -87,6 +88,17 @@ class MemberNotificationControllerTest {
                 jsonPath("$.updatedCount") { value(3) }
             }
     }
+
+    @Test
+    fun `mark all notifications read for membership requires authentication before reading the body`() {
+        mockMvc
+            .post("/api/me/notifications/read-all-for-membership") {
+                contentType = MediaType.APPLICATION_JSON
+                content = "{}"
+            }.andExpect {
+                status { isUnauthorized() }
+            }
+    }
 }
 
 private val resolveCurrentMemberUseCase =
@@ -137,6 +149,11 @@ private val memberNotificationsUseCase =
         ) = Unit
 
         override fun markAllRead(member: CurrentMember): Int = 3
+
+        override fun markAllReadForMembership(
+            member: CurrentMember,
+            expectedMembershipId: UUID,
+        ): Int = 3
     }
 
 private val notificationPreferencesUseCase =

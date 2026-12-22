@@ -382,6 +382,7 @@ describe("MemberNotificationsPage", () => {
     await user.click(await screen.findByRole("button", { name: "모두 읽음" }));
 
     expect(markAllRead).toHaveBeenCalledTimes(1);
+    expect(markAllRead).toHaveBeenCalledWith(activeMemberAuth.membershipId, undefined);
     expect(await screen.findByRole("alert")).toHaveTextContent("알림을 읽음 처리하지 못했습니다. 다시 시도해 주세요.");
   });
 

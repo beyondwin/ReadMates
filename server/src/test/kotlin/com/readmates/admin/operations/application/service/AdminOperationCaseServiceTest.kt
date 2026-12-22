@@ -410,7 +410,7 @@ class AdminOperationCaseServiceTest {
         val SUPPORT_ID: UUID = UUID.fromString("50000000-0000-0000-0000-000000000005")
         const val SOURCE_KEY = "NOTIFICATION:PLATFORM_BACKLOG"
         val PAGE = PageRequest(limit = 20, cursor = emptyMap())
-        val COUNTS = AdminOperationCaseCounts(open = 1, critical = 1, assignedToMe = 0, snoozed = 0)
+        val COUNTS = AdminOperationCaseCounts(open = 1, critical = 1, assignedToMe = 0, snoozed = 0, unassigned = 1)
         val owner = CurrentPlatformAdmin(OWNER_ID, "owner@example.test", PlatformAdminRole.OWNER)
         val operator = CurrentPlatformAdmin(OPERATOR_ID, "operator@example.test", PlatformAdminRole.OPERATOR)
         val support = CurrentPlatformAdmin(SUPPORT_ID, "support@example.test", PlatformAdminRole.SUPPORT)
@@ -478,7 +478,7 @@ private class RecordingCaseStore(
 
     override fun counts(adminId: UUID): AdminOperationCaseCounts {
         calls += "counts:$adminId"
-        return AdminOperationCaseCounts(open = 1, critical = 1, assignedToMe = 0, snoozed = 0)
+        return AdminOperationCaseCounts(open = 1, critical = 1, assignedToMe = 0, snoozed = 0, unassigned = 1)
     }
 
     override fun get(caseId: UUID): AdminOperationCase? = cases[caseId]

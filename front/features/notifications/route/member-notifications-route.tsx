@@ -136,7 +136,9 @@ function MemberNotificationsInbox({ clubSlug }: { clubSlug?: string }) {
   };
 
   const markAllRead = async () => {
+    const listedMembershipId = data.membershipId;
     if (
+      listedMembershipId === null ||
       markAllReadPendingRef.current ||
       loadMorePendingRef.current ||
       pendingReadIdsRef.current.size > 0 ||
@@ -150,9 +152,9 @@ function MemberNotificationsInbox({ clubSlug }: { clubSlug?: string }) {
     setMarkAllReadPending(true);
 
     try {
-      // Read-all names no notice, so the server cannot refuse it for another account's inbox.
+      // The account can still change after this check, so the request names the listed membership.
       if ((await reloadIfAccountChanged()) || !mountedRef.current) return;
-      await memberNotificationsActions.markAllRead(scope);
+      await memberNotificationsActions.markAllRead(listedMembershipId, scope);
       if (!mountedRef.current) return;
       const readAt = new Date().toISOString();
       setPageState((current) => ({ ...current, page: markLoadedNotificationsRead(current.page, readAt) }));

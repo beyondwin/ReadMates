@@ -6,6 +6,7 @@ import com.readmates.notification.application.model.MemberNotificationList
 import com.readmates.notification.application.port.`in`.ManageMemberNotificationsUseCase
 import com.readmates.notification.application.port.out.MemberNotificationPort
 import com.readmates.shared.paging.PageRequest
+import com.readmates.shared.security.AccessDeniedException
 import com.readmates.shared.security.CurrentMember
 import org.springframework.stereotype.Service
 import java.util.UUID
@@ -42,6 +43,16 @@ class MemberNotificationService(
     }
 
     override fun markAllRead(member: CurrentMember): Int = memberNotificationPort.markAllRead(member.clubId, member.membershipId)
+
+    override fun markAllReadForMembership(
+        member: CurrentMember,
+        expectedMembershipId: UUID,
+    ): Int {
+        if (member.membershipId != expectedMembershipId) {
+            throw AccessDeniedException()
+        }
+        return markAllRead(member)
+    }
 }
 
 private const val MIN_LIMIT = 1

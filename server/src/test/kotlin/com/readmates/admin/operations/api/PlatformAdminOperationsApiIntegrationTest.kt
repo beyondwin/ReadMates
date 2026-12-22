@@ -17,6 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 @SpringBootTest(
@@ -354,6 +356,229 @@ class PlatformAdminOperationsApiIntegrationTest(
         assertThat(eventCount(UNAVAILABLE_CASE_ID)).isZero()
     }
 
+    @Test
+    fun `list and detail classify assignment for the viewing admin without exposing identities`() {
+        seedCase(caseId = UNASSIGNED_CASE_ID, sourceKey = "AI_JOB:$UNASSIGNED_CASE_ID", version = 0)
+        seedCase(
+            caseId = OWNER_CASE_ID,
+            sourceKey = "AI_JOB:$OWNER_CASE_ID",
+            version = 0,
+            state = "ACKNOWLEDGED",
+            assigneeAdminId = OWNER_USER_ID,
+        )
+        seedCase(
+            caseId = OPERATOR_CASE_ID,
+            sourceKey = "AI_JOB:$OPERATOR_CASE_ID",
+            version = 0,
+            state = "ACKNOWLEDGED",
+            assigneeAdminId = OPERATOR_USER_ID,
+        )
+        val expectedByViewer =
+            mapOf(
+                OWNER_USER_ID to
+                    mapOf(UNASSIGNED_CASE_ID to "UNASSIGNED", OWNER_CASE_ID to "ME", OPERATOR_CASE_ID to "OTHER"),
+                OPERATOR_USER_ID to
+                    mapOf(UNASSIGNED_CASE_ID to "UNASSIGNED", OWNER_CASE_ID to "OTHER", OPERATOR_CASE_ID to "ME"),
+                SUPPORT_USER_ID to
+                    mapOf(UNASSIGNED_CASE_ID to "UNASSIGNED", OWNER_CASE_ID to "OTHER", OPERATOR_CASE_ID to "OTHER"),
+            )
+
+        expectedByViewer.forEach { (viewerId, expected) ->
+            val cookie = sessionCookieForUser(viewerId)
+            val list = getOperations(cookie, "source" to "AI_JOB")
+            val items = JsonPath.read<List<Map<String, Any?>>>(list, "$.items")
+
+            assertThat(items.associate { it["id"] to it["assignment"] }).isEqualTo(expected)
+            items.forEach { item ->
+                assertThat(item["assignedToMe"]).isEqualTo(item["assignment"] == "ME")
+            }
+            assertNoAdminIdentity(list)
+
+            expected.forEach { (caseId, assignment) ->
+                val detail = getOperations(cookie, path = "/$caseId")
+                assertThat(JsonPath.read<String>(detail, "$.item.assignment")).isEqualTo(assignment)
+                assertThat(JsonPath.read<Boolean>(detail, "$.item.assignedToMe")).isEqualTo(assignment == "ME")
+                assertNoAdminIdentity(detail)
+            }
+        }
+    }
+
+    @Test
+    fun `unassigned filter pages every match once while counts stay global`() {
+        val unassigned = (1..5).map { "00000000-0000-0000-0000-00000000c7%02d".format(it * 10) }
+        unassigned.forEach { seedCase(caseId = it, sourceKey = "AI_JOB:$it", version = 0) }
+        // Assigned rows sort between the unassigned ones, so filtering after paging would leave gaps.
+        unassigned.forEachIndexed { index, id ->
+            val assignedId = id.dropLast(1) + "5"
+            seedCase(
+                caseId = assignedId,
+                sourceKey = "AI_JOB:$assignedId",
+                version = 0,
+                state = "ACKNOWLEDGED",
+                assigneeAdminId = if (index % 2 == 0) OWNER_USER_ID else OPERATOR_USER_ID,
+            )
+        }
+        seedCase(
+            caseId = OUTSIDE_FILTER_CASE_ID,
+            sourceKey = "AI_JOB:$OUTSIDE_FILTER_CASE_ID",
+            version = 0,
+            severity = "WARNING",
+        )
+        seedCase(
+            caseId = COUNT_RESOLVED_CASE_ID,
+            sourceKey = "AI_JOB:$COUNT_RESOLVED_CASE_ID",
+            version = 0,
+            state = "RESOLVED",
+        )
+        val ownerCookie = sessionCookieForUser(OWNER_USER_ID)
+        val filters =
+            arrayOf(
+                "source" to "AI_JOB",
+                "severity" to "CRITICAL",
+                "state" to "OPEN,ACKNOWLEDGED,SNOOZED",
+                "assignee" to "UNASSIGNED",
+                "limit" to "2",
+            )
+
+        val pages = mutableListOf<List<String>>()
+        var cursor: String? = null
+        do {
+            val continuation = listOfNotNull(cursor?.let { "cursor" to it }).toTypedArray()
+            val body = getOperations(ownerCookie, *filters, *continuation)
+            pages += JsonPath.read<List<String>>(body, "$.items[*].id")
+            assertGlobalCounts(body)
+            cursor = JsonPath.read<String?>(body, "$.nextCursor")
+        } while (cursor != null && pages.size < MAX_TEST_PAGES)
+
+        assertThat(cursor).isNull()
+        assertThat(pages.map { it.size }).containsExactly(2, 2, 1)
+        assertThat(pages.flatten()).containsExactlyElementsOf(unassigned)
+
+        val mine = getOperations(ownerCookie, "source" to "AI_JOB", "assignee" to "ME")
+        assertThat(JsonPath.read<List<String>>(mine, "$.items[*].assignment")).containsExactly("ME", "ME", "ME")
+        assertGlobalCounts(mine)
+    }
+
+    @Test
+    fun `acknowledge preserves an existing assignee and reports it as another admin`() {
+        seedCase(
+            caseId = OPERATOR_CASE_ID,
+            sourceKey = "AI_JOB:$OPERATOR_CASE_ID",
+            version = 3,
+            state = "SNOOZED",
+            assigneeAdminId = OPERATOR_USER_ID,
+        )
+        val ownerCookie = sessionCookieForUser(OWNER_USER_ID)
+
+        val body = postOperation(ownerCookie, "/$OPERATOR_CASE_ID/acknowledge", """{"expectedVersion":3}""")
+
+        assertThat(JsonPath.read<String>(body, "$.state")).isEqualTo("ACKNOWLEDGED")
+        assertThat(JsonPath.read<String>(body, "$.assignment")).isEqualTo("OTHER")
+        assertThat(JsonPath.read<Boolean>(body, "$.assignedToMe")).isFalse()
+        assertNoAdminIdentity(body)
+        assertThat(caseAssignee(OPERATOR_CASE_ID)).isEqualTo(OPERATOR_USER_ID)
+        assertThat(caseVersion(OPERATOR_CASE_ID)).isEqualTo(4)
+        assertThat(eventCount(OPERATOR_CASE_ID)).isEqualTo(1)
+
+        val detail = getOperations(ownerCookie, path = "/$OPERATOR_CASE_ID")
+        assertThat(JsonPath.read<List<String>>(detail, "$.history[*].reasonCode"))
+            .containsExactly("OPERATOR_ACKNOWLEDGED")
+        assertNoAdminIdentity(detail)
+    }
+
+    @Test
+    fun `snooze leaves an unassigned case unassigned until it is acknowledged`() {
+        seedCase(caseId = UNASSIGNED_CASE_ID, sourceKey = "AI_JOB:$UNASSIGNED_CASE_ID", version = 0)
+        val ownerCookie = sessionCookieForUser(OWNER_USER_ID)
+        val snoozedUntil = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1)
+
+        val snoozed =
+            postOperation(
+                ownerCookie,
+                "/$UNASSIGNED_CASE_ID/snooze",
+                """{"expectedVersion":0,"snoozedUntil":"$snoozedUntil"}""",
+            )
+
+        assertThat(JsonPath.read<String>(snoozed, "$.assignment")).isEqualTo("UNASSIGNED")
+        assertThat(JsonPath.read<Boolean>(snoozed, "$.assignedToMe")).isFalse()
+        assertThat(caseAssignee(UNASSIGNED_CASE_ID)).isNull()
+
+        val acknowledged =
+            postOperation(ownerCookie, "/$UNASSIGNED_CASE_ID/acknowledge", """{"expectedVersion":1}""")
+
+        assertThat(JsonPath.read<String>(acknowledged, "$.assignment")).isEqualTo("ME")
+        assertThat(JsonPath.read<Boolean>(acknowledged, "$.assignedToMe")).isTrue()
+        assertThat(caseAssignee(UNASSIGNED_CASE_ID)).isEqualTo(OWNER_USER_ID)
+        assertNoAdminIdentity(acknowledged)
+    }
+
+    private fun getOperations(
+        adminCookie: Cookie,
+        vararg query: Pair<String, String>,
+        path: String = "",
+    ): String =
+        mockMvc
+            .get("/api/admin/operations/cases$path") {
+                header(BFF_SECRET_HEADER, BFF_SECRET)
+                cookie(adminCookie)
+                query.forEach { (name, value) -> param(name, value) }
+            }.andExpect {
+                status { isOk() }
+            }.andReturn()
+            .response
+            .contentAsString
+
+    private fun postOperation(
+        adminCookie: Cookie,
+        path: String,
+        body: String,
+    ): String =
+        mockMvc
+            .post("/api/admin/operations/cases$path") {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+                header(BFF_SECRET_HEADER, BFF_SECRET)
+                header("Origin", ALLOWED_ORIGIN)
+                cookie(adminCookie)
+            }.andExpect {
+                status { isOk() }
+            }.andReturn()
+            .response
+            .contentAsString
+
+    // Listing also reconciles seeded club signals, so compare with every stored row instead of a fixed total.
+    private fun assertGlobalCounts(body: String) {
+        assertThat(JsonPath.read<Int>(body, "$.counts.open"))
+            .isEqualTo(countCases("state <> 'RESOLVED'"))
+        assertThat(JsonPath.read<Int>(body, "$.counts.unassigned"))
+            .isEqualTo(countCases("state <> 'RESOLVED' and assignee_admin_id is null"))
+            .isGreaterThanOrEqualTo(6)
+    }
+
+    private fun assertNoAdminIdentity(body: String) {
+        assertThat(body).doesNotContain(
+            "assigneeAdminId",
+            "actorAdminId",
+            OWNER_USER_ID,
+            OPERATOR_USER_ID,
+            "admin-owner@example.com",
+            "admin-operator@example.com",
+            "오너관리자",
+            "운영관리자",
+        )
+    }
+
+    private fun countCases(predicate: String): Int =
+        jdbcTemplate.queryForObject(
+            "select count(*) from admin_operation_cases where $predicate",
+            Int::class.java,
+        ) ?: -1
+
+    private fun caseAssignee(caseId: String): String? =
+        jdbcTemplate
+            .queryForList("select assignee_admin_id from admin_operation_cases where id = ?", caseId)
+            .single()["assignee_admin_id"] as String?
+
     private fun seedDisabledAdmin() {
         jdbcTemplate.update(
             """
@@ -373,6 +598,8 @@ class PlatformAdminOperationsApiIntegrationTest(
         sourceKey: String,
         version: Long,
         state: String = "OPEN",
+        severity: String = "CRITICAL",
+        assigneeAdminId: String? = null,
     ) {
         jdbcTemplate.update(
             """
@@ -381,13 +608,15 @@ class PlatformAdminOperationsApiIntegrationTest(
               first_observed_at, last_observed_at, assignee_admin_id, reopen_count, version,
               impact_count, detail_href, snoozed_until, resolved_at
             )
-            values (?, 'AI_JOB', ?, null, ?, 'CRITICAL', 'AI_JOB_STALE',
-                    '2026-08-04 00:00:00.000000', '2026-08-04 00:05:00.000000', null, 0, ?, 1,
+            values (?, 'AI_JOB', ?, null, ?, ?, 'AI_JOB_STALE',
+                    '2026-08-04 00:00:00.000000', '2026-08-04 00:05:00.000000', ?, 0, ?, 1,
                     '/admin/ai-ops', ?, ?)
             """.trimIndent(),
             caseId,
             sourceKey,
             state,
+            severity,
+            assigneeAdminId,
             version,
             if (state == "SNOOZED") "2026-08-04 01:05:00.000000" else null,
             if (state == "RESOLVED") "2026-08-04 01:05:00.000000" else null,
@@ -465,6 +694,9 @@ class PlatformAdminOperationsApiIntegrationTest(
         const val COUNT_ACKNOWLEDGED_CASE_ID = "00000000-0000-0000-0000-00000000c622"
         const val COUNT_SNOOZED_CASE_ID = "00000000-0000-0000-0000-00000000c623"
         const val COUNT_RESOLVED_CASE_ID = "00000000-0000-0000-0000-00000000c624"
+        const val UNASSIGNED_CASE_ID = "00000000-0000-0000-0000-00000000c625"
+        const val OUTSIDE_FILTER_CASE_ID = "00000000-0000-0000-0000-00000000c626"
+        const val MAX_TEST_PAGES = 10
         const val INTERNAL_SOURCE_SENTINEL = "AI_JOB:INTERNAL_SOURCE_SENTINEL"
     }
 }

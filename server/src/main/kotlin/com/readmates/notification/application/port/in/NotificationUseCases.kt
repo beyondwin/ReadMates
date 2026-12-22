@@ -267,4 +267,9 @@ interface ManageMemberNotificationsUseCase {
     )
 
     fun markAllRead(member: CurrentMember): Int
+
+    fun markAllReadForMembership(
+        member: CurrentMember,
+        expectedMembershipId: UUID,
+    ): Int
 }

@@ -73,6 +73,21 @@ describe("AdminOperationStateActions", () => {
     expect(screen.getByRole("status")).toHaveTextContent("상태를 반영하고 있습니다.");
   });
 
+  it("tells the operator that acknowledging unassigned work assigns it to them", () => {
+    const { unmount } = renderActions({ unassigned: true });
+    expect(screen.getByText("확인 처리하면 내 담당이 됩니다.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "확인 처리" })).toHaveAccessibleDescription("확인 처리하면 내 담당이 됩니다.");
+    unmount();
+
+    const assigned = renderActions();
+    expect(screen.queryByText(/내 담당이 됩니다/)).toBeNull();
+    expect(screen.getByRole("button", { name: "확인 처리" })).not.toHaveAttribute("aria-describedby");
+    assigned.unmount();
+
+    renderActions({ unassigned: true, allowedActions: ["SNOOZE", "RESOLVE"] });
+    expect(screen.queryByText(/내 담당이 됩니다/)).toBeNull();
+  });
+
   it("announces a refresh-required conflict", () => {
     renderActions({ message: { kind: "conflict", text: "다른 운영자가 먼저 상태를 변경했습니다." } });
 

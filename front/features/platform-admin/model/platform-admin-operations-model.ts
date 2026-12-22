@@ -1,5 +1,6 @@
 import type {
   AdminOperationAssigneeFilter,
+  AdminOperationAssignment,
   AdminOperationCase,
   AdminOperationCaseFilter,
   AdminOperationCaseState,
@@ -24,7 +25,8 @@ const SOURCE_TYPES: readonly AdminOperationSourceType[] = [
   "AI_JOB",
   "CLOSING_RISK",
 ];
-const ASSIGNEES: readonly AdminOperationAssigneeFilter[] = ["ME"];
+const ASSIGNEES: readonly AdminOperationAssigneeFilter[] = ["ME", "UNASSIGNED"];
+const ASSIGNMENTS: readonly AdminOperationAssignment[] = ["ME", "OTHER", "UNASSIGNED"];
 
 const SUMMARY_LABELS: Record<AdminOperationSummaryCode, AdminOperationSummaryLabel> = {
   CLUB_SETUP_REQUIRED: {
@@ -145,6 +147,8 @@ export type AdminOperationMobileSummary = {
   open: string;
   critical: string;
   assignedToMe: string;
+  /** Present only when the server can count and filter unassigned cases. */
+  unassigned?: string;
   snoozed: string;
   label: string;
 };
@@ -165,7 +169,7 @@ export type AdminOperationsView = {
 };
 
 export const unresolvedStates = ["OPEN", "ACKNOWLEDGED", "SNOOZED"] as const;
-export type OperationsScope = "inbox" | "critical" | "mine" | "snoozed" | "closing" | "history";
+export type OperationsScope = "inbox" | "critical" | "unassigned" | "mine" | "snoozed" | "closing" | "history";
 
 export function operationsScopeFilter(scope: OperationsScope): AdminOperationCaseFilter {
   switch (scope) {
@@ -173,6 +177,7 @@ export function operationsScopeFilter(scope: OperationsScope): AdminOperationCas
     case "history": return { states: ["RESOLVED"] };
     case "snoozed": return { states: ["SNOOZED"] };
     case "critical": return { states: unresolvedStates, severities: ["CRITICAL"] };
+    case "unassigned": return { states: unresolvedStates, assignee: "UNASSIGNED" };
     case "mine": return { states: unresolvedStates, assignee: "ME" };
     case "inbox": return { states: unresolvedStates };
   }
@@ -325,6 +330,7 @@ export function closingCaseLabels(items: readonly AdminOperationCase[]) {
 function buildCaseView(item: AdminOperationCase, now: Date): AdminOperationCaseView {
   return {
     ...item,
+    assignment: ASSIGNMENTS.find((value) => value === item.assignment),
     source: observedSource(item.source),
     summary: caseSummary(item),
     severityLabel: SEVERITY_LABELS[item.severity] ?? "상태 확인",
@@ -386,12 +392,16 @@ function buildMobileSummary({ counts }: AdminOperationCasesResponse, countsUnkno
   const critical = label("긴급", counts.critical);
   const assignedToMe = label("내 담당", counts.assignedToMe);
   const snoozed = label("보류", counts.snoozed);
+  const { unassigned: count } = counts;
+  const unassigned = count !== undefined && Number.isSafeInteger(count) && count >= 0
+    ? label("미배정", count) : undefined;
   return {
     open,
     critical,
+    ...(unassigned ? { unassigned } : {}),
     assignedToMe,
     snoozed,
-    label: [open, critical, assignedToMe, snoozed].join(" · "),
+    label: [open, critical, unassigned, assignedToMe, snoozed].filter(Boolean).join(" · "),
   };
 }
 

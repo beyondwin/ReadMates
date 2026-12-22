@@ -77,6 +77,25 @@ describe("platform admin operations API", () => {
     expect(fetchSpy.mock.calls[0]?.[1]).toMatchObject({ cache: "no-store" });
   });
 
+  it("asks the server for unassigned cases and keeps the assignment it returns", async () => {
+    const fetchSpy = successfulFetch({
+      schema: "admin.operation_cases.v1",
+      generatedAt: "2026-08-04T00:05:00Z",
+      counts: { open: 2, critical: 1, assignedToMe: 0, snoozed: 0, unassigned: 1 },
+      sources: [source],
+      items: [{ ...caseCore, assignment: "UNASSIGNED", allowedActions: ["ACKNOWLEDGE"], source }],
+      nextCursor: null,
+    });
+
+    const response = await fetchAdminOperationCases({ states: ["OPEN"], assignee: "UNASSIGNED" });
+
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe(
+      "/api/bff/api/admin/operations/cases?state=OPEN&assignee=UNASSIGNED",
+    );
+    expect(response.counts.unassigned).toBe(1);
+    expect(response.items[0]?.assignment).toBe("UNASSIGNED");
+  });
+
   it("fetches detail from the encoded case endpoint without legacy requests", async () => {
     const fetchSpy = successfulFetch({
       schema: "admin.operation_cases.v1",

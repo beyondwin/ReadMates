@@ -121,27 +121,29 @@ describe("club scope", () => {
 
     const scope = { clubSlug: "club-a" };
     expect(loadMore).toHaveBeenCalledWith(scope, { limit: 50, cursor: "after-1" });
-    expect(markAllRead).toHaveBeenCalledWith(scope);
+    expect(markAllRead).toHaveBeenCalledWith("member-a", scope);
     expect(markRead).toHaveBeenCalledWith("club-a-1", scope);
   });
 
   it("sends the explicit club on read requests", async () => {
-    const fetchMock = vi.fn((_input: RequestInfo | URL) => {
-      void _input;
-      return Promise.resolve(new Response(JSON.stringify({ updatedCount: 1 }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }));
-    });
+    const membershipId = "00000000-0000-0000-0000-00000000000a";
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify({ updatedCount: 1 }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })));
     vi.stubGlobal("fetch", fetchMock);
 
     await markMemberNotificationRead("one", { clubSlug: "club-a" });
-    await markAllMemberNotificationsRead({ clubSlug: "club-a" });
+    await expect(markAllMemberNotificationsRead(membershipId, { clubSlug: "club-a" })).resolves.toEqual({ updatedCount: 1 });
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "/api/bff/api/me/notifications/one/read?clubSlug=club-a",
-      "/api/bff/api/me/notifications/read-all?clubSlug=club-a",
+    expect(fetchMock.mock.calls).toEqual([
+      ["/api/bff/api/me/notifications/one/read?clubSlug=club-a", expect.objectContaining({ method: "POST" })],
+      ["/api/bff/api/me/notifications/read-all-for-membership?clubSlug=club-a", expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ expectedMembershipId: membershipId }),
+      })],
     ]);
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("Content-Type")).toBe("application/json");
   });
 
   it("does not mix a late page into another club's inbox", async () => {
@@ -329,7 +331,7 @@ describe("account changes", () => {
     await act(async () => pending.resolve("member-a"));
 
     await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
-    expect(markAllRead.mock.calls).toEqual([[{ clubSlug: "club-a" }]]);
+    expect(markAllRead.mock.calls).toEqual([["member-a", { clubSlug: "club-a" }]]);
     expect(vi.mocked(memberNotificationsActions.currentMembershipId).mock.calls).toEqual([[{ clubSlug: "club-a" }]]);
   });
 
@@ -348,6 +350,48 @@ describe("account changes", () => {
 
     await user.click(screen.getByRole("button", { name: "모두 읽음" }));
     await waitFor(() => expect(markAllRead).toHaveBeenCalledTimes(1));
+    expect(markAllRead).toHaveBeenCalledWith("member-b", { clubSlug: "club-a" });
+  });
+
+  it("names the listed account and shows the new one unread when the account changes after the check", async () => {
+    const user = userEvent.setup();
+    const { loader, session } = renderAccountInbox();
+    const fetchMock = vi.fn<typeof fetch>(() => {
+      session.membershipId = "member-b";
+      return Promise.resolve(new Response(null, { status: 403 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await user.click(await screen.findByRole("button", { name: "모두 읽음" }));
+
+    expect(await row("club-a 기록 9")).toHaveAttribute("data-unread", "true");
+    expect(screen.getByRole("link", { name: /club-a 기록 1/ })).toHaveAttribute("data-unread", "true");
+    expect(screen.getByRole("button", { name: "모두 읽음" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls).toEqual([
+      ["/api/bff/api/me/notifications/read-all-for-membership?clubSlug=club-a", expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ expectedMembershipId: "member-a" }),
+      })],
+    ]);
+  });
+
+  it.each([403, 404, 405])("does not fall back to the unchecked read-all when the server answers %i", async (status) => {
+    const user = userEvent.setup();
+    const { loader } = renderAccountInbox();
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await user.click(await screen.findByRole("button", { name: "모두 읽음" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(READ_ERROR);
+    expect(await row("club-a 기록 1")).toHaveAttribute("data-unread", "true");
+    await waitFor(() => expect(screen.getByRole("button", { name: "모두 읽음" })).toBeEnabled());
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/bff/api/me/notifications/read-all-for-membership?clubSlug=club-a",
+    ]);
   });
 
   it("does not send read-all once access is revoked", async () => {

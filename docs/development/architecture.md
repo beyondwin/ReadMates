@@ -134,13 +134,15 @@ Platform admin의 domain 상태 확인은 `https://<hostname>/.well-known/readma
 
 [동시 조회](adr/0098-operation-refresh.md)에서 사건 반영은 신호 종류별 상태 행을 잠그며 해당 쓰기 트랜잭션만 READ COMMITTED를 사용합니다. 기존 사건을 200개씩 확인하고 표시 정보가 그대로인 미확인·확인 사건은 관측 시각만 묶어 갱신합니다. 생성과 보류 만료, 해결과 재발생은 개별 이력을 보존합니다. 수집 순서가 뒤집혀도 이미 종료된 마감 사건을 과거 신호로 다시 열지 않습니다.
 
-[관리자 미해결 업무와 이력](adr/0104-admin-inbox.md)은 기본 목록에 OPEN, ACKNOWLEDGED, SNOOZED를 요청해 첫 페이지부터 미해결 업무를 확인합니다. 상단의 미해결·긴급·내 담당·보류는 플랫폼 전체에 대한 집계입니다. 집계와 회차 마감, 해결·대상 제외를 선택하면 기존 조건과 커서를 교체합니다. 상태 없는 기존 상세·커서 주소에는 전체 상태를 허용합니다. 보류는 담당자를 바꾸지 않습니다. 확인 처리할 때 담당자가 비어 있으면 처리한 사람을 지정합니다.
+[관리자 미해결 업무와 이력](adr/0104-admin-inbox.md)은 기본 목록에 OPEN, ACKNOWLEDGED, SNOOZED를 요청해 첫 페이지부터 미해결 업무를 확인합니다. 상단의 미해결·긴급·미배정·내 담당·보류는 플랫폼 전체에 대한 집계입니다. 집계와 회차 마감, 해결·대상 제외를 선택하면 기존 조건과 커서를 교체합니다. 상태 없는 기존 상세·커서 주소에는 전체 상태를 허용합니다. 보류는 담당자를 바꾸지 않습니다. 확인 처리할 때 담당자가 비어 있으면 처리한 사람을 지정합니다.
+
+[담당 구분](adr/0129-operation-assignment.md)은 업무 목록·상세·변경 응답의 `assignment`로 제공합니다. 서버가 저장된 담당자와 현재 관리자를 비교해 `UNASSIGNED`, `ME`, `OTHER` 중 하나를 정하며 담당자의 이름, 이메일, 식별자는 반환하지 않습니다. `counts.unassigned`는 담당자가 없는 전체 미해결 업무 수이고, `assignee=UNASSIGNED`는 페이지를 나누기 전에 적용합니다. 이전 서버의 응답에 `assignment`가 없으면 미배정으로 추정하지 않고 `assignedToMe`를 따릅니다. `counts.unassigned`가 없으면 미배정 집계 버튼을 숨깁니다. 이전 서버가 저장된 미배정 주소를 400으로 거절하면 조건 초기화를 제공합니다. 호스트가 이어서 할 일은 담당 구분과 별도로 표시합니다.
 
 [목록 밖의 관리자 업무](adr/0106-admin-linked-case.md)는 목록 조회가 성공한 뒤 주소에 지정된 업무 한 건을 별도로 확인합니다. 이 업무를 조회한 목록의 행이나 건수에 합치지 않습니다. 상세 식별자 불일치, 접근 거부, 없는 업무는 같은 안내로 처리합니다. 상세가 목록 버전보다 오래되면 갱신될 때까지 변경을 막습니다. 충돌이 발생하면 목록과 상세를 다시 읽고 변경 명령은 재전송하지 않습니다. 상태와 커서가 없는 기존 상세 주소를 닫을 때 전체 상태를 명시해 같은 범위로 돌아갑니다.
 
 [마감 수집 시각과 사건](adr/0103-closing-scan-commit.md)은 수집 성공 시 한 트랜잭션에서 반영합니다. 동시에 목록을 조회해도 사건보다 성공 시각이 먼저 보이지 않습니다. 신규 생성과 동일 조건의 재발생, 해결 및 제외를 200개씩 처리하고, 표시 정보가 바뀐 재발생은 개별 처리합니다. 저장 실패 시 성공 시각과 사건, 이력이 함께 이전 상태로 돌아갑니다.
 
-오늘 업무 목록은 미해결 회차의 ID를 중복 제거한 뒤 같은 API의 `sessionId`에 최대 25개씩 쉼표로 연결해 조회합니다. 회차·클럽·호스트 마감 경로가 모두 일치한 경우에만 책 이름을 붙입니다. 조회 권한은 요약과 동일하며 지정 조회와 해결 재검증은 마감 추적 원장을 갱신하지 않습니다. 회차 자체를 확인할 때 해당 클럽의 활성 호스트는 호스트 마감으로, 그 외 관리자는 `closingSession`으로 지정한 클럽 운영 현황으로 이동합니다. 클럽과 회차가 일치하지 않으면 확인 불가로 표시합니다. 모바일의 `case` 주소는 상세를 열고 목록 복귀 시 `view=list`로 선택과 필터를 보존합니다. 담당 여부는 서버의 `assignedToMe`로 표시합니다. 해결 확인은 해당 사건을 재검증하고 발송이나 마감을 실행하지 않습니다.
+오늘 업무 목록은 미해결 회차의 ID를 중복 제거한 뒤 같은 API의 `sessionId`에 최대 25개씩 쉼표로 연결해 조회합니다. 회차·클럽·호스트 마감 경로가 모두 일치한 경우에만 책 이름을 붙입니다. 조회 권한은 요약과 동일하며 지정 조회와 해결 재검증은 마감 추적 원장을 갱신하지 않습니다. 회차 자체를 확인할 때 해당 클럽의 활성 호스트는 호스트 마감으로, 그 외 관리자는 `closingSession`으로 지정한 클럽 운영 현황으로 이동합니다. 클럽과 회차가 일치하지 않으면 확인 불가로 표시합니다. 모바일의 `case` 주소는 상세를 열고 목록 복귀 시 `view=list`로 선택과 필터를 보존합니다. 해결 확인은 해당 사건을 재검증하고 발송이나 마감을 실행하지 않습니다.
 
 OWNER와 OPERATOR만 case lifecycle을 변경하고 SUPPORT는 safe projection만 읽습니다. Resolve는 exact source identity가 사라졌음을 authoritative하게 재검증해야 하며 active 또는 확인 불가 signal은 fail closed합니다. Case API는 safe summary code, aggregate impact, source freshness, canonical detail link만 노출하고 raw email·recipient·transcript·provider error·생성 JSON·private member content를 투영하지 않습니다. Frontend는 feature-owned operations API/query/model을 거쳐 queue와 inspector를 구성하며 기존 club publication, notification replay, AI recovery, support grant mutation route는 그대로 각 domain이 소유합니다. 범용 execute endpoint는 없습니다.
 
@@ -468,7 +470,9 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 멤버 알림 설정은 `/api/me/notifications/preferences`에서 읽고 저장합니다. 선호도 row가 없으면 운영 알림(`NEXT_BOOK_PUBLISHED`, `SESSION_REMINDER_DUE`, `FEEDBACK_DOCUMENT_PUBLISHED`, `SESSION_RECORD_UPDATED`)은 켜짐, 서평 공개 알림(`REVIEW_PUBLISHED`)은 꺼짐으로 해석합니다. `FEEDBACK_DOCUMENT_PUBLISHED`와 `SESSION_RECORD_UPDATED`는 같은 `feedback_document_published_enabled` 선호도를 공유합니다. `/app/notifications/settings`는 정식 멤버와 호스트에게 이 설정을 보여주며, 둘러보기 멤버는 저장 가능한 알림 설정을 보지 않습니다.
 
-멤버 알림함은 `/api/me/notifications`, `/api/me/notifications/unread-count`, `/api/me/notifications/{id}/read`, `/api/me/notifications/read-all`을 사용합니다. `/app/notifications`는 `member_notifications`를 source of truth로 읽고, unread count, 개별 읽음 처리, 전체 읽음 처리를 제공합니다. `/app/notifications/settings`와는 `받은 알림`·`수신 설정` tab으로 연결합니다. 알림 route는 `/app/me`의 utility 목록에서 진입하고, 두 route 모두 현재 club scope를 보존하는 고정 `내 공간` 상위 경로를 제공하며 영구 앱 내비게이션에서도 `내 공간` current state를 유지합니다. 각 알림의 deep link를 열면 해당 알림을 읽음 처리한 뒤 대상 화면으로 이동합니다.
+멤버 알림함은 `/api/me/notifications`, `/api/me/notifications/unread-count`, `/api/me/notifications/{id}/read`, `/api/me/notifications/read-all-for-membership`을 사용합니다. `/app/notifications`는 `member_notifications`를 source of truth로 읽고, unread count, 개별 읽음 처리, 전체 읽음 처리를 제공합니다. `/app/notifications/settings`와는 `받은 알림`·`수신 설정` tab으로 연결합니다. 알림 route는 `/app/me`의 utility 목록에서 진입하고, 두 route 모두 현재 club scope를 보존하는 고정 `내 공간` 상위 경로를 제공하며 영구 앱 내비게이션에서도 `내 공간` current state를 유지합니다. 각 알림의 deep link를 열면 해당 알림을 읽음 처리한 뒤 대상 화면으로 이동합니다.
+
+[모두 읽음의 멤버십 확인](adr/0130-inbox-confirmation.md)에 따라 앱은 현재 계정을 다시 확인한 뒤 화면에 표시한 알림함의 멤버십 ID를 본문의 `expectedMembershipId`로 보냅니다. application 계층은 이 값을 같은 요청의 `CurrentMember.membershipId`와 비교하는 데만 쓰고, 갱신 범위는 `CurrentMember`의 클럽과 멤버십으로 정합니다. 불일치는 403, 누락과 잘못된 UUID는 400이며 어느 경우에도 알림을 갱신하지 않습니다. 받은 값은 오류 응답과 로그에 남기지 않습니다. 앱은 403이나 404를 받으면 계정을 다시 확인해 바뀐 경우 알림함을 새로 불러오고, 그대로면 오류를 표시합니다. 기존 `/api/me/notifications/read-all`은 이전 앱을 위해 본문 없는 요청과 응답을 유지하며 멤버십을 대조하지 않습니다. 새 앱은 새 경로가 실패해도 기존 경로로 다시 보내지 않으므로, 서버보다 먼저 배포되면 그동안 모두 읽음이 실패합니다.
 
 호스트 공지에서 참석 확정자는 해당 모임의 활성 참여자 중 출석 상태가 `ATTENDED`인 활성 멤버입니다. 사전 참석 응답만으로는 이 조건을 충족하지 않습니다. 공지 작성 중에 해당 회차의 출석 명단을 새 탭으로 열 수 있습니다. 저장한 뒤 기존 탭에서 발송 문안을 다시 확인해야 수신 대상이 다시 계산됩니다. 수신 설정과 채널 조건도 적용됩니다.
 

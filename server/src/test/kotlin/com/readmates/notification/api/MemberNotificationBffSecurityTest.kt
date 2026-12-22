@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.post
 
 private const val MEMBER_NOTIFICATION_BFF_CLUB_ID = "00000000-0000-0000-0000-000000000001"
@@ -21,6 +23,8 @@ private const val MEMBER_NOTIFICATION_BFF_DELIVERY_ID = "00000000-0000-0000-0000
 private const val SECOND_MEMBER_NOTIFICATION_BFF_ID = "00000000-0000-0000-0000-000000009202"
 private const val SECOND_MEMBER_NOTIFICATION_BFF_EVENT_ID = "00000000-0000-0000-0000-000000008202"
 private const val SECOND_MEMBER_NOTIFICATION_BFF_DELIVERY_ID = "00000000-0000-0000-0000-000000007202"
+private const val SWITCHED_MEMBERSHIP_ID = "00000000-0000-0000-0000-000000000203"
+private const val OTHER_CLUB_MEMBERSHIP_ID = "00000000-0000-0000-0000-000000009203"
 
 private const val CLEANUP_MEMBER_NOTIFICATION_BFF_SECURITY_SQL = """
     delete from member_notifications
@@ -38,6 +42,8 @@ private const val CLEANUP_MEMBER_NOTIFICATION_BFF_SECURITY_SQL = """
       '00000000-0000-0000-0000-000000008201',
       '00000000-0000-0000-0000-000000008202'
     );
+    delete from memberships
+    where id = '00000000-0000-0000-0000-000000009203';
 """
 
 @SpringBootTest(
@@ -158,6 +164,162 @@ class MemberNotificationBffSecurityTest(
         assertEquals(0, unreadCount())
     }
 
+    @Test
+    fun `mark all read for membership without bff secret is rejected`() {
+        insertUnreadNotifications()
+
+        mockMvc
+            .post("/api/me/notifications/read-all-for-membership") {
+                with(user("member1@example.com"))
+                header("Origin", "http://localhost:3000")
+                contentType = MediaType.APPLICATION_JSON
+                content = expectedMembershipBody(MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID)
+            }.andExpect {
+                status { isUnauthorized() }
+            }
+
+        assertEquals(2, unreadCount())
+    }
+
+    @Test
+    fun `mark all read for membership without allowed origin is rejected`() {
+        insertUnreadNotifications()
+
+        mockMvc
+            .post("/api/me/notifications/read-all-for-membership") {
+                with(user("member1@example.com"))
+                header("X-Readmates-Bff-Secret", "test-bff-secret")
+                contentType = MediaType.APPLICATION_JSON
+                content = expectedMembershipBody(MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID)
+            }.andExpect {
+                status { isForbidden() }
+            }
+
+        assertEquals(2, unreadCount())
+    }
+
+    @Test
+    fun `mark all read for membership without authentication is rejected`() {
+        insertUnreadNotifications()
+
+        mockMvc
+            .post("/api/me/notifications/read-all-for-membership") {
+                header("X-Readmates-Bff-Secret", "test-bff-secret")
+                header("Origin", "http://localhost:3000")
+                contentType = MediaType.APPLICATION_JSON
+                content = expectedMembershipBody(MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID)
+            }.andExpect {
+                status { isUnauthorized() }
+            }
+
+        assertEquals(2, unreadCount())
+    }
+
+    @Test
+    fun `mark all read for the displayed membership returns the updated count`() {
+        insertUnreadNotifications()
+
+        postReadAllForMembership("member1@example.com", expectedMembershipBody(MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID))
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.updatedCount") { value(2) }
+            }
+
+        assertEquals(0, unreadCount())
+    }
+
+    @Test
+    fun `account switched after confirmation leaves both inboxes unread`() {
+        insertUnreadNotification()
+        insertUnreadNotification(
+            notificationId = SECOND_MEMBER_NOTIFICATION_BFF_ID,
+            eventId = SECOND_MEMBER_NOTIFICATION_BFF_EVENT_ID,
+            deliveryId = SECOND_MEMBER_NOTIFICATION_BFF_DELIVERY_ID,
+            dedupeSuffix = "second",
+            recipientMembershipId = SWITCHED_MEMBERSHIP_ID,
+        )
+
+        postReadAllForMembership("member2@example.com", expectedMembershipBody(MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID))
+            .andExpect {
+                status { isForbidden() }
+                jsonPath("$.code") { value("PERMISSION_DENIED") }
+            }
+
+        assertEquals(1, unreadCount(MEMBER_NOTIFICATION_BFF_ID))
+        assertEquals(1, unreadCountForSwitchedMembership())
+    }
+
+    @Test
+    fun `membership of the same user in another club is rejected`() {
+        insertUnreadNotifications()
+        insertOtherClubMembership()
+
+        postReadAllForMembership("member1@example.com", expectedMembershipBody(OTHER_CLUB_MEMBERSHIP_ID))
+            .andExpect {
+                status { isForbidden() }
+                jsonPath("$.code") { value("PERMISSION_DENIED") }
+            }
+
+        assertEquals(2, unreadCount())
+    }
+
+    @Test
+    fun `missing or invalid expected membership is a bad request`() {
+        insertUnreadNotifications()
+
+        listOf("{}", expectedMembershipBody("not-a-uuid")).forEach { body ->
+            postReadAllForMembership("member1@example.com", body)
+                .andExpect {
+                    status { isBadRequest() }
+                    jsonPath("$.code") { value("INVALID_REQUEST") }
+                }
+        }
+
+        assertEquals(2, unreadCount())
+    }
+
+    private fun postReadAllForMembership(
+        email: String,
+        body: String,
+    ): ResultActionsDsl =
+        mockMvc.post("/api/me/notifications/read-all-for-membership") {
+            with(user(email))
+            header("X-Readmates-Bff-Secret", "test-bff-secret")
+            header("Origin", "http://localhost:3000")
+            header("X-Readmates-Club-Slug", "reading-sai")
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }
+
+    private fun expectedMembershipBody(membershipId: String): String = """{ "expectedMembershipId": "$membershipId" }"""
+
+    private fun insertOtherClubMembership() {
+        jdbcTemplate.update(
+            """
+            insert into memberships (id, club_id, user_id, role, status, joined_at, short_name, avatar_key)
+            select ?, clubs.id, users.id, 'MEMBER', 'ACTIVE', utc_timestamp(6), users.name, 'globe-notebook'
+            from clubs
+            join users on users.email = 'member1@example.com'
+            where clubs.slug = 'sample-book-club'
+            """.trimIndent(),
+            OTHER_CLUB_MEMBERSHIP_ID,
+        )
+    }
+
+    private fun unreadCountForSwitchedMembership(): Int =
+        jdbcTemplate.queryForObject(
+            """
+            select count(*)
+            from member_notifications
+            where id = ?
+              and recipient_membership_id = ?
+              and read_at is null
+            """.trimIndent(),
+            Int::class.java,
+            SECOND_MEMBER_NOTIFICATION_BFF_ID,
+            SWITCHED_MEMBERSHIP_ID,
+        ) ?: 0
+
     private fun insertUnreadNotifications() {
         insertUnreadNotification()
         insertUnreadNotification(
@@ -173,6 +335,7 @@ class MemberNotificationBffSecurityTest(
         eventId: String = MEMBER_NOTIFICATION_BFF_EVENT_ID,
         deliveryId: String = MEMBER_NOTIFICATION_BFF_DELIVERY_ID,
         dedupeSuffix: String = "first",
+        recipientMembershipId: String = MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID,
     ) {
         jdbcTemplate.update(
             """
@@ -226,7 +389,7 @@ class MemberNotificationBffSecurityTest(
             deliveryId,
             eventId,
             MEMBER_NOTIFICATION_BFF_CLUB_ID,
-            MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID,
+            recipientMembershipId,
             "member-notification-bff-security-delivery-$dedupeSuffix",
         )
         jdbcTemplate.update(
@@ -257,7 +420,7 @@ class MemberNotificationBffSecurityTest(
             eventId,
             deliveryId,
             MEMBER_NOTIFICATION_BFF_CLUB_ID,
-            MEMBER_NOTIFICATION_BFF_MEMBERSHIP_ID,
+            recipientMembershipId,
         )
     }
 

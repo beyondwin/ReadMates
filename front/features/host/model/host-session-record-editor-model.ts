@@ -4,6 +4,22 @@ export type HostActionConfirmationDecision = "SEND" | "SKIP";
 
 export type SessionRecordIssuesBySection = Record<SessionRecordEditorSection, string[]>;
 
+export type SessionRecordVersion = { liveRevision: number; draftRevision: number };
+
+export function recordDraftVersion(draft: {
+  baseLiveRevision: number;
+  draftRevision: number;
+}): SessionRecordVersion {
+  return { liveRevision: draft.baseLiveRevision, draftRevision: draft.draftRevision };
+}
+
+// Draft revisions restart after each apply, so the live revision is compared first.
+export function isNewerRecordVersion(next: SessionRecordVersion, current: SessionRecordVersion) {
+  return next.liveRevision === current.liveRevision
+    ? next.draftRevision > current.draftRevision
+    : next.liveRevision > current.liveRevision;
+}
+
 export function canConfirmHostAction(input: {
   decision: HostActionConfirmationDecision | null;
   targetCount: number;

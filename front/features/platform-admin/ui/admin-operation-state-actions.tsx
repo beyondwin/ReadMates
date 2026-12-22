@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 type LifecycleAction = "ACKNOWLEDGE" | "SNOOZE" | "RESOLVE";
 
@@ -10,6 +10,8 @@ export type AdminOperationActionMessage = {
 type Props = {
   target: string;
   allowedActions: readonly LifecycleAction[];
+  /** Only for a case that the server reports as unassigned. Acknowledging it assigns the operator. */
+  unassigned?: boolean;
   pending: boolean;
   message: AdminOperationActionMessage | null;
   now?: () => Date;
@@ -23,6 +25,7 @@ const HOUR_MS = 60 * 60 * 1_000;
 export function AdminOperationStateActions({
   target,
   allowedActions,
+  unassigned = false,
   pending,
   message,
   now = () => new Date(),
@@ -36,6 +39,8 @@ export function AdminOperationStateActions({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const canResolve = allowedActions.includes("RESOLVE");
+  const assignmentNoteId = useId();
+  const assignsOperator = unassigned && allowedActions.includes("ACKNOWLEDGE");
 
   useEffect(() => {
     const element = dialog.current;
@@ -65,9 +70,11 @@ export function AdminOperationStateActions({
 
   return (
     <div className="admin-operation-actions">
+      {assignsOperator && <p id={assignmentNoteId} className="small">확인 처리하면 내 담당이 됩니다.</p>}
       <div className="admin-operation-actions__controls">
         {allowedActions.includes("ACKNOWLEDGE") ? (
-          <button type="button" className="btn btn-secondary" disabled={pending} onClick={onAcknowledge}>
+          <button type="button" className="btn btn-secondary" disabled={pending}
+            aria-describedby={assignsOperator ? assignmentNoteId : undefined} onClick={onAcknowledge}>
             확인 처리
           </button>
         ) : null}

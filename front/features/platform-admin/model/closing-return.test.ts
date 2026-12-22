@@ -16,6 +16,13 @@ describe("closing return", () => {
     });
   });
 
+  it("returns to the unassigned list", () => {
+    const state = closingReturnState("club-1", sessionId, {
+      caseId: "case-1", filter: { states: ["OPEN"], assignee: "UNASSIGNED" },
+    });
+    expect(closingReturnSearch(state, "club-1", sessionId)).toBe("case=case-1&state=open&assignee=unassigned");
+  });
+
   it("does not follow a case into another club or session", () => {
     const state = closingReturnState("club-1", sessionId, { caseId: "case-1", filter: {} });
     expect(closingReturnSearch(state, "club-2", sessionId)).toBeNull();

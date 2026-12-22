@@ -120,6 +120,7 @@ class SecurityConfig(
                     methodAndPath("PUT", Regex("^/api/me/notifications/preferences$")),
                     methodAndPath("POST", Regex("^/api/me/notifications/[^/]+/read$")),
                     methodAndPath("POST", Regex("^/api/me/notifications/read-all$")),
+                    methodAndPath("POST", Regex("^/api/me/notifications/read-all-for-membership$")),
                     methodAndPath("PATCH", Regex("^/api/host/members/[^/]+/profile$")),
                     methodAndPath("POST", Regex("^/api/invitations/[^/]+/accept$")),
                     methodAndPath("POST", Regex("^/api/clubs/[^/]+/invitations/[^/]+/accept$")),

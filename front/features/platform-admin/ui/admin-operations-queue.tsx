@@ -1,6 +1,7 @@
 import { ReaderIcon } from "@readmates/design-system";
 import { AdminClubNames } from "./admin-club-names";
 import { useContext, useState } from "react";
+import { closingRiskBlockerLabel } from "@/features/platform-admin/model/platform-admin-club-operations-model";
 import {
   formatOperationTime,
   formatObservationTime,
@@ -25,6 +26,35 @@ const SOURCE_ISSUE_LABELS: Record<string, string> = {
   PARTIAL: "일부 확인 불가",
   DISABLED: "정보 수집 꺼짐",
 };
+
+const OWNER_LABELS: Record<string, string> = {
+  UNASSIGNED: "미배정",
+  ME: "내 담당",
+  OTHER: "다른 관리자 담당",
+};
+
+const HOST_STEP = "호스트 확인";
+// MEMBER_NOTIFICATION_REQUIRED can also wait on platform mail, so it names no role without a diagnosis.
+const HOST_BLOCKERS = new Set([
+  "SESSION_CLOSE_REQUIRED",
+  "RECORD_PACKAGE_REQUIRED",
+  "FEEDBACK_DOCUMENT_REQUIRED",
+  "FEEDBACK_DOCUMENT_INVALID",
+  "PUBLIC_RECORD_REQUIRED",
+].map(closingRiskBlockerLabel));
+
+/** The administrator side only. An older server omits the assignment, which does not mean unassigned. */
+export function CaseOwner({ item, fallback = null }: { item: AdminOperationCaseView; fallback?: string | null }) {
+  const label = OWNER_LABELS[item.assignment ?? ""] ?? (item.assignedToMe ? OWNER_LABELS.ME : fallback);
+  return label && <span className="nr-owner-label">{label}</span>;
+}
+
+/** Who acts next on a closing case, regardless of which administrator holds it. */
+export function CaseNextRole({ item }: { item: AdminOperationCaseView }) {
+  if (item.state === "RESOLVED") return null;
+  const step = item.closingNotice?.step ?? (HOST_BLOCKERS.has(item.closingLabel ?? "") ? HOST_STEP : null);
+  return step && <span className="nr-case-step">{step}</span>;
+}
 
 function emptyMessage(coverage: QueueCoverage, filtered: boolean) {
   if (coverage === "unknown") return "정보를 수집하지 못해 처리할 일이 있는지 알 수 없습니다.";
@@ -51,9 +81,14 @@ export function AdminOperationsQueue({
   const resolved = ended.length - excluded;
   const shortList = !expanded && !selectedCaseId && items.length > 3;
   const loadedCount = `${coverage === "complete" ? "" : "확인된 "}${items.length}${hasNextPage ? "+" : ""}건`;
-  // A lone case can be judged from the list. An open detail beside it already shows this text.
-  const nextStep = items.length === 1 && !hasNextPage && !detailOpen && items[0].state !== "RESOLVED"
-    ? items[0].summary.description : null;
+  // A lone case can be judged from the list. Its own open detail already shows this text.
+  const lone = items.length === 1 && !hasNextPage;
+  const nextStepOf = (item: AdminOperationCaseView) => {
+    if (item.state === "RESOLVED" || (detailOpen && item.id === selectedCaseId)) return null;
+    if (lone) return item.summary.description;
+    // Among several cases, only a host step needs spelling out. The administrator has to pass it on.
+    return item.closingNotice?.step === HOST_STEP ? item.closingNotice.advice : null;
+  };
   return (
     <section className="admin-operations-queue" aria-label="처리할 일 목록">
       <div className="admin-operations-queue__header" data-history={ended.length > 0}>
@@ -73,9 +108,11 @@ export function AdminOperationsQueue({
         <p className="admin-operations-queue__empty">{emptyMessage(coverage, filtered)}</p>
       ) : (
         <div className="admin-operations-queue__list">
-          <div className="nr-case-columns" aria-hidden="true"><span>시각</span><span>항목</span><span>대상 클럽</span><span>처리 상태</span></div>
-          {(shortList ? items.slice(0, 3) : items).map((item) => (
-            <button
+          <div className="nr-case-columns" aria-hidden="true"><span>시각</span><span>항목</span><span>대상 클럽</span><span>상태 · 담당</span></div>
+          {(shortList ? items.slice(0, 3) : items).map((item) => {
+            const nextStep = nextStepOf(item);
+            const reason = item.closingLabel ?? item.impactLabel;
+            return <button
               type="button"
               className="admin-operations-queue__row admin-operation-control--touch"
               data-state={item.state}
@@ -93,7 +130,8 @@ export function AdminOperationsQueue({
               <span className="admin-operations-queue__headline">
                 <strong className="admin-operation-wrap">{item.summary.title}</strong>
                 <span className="admin-operations-queue__severity">
-                  {item.state !== "RESOLVED" && `${item.closingNotice?.step ?? item.severityLabel} · `}{item.stateLabel}{item.assignedToMe && item.state !== "RESOLVED" && <span className="nr-owner-label"> · 내 담당</span>}
+                  {item.state !== "RESOLVED" && `${item.severityLabel} · `}{item.stateLabel}
+                  {item.state !== "RESOLVED" && <>{" "}<CaseOwner item={item} /></>}
                 </span>
               </span>
               <span className="nr-case-observed">
@@ -107,8 +145,8 @@ export function AdminOperationsQueue({
                 )}
               </span>
               <span className="nr-case-reason">
-                {item.state === "RESOLVED" ? "처리 이력"
-                  : !nextStep?.startsWith(item.closingLabel ?? item.impactLabel) && (item.closingLabel ?? item.impactLabel)}
+                <CaseNextRole item={item} />{" "}
+                {item.state === "RESOLVED" ? "처리 이력" : !nextStep?.startsWith(reason) && reason}
                 {nextStep && <span className="nr-case-next">{nextStep}</span>}
                 {item.state === "SNOOZED" && item.snoozedUntil && (
                   <time className="nr-case-deadline" dateTime={item.snoozedUntil}>
@@ -121,8 +159,8 @@ export function AdminOperationsQueue({
                 <span>현재 상태 · {item.stateLabel}</span>
                 <span>{item.sourceLabel}</span>
               </span>
-            </button>
-          ))}
+            </button>;
+          })}
           {!shortList && loadMoreFailed && !loadingMore && (
             <p className="nr-case-result" role="alert">다음 업무를 불러오지 못했습니다.</p>
           )}

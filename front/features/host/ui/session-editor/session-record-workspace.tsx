@@ -47,6 +47,7 @@ export type SessionRecordWorkspaceProps = {
     source: HostSessionRecordDraft["source"] | null;
     updatedAt: string | null;
     saveState: DraftSaveState;
+    editingLocked?: boolean;
     validationIssues: string[];
     liveBaseStale: boolean;
     rebasePending: boolean;
@@ -441,6 +442,7 @@ export function SessionRecordWorkspace({
             snapshot={draft.snapshot}
             state={state}
             saveState={draft.saveState}
+            editingLocked={draft.editingLocked}
             validationIssues={draft.validationIssues}
             draftLiveBaseStale={draft.liveBaseStale}
             onSnapshotChange={actions.onSnapshotChange}

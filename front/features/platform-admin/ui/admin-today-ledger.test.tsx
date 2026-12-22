@@ -1,10 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminOperationCaseView, AdminOperationsView } from "@/features/platform-admin/model/platform-admin-operations-model";
-import { AdminTodayLedger } from "./admin-today-ledger";
+import { AdminTodayLedger, type AdminTodayFilters } from "./admin-today-ledger";
 
 const emptyView: AdminOperationsView = {
   generatedAt: "2026-08-04T10:00:00Z",
@@ -51,6 +51,85 @@ describe("AdminTodayLedger", () => {
     expect(screen.getByRole("combobox", { name: "상태 필터" })).toBeInTheDocument();
     expect(screen.getByText("확인된 범위에서 조건에 맞는 항목이 없습니다.")).toBeInTheDocument();
     expect(container.querySelector(".admin-today-ledger__columns")).toBeInTheDocument();
+  });
+
+  describe("unassigned work", () => {
+    const supported: AdminOperationsView = {
+      ...emptyView,
+      mobileSummary: { ...emptyView.mobileSummary, unassigned: "미배정 3건" },
+    };
+    const setup = (view: AdminOperationsView, filters: Partial<AdminTodayFilters> = {}, hasCursor = false) => {
+      const onScopeChange = vi.fn();
+      const onFilterChange = vi.fn();
+      render(
+        <MemoryRouter>
+          <AdminTodayLedger
+            view={view}
+            filters={{ state: "inbox", severity: "", source: "", assignee: "", ...filters }}
+            history={[]}
+            lifecycleControls={null}
+            hasCursor={hasCursor}
+            onScopeChange={onScopeChange}
+            onFilterChange={onFilterChange}
+            onSelectCase={vi.fn()}
+          />
+        </MemoryRouter>,
+      );
+      return { onScopeChange, onFilterChange, scopes: screen.getByRole("group", { name: "처리할 일 요약" }) };
+    };
+
+    it.each([false, true])("opens from the summary group with the keyboard (mobile %s)", async (matches) => {
+      vi.stubGlobal("matchMedia", vi.fn().mockImplementation(() => ({
+        matches, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      })));
+      const user = userEvent.setup();
+      const { onScopeChange, scopes } = setup(supported);
+      const button = within(scopes).getByRole("button", { name: "미배정 3건" });
+      expect(button).toHaveAttribute("aria-pressed", "false");
+      for (let step = 0; step < 3; step += 1) await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(onScopeChange).toHaveBeenCalledExactlyOnceWith("unassigned");
+    });
+
+    it("marks the summary only for the whole unassigned list", () => {
+      const pressed = () => screen.getAllByRole("button", { pressed: true }).map(button => button.textContent);
+      setup(supported, { assignee: "unassigned" });
+      expect(pressed()).toEqual(["미배정 3건"]);
+      cleanup();
+      setup(supported, { assignee: "unassigned", severity: "critical" });
+      expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+      cleanup();
+      setup(supported, { assignee: "unassigned" }, true);
+      expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+    });
+
+    it("switches and clears the assignee conditions", async () => {
+      const user = userEvent.setup();
+      const mine = setup(supported, { assignee: "me" });
+      expect(screen.getByRole("checkbox", { name: "내 담당만" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "미배정만" })).not.toBeChecked();
+      await user.click(screen.getByRole("checkbox", { name: "미배정만" }));
+      expect(mine.onFilterChange).toHaveBeenLastCalledWith("assignee", "unassigned");
+      cleanup();
+
+      const unassigned = setup(supported, { assignee: "unassigned" });
+      expect(screen.getByRole("checkbox", { name: "내 담당만" })).not.toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "미배정만" })).toBeChecked();
+      await user.click(screen.getByRole("checkbox", { name: "미배정만" }));
+      expect(unassigned.onFilterChange).toHaveBeenLastCalledWith("assignee", "");
+    });
+
+    it("is not offered by a server without the count, but an active condition can be cleared", () => {
+      setup(emptyView);
+      expect(screen.queryByRole("button", { name: /미배정/ })).toBeNull();
+      expect(screen.queryByRole("checkbox", { name: "미배정만" })).toBeNull();
+      expect(screen.getByRole("checkbox", { name: "내 담당만" })).toBeInTheDocument();
+      cleanup();
+      setup(emptyView, { assignee: "unassigned" });
+      expect(screen.queryByRole("button", { name: /미배정/ })).toBeNull();
+      expect(screen.getByRole("checkbox", { name: "미배정만" })).toBeChecked();
+    });
   });
 
   it("keeps partial-source cases interactive and retries only an unavailable source once", async () => {

@@ -116,12 +116,13 @@ type HostSessionRecordWorkflow = {
   historyLoadingMore: boolean;
   snapshot: SessionRecordDraftSnapshot;
   saveState: DraftSaveState;
+  editingLocked?: boolean;
   expectedDraftRevision: number | null;
   restoring: boolean;
   rebasePending: boolean;
   rebaseError: string | null;
   onSnapshotChange: (snapshot: SessionRecordDraftSnapshot) => void;
-  onReloadDraft: () => void | Promise<void>;
+  onReloadDraft: (options?: { preserveUnsaved?: boolean }) => void | Promise<void>;
   onRebaseDraft: () => void | Promise<void>;
   onDraftCommitted: (result: {
     draftRevision: number;
@@ -467,7 +468,7 @@ export default function HostSessionEditor({
           liveApplied: result.liveApplied,
         });
       } else {
-        await recordWorkflow?.onReloadDraft();
+        await recordWorkflow?.onReloadDraft({ preserveUnsaved: true });
       }
       await onSessionRecordsChanged?.(sessionIdForAigen);
     }
@@ -1289,6 +1290,7 @@ export default function HostSessionEditor({
                         source: recordWorkflow!.editor.draft?.source ?? null,
                         updatedAt: recordWorkflow!.editor.draft?.updatedAt ?? null,
                         saveState: recordWorkflow!.saveState,
+                        editingLocked: recordWorkflow!.editingLocked,
                         validationIssues: recordWorkflow!.editor.validationSummary.issues,
                         liveBaseStale: recordWorkflow!.editor.draftLiveBaseStale,
                         rebasePending: recordWorkflow!.rebasePending,

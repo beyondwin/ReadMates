@@ -35,4 +35,14 @@ describe("adminTodayLoaderFactory", () => {
       sources: ["NOTIFICATION"],
     });
   });
+
+  it("prefetches the unassigned list from a saved URL", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    await adminTodayLoaderFactory(client)({
+      request: new Request("https://readmates.example/admin/today?state=open&assignee=unassigned"),
+    } as never);
+
+    expect(operationsApi.fetchCases).toHaveBeenCalledExactlyOnceWith({ states: ["OPEN"], assignee: "UNASSIGNED" });
+  });
 });

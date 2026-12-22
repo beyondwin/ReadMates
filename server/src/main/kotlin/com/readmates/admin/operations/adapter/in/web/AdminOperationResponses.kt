@@ -3,6 +3,7 @@
 package com.readmates.admin.operations.adapter.`in`.web
 
 import com.readmates.admin.operations.application.model.AdminOperationAction
+import com.readmates.admin.operations.application.model.AdminOperationAssignment
 import com.readmates.admin.operations.application.model.AdminOperationCase
 import com.readmates.admin.operations.application.model.AdminOperationCaseCounts
 import com.readmates.admin.operations.application.model.AdminOperationCaseEvent
@@ -49,6 +50,7 @@ data class AdminOperationCaseMutationResponse(
     val clubSuspendedAtExclusion: Boolean = false,
     val closingSessionNumber: Int? = null,
     val assignedToMe: Boolean,
+    val assignment: AdminOperationAssignment,
     val reopenCount: Int,
     val version: Long,
     val impactCount: Int,
@@ -60,6 +62,7 @@ data class AdminOperationCaseCountsResponse(
     val critical: Long,
     val assignedToMe: Long,
     val snoozed: Long,
+    val unassigned: Long,
 )
 
 data class AdminOperationSourceFreshnessResponse(
@@ -85,6 +88,7 @@ data class AdminOperationCaseResponse(
     val clubSuspendedAtExclusion: Boolean = false,
     val closingSessionNumber: Int? = null,
     val assignedToMe: Boolean,
+    val assignment: AdminOperationAssignment,
     val reopenCount: Int,
     val version: Long,
     val impactCount: Int,
@@ -133,6 +137,7 @@ internal fun AdminOperationCase.toMutationResponse(admin: CurrentPlatformAdmin):
         clubSuspendedAtExclusion = clubSuspendedAtExclusion,
         closingSessionNumber = closingSessionNumber,
         assignedToMe = assigneeAdminId == admin.userId,
+        assignment = assignmentFor(admin.userId),
         reopenCount = reopenCount,
         version = version,
         impactCount = impactCount,
@@ -145,6 +150,7 @@ private fun AdminOperationCaseCounts.toResponse(): AdminOperationCaseCountsRespo
         critical = critical,
         assignedToMe = assignedToMe,
         snoozed = snoozed,
+        unassigned = unassigned,
     )
 
 private fun AdminOperationSourceFreshness.toResponse(): AdminOperationSourceFreshnessResponse =
@@ -172,6 +178,7 @@ private fun AdminOperationCaseView.toResponse(admin: CurrentPlatformAdmin): Admi
         clubSuspendedAtExclusion = case.clubSuspendedAtExclusion,
         closingSessionNumber = case.closingSessionNumber,
         assignedToMe = case.assigneeAdminId == admin.userId,
+        assignment = case.assignmentFor(admin.userId),
         reopenCount = case.reopenCount,
         version = case.version,
         impactCount = case.impactCount,

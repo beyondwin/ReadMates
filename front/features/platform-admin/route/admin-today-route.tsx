@@ -41,6 +41,8 @@ import {
 } from "@/features/platform-admin/ui/admin-operation-state-actions";
 import { AdminTodayLedger, type AdminTodayFilters } from "@/features/platform-admin/ui/admin-today-ledger";
 
+const NEWLY_ASSIGNED_RESULT = "확인했습니다. ‘내 담당’ 목록에서 이어서 처리하세요.";
+
 function closingIdForCase(item: Pick<AdminOperationCase, "sourceType" | "clubId" | "detailHref">) {
   if (item.sourceType !== "CLOSING_RISK" || !item.clubId) return undefined;
   return closingSessionId(item.detailHref.match(/^\/clubs\/[^/]+\/app\/host\/sessions\/([^/]+)\/closing$/)?.[1] ?? null);
@@ -86,7 +88,7 @@ export function AdminTodayRoute() {
   const snoozeMutation = useSnoozeAdminOperationCaseMutation();
   const resolveMutation = useResolveAdminOperationCaseMutation();
   const [actionMessage, setActionMessage] = useState<
-    (AdminOperationActionMessage & { caseId: string | null }) | null
+    (AdminOperationActionMessage & { caseId: string | null; newlyAssigned?: boolean }) | null
   >(null);
   const [refreshingConflict, setRefreshingConflict] = useState(false);
   const [mutationPermissionDenied, setMutationPermissionDenied] = useState(false);
@@ -103,7 +105,7 @@ export function AdminTodayRoute() {
     detail: detailQuery.data?.item ?? null,
     detailSettled: detailQuery.fetchStatus === "idle",
     detailFailed: unavailable,
-    states: searchState.filter.states,
+    filter: searchState.filter,
   });
   // Updating during render keeps the earlier actions from being enabled for even one frame.
   if (currentTrackedCase !== trackedCase) setTrackedCase(currentTrackedCase);
@@ -231,6 +233,14 @@ export function AdminTodayRoute() {
     );
   }
 
+  // An older server rejects the unassigned filter. Repeating the same request cannot succeed.
+  const filterRejected = hasHttpStatus(listQuery.error, 400);
+
+  function resetFilters() {
+    setActionMessage(null);
+    setSearchParams({});
+  }
+
   if ((listQuery.isError && !keepsList) || !view) {
     const permissionDenied = hasHttpStatus(listQuery.error, 403);
     return (
@@ -241,10 +251,11 @@ export function AdminTodayRoute() {
         <p className="admin-today-ledger__error" role="alert">
           {permissionDenied
             ? "현재 역할로 처리할 일을 확인할 수 없습니다. 권한을 확인해 주세요."
+            : filterRejected ? "이 조건으로는 처리할 일을 조회할 수 없습니다."
             : "처리할 일을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."}
         </p>
-        <button className="btn" onClick={() => void listQuery.refetch()}>
-          다시 시도
+        <button className="btn" onClick={() => filterRejected ? resetFilters() : void listQuery.refetch()}>
+          {filterRejected ? "조건 초기화" : "다시 시도"}
         </button>
       </section>
     );
@@ -256,12 +267,24 @@ export function AdminTodayRoute() {
     acknowledgeMutation.isPending ||
     snoozeMutation.isPending ||
     resolveMutation.isPending;
+  const succeeded = actionMessage?.kind === "success" && (!selectedCaseId || actionMessage.caseId === selectedCaseId)
+    ? actionMessage : null;
+  // A later read can show another state or holder, and then the case is no longer in that list.
+  const newlyAssigned = !!succeeded?.newlyAssigned && currentCase?.id === succeeded.caseId &&
+    currentCase.assignedToMe && currentCase.state === "ACKNOWLEDGED";
+  const outsideList = detached && !!currentCase && !unavailable && !detailBehindList && !rechecking;
 
-  async function runMutation(result: string, operation: () => Promise<unknown>) {
+  async function runMutation(
+    result: string,
+    operation: () => Promise<{ assignedToMe: boolean }>,
+    wasUnassigned = false,
+  ) {
     setActionMessage(null);
     try {
-      await operation();
-      setActionMessage({ caseId: selectedCaseId, kind: "success", text: result });
+      const updated = await operation();
+      setActionMessage({
+        caseId: selectedCaseId, kind: "success", text: result, newlyAssigned: wasUnassigned && updated.assignedToMe,
+      });
     } catch (error) {
       if (hasHttpStatus(error, 403)) {
         setMutationPermissionDenied(true);
@@ -314,7 +337,7 @@ export function AdminTodayRoute() {
     if (key === "severity")
       filter.severities = value ? [value.toUpperCase() as AdminOperationSeverity] : undefined;
     if (key === "source") filter.sources = value ? [value.toUpperCase() as AdminOperationSourceType] : undefined;
-    if (key === "assignee") filter.assignee = value === "me" ? "ME" : undefined;
+    if (key === "assignee") filter.assignee = value === "me" ? "ME" : value === "unassigned" ? "UNASSIGNED" : undefined;
     const params = serializeAdminOperationsSearch({ caseId: searchState.caseId, filter });
     if (searchParams.get("view") === "list") params.set("view", "list");
     setSearchParams(params);
@@ -333,6 +356,7 @@ export function AdminTodayRoute() {
           currentCase.impactLabel,
         ].join(" · ")}
         allowedActions={currentCase.allowedActions}
+        unassigned={currentCase.assignment === "UNASSIGNED"}
         pending={pending}
         message={actionMessage?.caseId === currentCase.id && actionMessage.kind !== "success" ? actionMessage : null}
         onAcknowledge={() =>
@@ -341,6 +365,7 @@ export function AdminTodayRoute() {
               caseId: currentCase.id,
               expectedVersion: currentCase.version,
             }),
+            currentCase.assignment === "UNASSIGNED",
           )
         }
         onSnooze={(snoozedUntil) =>
@@ -369,7 +394,9 @@ export function AdminTodayRoute() {
         {stale && (
           <div className="nr-closing-notice" role="alert">
             <span>목록을 갱신하지 못했습니다. 아래 내용은 {formatObservationTime(view.generatedAt)} 기준입니다.</span>
-            <button type="button" disabled={listQuery.isFetching} onClick={() => void listQuery.refetch()}>목록 다시 확인</button>
+            {filterRejected
+              ? <button type="button" onClick={resetFilters}>조건 초기화</button>
+              : <button type="button" disabled={listQuery.isFetching} onClick={() => void listQuery.refetch()}>목록 다시 확인</button>}
           </div>
         )}
         {selectedCaseId && (detached || unavailable || detailBehindList) && (
@@ -377,7 +404,7 @@ export function AdminTodayRoute() {
             <span>{rejected ? "요청한 업무를 열 수 없습니다. 주소와 권한을 확인하세요."
               : detailQuery.isError ? "업무를 불러오지 못했습니다. 잠시 뒤 다시 확인하세요."
               : detailBehindList ? "목록보다 이전 상태입니다. 최신 상세를 확인한 뒤 처리할 수 있습니다."
-              : currentCase && !rechecking ? "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
+              : outsideList ? newlyAssigned ? NEWLY_ASSIGNED_RESULT : "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
               : stale ? "목록을 다시 확인한 뒤 요청한 업무를 열 수 있습니다."
               : "요청한 업무를 확인하고 있습니다."}</span>
             {!rejected && (detailQuery.isError || detailBehindList) && (
@@ -389,8 +416,8 @@ export function AdminTodayRoute() {
         {actionMessage?.kind === "conflict" && actionMessage.caseId === currentCase?.id && (stale || !lifecycleControls) && (
           <p className="nr-case-result" role="alert">{actionMessage.text}</p>
         )}
-        {actionMessage?.kind === "success" && (!selectedCaseId || actionMessage.caseId === selectedCaseId) && (
-          <p className="nr-case-result" role="status">{actionMessage.text}</p>
+        {succeeded && !(outsideList && newlyAssigned) && (
+          <p className="nr-case-result" role="status">{newlyAssigned ? NEWLY_ASSIGNED_RESULT : succeeded.text}</p>
         )}
         {failedLookups.length > 0 ? (
         <div className="nr-closing-notice" role="status">
@@ -430,7 +457,7 @@ export function AdminTodayRoute() {
           caseId: null, filter: operationsScopeFilter(scope),
         }));
       }}
-      onClearFilters={() => { setActionMessage(null); setSearchParams({}); }}
+      onClearFilters={resetFilters}
       hasCursor={Boolean(searchState.filter.cursor)}
       mobileSelection={{
         caseId: searchParams.get("view") === "list" ? null : searchState.caseId,
@@ -472,10 +499,10 @@ function trackCase(tracked: TrackedCase | null, now: {
   scope: string;
   caseId: string | null;
   listed: Pick<AdminOperationCase, "version"> | null;
-  detail: Pick<AdminOperationCase, "version" | "state"> | null;
+  detail: Pick<AdminOperationCase, "version" | "state" | "assignedToMe" | "assignment"> | null;
   detailSettled: boolean;
   detailFailed: boolean;
-  states: AdminOperationCaseFilter["states"];
+  filter: Pick<AdminOperationCaseFilter, "states" | "assignee">;
 }): TrackedCase | null {
   if (!now.caseId) return null;
   const same = tracked?.scope === now.scope && tracked.caseId === now.caseId ? tracked : null;
@@ -488,9 +515,12 @@ function trackCase(tracked: TrackedCase | null, now: {
   if (!same) return null;
   let phase = same.phase === "listed" ? "left" as const : same.phase;
   if (phase === "left" && now.detailSettled) {
-    // A newer state outside the filter already explains the drop, for example after the operator's own change.
-    const explained = !!now.detail && now.detail.version > same.version &&
-      !!now.states?.length && !now.states.includes(now.detail.state);
+    // A newer state or assignment outside the filter already explains the drop, for example after the operator's own change.
+    const { states, assignee } = now.filter;
+    const explained = !!now.detail && now.detail.version > same.version && (
+      (!!states?.length && !states.includes(now.detail.state)) ||
+      (assignee === "UNASSIGNED" && (now.detail.assignedToMe || now.detail.assignment === "OTHER"))
+    );
     phase = now.detailFailed || explained ? "checked" : "recheck";
   }
   return phase === same.phase ? same : { ...same, phase };

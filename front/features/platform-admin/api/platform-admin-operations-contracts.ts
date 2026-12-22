@@ -32,7 +32,9 @@ export type AdminOperationReasonCode =
   | "CLOSING_OUT_OF_SCOPE"
   | "CLOSING_CLUB_SUSPENDED";
 
-export type AdminOperationAssigneeFilter = "ME";
+export type AdminOperationAssignment = "ME" | "OTHER" | "UNASSIGNED";
+
+export type AdminOperationAssigneeFilter = Exclude<AdminOperationAssignment, "OTHER">;
 
 export type AdminOperationCaseFilter = {
   states?: readonly AdminOperationCaseState[];
@@ -48,6 +50,8 @@ export type AdminOperationCaseCounts = {
   critical: number;
   assignedToMe: number;
   snoozed: number;
+  /** Missing from servers that also reject the UNASSIGNED filter. */
+  unassigned?: number;
 };
 
 export type AdminOperationSourceFreshness = {
@@ -73,6 +77,8 @@ export type AdminOperationCaseCore = {
   clubSuspendedAtExclusion?: boolean;
   closingSessionNumber?: number | null;
   assignedToMe: boolean;
+  /** Missing from older servers. That does not mean the case is unassigned. */
+  assignment?: AdminOperationAssignment;
   reopenCount: number;
   version: number;
   impactCount: number;
