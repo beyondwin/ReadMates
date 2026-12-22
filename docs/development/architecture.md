@@ -126,6 +126,22 @@ Platform admin의 domain 상태 확인은 `https://<hostname>/.well-known/readma
 
 오늘의 운영은 클럽별 확인 사항에 관리자 클럽 목록을 사용하고, 운영 사건은 `admin.operations`의 `/api/admin/operations/cases` 목록·상세와 acknowledge/snooze/resolve API로 처리합니다. 이 slice는 클럽 readiness·domain·첫 호스트, 알림 실패·backlog, AI failed/stale job, 회차 마감 위험의 네 source를 allowlist된 signal로 투영하고 Flyway V47의 `admin_operation_cases`, immutable `admin_operation_case_events`, `admin_operation_source_status` ledger를 소유합니다. Case는 `OPEN`, `ACKNOWLEDGED`, `SNOOZED`, `RESOLVED`로 전이하며 동일 source identity가 다시 나타나면 같은 case가 재개방됩니다. Source 조회 실패는 `UNAVAILABLE`, 정책상 AI 비활성은 `DISABLED`로 구분하고 어느 쪽도 가짜 incident나 해결 이력을 만들지 않습니다.
 
+[운영 사건 수집 범위](adr/0095-operation-case-coverage.md)에 따라 마감 요약과 사건 수집을 구분합니다. 활성 클럽의 마감·게시 회차를 날짜·회차 번호·ID 역순으로 200개씩 읽습니다. `GET /api/admin/today/closing-risks`는 미완료 25건을 확보하거나 후보를 모두 확인하면 멈추고 조회한 범위에서 긴급도순으로 최대 25건을 반환합니다. 클럽 상세 요약은 최근 50회 중 최대 5개입니다. 운영 사건은 모든 후보를 조회한 뒤에만 이전 신호를 종료합니다. 조회 실패는 해소 근거가 되지 않습니다.
+
+[마감 확인 대상 제외](adr/0097-closing-scope.md)에 따라 확인한 회차에서 문제가 사라진 경우와 회차 자체가 수집 범위에서 빠진 경우를 구분합니다. V61 이후 후자는 `CLOSING_OUT_OF_SCOPE` 이력과 `outOfScope=true`로 표시합니다. V63부터 [마감 대상 제외 당시 정지 확인](adr/0100-suspended-closing.md)에 따라 정지된 클럽과 해당 마감·게시 회차가 모두 확인되면 `CLOSING_CLUB_SUSPENDED`와 `clubSuspendedAtExclusion=true`로 구분합니다. 정지 여부는 제외된 사건 200건씩 일괄 조회합니다. 이력은 당시 확인한 사실만 나타냅니다.
+
+[마감 업무 회차 식별](adr/0101-closing-case-number.md)에 따라 V64의 `closing_session_number`에 활성 마감 신호의 회차 번호를 남깁니다. 업무 목록·상세·변경 응답의 `closingSessionNumber`는 번호를 확인할 수 없으면 null입니다. 대상 제외와 해결 이력에는 책 제목을 불러오지 않습니다. 화면에서는 번호가 없는 건과 같은 클럽에서 회차 번호가 겹치는 건에 관리 번호를 붙입니다. 이전 사건의 번호는 추정하지 않습니다. 상태 필터는 `RESOLVED`를 공유하고 화면에서는 해결과 대상 제외 건수를 나눕니다. 과거 종료 사유는 유지합니다. 재확인할 수 없는 회차의 수동 해결은 `CASE_SOURCE_UNAVAILABLE`로 거절합니다.
+
+[동시 조회](adr/0098-operation-refresh.md)에서 사건 반영은 신호 종류별 상태 행을 잠그며 해당 쓰기 트랜잭션만 READ COMMITTED를 사용합니다. 기존 사건을 200개씩 확인하고 표시 정보가 그대로인 미확인·확인 사건은 관측 시각만 묶어 갱신합니다. 생성과 보류 만료, 해결과 재발생은 개별 이력을 보존합니다. 수집 순서가 뒤집혀도 이미 종료된 마감 사건을 과거 신호로 다시 열지 않습니다.
+
+[관리자 미해결 업무와 이력](adr/0104-admin-inbox.md)은 기본 목록에 OPEN, ACKNOWLEDGED, SNOOZED를 요청해 첫 페이지부터 미해결 업무를 확인합니다. 상단의 미해결·긴급·내 담당·보류는 플랫폼 전체에 대한 집계입니다. 집계와 회차 마감, 해결·대상 제외를 선택하면 기존 조건과 커서를 교체합니다. 상태 없는 기존 상세·커서 주소에는 전체 상태를 허용합니다. 보류는 담당자를 바꾸지 않습니다. 확인 처리할 때 담당자가 비어 있으면 처리한 사람을 지정합니다.
+
+[목록 밖의 관리자 업무](adr/0106-admin-linked-case.md)는 목록 조회가 성공한 뒤 주소에 지정된 업무 한 건을 별도로 확인합니다. 이 업무를 조회한 목록의 행이나 건수에 합치지 않습니다. 상세 식별자 불일치, 접근 거부, 없는 업무는 같은 안내로 처리합니다. 상세가 목록 버전보다 오래되면 갱신될 때까지 변경을 막습니다. 충돌이 발생하면 목록과 상세를 다시 읽고 변경 명령은 재전송하지 않습니다. 상태와 커서가 없는 기존 상세 주소를 닫을 때 전체 상태를 명시해 같은 범위로 돌아갑니다.
+
+[마감 수집 시각과 사건](adr/0103-closing-scan-commit.md)은 수집 성공 시 한 트랜잭션에서 반영합니다. 동시에 목록을 조회해도 사건보다 성공 시각이 먼저 보이지 않습니다. 신규 생성과 동일 조건의 재발생, 해결 및 제외를 200개씩 처리하고, 표시 정보가 바뀐 재발생은 개별 처리합니다. 저장 실패 시 성공 시각과 사건, 이력이 함께 이전 상태로 돌아갑니다.
+
+오늘 업무 목록은 미해결 회차의 ID를 중복 제거한 뒤 같은 API의 `sessionId`에 최대 25개씩 쉼표로 연결해 조회합니다. 회차·클럽·호스트 마감 경로가 모두 일치한 경우에만 책 이름을 붙입니다. 조회 권한은 요약과 동일하며 지정 조회와 해결 재검증은 마감 추적 원장을 갱신하지 않습니다. 회차 자체를 확인할 때 해당 클럽의 활성 호스트는 호스트 마감으로, 그 외 관리자는 `closingSession`으로 지정한 클럽 운영 현황으로 이동합니다. 클럽과 회차가 일치하지 않으면 확인 불가로 표시합니다. 모바일의 `case` 주소는 상세를 열고 목록 복귀 시 `view=list`로 선택과 필터를 보존합니다. 담당 여부는 서버의 `assignedToMe`로 표시합니다. 해결 확인은 해당 사건을 재검증하고 발송이나 마감을 실행하지 않습니다.
+
 OWNER와 OPERATOR만 case lifecycle을 변경하고 SUPPORT는 safe projection만 읽습니다. Resolve는 exact source identity가 사라졌음을 authoritative하게 재검증해야 하며 active 또는 확인 불가 signal은 fail closed합니다. Case API는 safe summary code, aggregate impact, source freshness, canonical detail link만 노출하고 raw email·recipient·transcript·provider error·생성 JSON·private member content를 투영하지 않습니다. Frontend는 feature-owned operations API/query/model을 거쳐 queue와 inspector를 구성하며 기존 club publication, notification replay, AI recovery, support grant mutation route는 그대로 각 domain이 소유합니다. 범용 execute endpoint는 없습니다.
 
 Platform admin club operations는 `/api/admin/clubs/{clubId}/operations`에서 현재 클럽의 readiness, lifecycle, host/member/session counts, notification health, AI usage summary를 aggregate-only read model로 반환합니다. Support workbench는 `/api/admin/support/search`, `/api/admin/support/grants`를 사용해 masked email 중심 사용자 검색, active grant ledger, grant create/revoke를 처리합니다. Support access grant 생성은 OWNER 권한, 활성 platform admin grantee, eligible club, 중복 active grant 없음, 24시간 이내 만료, non-blank reason을 모두 만족해야 합니다.
@@ -154,6 +170,10 @@ Auth는 trusted club slug/host header의 HTTP 추출과 우선순위를 `auth.ad
 
 Notification slice는 MySQL `notification_event_outbox`를 이벤트 source of truth로 유지합니다. Relay scheduler가 publish 가능한 row를 Kafka topic `readmates.notification.events.v1`로 발행하고, 같은 Spring Boot 모듈의 Kafka consumer가 이벤트별 수신자를 계산해 멤버 선호도를 적용한 뒤 `notification_deliveries`와 `member_notifications`를 만듭니다. 이메일 발송은 `notification_deliveries`의 `EMAIL` row를 기준으로 재시도 가능한 side effect로 처리하고, in-app 알림은 `member_notifications`가 멤버 inbox source of truth입니다. 이벤트 발행 상태는 `notification_event_outbox`, 채널별 발송/skip 상태는 `notification_deliveries`, 멤버 inbox 상태는 `member_notifications`에 저장합니다.
 
+알림과 Kafka가 켜지면 알림 소비자는 AI 기능과 독립적으로 등록됩니다. 중계는 여기에 작업자 활성화가 필요합니다. 알림과 작업자가 켜진 경우 전달 스케줄러가 같은 고정 간격으로 처리 시점이 된 이메일을 가져옵니다. 운영자가 재처리한 이메일도 같은 전달 행에서 다시 처리합니다. Kafka 발행 작업자는 만료된 발행 건을 회수할 때 다른 트랜잭션이 잠근 행을 건너뜁니다. 잠금이 풀린 다음에도 임대가 만료된 상태면 다음 조회에서 다시 회수할 수 있습니다. Kafka 발행 직후 성공 상태를 저장하다 잠금 충돌이 발생하면 기존 소유 시각을 조건으로 그 저장만 한 번 더 시도합니다.
+
+[마감 알림의 완료 근거](adr/0110-closing-after-email-skip.md)는 같은 클럽·회차의 최신 피드백 공개 또는 기록 수정 공지입니다. 호스트 마감 응답의 최근 알림에는 앱 등록 수 `inAppSent`, 메일 서비스 수락 수 `emailSent`, 수동 요청의 예상 수 `expectedInApp`과 `expectedEmail`이 포함됩니다. 예상 수가 없는 경우에는 null입니다. 최근 요청은 중계 성공, 실제 전달 한 건 이상, 미처리와 실패 없음, 채널별 예상 수 일치를 모두 확인한 뒤 `PUBLISHED`가 됩니다. 메일 수락 수에는 수신 조건 변경으로 생략한 건을 넣지 않습니다. 예상 메일 수를 검증할 때만 [첫 발송 또는 자동 재시도에서 자격을 잃은 건](adr/0112-email-claim-eligibility.md)인 `sendSkipped`와 관리자 재처리 이력과 사유가 확인된 `replaySkipped`를 수락 수에 합산합니다. 최초 수신 제외는 계산에 쓰지 않습니다. 실패·중단은 우선 표시됩니다. 미완료 응답의 `deliveryIssue`가 `NO_DELIVERY`이면 실제 전달이 없고, `SOURCE_UNAVAILABLE`이면 원문 확인이 필요합니다. 이전 공지의 미해결 이메일 건수 `previousFailedEmails`는 같은 클럽과 회차의 기록 공지에 한정하며 최신 요청의 완료 여부와 별개입니다. 클럽 운영 현황은 `notificationHealth.recordFailures`에 해당 클럽의 기록 공지 중 실패한 이메일이 남은 요청을 최근 변경 순으로 최대 다섯 개까지 제공합니다. 요청 번호와 회차 번호, 공지 종류, 실패 이메일 수만 포함합니다. `/app/host/sessions/:sessionId/closing?view=notifications`에서 해당 회차의 발송 요청과 최근 결과를 확인합니다. 운영 사건에서 전달 실패·중단, 임대 시간이 지난 전송, 재처리 대기·진행을 클럽별로 집계합니다. 조건이 겹치는 전달은 한 건으로 셉니다. 플랫폼 사건에는 발행 실패·중단과 발행 지연만 포함합니다. 클럽별 알림 요약의 25건 제한은 사건 수집에 적용되지 않습니다.
+
 호스트가 다음 책을 공개하거나 피드백 문서·세션 기록을 적용하는 콘텐츠 mutation은 알림 발송과 분리됩니다. 다음 책 변경은 콘텐츠 revision만 갱신하고, 세션 기록 적용은 콘텐츠·immutable revision·`session_record_apply_receipts`만 한 트랜잭션에서 갱신합니다. 이 경로는 legacy host-action decision이나 outbox row를 만들지 않고 현재 `contentRevision`을 가진 composer context만 반환합니다. `readmates.host-action-confirmation.required`는 staged session-record capability 노출만 제어하며 dispatch를 다시 결합하지 않습니다.
 
 호스트 수동 알림은 별도 composer를 통해 같은 outbox 파이프라인에 들어갑니다. 호스트는 `/api/host/notifications/manual/options`에서 세션별 템플릿, 현재 `contentRevision`, 대상 멤버, 최근 수동 발송 이력을 읽고, `/api/host/notifications/manual/preview`로 대상 수와 이메일 선호도 skip/missing 경고를 확인한 뒤, `/api/host/notifications/manual`로 확정합니다. Preview는 selection hash와 10분 TTL을 가진 `notification_manual_dispatch_previews` row로 저장되고, 확정 시 `notification_manual_dispatches`와 `notification_event_outbox` row가 같은 트랜잭션에서 만들어집니다. Stale content revision, 만료된 preview, 선택 대상 변경, 클럽 밖·비활성 회원, 같은 session/template/revision의 중복 발송은 fail closed하며, 재발송은 명시적인 `resendConfirmed`가 필요합니다. `NEXT_BOOK_PUBLISHED`, `SESSION_REMINDER_DUE`, `FEEDBACK_DOCUMENT_PUBLISHED`, `SESSION_RECORD_UPDATED`만 수동 템플릿으로 열리며, `REVIEW_PUBLISHED`는 사용자가 작성한 서평 이벤트에 묶인 자동 알림으로 유지합니다.
@@ -166,7 +186,17 @@ policy ON scheduler -> automatic reminder outbox
 
 `NotificationDeliveryEngine`은 claimed email delivery의 SMTP 전송, retry/dead 전환, redacted error 저장, metrics/logging을 한 곳에서 처리하고, automatic event dispatch path, manual event dispatch path, pending-delivery worker path가 같은 engine을 사용합니다. 이메일 copy는 `notification.application.model`의 순수 template helper가 in-app 제목/본문/deep link, 이메일 subject, plain text, HTML을 함께 렌더링하고, SMTP adapter는 HTML이 있으면 plain text fallback을 포함한 multipart MIME으로 발송합니다. 호스트 알림 상세 API는 subject, masked recipient, deep link, allowlist metadata만 노출하고 plain/HTML body는 노출하지 않습니다. 테스트 메일 audit은 별도 `notification_test_mail_audit` table에 masked email과 hash만 저장합니다. 발행 조건, 생성 시점, relay/consumer 주기, 재시도 정책은 [OCI backend runbook](../deploy/oci-backend.md#email-notification-operations)을 기준으로 운영합니다. 패키지 경계는 아래처럼 web/scheduler/Kafka inbound adapter, application service, outbound port, persistence/mail/Kafka adapter로 나눕니다.
 
-Platform admin 알림 운영은 `/api/admin/notifications/snapshot`, `/api/admin/notifications/events`, `/api/admin/notifications/deliveries`, `/api/admin/notifications/replay-preview`, `/api/admin/notifications/replay-confirm`, `/api/admin/notifications/replay-outcome`을 사용합니다. Snapshot과 ledgers는 outbox/delivery 상태, relay lag, 실패 cluster, club별 health를 aggregate 중심으로 보여주며 raw email body나 원문 recipient를 노출하지 않습니다. Replay는 OWNER/OPERATOR만 사용할 수 있고, preview는 최대 1,000개(설정 범위 `1..5000`)의 byte-exact `EMAIL` + `FAILED|DEAD` + `MAIL_RETRYABLE|MAIL_PERMANENT` delivery identity와 상태를 10분 TTL, actor, optional club scope, canonical selection hash에 고정합니다. Ambiguous·expired·invalid-content·null/blank·unknown·case/padding lookalike는 고정 warning count로만 남고 target에서 제외됩니다.
+Platform admin 알림 운영은 `/api/admin/notifications/snapshot`, `/api/admin/notifications/events`, `/api/admin/notifications/deliveries`, `/api/admin/notifications/replay-preview`, `/api/admin/notifications/event-replay-preview`, `/api/admin/notifications/stopped-event-replay-preview`, `/api/admin/notifications/replay-confirm`, `/api/admin/notifications/replay-outcome`을 사용합니다. Snapshot과 ledgers는 outbox/delivery 상태, relay lag, 실패 cluster, club별 health를 aggregate 중심으로 보여주며 raw email body나 원문 recipient를 노출하지 않습니다. Replay는 OWNER/OPERATOR만 사용할 수 있고, preview는 최대 1,000개(설정 범위 `1..5000`)의 byte-exact `EMAIL` + `FAILED|DEAD` + `MAIL_RETRYABLE|MAIL_PERMANENT` delivery identity와 상태를 10분 TTL, actor, optional club scope, canonical selection hash에 고정합니다. Ambiguous·expired·invalid-content·null/blank·unknown·case/padding lookalike는 고정 warning count로만 남고 target에서 제외됩니다.
+
+[마감 공지 진단](adr/0115-admin-closing-notification.md)은 오늘의 회차 정보와 클럽 운영 현황에서 멤버 알림이 남은 회차에만 `notificationIssue`로 제공합니다. 같은 클럽·회차의 최신 피드백 또는 기록 수정 요청을 고릅니다. 미요청, 중계 대기·실패·중단, 원문 확인, 실제 전달 없음, 전달 수 확인, 메일 처리 중·재시도·지연·중단을 구분합니다. 해결 이력에 현재 진단을 붙이지 않습니다. 이전 서버에서 진단이 없으면 기존 마감 사유를 보여줍니다.
+
+대기와 실패 상태인 메일의 처리 예정 시각에서 DB 시각으로 5분 이상 지났다면 `overdueEmails`와 `oldestOverdueMinutes`에 건수와 최장 경과 분을 제공합니다. 전송 중인 메일은 제외합니다. 중단과 지연이 함께 있으면 중단을 먼저 표시하고 지연 수를 남깁니다. 작업자의 가동 상태와 마감 업무 심각도는 이 값으로 변경하지 않습니다.
+
+소유자와 운영자가 마감 업무에서 요청 내역을 열면 `review=inspect`에서 재처리 도구를 숨깁니다. 중단된 메일을 확인할 때는 `review=stopped`에서 `POST /api/admin/notifications/stopped-event-replay-preview`를 사용합니다. 클럽·요청을 모두 검증하고 기존 재처리 가능 조건에서 상태를 `DEAD`로 제한합니다. 지원 담당자에게 같은 권한을 주지 않습니다. 일반 알림 원장의 재처리 경로는 유지합니다.
+
+전달 이력에서는 페이지를 나누기 전에 이메일 채널과 재시도 대기 또는 중단 상태를 함께 조회합니다. 발송 요청 한 건을 선택하면 클럽과 요청 식별자를 함께 보내며, 요청 전용 미리보기는 두 값이 모두 필요합니다. 다른 클럽의 요청이면 404를 반환합니다. 요청별 미리보기 실패 시 클럽 또는 전체 미리보기로 자동 전환하지 않습니다. 재처리 후보와 제외 수, 선택 해시 및 확정 시점 검증을 같은 범위에 맞춥니다. 이전 미리보기의 저장 형식은 그대로 유지합니다.
+
+관리자 재처리 이메일을 가져갈 때 작업자가 현재 클럽과 소속의 활성 상태, 이메일 유무, 전체 및 종류별 수신 설정을 확인합니다. 미응답자 공지에는 회차와 현재 응답 조건도 적용합니다. [기록 공지 재처리](adr/0111-replay-record-access.md)는 피드백 문서나 모임 기록을 멤버 앱에서 열 수 있는 회차인지 확인합니다. 공개 사이트 게시 상태는 판단에 사용하지 않습니다. 자동 피드백은 문서 버전을 대조합니다. 수동 피드백은 최초 발송과 동일하게 반영된 기록 버전을 우선하고 없으면 문서 버전을 사용합니다. 원문이 없거나 지정한 버전이 바뀐 경우 `REPLAY_SOURCE_UNAVAILABLE`로 생략합니다. 자동 피드백과 참석 확정자 공지는 실제 출석을, 참여자 공지는 활성 참여를 재확인합니다. 자격을 잃으면 해당 행을 `SKIPPED`로 처리하고 영수증에 발송 생략으로 표시합니다. 만료된 발송 작업을 회수할 때는 다른 작업자가 잠근 행을 건너뛰고 선택한 행의 기한과 범위를 다시 검사해 기본 키 기준으로 최대 200건씩 갱신합니다.
 
 Confirm은 live filter를 다시 실행하거나 새 event/outbox row를 만들지 않습니다. Preview target 중 status, attempt count, failure code, `updated_at`, lease가 그대로인 delivery만 직접 `PENDING`으로 되돌리고 달라진 row는 skip합니다. Delivery reset, 단일 `ADMIN_NOTIFICATION_REPLAY_CONFIRMED` platform audit, immutable confirmation receipt, preview consume는 하나의 트랜잭션이며 같은 actor/hash 명령의 응답 유실 재시도는 저장된 receipt를 반환합니다. Flyway V48은 exact targets와 receipt를 추가하고, V35 legacy v1 preview는 확정 결과를 지어내지 않으며 새 preview가 필요합니다.
 
@@ -279,7 +309,7 @@ lazy 및 scheduled trigger는 CAS로 설치한 정확히 하나의 in-flight fut
 
 ## Flyway migration 불변성
 
-운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V59`의 52개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다. V49는 [첫 호스트 복구](adr/0075-first-host-recovery.md)를 위해 초대에 마지막 발송 결과를 추가한다. 과거 발송 여부는 알 수 없으므로 빈 값으로 둔다. V50은 관리자 알림 재처리와 전달 상태를 연결한다. [V51](../../server/src/main/resources/db/mysql/migration/V51__club_directory_and_passages.sql)은 소개 동의와 운영 변경 버전, 개인 밑줄을 추가한다. 기존 클럽은 모두 미동의로 시작한다.
+운영 schema의 source of truth는 `server/src/main/resources/db/mysql/migration/`이다. 현재 catalog는 `V1`, `V9`~`V68`의 61개 versioned SQL이며 `V2`~`V8` gap은 의도적으로 유지한다. `V48`은 기존 migration을 수정하지 않고 관리자 알림 재실행의 exact target과 confirmation receipt schema를 additive하게 추가한다. V49는 [첫 호스트 복구](adr/0075-first-host-recovery.md)를 위해 초대에 마지막 발송 결과를 추가한다. 과거 발송 여부는 알 수 없으므로 빈 값으로 둔다. V50은 관리자 알림 재처리와 전달 상태를 연결한다. [V51](../../server/src/main/resources/db/mysql/migration/V51__club_directory_and_passages.sql)은 소개 동의와 운영 변경 버전, 개인 밑줄을 추가한다. 기존 클럽은 모두 미동의로 시작한다.
 
 V52와 V53은 질문 식별과 비공개 초안, V54는 모임 진행, V55는 책 투표, V56은 미응답자 공지, V57은 피드백 발언 연결을 추가한다. V58은 발행 대기·실패 상태를 하나의 조건으로 묶어 다음 시도 시각 순으로 조회하는 인덱스를 추가한다. 알림 릴레이는 `READ COMMITTED`에서 발행할 건수만큼 잠그고 다른 작업자가 점유한 행은 건너뛴다.
 
@@ -380,9 +410,12 @@ ReadMates의 사용자 상태는 club membership의 status와 role을 함께 봅
 
 ReadMates는 클럽별로 하나의 현재 `OPEN` 세션과 여러 개의 예정 `DRAFT` 세션을 함께 다룹니다. 호스트가 새 세션을 만들면 기본 상태는 `DRAFT`, canonical app access는 `HOST_ONLY`, public-site placement는 `HIDDEN`입니다. 앱 열람과 공개 사이트 배치는 서로 독립된 두 축입니다.
 
-- `sessions.access_scope`: `HOST_ONLY | GUEST_READABLE`. `GUEST_READABLE`은 익명 게스트 앱, `VIEWER`, 정식 멤버와 호스트의 공통 읽기 후보입니다.
+- `sessions.access_scope`: `HOST_ONLY | MEMBER_ONLY | GUEST_READABLE`. `GUEST_READABLE`은 익명 게스트 앱, `VIEWER`, 정식 멤버와 호스트의 공통 읽기 후보입니다.
 - `public_session_publications.site_visibility`: `HIDDEN | PUBLIC_RECORD`. `PUBLIC_RECORD`는 `CLOSED` 또는 `PUBLISHED`에서만 저장할 수 있고, 실제 공개 사이트 query는 `PUBLISHED + PUBLIC_RECORD`만 반환합니다.
-- 호스트는 `/api/host/sessions/{sessionId}/access-scope`로 app access를, publication request의 `siteVisibility`로 public-site placement를 저장합니다. 호스트 목록·상세 응답은 `accessScope`, `siteVisibility`와 rolling-deploy용 legacy `visibility`를 함께 반환합니다.
+- [모임 사이의 최근 기록](adr/0105-member-recent-archive.md)은 활성 멤버에게 현재 회차가 없을 때 같은 클럽의 앱 아카이브 첫 항목을 사용합니다. 아카이브는 회차 번호 내림차순입니다. 같은 회차의 노트만 인용하고 피드백 문서가 있으며 읽을 수 있을 때만 바로가기를 표시합니다. 아카이브가 문서 상태를 제공하지 않는 경우에는 최근 문서 목록으로 확인합니다.
+- [진행 중인 모임과 최근 기록](adr/0107-active-home-record.md)은 질문과 참석 응답 아래에서 이어집니다. 활성 멤버 홈은 현재 모임과 최근 기록 두 건을 병렬로 요청합니다. 같은 회차를 제외한 첫 기록을 표시하며 해당 회차의 피드백이 있고 열람 가능하다고 확인한 경우에만 문서를 연결합니다. 기록 요청의 일시 오류는 해당 영역에서 재시도합니다. 클럽 노트와 다음 모임은 별도로 펼칩니다.
+- [정식 멤버 전용 회차 기록](adr/0096-members-only-records.md)은 마감 후 원고를 검토·반영해 설정하거나 해제합니다. V60부터 `MEMBER_ONLY + HIDDEN`은 `MEMBER_ONLY/MEMBER/false`로 함께 저장합니다. 기존 `MEMBER` 원고는 게스트 열람을 유지합니다. 새 값을 사용하기 전에 모든 서버와 클라이언트의 호환성을 확인합니다.
+- 그 외 범위에서 호스트는 `/api/host/sessions/{sessionId}/access-scope`로 app access를, publication request의 `siteVisibility`로 public-site placement를 저장합니다. 호스트 목록·상세 응답은 `accessScope`, `siteVisibility`와 rolling-deploy용 legacy `visibility`를 함께 반환합니다.
 
 `sessions.state`는 운영 단계를 구분합니다.
 
@@ -390,8 +423,8 @@ ReadMates는 클럽별로 하나의 현재 `OPEN` 세션과 여러 개의 예정
 | --- | --- | --- |
 | `DRAFT` | 예정 세션입니다. `GUEST_READABLE`이면 scoped 게스트 앱과 로그인된 reader의 예정 목록에 보입니다. Public site record가 될 수는 없습니다. | `/api/host/sessions/{sessionId}/open`으로 `OPEN` 전환 |
 | `OPEN` | 현재 참여 세션입니다. RSVP, 읽은 분량, 질문, 서평, 참석 확정이 이 상태를 기준으로 동작합니다. | `/api/host/sessions/{sessionId}/close`로 `CLOSED` 전환 |
-| `CLOSED` | 모임은 끝났지만 기록은 아직 최종 발행 전입니다. `GUEST_READABLE`이면 게스트·멤버 archive에서 읽을 수 있지만 notes와 공개 사이트에는 아직 나오지 않습니다. | 공개 요약과 허용된 exposure를 저장한 뒤 `/api/host/sessions/{sessionId}/publish`로 `PUBLISHED` 전환 |
-| `PUBLISHED` | 기록 발행이 완료된 세션입니다. `GUEST_READABLE`은 게스트·멤버 notes/archive를 열고, `PUBLIC_RECORD`가 추가된 경우에만 공개 사이트에도 배치됩니다. | 되돌림 API는 없습니다. |
+| `CLOSED` | 모임은 끝났지만 기록은 아직 최종 발행 전입니다. `MEMBER_ONLY` 원고는 반영 직후 해당 클럽의 활성 정식 멤버와 호스트가 읽을 수 있습니다. `GUEST_READABLE`이면 게스트·멤버 archive에서 읽을 수 있지만 notes와 공개 사이트에는 아직 나오지 않습니다. | 공개 요약과 허용된 exposure를 저장한 뒤 `/api/host/sessions/{sessionId}/publish`로 `PUBLISHED` 전환 |
+| `PUBLISHED` | 기록 발행이 완료된 세션입니다. `MEMBER_ONLY`는 정식 멤버와 호스트의 기록 보관함에서만 열리고 공용 노트에는 노출되지 않습니다. `GUEST_READABLE`은 게스트·멤버 notes/archive를 열고, `PUBLIC_RECORD`가 추가된 경우에만 공개 사이트에도 배치됩니다. | 되돌림 API는 없습니다. |
 
 Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45는 기존 `sessions.visibility in (MEMBER, PUBLIC)`을 `GUEST_READABLE`로 backfill하고, 기존 공개 publication 중 허용된 lifecycle만 `PUBLIC_RECORD`로 backfill합니다. 한 릴리즈의 rolling deploy와 rollback을 위해 `sessions.visibility`, `public_session_publications.visibility`, `is_public`을 유지하며 모든 새 host write가 같은 transaction에서 dual-write합니다. Mapping은 `HOST_ONLY + HIDDEN -> HOST_ONLY/MEMBER/false`, `GUEST_READABLE + HIDDEN -> MEMBER/MEMBER/false`, `GUEST_READABLE + PUBLIC_RECORD -> PUBLIC/PUBLIC/true`입니다. `HOST_ONLY + PUBLIC_RECORD`와 `DRAFT/OPEN + PUBLIC_RECORD`는 거절합니다. 구 `{visibility}` request도 이 호환 기간에만 받으며, 다음 릴리즈에서 old frontend 사용이 없음을 확인한 뒤 request parser와 compatibility column read/write를 별도 migration으로 제거합니다. V45 column을 이번 rollout에서 즉시 제거하거나 legacy 값만 source of truth로 되돌리지 않습니다.
 
@@ -411,7 +444,9 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 [미응답자 공지](adr/0087-pending-reminders.md)는 열린 회차의 `RSVP_PENDING` 수신자를 서버에서 결정합니다. 미리보기와 확정 사이에 대상이 바뀌면 다시 확인합니다. 실제 처리 전에도 참석 의사와 발송 자격을 확인합니다. 자동 알림과 겹치거나 정책을 확인할 수 없으면 요청을 거절합니다.
 
-[다음 책 투표](adr/0088-book-polls.md)는 활성 클럽마다 한 건만 진행합니다. 마감과 투표 변경은 같은 행에서 직렬화합니다. 마감 시 유효한 표만 집계하고 개인 표는 지웁니다. 선정한 책을 새 모임에 가져와도 호스트가 직접 저장하기 전에는 회차가 생기지 않습니다.
+[다음 책 투표](adr/0088-book-polls.md)는 활성 클럽마다 한 건만 진행합니다. 마감과 투표 변경은 같은 행에서 직렬화합니다. 마감 시 유효한 표만 집계하고 개인 표는 지웁니다. 선정한 책의 제목과 저자만 새 모임에 가져옵니다. [선정 결과와 모임 연결](adr/0099-poll-session.md)에 따라 기본 날짜를 비워 두며 호스트가 독서 예정일을 적용하거나 직접 선택한 뒤 저장해야 회차가 생깁니다. V62의 `book_poll_sessions`가 같은 클럽에서 한 투표와 한 회차를 연결합니다. `POST /api/host/sessions`에 `sourcePollId`가 있으면 클럽 잠금 아래 최신 선정 결과와 활성 호스트를 확인하고 중복·불일치는 409로 거절합니다. 일반 생성에는 이 제약을 적용하지 않습니다. 투표 응답의 `hostSessionId`는 호스트만 받습니다. 멤버에게는 열린 모임의 활성 참여자일 때만 `currentMeeting=true`와 `meetingDate`를 보냅니다. 모임을 열면 현재 활성 멤버의 참여 상태를 새로 만들며 지난 회차의 참석 응답은 이어지지 않습니다.
+
+[지난 모임과 같은 요일](adr/0102-previous-weekday.md)을 선택하는 기능은 새 모임 입력에만 있습니다. 호스트가 같은 클럽의 마감·게시 회차를 고르면 시작·종료 시간만 가져오거나 같은 요일의 날짜까지 변경할 수 있습니다. 한국 날짜로 오늘과 원본보다 늦은 네 날짜를 제안합니다. 적용 직전에 날짜를 재확인합니다. 새 날짜 전날 23시 59분의 질문 마감을 미리 보여 줍니다. 원본의 ID·제목·장소·접속 정보는 저장 요청에 복사하지 않습니다. 저장과 개설은 각각 호스트가 직접 실행합니다.
 
 [책 추천](adr/0090-book-suggestions.md)은 열린 투표에서 `POST /api/book-polls/{id}/candidates`로 제목과 저자를 받습니다. 투표 행을 잠근 후 현재 클럽과 마감 여부를 확인합니다. 같은 책을 다시 보내도 기존 후보와 표를 유지하며 서로 다른 책은 여덟 권까지 추가합니다.
 
@@ -423,6 +458,8 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 호스트 앱은 `/clubs/:slug/app/host/sessions/:sessionId/closing`에서 회차별 클로징 상태를 보여줍니다. 이 화면은 세션 종료, 기록 패키지, 피드백 문서, 멤버 알림, 공개 기록 노출을 하나의 host-safe read model로 묶고, member/public 표면에는 권한에 맞는 진입과 공개 가능한 기록만 노출합니다. 서버의 `sessionclosing` slice는 새 영속 상태나 DB migration 없이 기존 세션·공개 기록·피드백 문서·알림 outbox/inbox 데이터를 읽어 checklist, next action, Host/Member/Public surface 상태, evidence ledger를 계산합니다.
 
+호스트 홈에서 현재 모임이 없으면 불러온 초안 중 서울 날짜 기준 오늘 또는 이후의 가장 이른 일정을 먼저 표시합니다. 지난 일정만 있으면 날짜 수정부터 안내합니다. 현재 모임을 시작할 때 서버는 클럽을 잠그고 기존 열린 모임을 다시 확인합니다. 멤버 홈은 쓰기 가능한 참여자의 질문 초안 메타데이터와 실제 등록 수를 분리해 보여줍니다. 초안 본문은 홈에서 요청하지 않습니다.
+
 로그인 audience의 멤버 홈은 `/api/sessions/upcoming`, 익명 audience의 scoped guest app은 `/api/public/clubs/{slug}/browse/sessions/upcoming`을 사용합니다. 두 경로 모두 `DRAFT + GUEST_READABLE`인 같은 클럽 세션을 반환하며 public-site placement를 요구하지 않습니다. 공개 클럽에 `OPEN + GUEST_READABLE` current session이 없으면 guest current API는 `404`가 아니라 `{currentSession:null}`을 반환해 정상 empty state를 표시하고, 존재하지 않거나 비공개·비활성인 클럽만 `404`로 숨깁니다. `GUEST`와 `VIEWER`는 읽을 수 있지만 RSVP/체크인/질문/서평 쓰기와 `/api/host/**` 운영 도구는 사용할 수 없습니다.
 
 발행된 회차의 장문 서평은 archive-owned endpoint인 `PUT /api/archive/sessions/{sessionId}/my-long-review`에서 저장합니다. 이 경로는 `PUBLISHED + GUEST_READABLE` 세션에 참여한 정식 멤버만 사용할 수 있으며, 새로 저장한 서평은 `PUBLIC` long review가 됩니다. 기존 `PRIVATE`/`SESSION` row를 migration으로 일괄 공개하지 않고 작성자가 다시 저장한 뒤부터 guest projection에 포함합니다. 같은 작성자의 같은 세션 서평은 처음 공개 상태가 될 때만 `REVIEW_PUBLISHED` 알림을 만들고, 작성자 본인은 수신 대상에서 제외합니다.
@@ -433,7 +470,35 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 멤버 알림함은 `/api/me/notifications`, `/api/me/notifications/unread-count`, `/api/me/notifications/{id}/read`, `/api/me/notifications/read-all`을 사용합니다. `/app/notifications`는 `member_notifications`를 source of truth로 읽고, unread count, 개별 읽음 처리, 전체 읽음 처리를 제공합니다. `/app/notifications/settings`와는 `받은 알림`·`수신 설정` tab으로 연결합니다. 알림 route는 `/app/me`의 utility 목록에서 진입하고, 두 route 모두 현재 club scope를 보존하는 고정 `내 공간` 상위 경로를 제공하며 영구 앱 내비게이션에서도 `내 공간` current state를 유지합니다. 각 알림의 deep link를 열면 해당 알림을 읽음 처리한 뒤 대상 화면으로 이동합니다.
 
+호스트 공지에서 참석 확정자는 해당 모임의 활성 참여자 중 출석 상태가 `ATTENDED`인 활성 멤버입니다. 사전 참석 응답만으로는 이 조건을 충족하지 않습니다. 공지 작성 중에 해당 회차의 출석 명단을 새 탭으로 열 수 있습니다. 저장한 뒤 기존 탭에서 발송 문안을 다시 확인해야 수신 대상이 다시 계산됩니다. 수신 설정과 채널 조건도 적용됩니다.
+
 호스트 알림 운영 페이지는 `/app/host/notifications`입니다. 기본 화면은 서버에서 확인된 리마인더 정책과 pending/failed/dead/최근 24시간 발송 지표를 한 줄에 묶은 상태 레일, `회차 → 알림 종류 → 대상과 채널` 3단계 작업대, 최근 수동 발송 원장으로 구성됩니다. Preview는 desktop 오른쪽 side sheet와 mobile bottom sheet로 열리며 수신 인원 기반 확정 CTA를 사용합니다. 닫기, Escape, backdrop, route navigation은 dispatch를 만들지 않습니다. Event outbox/channel delivery 전체 원장, 이메일 pending/failed 처리, 개별 retry, `DEAD` delivery 복구, 테스트 메일과 audit은 이상 상태 또는 명시적 운영 점검 때 펼치는 운영 상세에 둡니다. 같은 화면과 콘텐츠 변경 직후 열린 composer에서 호스트는 세션을 선택하고 수동 템플릿, 대상 그룹(`ALL_ACTIVE_MEMBERS`, `SESSION_PARTICIPANTS`, `CONFIRMED_ATTENDEES`, `SELECTED_MEMBERS`), 채널(`IN_APP`, `EMAIL`, `BOTH`)을 조합해 새 알림을 발송할 수 있습니다. 이벤트별 기본 대상은 `NEXT_BOOK_PUBLISHED`·`SESSION_REMINDER_DUE`의 `ALL_ACTIVE_MEMBERS`, `FEEDBACK_DOCUMENT_PUBLISHED`·`SESSION_RECORD_UPDATED`의 `CONFIRMED_ATTENDEES`이고 기본 채널은 모두 `BOTH`입니다. 피드백 문서와 세션 기록은 전달 계획에서도 같은 `feedback_document_published_enabled` 멤버 선호도를 사용합니다. `FEEDBACK_DOCUMENT_PUBLISHED`의 CTA/options/preview는 `session_feedback_documents`의 최신 live 문서가 있을 때 제공되며, `OPEN` 세션도 그 current live 문서가 있으면 manual options → preview → confirm을 사용할 수 있습니다. `SELECTED_MEMBERS`는 호스트가 명시적으로 선택해야 하며 같은 클럽의 중복 없는 활성 membership ID를 한 명 이상 요구합니다. Preview는 최종 대상 수, in-app/email 예상 건수, 이메일 설정으로 인한 skip, 이메일 누락, 중복 발송 여부를 보여주며, confirm 후 생성된 수동 dispatch는 event ledger에서 `source=MANUAL`과 manual metadata로 구분됩니다. 호스트 API 응답은 recipient email을 masked 값으로만 반환하고, detail metadata는 `sessionNumber`, `bookTitle`처럼 allowlist된 제품 metadata만 노출합니다.
+
+[호스트 수동 공지 이력](adr/0113-host-dispatch-outcomes.md)의 `delivery`는 같은 클럽과 발송 이벤트의 앱 등록, 메일 수락, 처리 중, 재시도 예정과 시각, 중단, 수신 조건 변경, 원문 확인 건수입니다. 이벤트의 발행이 끝나도 전달 행이 부족하면 확인 중으로 표시합니다. 과거 응답에 집계가 없으면 미확인입니다. 수락만으로 열람을 알 수 없습니다.
+
+이메일은 개별 처리와 일괄 처리 모두 작업을 가져올 때 활성 클럽과 소속, 수신 주소와 설정을 확인합니다. 기록 공지는 해당 문서와 대상 조건을 검사하고 요청에 버전이 있으면 대조합니다. 수신 조건 변경은 `SEND_INELIGIBLE`, 원문을 확인할 수 없는 경우는 `SEND_SOURCE_UNAVAILABLE`로 구분합니다. 관리자 재처리는 기존 `REPLAY_` 사유를, 미응답자 공지는 해당 전용 사유를 유지합니다. 이미 등록된 앱 알림은 그대로 둡니다.
+
+[메일 재시도](adr/0114-email-worker-retry.md)는 알림과 작업자가 모두 활성화된 경우 SQL에 기록한 예약을 작업자가 처리합니다. 선점하지 못한 대기·실패·전송 중인 메일도 작업자가 기한과 임대를 확인합니다. 이 경우 Kafka 소비자는 다음 공지로 넘어갑니다. 작업자가 꺼지면 소비자 재시도를 유지합니다. 상태 누락, 저장 실패, 임대 소유권 상실은 오류입니다. 명시적인 일시 거절은 다음 시도 전에 발송 표시를 지웁니다.
+
+[SMTP 인계](adr/0116-smtp-handoff.md) 직전에는 유효한 임대의 시각을 `smtp_lease_at`에 기록하고 별도 트랜잭션으로 커밋합니다. 표시 전 만료는 다시 대기시킵니다. 표시 후 만료와 결과 불명은 `DEAD`와 `MAIL_AMBIGUOUS`로 보류합니다. 만료 뒤에도 같은 시도의 성공은 반영합니다. 자동 재시도와 호스트 복구, 관리자 재처리에서 보류 건을 제외합니다. 호스트와 관리자는 해당 공지를 조회하고 플랫폼 소유자가 별도 화면에서 근거를 대조합니다. 표시 저장과 외부 호출 사이에 멈추면 실제 미발송 건도 보류될 수 있습니다.
+
+[보류 메일 대조](adr/0118-mail-reconciliation.md)는 V66부터 새로 시도한 메일에 적용합니다. 발송 직전에 무작위 시도 식별자 `smtp_attempt_id`를 저장하고 같은 값을 `X-ReadMates-Attempt` 헤더에 넣습니다. 원장에는 끝 여덟 자리만 표시합니다. 소유자는 메일 서비스에 기록된 전체 값과 명시적인 수락 또는 최종 거절을 확인합니다. 기록이 없거나 수신자가 알려준 값만 있으면 보류합니다. 번호는 권한이나 외부 증빙의 진위를 보장하지 않습니다.
+
+`POST /api/admin/notifications/reconcile`은 OWNER에게만 허용합니다. 클럽, 이벤트, 전달, 시도 번호와 현재 보류 상태를 모두 확인합니다. 수락은 확인 시각으로 SENT 처리하고 거절은 DEAD와 MAIL_PERMANENT로 남깁니다. 자동 발송과 별도 재처리는 실행하지 않습니다. 같은 시도의 늦은 성공과 수동 판정 중 먼저 저장된 결과만 적용됩니다. 이미 달라진 대상은 409로 응답합니다. 결과와 `ADMIN_MAIL_RECONCILED` 감사를 함께 저장하며 감사 화면에는 외부 기록 전문과 전체 시도 번호를 반환하지 않습니다. 거절 후 별도 재처리를 시작하면 현재 판정과 시도 번호를 비우고 감사 기록은 유지합니다.
+
+[대조 결과 정정](adr/0120-reopen-mail-review.md)은 플랫폼 소유자가 이전 판정과 정정 사유를 확인하면 같은 시도 한 건을 보류로 돌립니다. V67은 기존 수동 판정에 검토 번호를 부여합니다. 현재 검토 번호가 바뀌거나 메일 재처리가 시작되면 이전 화면에서 저장할 수 없습니다. 판정과 정정마다 검토 번호를 교체하고 같은 트랜잭션에 감사 기록을 추가합니다. 보류 복귀로 발송된 메일을 취소하거나 새 알림을 보내지 않습니다.
+
+[공지 이후 변경 항목](adr/0121-notice-content-changes.md)은 같은 회차의 두 이력을 DB에서 비교합니다. 호스트에게는 달라진 항목 이름만 알려주고 새 공지를 검토할 때 기존 대상 확인과 미리보기를 거칩니다. 받은 알림은 현재 열람할 수 있는 게시 회차에 실제 출석한 활성 참여자에게만 수정 여부를 돌려줍니다. 수동으로 보낸 피드백 공개 공지는 제목과 본문을, 기록 수정 공지는 요약과 하이라이트·한줄평 문장을 비교합니다. 내용을 복원하면 표시가 사라집니다. 수신함의 페이지를 먼저 제한하고 읽음 상태와 알림 건수를 유지합니다.
+
+[수동 공지 대상 비교](adr/0122-notice-audience-comparison.md)는 같은 클럽·회차의 기록 수정과 피드백 공개 요청 가운데 마지막으로 확정한 한 건을 기준으로 삼습니다. 직전 요청의 유형과 시각, 앱과 이메일 각각의 유지·추가·제외 수를 알립니다. 당시 저장된 대상 명단이 요청과 일치하는지 검증합니다. 명단을 확인할 수 없으면 인원 차이를 추정하지 않습니다. 이전 명단은 응답에 추가하지 않습니다. 새 공지 확인 시 직전 요청 ID와 현재 채널별 대상이 바뀌지 않았는지 재검사합니다. 같은 미리보기의 확정 결과를 다시 요청하면 원래 영수증을 반환합니다.
+
+[대조 대기 메일](adr/0123-held-mail-queue.md)은 관리자 전달 목록에서 `heldOnly=true`로 조회합니다. 보류 상태에 들어간 시각, 생성 시각, 전달 ID가 앞선 순서입니다. 이 필터를 사용하지 않는 이력은 기존 최신 순서입니다. 전체 집계에서 `deliverySummary.held`는 중단 건수의 부분집합이며 `heldOverDay`는 24시간 이상 보류된 수입니다. 화면에서 전달 실패 건수를 계산할 때 보류는 제외합니다. 구버전 응답이 보류 조건과 맞지 않으면 해당 페이지의 결과를 숨깁니다.
+
+[호스트 공지 버전](adr/0119-announced-record-version.md)은 같은 클럽과 회차에서 공지 요청 시각까지 반영한 마지막 기록과 요청의 내용 식별자가 일치할 때만 당시 버전을 제공합니다. 기록 수정 및 피드백 공개 이력에 현재 모임 기록 버전과 내용 일치 여부를 함께 표시합니다. 피드백 문서 자체의 버전과 구분합니다. 이 비교는 마감 상태를 바꾸지 않습니다.
+
+V65 적용 전에는 구버전 발송자와 소비자를 모두 중지하고 처리 중인 메일을 대조합니다. 이 변경은 기존 EMAIL 중 SENDING 전부와 MAIL_AMBIGUOUS가 남은 PENDING·FAILED를 보류합니다. 구버전과 섞어 실행하거나 처리 중인 메일을 대조하지 않고 되돌리면 중복 발송될 수 있습니다.
+
+[예약 작업자 관측](adr/0117-mail-worker-activity.md)은 전체 클럽 공통입니다. 시작·완료·실패 시각과 최근 완료 때 가져온 건수를 보관합니다. 실행 기록 없음, 시작, 완료, 실패, 지연을 구분합니다. 지연 기준은 2분과 설정 간격의 3배 중 더 긴 값입니다. 처리량이 0인 실행도 완료로 남습니다. SMTP 수락과 실제 수신은 이 값으로 판단할 수 없습니다.
 
 클럽별 예약 리마인더 정책은 `GET/PUT /api/host/notifications/policy`로 읽고 저장합니다. Policy row가 없으면 `sessionReminderEnabled=false`이며, 호스트가 명시적으로 켠 클럽만 `NotificationReminderScheduler`가 `SESSION_REMINDER_DUE` outbox row를 만듭니다. 같은 대상 날짜의 scheduler 재실행은 기존 dedupe key로 중복 event를 만들지 않습니다.
 
@@ -449,7 +514,7 @@ Canonical source of truth는 `access_scope`와 `site_visibility`입니다. V45�
 
 ## 나의 서재와 개인 독서 여정
 
-`GET /api/archive/me/journey?limit=12&cursor=<cursor>`는 현재 멤버의 archive read projection입니다. 응답은 날짜·회차·ID 내림차순의 cursor `items`와, page 크기와 무관하게 같은 club의 전체 열람 가능 기록에서 계산한 `summary`를 함께 반환합니다. Item에는 책·회차 metadata, 본인의 독서 진도와 질문·장문 서평 수, 피드백 문서의 가용성·열람 가능 상태만 들어가며 피드백 본문이나 다른 멤버 정보는 포함하지 않습니다. Canonical 의미는 `CLOSED|PUBLISHED + GUEST_READABLE`이며 `HOST_ONLY`와 다른 club row는 제외됩니다. 한 릴리즈 호환 기간에는 기존 member archive adapter가 dual-write된 `MEMBER|PUBLIC` compatibility 값을 읽을 수 있지만, 새 product decision은 `access_scope`로 기록합니다.
+`GET /api/archive/me/journey?limit=12&cursor=<cursor>`는 현재 멤버의 archive read projection입니다. 응답은 날짜·회차·ID 내림차순의 cursor `items`와, page 크기와 무관하게 같은 club의 전체 열람 가능 기록에서 계산한 `summary`를 함께 반환합니다. Item에는 책·회차 metadata, 본인의 독서 진도와 질문·장문 서평 수, 피드백 문서의 가용성·열람 가능 상태만 들어가며 피드백 본문이나 다른 멤버 정보는 포함하지 않습니다. `CLOSED|PUBLISHED` 회차에서 `GUEST_READABLE`과 현재 클럽의 활성 정식 멤버·호스트에게 허용하는 `MEMBER_ONLY`를 포함하며 `HOST_ONLY`와 다른 club row는 제외됩니다. 한 릴리즈 호환 기간에는 기존 member archive adapter가 dual-write된 `MEMBER|PUBLIC|MEMBER_ONLY` compatibility 값을 읽을 수 있지만, 새 product decision은 `access_scope`로 기록합니다.
 
 Archive JDBC adapter는 요청마다 page query와 전체 summary query를 정확히 하나씩, 합계 두 statement로 실행하며 page 크기나 item 수에 따라 query 수가 늘지 않습니다. 이 projection은 기존 테이블만 읽으므로 Flyway migration이나 새 영속 상태를 추가하지 않습니다.
 
@@ -526,7 +591,7 @@ Readable response for active full member or host
 
 - API 응답은 기존 필드를 유지하고 `templateVersion`과 선택 섹션 필드만 추가합니다. DB schema 변경은 없습니다.
 - 프런트는 선택 섹션이 있을 때만 새 영역을 그리고, 없으면 기존 화면을 씁니다.
-- 관리자 마감 위험 판정(`JdbcAdminClubOperationsAdapter`의 `FEEDBACK_DOCUMENT_MARKERS`)은 두 marker를 모두 유효하게 봅니다.
+- 관리자와 호스트의 마감 판정은 최신 저장 문서를 멤버 열람과 같은 `FeedbackDocumentParser`로 해석합니다. 형식 오류가 있는 저장 문서는 열람 API에서 422를 반환합니다. 화면에는 문서 확인 안내와 다시 불러오기를 제공합니다.
 - 외부 JSON import는 v1과 v2를 모두 받습니다. In-app AI 생성과 그 validator는 v1만 만들고 검사합니다.
 - 작성 형식은 [session-import-generator.md](session-import-generator.md#피드백-문서-구조)를 따릅니다.
 
@@ -650,3 +715,15 @@ COMMITTED -> four-payload cleanup; live record changes only on later apply
 - **Trace/privacy**: Spring MVC -> Kafka producer -> consumer/worker -> application provider observation -> Spring AI/provider span을 W3C context로 연결하고 OTLP로 internal Tempo에 비동기 export합니다. AI span/log/metric/baggage에는 prompt, completion, transcript, evidence, raw error, user/session/club identity를 넣지 않습니다. `requestId`는 별도 lookup ID입니다.
 - **운영 표면**: 기존 AI meter에 physical call/cost basis/gate rejection/circuit/exporter delivery 지표가 추가됩니다. Prometheus exemplar storage, Grafana Tempo datasource, seven-day Tempo retention을 사용합니다. 로컬 포트는 loopback, OCI Tempo/OTLP는 internal network only입니다.
 - **운영·권한 경계**: `readmates.aigen.enabled`와 `enabled-providers`가 실행 경계입니다. Provider key/live billable smoke/production deploy는 별도 승인 대상입니다. Platform admin은 content-free metadata만 보고 조작합니다. 상세 설정, rollback, 잔여 위험은 [living architecture](spring-ai-2-provider-architecture.md)와 [runbook](../operations/runbooks/ai-session-generation.md)을 따릅니다.
+
+[보류 메일 인계](adr/0124-mail-handoff-log.md)는 V68의 `notification_mail_hold_activity`에 전달별 활동을 쌓습니다. `unassignedOnly=true`는 대조 대기 중 현재 담당자가 없는 메일만 페이지를 나누기 전에 조회합니다. 담당을 맡으면 해당 발송 요청을 열고, 목록으로 돌아가면 필터를 유지합니다. 회차 마감 업무가 열린 경우 해당 업무로 연결합니다. 담당 해제나 조사 내용 저장은 마감 상태, 재처리, 대조 판정을 바꾸지 않습니다.
+
+[반복 공지](adr/0125-inbox-notice-order.md)는 현재 읽을 수 있는 회차의 같은 종류 수동 알림을 해당 멤버가 여러 번 받은 경우에만 `sequence`를 반환합니다. 조회와 페이지 이동 모두 UTC 생성 시각, 알림 ID 내림차순을 따릅니다. `LATEST`와 `EARLIER`는 수신 순서를, 읽음과 공지 이후 원문 변경은 각각 별도 값으로 표시합니다.
+
+[전달 시작 대기](adr/0126-delivery-start.md)는 수동 발송의 예상 앱 또는 이메일 건수가 양수이고, 중계 완료 시각이 있으며 클럽과 이벤트가 일치하는 전달 행이 없을 때만 해당합니다. 관리자 요청 목록의 `waitingOnly=true`는 페이지를 나누기 전에 이 조건을 적용합니다. `waitingSeconds`는 중계 후 경과 시간입니다. 전체 집계는 2분 이상 지난 요청만 셉니다. 이는 이메일 작업자의 최근 실행 시각과 별도입니다. 같은 원문을 명시적으로 다시 보내려는 호스트에게는 최대 5분간 `resendAfter`를 안내합니다. 미리보기와 확정 시점 모두에서 직전 요청을 확인합니다.
+
+[기록 공지 전달 복구](adr/0128-recover-record-delivery.md)는 중계 후 2분이 지난 수동 기록·피드백 요청 한 건에만 적용합니다. 대기 시간은 유실의 증거가 아닙니다. 같은 클럽·회차·공지 종류·원문 버전에 더 최신 요청이 있으면 이전 요청은 대기 집계에서 제외합니다. 요청 상세에는 미리보기 확정 당시의 채널별 예상 건수를 제공합니다.
+
+소유자는 `POST /api/admin/notifications/recover-record`에 클럽·이벤트·수동 요청 식별자와 앱·메일 건수를 보냅니다. 서버에서 미리보기 존재 여부, 이벤트 기한, 중계 상태, 전달 내역 부재를 확인합니다. 복구 대상은 최대 500명이고 메일이 포함되면 발송 작업자가 활성화돼야 합니다. 버전이 있는 수동 기록 공지의 원본 소비와 복구는 클럽·회차·요청을 같은 순서로 잠그고 현재 원문, 최신 요청, 확정 명단과 현재 수신 자격을 대조합니다. 대상과 수량이 맞지 않거나 전달이 이미 시작됐다면 복구는 409로 종료합니다. 전달 원장과 앱 알림, `ADMIN_RECORD_DELIVERY_RECOVERED` 감사 이력은 함께 저장합니다. 응답의 `appRegistered`는 앱 등록 건수이고 `emailQueued`는 등록 당시 발송 대기 건수입니다. 수신 거부는 실제 메일 발송 직전에 다시 확인합니다.
+
+[소유자 확인](adr/0127-mail-owner-review.md)은 대조 대기 중 마지막 확인 사유와 현재 조사 담당의 권한, 활동 시각을 사용합니다. `ownerReviewOnly=true` 필터에는 소유자 권한이 필요합니다. 일반 조회에서도 소유자에게만 `ownerReason`을 반환합니다. 미배정 필터와 함께 사용하면 담당이 해제된 대조 요청을 찾을 수 있습니다. 자동 해제나 자동 발송은 없습니다.

@@ -50,6 +50,41 @@ ReadMates의 주요 기술 의사결정을 기록한다. 새 결정을 내릴 �
 | [0091](0091-private-reflections.md) | 두 모임의 발언과 개인 회고 | Accepted | 2026-12-17 | feedback, front |
 | [0092](0092-local-reflection-insight.md) | 두 발언의 요청형 AI 해석 | Accepted | 2026-12-17 | feedback, front |
 | [0093](0093-manual-ci-dispatch.md) | CI는 수동 실행, 일상 게이트는 pre-push | Accepted | 2026-12-18 | ci, scripts |
+| [0094](0094-closing-notification-evidence.md) | 마감 알림의 완료 근거 | Superseded by ADR-0110 | 2026-12-21 | notification, sessionclosing, club |
+| [0095](0095-operation-case-coverage.md) | 운영 사건의 수집 범위와 집계 단위 | Accepted | 2026-12-21 | admin, club, notification |
+| [0096](0096-members-only-records.md) | 정식 멤버 전용 회차 기록 | Accepted | 2026-12-21 | session, archive, front |
+| [0097](0097-closing-scope.md) | 회차 마감 사건의 대상 제외 | Accepted | 2026-12-22 | admin, club, front |
+| [0098](0098-operation-refresh.md) | 관리자 업무 동시 조회 | Accepted | 2026-12-22 | admin, server |
+| [0099](0099-poll-session.md) | 선정 결과와 모임 연결 | Accepted | 2026-12-22 | host, session |
+| [0100](0100-suspended-closing.md) | 마감 대상 제외 당시 정지 확인 | Accepted | 2026-12-22 | admin, server |
+| [0101](0101-closing-case-number.md) | 마감 업무의 마지막 확인 회차 | Accepted | 2026-12-22 | admin, server |
+| [0102](0102-previous-weekday.md) | 지난 모임과 같은 요일로 일정 선택 | Accepted | 2026-12-22 | host, front |
+| [0103](0103-closing-scan-commit.md) | 마감 수집 시각과 사건의 동시 반영 | Accepted | 2026-12-22 | admin, server |
+| [0104](0104-admin-inbox.md) | 관리자 미해결 업무와 이력 조회 | Accepted | 2026-12-22 | admin, front |
+| [0105](0105-member-recent-archive.md) | 모임 사이의 최근 기록 선택 | Accepted | 2026-12-22 | member, front |
+| [0106](0106-admin-linked-case.md) | 목록 밖 관리자 업무의 직접 조회 | Accepted | 2026-12-22 | admin, front |
+| [0107](0107-active-home-record.md) | 진행 중인 모임과 최근 기록 연결 | Accepted | 2026-12-22 | member, front |
+| [0108](0108-event-email-replay.md) | 발송 요청 한 건의 이메일 복구 | Accepted | 2026-12-22 | admin, notification, front |
+| [0109](0109-replay-eligibility.md) | 관리자 재처리 직전 수신 자격 재확인 | Accepted | 2026-12-22 | notification, server |
+| [0110](0110-closing-after-email-skip.md) | 재처리 생략과 마감 완료의 구분 | Accepted | 2026-12-22 | notification, sessionclosing, club, front |
+| [0111](0111-replay-record-access.md) | 기록 공지 재처리 시 원문과 대상 확인 | Accepted | 2026-12-22 | notification, server |
+| [0112](0112-email-claim-eligibility.md) | 첫 발송과 재시도 시 수신 자격 확인 | Accepted | 2026-12-22 | notification, sessionclosing, club |
+| [0113](0113-host-dispatch-outcomes.md) | 호스트의 발송 요청별 전달 결과 | Accepted | 2026-12-22 | notification, front |
+| [0114](0114-email-worker-retry.md) | 저장된 메일 재시도와 다음 공지 분리 | Accepted | 2026-12-22 | notification, kafka |
+| [0115](0115-admin-closing-notification.md) | 관리자 마감 업무의 공지 지연과 조치 | Accepted | 2026-12-22 | club, admin, notification, front |
+| [0116](0116-smtp-handoff.md) | 수락 여부를 알 수 없는 메일 보류 | Accepted | 2026-12-22 | notification, admin, front |
+| [0117](0117-mail-worker-activity.md) | 메일 작업자 실행 관측 | Accepted | 2026-12-22 | notification, admin, front |
+| [0118](0118-mail-reconciliation.md) | 보류된 메일 한 건의 확인 | Accepted | 2026-12-22 | admin, notification, front |
+| [0119](0119-announced-record-version.md) | 호스트 공지 당시의 모임 기록 버전 | Accepted | 2026-12-22 | notification, front |
+| [0120](0120-reopen-mail-review.md) | 대조한 메일을 다시 보류하기 | Accepted | 2026-12-22 | notification, admin, front |
+| [0121](0121-notice-content-changes.md) | 공지 이후 바뀐 기록 항목 | Accepted | 2026-12-22 | notification, front |
+| [0122](0122-notice-audience-comparison.md) | 수동 기록 공지의 채널별 대상 비교 | Accepted | 2026-12-22 | notification, front |
+| [0123](0123-held-mail-queue.md) | 메일 수락 여부가 불명확한 전달만 조회 | Accepted | 2026-12-22 | notification, front |
+| [0124](0124-mail-handoff-log.md) | 보류 메일 한 건의 조사 담당과 인계 | Accepted | 2026-12-22 | notification, front |
+| [0125](0125-inbox-notice-order.md) | 같은 회차의 반복 공지 구분 | Accepted | 2026-12-22 | notification, front |
+| [0126](0126-delivery-start.md) | 수동 공지의 전달 시작과 재발송 보호 | Accepted | 2026-12-22 | notification, front |
+| [0127](0127-mail-owner-review.md) | 소유자 확인이 필요한 조사 | Accepted | 2026-12-22 | notification, front |
+| [0128](0128-recover-record-delivery.md) | 전달 전 기록 공지의 복구 | Accepted | 2026-12-22 | notification, front |
 
 ADR 본문의 경로·명령·검증 결과는 결정 당시 기록입니다. 현재 실행 명령은 [테스트 가이드](../test-guide.md)를 따릅니다. 특히 서버의 기본 `test` task는 비활성화되어 있으므로 `unitTest`, `integrationTest`, `architectureTest` 중 맞는 lane을 선택합니다.
 
