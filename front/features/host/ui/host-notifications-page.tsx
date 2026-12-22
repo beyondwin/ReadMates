@@ -1,5 +1,6 @@
 
-import { type FormEvent, useState } from "react";
+import { type AnchorHTMLAttributes, type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { isClosingNotice, sessionClosingHref } from "@/features/host/model/session-closing-model";
 import { HostNotificationOperationsRail } from "./notifications/host-notification-operations-rail";
 import { ManualNotificationWorkbench } from "./notifications/manual-notification-workbench";
 import { NotificationOperationsDisclosure } from "./notifications/notification-operations-disclosure";
@@ -23,7 +24,16 @@ import {
 import { RestoreNotificationDialog } from "./notifications/restore-notification-dialog";
 import { ManualNotificationDispatchLedger } from "./notifications/manual-notification-dispatch-ledger";
 
-function manualErrorText(error: unknown, fallback: string) {
+export type HostNotificationsLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+  to: string;
+  children: ReactNode;
+};
+
+function PlainNotificationsLink({ to, children, ...props }: HostNotificationsLinkProps) {
+  return <a {...props} href={to}>{children}</a>;
+}
+
+function manualErrorText(error: unknown, fallback: string, audience?: ManualNotificationPreviewRequest["audience"]) {
   const code = error && typeof error === "object" && "code" in error ? error.code : null;
   switch (code) {
     case "MANUAL_NOTIFICATION_REMINDER_DUPLICATE":
@@ -31,7 +41,9 @@ function manualErrorText(error: unknown, fallback: string) {
     case "MANUAL_NOTIFICATION_POLICY_UNAVAILABLE":
       return "자동 알림 설정을 확인할 수 없어요. 전날 알림 설정을 저장한 후 다시 시도해 주세요.";
     case "MANUAL_NOTIFICATION_AUDIENCE_EMPTY":
-      return "지금 이 채널로 공지를 받을 멤버가 없어요.";
+      return audience === "CONFIRMED_ATTENDEES"
+        ? "출석으로 저장한 멤버 중 이 채널로 공지를 받을 사람이 없어요. 출석 명단과 채널을 확인해 주세요."
+        : "지금 이 채널로 공지를 받을 멤버가 없어요.";
     case "MANUAL_NOTIFICATION_DELIVERY_PENDING":
       return "직전 요청의 전달을 기다리고 있어요. 중계 후 최대 5분 동안 재발송을 보류합니다.";
     case "MANUAL_NOTIFICATION_RECIPIENTS_CHANGED":
@@ -41,6 +53,7 @@ function manualErrorText(error: unknown, fallback: string) {
 }
 
 type HostNotificationsPageProps = {
+  LinkComponent?: ComponentType<HostNotificationsLinkProps>;
   attendanceHref?: (sessionId: string) => string;
   summary: HostNotificationSummary;
   events: HostNotificationEventItem[];
@@ -51,6 +64,7 @@ type HostNotificationsPageProps = {
   manualDispatches?: ManualNotificationDispatchListItem[];
   initialManualSelection: {
     pendingSessionId?: string;
+    recordSessionMissing?: boolean;
     sessionId: string | null;
     eventType: HostNotificationEventType | null;
   };
@@ -88,6 +102,7 @@ type HostNotificationsPageProps = {
 type HostNotificationMessage = {
   kind: "alert" | "status";
   text: string;
+  closingSessionId?: string;
 };
 
 type PendingAction =
@@ -97,6 +112,7 @@ type PendingAction =
   | { kind: "test-mail" };
 
 export function HostNotificationsPage({
+  LinkComponent = PlainNotificationsLink,
   attendanceHref,
   summary,
   events,
@@ -140,6 +156,18 @@ export function HostNotificationsPage({
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState("");
   const [message, setMessage] = useState<HostNotificationMessage | null>(null);
+  const requestedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The preview closes on success; continue at the way back rather than at the send button.
+    if (message?.closingSessionId) requestedRef.current?.focus();
+  }, [message]);
+  const sessionLabel = (id: string) => {
+    const number = hostSessions.find((item) => item.sessionId === id)?.sessionNumber;
+    return number ? `${number}회차 ` : "";
+  };
+  const { recordSessionMissing } = initialManualSelection;
+  const closingSessionId = !recordSessionMissing && isClosingNotice(initialManualSelection.eventType)
+    ? initialManualSelection.sessionId : null;
   const [manualPreview, setManualPreview] = useState<ManualNotificationPreviewResponse | null>(null);
   const [manualError, setManualError] = useState<string | null>(null);
   const manualBusy = manualPending;
@@ -246,7 +274,7 @@ export function HostNotificationsPage({
       const preview = await onPreviewManual(request);
       setManualPreview(preview);
     } catch (error) {
-      setManualError(manualErrorText(error, "미리보기를 만들지 못했습니다. 모임과 대상 조건을 확인해 주세요."));
+      setManualError(manualErrorText(error, "미리보기를 만들지 못했습니다. 모임과 대상 조건을 확인해 주세요.", request.audience));
     }
   };
 
@@ -259,12 +287,16 @@ export function HostNotificationsPage({
     try {
       await onConfirmManual(request);
       setManualPreview(null);
-      setMessage({ kind: "status", text: "수동 알림 발송을 요청했습니다." });
+      setMessage({
+        kind: "status",
+        text: "수동 알림 발송을 요청했습니다.",
+        closingSessionId: isClosingNotice(request.eventType) ? request.sessionId : undefined,
+      });
     } catch (error) {
       if (request.audience === "RSVP_PENDING") setManualPreview(null);
       setManualError(manualErrorText(error, request.audience === "RSVP_PENDING"
         ? "요청 결과를 확인하지 못했어요. 다시 보내기 전에 발송 이력을 확인해 주세요."
-        : "발송을 요청하지 못했습니다. 미리보기 만료 또는 중복 발송 여부를 확인해 주세요."));
+        : "발송을 요청하지 못했습니다. 미리보기 만료 또는 중복 발송 여부를 확인해 주세요.", request.audience));
     }
   };
 
@@ -294,6 +326,11 @@ export function HostNotificationsPage({
     <main className="rm-host-notifications-page">
       <header className="rm-host-notifications-page__header">
         <div className="container">
+          {closingSessionId && (
+            <LinkComponent className="nr-closing-return" to={sessionClosingHref(closingSessionId)}>
+              ← {sessionLabel(closingSessionId)}마감과 공개
+            </LinkComponent>
+          )}
           <div className="eyebrow">호스트</div>
           <h1>모임 공지</h1>
 
@@ -301,9 +338,21 @@ export function HostNotificationsPage({
       </header>
 
       <div className="container rm-host-notifications-page__body">
-        {message ? <p role={message.kind === "alert" ? "alert" : "status"}>{message.text}</p> : null}
+        {message?.closingSessionId ? (
+          <div className="nr-notice-requested" role="status" tabIndex={-1} ref={requestedRef}>
+            <p>{message.text}</p>
+            <LinkComponent className="btn btn-primary" to={sessionClosingHref(message.closingSessionId)}>
+              {sessionLabel(message.closingSessionId)}마감으로 돌아가기
+            </LinkComponent>
+          </div>
+        ) : message ? <p role={message.kind === "alert" ? "alert" : "status"}>{message.text}</p> : null}
 
-        <ManualNotificationWorkbench
+        {recordSessionMissing ? (
+          <div className="nr-notice-requested">
+            <p role="alert">공지할 회차를 이 클럽에서 확인하지 못했어요. 다른 회차에 보내지 않도록 작성을 멈췄어요.</p>
+            <LinkComponent className="btn btn-quiet" to="/app/host/sessions">회차 목록</LinkComponent>
+          </div>
+        ) : <ManualNotificationWorkbench
           attendanceHref={attendanceHref}
           options={visibleManualOptions}
           hostSessions={hostSessions}
@@ -326,7 +375,7 @@ export function HostNotificationsPage({
             setManualPreview(null);
             setManualError(null);
           }}
-        />
+        />}
 
         <HostNotificationOperationsRail
           summary={summary}

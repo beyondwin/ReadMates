@@ -83,7 +83,7 @@ describe("ManualNotificationDispatchLedger", () => {
     render(<ManualNotificationDispatchLedger sessionHistory dispatches={[
       { ...dispatches[0], delivery }, { ...dispatches[1], delivery, eventStatus: "DEAD" },
     ]} />);
-    expect(screen.getByText("전달 내역 확인 중")).toBeVisible();
+    expect(screen.getByText("전달 내역 확인 필요")).toBeVisible();
     expect(screen.getByText("중계 중단")).toBeVisible();
     expect(screen.queryByText(/메일 수락/)).toBeNull();
   });

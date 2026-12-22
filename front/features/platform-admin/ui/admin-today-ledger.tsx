@@ -29,6 +29,7 @@ type Props = {
   detailLoading?: boolean;
   detailUnavailable?: boolean;
   permissionDenied?: boolean;
+  focusDetail?: boolean;
   refreshing?: boolean;
   stale?: boolean;
   hasNextPage?: boolean;
@@ -54,6 +55,7 @@ export function AdminTodayLedger({
   detailLoading = false,
   detailUnavailable = false,
   permissionDenied = false,
+  focusDetail = false,
   refreshing = false,
   stale = false,
   hasNextPage = false,
@@ -264,6 +266,7 @@ export function AdminTodayLedger({
             onLoadMore={onLoadMore}
           />
           {view.selectedCase && <AdminOperationsInspector
+            focusDetail={focusDetail}
             selectedCase={view.selectedCase}
             elapsed={episodeElapsed(view, history)}
             history={history}

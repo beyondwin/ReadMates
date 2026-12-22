@@ -99,7 +99,8 @@ function renderMemberNotificationsRoute(
   initialEntry = "/app/notifications",
 ) {
   installRouterRequestShim();
-  const loader = vi.fn(() => data);
+  vi.spyOn(memberNotificationsActions, "currentMembershipId").mockResolvedValue(activeMemberAuth.membershipId);
+  const loader =vi.fn(() => ({ ...data, membershipId: activeMemberAuth.membershipId }));
   const isScoped = initialEntry.startsWith("/clubs/");
   const router = createMemoryRouter(
     [
@@ -152,7 +153,7 @@ describe("MemberNotificationsPage", () => {
         params: { clubSlug: "reading-sai" },
         request: new Request("https://readmates.test/clubs/reading-sai/app/notifications"),
       })),
-    ).resolves.toEqual(notificationData);
+    ).resolves.toEqual({ ...notificationData, membershipId: activeMemberAuth.membershipId });
 
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/bff/api/auth/me?clubSlug=reading-sai",

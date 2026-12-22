@@ -1,5 +1,5 @@
 import { AdminClubNames } from "./admin-club-names";
-import { useContext, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   formatObservationTime,
@@ -16,6 +16,7 @@ type Props = {
   detailLoading?: boolean;
   detailUnavailable?: boolean;
   permissionDenied?: boolean;
+  focusDetail?: boolean;
 };
 
 const HISTORY_LABELS: Record<string, string> = {
@@ -51,8 +52,14 @@ export function AdminOperationsInspector({
   detailLoading = false,
   detailUnavailable = false,
   permissionDenied = false,
+  focusDetail = false,
 }: Props) {
   const clubs = useContext(AdminClubNames);
+  const detailLinkRef = useRef<HTMLAnchorElement>(null);
+  // Coming back from the club page puts focus on the link that opened it.
+  useEffect(() => {
+    if (focusDetail) detailLinkRef.current?.focus();
+  }, [focusDetail]);
   if (!selectedCase) {
     return (
       <section className="admin-operations-inspector" aria-label="처리할 일 상세">
@@ -95,7 +102,12 @@ export function AdminOperationsInspector({
         )}
       </dl>
 
-      <Link className="btn btn-primary admin-operations-inspector__detail-link admin-operation-control--touch" to={selectedCase.closingNotice?.href ?? selectedCase.detailHref}>
+      <Link
+        ref={detailLinkRef}
+        className="btn btn-primary admin-operations-inspector__detail-link admin-operation-control--touch"
+        to={selectedCase.closingNotice?.href ?? selectedCase.detailHref}
+        state={selectedCase.closingNotice?.href ? undefined : selectedCase.returnState}
+      >
         {selectedCase.closingNotice?.action ?? (selectedCase.outOfScope ? "클럽 상태 확인" : SOURCE_DETAIL_LABELS[selectedCase.sourceType] ?? "운영 상세에서 확인")}
       </Link>
 

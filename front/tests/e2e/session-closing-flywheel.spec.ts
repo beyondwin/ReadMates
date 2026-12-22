@@ -168,6 +168,81 @@ async function routeMemberReflectionSurfaces(page: Page): Promise<void> {
   });
 }
 
+const UPDATED_RECORDS = [
+  {
+    noticeId: "record-notice-8",
+    sessionId: "88888888-8888-4888-8888-888888888888",
+    sessionNumber: 8,
+    bookTitle: "여덟 번째 책",
+    readAt: null,
+  },
+  {
+    noticeId: "record-notice-9",
+    sessionId: "99999999-9999-4999-8999-999999999999",
+    sessionNumber: 9,
+    bookTitle: "아홉 번째 책",
+    readAt: "2026-06-18T10:05:00Z",
+  },
+];
+
+async function routeUpdatedRecordNotices(page: Page): Promise<{ readRequestIds: string[] }> {
+  const readRequestIds: string[] = [];
+  const readAt = new Map<string, string | null>(UPDATED_RECORDS.map((record) => [record.noticeId, record.readAt]));
+
+  await page.route("**/api/bff/api/me/notifications**", async (route) => {
+    await json(route, 200, {
+      unreadCount: [...readAt.values()].filter((value) => value === null).length,
+      nextCursor: null,
+      items: UPDATED_RECORDS.map((record) => ({
+        id: record.noticeId,
+        eventType: "SESSION_RECORD_UPDATED",
+        title: `${record.sessionNumber}회차 기록이 수정되었습니다`,
+        body: `${record.sessionNumber}회차 ${record.bookTitle} 기록이 수정되었습니다.`,
+        deepLinkPath: `/clubs/${CLUB_SLUG}/app/sessions/${record.sessionId}`,
+        readAt: readAt.get(record.noticeId),
+        createdAt: "2026-06-18T10:00:00Z",
+      })),
+    });
+  });
+  await page.route("**/api/bff/api/me/notifications/*/read**", async (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2) ?? "unknown";
+    readRequestIds.push(id);
+    readAt.set(id, "2026-06-18T10:10:00Z");
+    await json(route, 200, {});
+  });
+  for (const record of UPDATED_RECORDS) {
+    await page.route(`**/api/bff/api/archive/sessions/${record.sessionId}**`, async (route) => {
+      await json(route, 200, {
+        sessionId: record.sessionId,
+        sessionNumber: record.sessionNumber,
+        title: `${record.sessionNumber}회차 모임 · ${record.bookTitle}`,
+        bookTitle: record.bookTitle,
+        bookAuthor: "저자",
+        bookImageUrl: null,
+        date: "2026-06-18",
+        state: "CLOSED",
+        locationLabel: "온라인",
+        attendance: 2,
+        total: 2,
+        myAttendanceStatus: "ATTENDED",
+        isHost: false,
+        publicSummary: `${record.sessionNumber}회차에서 고친 기록입니다.`,
+        publicHighlights: [],
+        clubQuestions: [],
+        clubOneLiners: [],
+        publicOneLiners: [],
+        myQuestions: [],
+        myCheckin: { readingProgress: 100 },
+        myOneLineReview: null,
+        myLongReview: null,
+        feedbackDocument: { available: false, readable: false, lockedReason: null, title: null, uploadedAt: null },
+      });
+    });
+  }
+
+  return { readRequestIds };
+}
+
 async function routePublicRecords(page: Page): Promise<void> {
   await page.route(`**/api/bff/api/public/clubs/${CLUB_SLUG}`, async (route) => {
     await json(route, 200, {
@@ -329,6 +404,49 @@ test("session closing flywheel links host member and public surfaces", async ({ 
   await expect(page.getByText("피드백 문서")).toHaveCount(0);
 });
 
+for (const width of [320, 390, 1280]) {
+  test(`updated record notices return to the same club inbox at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await routeHostEditorShell(page, CLUB_SLUG);
+    await routeMemberNotifications(page);
+    const { readRequestIds } = await routeUpdatedRecordNotices(page);
+    const inbox = `/clubs/${CLUB_SLUG}/app/notifications`;
+    const [unread, read] = UPDATED_RECORDS;
+    const readName = (record: typeof unread) => `${record.sessionNumber}회차 기록이 수정되었습니다 열기`;
+
+    const openAndReturn = async (record: typeof unread, name: string) => {
+      const row = page.getByRole("link", { name, exact: true });
+      await expect(row).toHaveAttribute("href", `/clubs/${CLUB_SLUG}/app/sessions/${record.sessionId}`);
+      await row.focus();
+      await expect(row).toBeFocused();
+      await row.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`/clubs/${CLUB_SLUG}/app/sessions/${record.sessionId}$`));
+      await expect(page.getByRole("heading", { level: 1, name: record.bookTitle })).toBeVisible();
+      await expect(page.getByText(`${record.sessionNumber}회차에서 고친 기록입니다.`)).toBeVisible();
+      if (width < 768) {
+        await expect(page.getByRole("link", { name: "뒤로", exact: true })).toHaveAttribute("href", inbox);
+      }
+      const back = page.getByRole("link", { name: "알림 목록 돌아가기", exact: true });
+      await expect(back).toHaveAttribute("href", inbox);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await back.click();
+      await expect(page).toHaveURL(new RegExp(`${inbox}$`));
+      await expect(page.getByRole("link", { name: readName(record), exact: true })).toHaveAttribute("data-unread", "false");
+    };
+
+    await page.goto(inbox);
+    await expect(page.getByText("새 알림 1개")).toBeVisible();
+    await openAndReturn(unread, `읽지 않음 · ${readName(unread)}`);
+    expect(readRequestIds).toEqual([unread.noticeId]);
+    await openAndReturn(read, readName(read));
+
+    await page.reload();
+    await expect(page.getByText("새 알림이 없습니다")).toBeVisible();
+    await openAndReturn(unread, readName(unread));
+    expect(readRequestIds).toEqual([unread.noticeId]);
+  });
+}
+
 test("closing opens only this club and session's dispatch history", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await routeHostClosing(page);
@@ -348,6 +466,115 @@ test("closing opens only this club and session's dispatch history", async ({ pag
   await page.getByRole("link", { name: "← 마감과 공개" }).click();
   await expect(page).toHaveURL(new RegExp(closing + "$"));
 });
+
+for (const width of [320, 390, 1280]) {
+  test(`a paused record notice resumes from closing and returns there at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await routeHostClosing(page);
+    const bookTitle = "아주 긴 제목이 여러 줄로 이어져도 다음 행동을 밀어내지 않는 책 이야기";
+    const session = {
+      sessionId: SESSION_ID, sessionNumber: 7, bookTitle, date: "2026-06-18", state: "PUBLISHED", visibility: "MEMBER_ONLY",
+    };
+    const contentRevision = "a".repeat(64);
+    const confirmed: Array<Record<string, unknown>> = [];
+
+    await page.route((url) => url.pathname === `/api/bff/api/host/sessions/${SESSION_ID}/closing-status`, (route) => json(route, 200, {
+      schema: "host.session_closing_status.v1",
+      session: {
+        sessionId: SESSION_ID, sessionNumber: 7, bookTitle, meetingDate: session.date,
+        state: "PUBLISHED", recordVisibility: "MEMBER_ONLY",
+      },
+      overall: { state: "READY", label: "Ready", primaryAction: "SEND_NOTIFICATION" },
+      checklist: [
+        { id: "FEEDBACK_DOCUMENT_READY", state: "DONE", label: "피드백 문서", detail: "준비됨", href: `/app/host/sessions/${SESSION_ID}/edit?records=json` },
+        { id: "MEMBER_NOTIFICATION_SENT", state: "ACTION_REQUIRED", label: "멤버 알림", detail: "대기", href: `/app/host/sessions/${SESSION_ID}/closing?view=notifications` },
+      ],
+      evidence: {
+        summaryPublished: true, highlightCount: 1, oneLinerCount: 1, feedbackDocumentState: "AVAILABLE",
+        latestNotificationEvent: confirmed.length === 0 ? null : {
+          eventType: "SESSION_RECORD_UPDATED", status: "PENDING", createdAt: "2026-06-18T10:00:00Z",
+          inAppSent: 0, expectedInApp: 3, emailSent: 0, expectedEmail: 3,
+        },
+        publicRecordHref: null, memberReflectionHref: null,
+      },
+    }));
+    await page.route((url) => url.pathname === "/api/bff/api/host/sessions", (route) => json(route, 200, {
+      items: [{
+        ...session, title: "7회차 모임", bookAuthor: "저자", bookImageUrl: null,
+        startTime: "20:00", endTime: "22:00", locationLabel: "온라인",
+      }],
+      nextCursor: null,
+    }));
+    await page.route((url) => url.pathname.startsWith("/api/bff/api/host/notifications/"), async (route) => {
+      const path = new URL(route.request().url()).pathname.replace("/api/bff/api/host/notifications/", "");
+      if (path === "summary") return json(route, 200, { pending: 0, failed: 0, dead: 0, sentLast24h: 0, latestFailures: [] });
+      if (path === "policy") return json(route, 200, { sessionReminderEnabled: false, updatedAt: null });
+      if (path === "manual/options") return json(route, 200, {
+        session: { ...session, feedbackDocumentUploaded: true },
+        templates: ["FEEDBACK_DOCUMENT_PUBLISHED", "SESSION_RECORD_UPDATED"].map((eventType) => ({
+          eventType, contentRevision, enabled: true, disabledReason: null,
+          label: eventType === "SESSION_RECORD_UPDATED" ? "세션 기록 수정" : "피드백 문서 등록",
+          defaultAudience: "CONFIRMED_ATTENDEES", allowedAudiences: ["CONFIRMED_ATTENDEES"], defaultChannels: "BOTH",
+        })),
+        members: { items: [], nextCursor: null },
+        recentDispatches: [],
+      });
+      if (path === "manual/preview") return json(route, 200, {
+        previewId: "preview-1", expiresAt: "2099-06-18T12:10:00Z",
+        template: { eventType: "SESSION_RECORD_UPDATED", label: "세션 기록 수정", subject: "세션 기록 수정", bodyPreview: "기록을 확인해 주세요." },
+        audience: { baseGroup: "CONFIRMED_ATTENDEES", baseCount: 3, excludedCount: 0, includedCount: 0, finalTargetCount: 3 },
+        channels: { requested: "BOTH", inAppEligibleCount: 3, emailEligibleCount: 3, emailSkippedByPreferenceCount: 0, emailMissingCount: 0 },
+        duplicates: { requiresResendConfirmation: false, recentDispatches: [] },
+        warnings: [],
+      });
+      if (path === "manual") {
+        confirmed.push(route.request().postDataJSON() as Record<string, unknown>);
+        return json(route, 200, {
+          manualDispatchId: "dispatch-1", eventId: "event-1", status: "PENDING", createdAt: "2026-06-18T10:00:00Z",
+          summary: { targetCount: 3, requestedChannels: "BOTH", expectedInAppCount: 3, expectedEmailCount: 3 },
+        });
+      }
+      return json(route, 200, { items: [], nextCursor: null });
+    });
+    const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    const closing = `/clubs/${CLUB_SLUG}/app/host/sessions/${SESSION_ID}/closing`;
+    await page.goto(closing);
+    await expect(page.getByText("기록 공지 전")).toBeVisible();
+    const compose = page.getByLabel("이번 회차 다음 조치").getByRole("link", { name: "기록 공지 작성" });
+    await expect(compose).toBeInViewport();
+    expect((await compose.boundingBox())!.height).toBeGreaterThanOrEqual(width < 431 ? 48 : 36);
+    await fits();
+    await compose.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(new RegExp(`/clubs/${CLUB_SLUG}/app/host/notifications[?]sessionId=${SESSION_ID}&eventType=SESSION_RECORD_UPDATED$`));
+    await expect(page.getByRole("link", { name: "← 7회차 마감과 공개" })).toHaveAttribute("href", closing);
+    const summary = page.getByRole("region", { name: "선택한 공지 요약" });
+    await expect(summary).toContainText("세션 기록 수정");
+    await expect(summary).toContainText(bookTitle);
+    await fits();
+    await summary.getByRole("button", { name: "발송 문안 확인" }).click();
+    const dialog = page.getByRole("dialog", { name: "발송 전 확인" });
+    await expect(dialog).toContainText(bookTitle);
+    expect(confirmed).toEqual([]);
+    await dialog.getByRole("button", { name: "3명에게 알림 발송" }).click();
+
+    const back = page.getByRole("link", { name: "7회차 마감으로 돌아가기" });
+    await expect(back).toBeInViewport();
+    expect(confirmed).toHaveLength(1);
+    expect(confirmed[0]).toMatchObject({ sessionId: SESSION_ID, eventType: "SESSION_RECORD_UPDATED" });
+    await fits();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(closing + "$"));
+    await expect(page.getByText("공지 결과 확인 필요", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("이번 회차 다음 조치").getByRole("link", { name: "전달 결과 확인" }))
+      .toHaveAttribute("href", `${closing}?view=notifications`);
+    await expect(page.getByRole("link", { name: "기록 공지 작성" })).toHaveCount(0);
+  });
+}
 
 test("a malformed feedback document can be retried without showing a network failure", async ({ page }) => {
   await routeHostClosing(page);

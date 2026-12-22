@@ -6498,6 +6498,11 @@ a.rm-recent-record__destination:hover {
   font-size: var(--type-size-supporting);
 }
 
+.rm-member-notifications-list .rm-member-notifications-page__error,
+.rm-member-notifications-list + .rm-member-notifications-page__error {
+  margin-top: 12px;
+}
+
 .rm-member-notifications-list {
   display: grid;
   border-block: 1px solid var(--line);

@@ -131,7 +131,7 @@ function DispatchOutcome({ dispatch }: { dispatch: ManualNotificationDispatchLis
   return (
     <div className="nr-dispatch-outcome">
       {dispatch.eventStatus !== "PUBLISHED" && <strong>{relayLabel(dispatch.eventStatus)}</strong>}
-      {waiting && <strong>전달 내역 확인 중</strong>}
+      {waiting && <strong>전달 내역 확인 필요</strong>}
       {waiting && dispatch.eventStatus === "PUBLISHED" && (
         <small>중계는 끝났어요. 같은 공지를 다시 보내기 전에 전달 내역을 확인하세요.</small>
       )}

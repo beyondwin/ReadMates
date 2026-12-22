@@ -46,6 +46,13 @@ export type SessionClosingStatusInput = {
   };
 };
 
+type RecordNoticeAction = {
+  label: string;
+  shortLabel: string;
+  reason: string;
+  href: string;
+};
+
 export type SessionClosingBoardView = {
   sessionState: SessionClosingStatusInput["session"]["state"];
   feedbackReviewHref?: string;
@@ -60,6 +67,8 @@ export type SessionClosingBoardView = {
     tone: SessionClosingTone;
     href: string | null;
   };
+  /** Next step for a closed session whose record has not been announced yet. */
+  noticeAction?: RecordNoticeAction | null;
   checklist: Array<{
     id: string;
     label: string;
@@ -93,10 +102,56 @@ const closingSteps: Partial<Record<string, [string, string]>> = {
   PUBLIC_SHOWCASE_READY: ["공개 원고", "선택한 발췌와 작성자 표기가 맞는지 확인하세요."],
 };
 
+const closingNoticeLabels: Partial<Record<string, string>> = {
+  SESSION_RECORD_UPDATED: "모임 기록 수정",
+  FEEDBACK_DOCUMENT_PUBLISHED: "피드백 문서 공개",
+};
+
+/** Only these notices count toward closing a session. */
+export function isClosingNotice(eventType: string | null | undefined): boolean {
+  return Boolean(eventType && closingNoticeLabels[eventType]);
+}
+
+export function sessionClosingHref(sessionId: string) {
+  return "/app/host/sessions/" + encodeURIComponent(sessionId) + "/closing";
+}
+
+function recordNoticeAction(status: SessionClosingStatusInput): RecordNoticeAction | null {
+  if (status.overall.primaryAction !== "SEND_NOTIFICATION" || status.evidence.latestNotificationEvent) return null;
+  const { sessionId, recordVisibility } = status.session;
+  if (recordVisibility === "HOST_ONLY") {
+    return {
+      label: "기록 열람 범위 확인",
+      shortLabel: "열람 범위",
+      reason: "아직 호스트만 볼 수 있어요. 멤버에게 기록을 연 뒤 공지해 주세요.",
+      href: "/app/host/sessions/" + encodeURIComponent(sessionId) + "/edit",
+    };
+  }
+  return {
+    label: "기록 공지 작성",
+    shortLabel: "공지 작성",
+    reason: "기록은 준비됐지만 아직 공지를 보내지 않았어요.",
+    href: "/app/host/notifications?" + new URLSearchParams({ sessionId, eventType: "SESSION_RECORD_UPDATED" }),
+  };
+}
+
+/** Skip the empty history once the record is published, or when nobody could open an announced record. */
+function directNoticeAction(status: SessionClosingStatusInput) {
+  return status.session.state === "PUBLISHED" || status.session.recordVisibility === "HOST_ONLY"
+    ? recordNoticeAction(status) : null;
+}
+
+/** PENDING also covers missing or partly registered deliveries, so it never proves that sending is under way. */
+export function isUnconfirmedNotice(event: SessionClosingStatusInput["evidence"]["latestNotificationEvent"]) {
+  return event?.status === "PENDING" && !event.deliveryIssue && !event.unknownEmails;
+}
+
 export function getSessionClosingBoardView(status: SessionClosingStatusInput): SessionClosingBoardView {
   const base = "/app/host/sessions/" + encodeURIComponent(status.session.sessionId);
   const event = status.evidence.latestNotificationEvent;
   const needsNotification = status.overall.primaryAction === "SEND_NOTIFICATION";
+  const unconfirmed = isUnconfirmedNotice(event);
+  const directNotice = directNoticeAction(status);
   const hasDocument = status.evidence.feedbackDocumentState === "AVAILABLE";
   return {
     sessionState: status.session.state,
@@ -104,28 +159,37 @@ export function getSessionClosingBoardView(status: SessionClosingStatusInput): S
     feedbackReviewHref: hasDocument ? base + "/feedback-document" : base + "/edit?section=records&source=ai",
     title: `No.${String(status.session.sessionNumber).padStart(2, "0")} · ${status.session.bookTitle}`,
     subtitle: `${status.session.meetingDate} · ${visibilityLabel(status.session.recordVisibility)}`,
-    statusLabel: needsNotification ? "알림 확인 필요" : ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],
+    statusLabel: needsNotification ? (!event ? "기록 공지 전" : unconfirmed ? "공지 결과 확인 필요" : "알림 확인 필요") : ({ NOT_STARTED: "시작 전", IN_PROGRESS: "진행 중", READY: "준비 완료", BLOCKED: "확인 필요", PUBLISHED: "발행 완료" })[status.overall.state],
     statusTone: needsNotification && event ? "warn" : overallTone(status.overall.state),
     primaryAction: primaryAction(status),
-    checklist: status.checklist.map((item) => ({
-      id: item.id,
-      label: closingSteps[item.id]?.[0] ?? item.label,
-      detail: item.id === "MEMBER_NOTIFICATION_SENT" && event
-        ? notificationLabel(event)
-        : closingSteps[item.id]?.[1] ?? item.detail,
-      state: item.state,
-      stateLabel: checklistStateLabel(item.state),
-      tone: checklistTone(item.state),
-      href: item.id === "MEMBER_NOTIFICATION_SENT" ? notificationHistoryHref(status) : item.href,
-      actionLabel: item.id === "MEMBER_NOTIFICATION_SENT" ? "발송 내역" : checklistActionLabel(item.href),
-    })),
+    noticeAction: recordNoticeAction(status),
+    checklist: status.checklist.map((item) => {
+      const notice = item.id === "MEMBER_NOTIFICATION_SENT";
+      const noticeState = notice && needsNotification && item.state === "ACTION_REQUIRED"
+        ? (!event ? "공지 전" : unconfirmed ? "결과 확인" : null) : null;
+      return {
+        id: item.id,
+        label: closingSteps[item.id]?.[0] ?? item.label,
+        detail: notice && event
+          ? notificationLabel(event)
+          : closingSteps[item.id]?.[1] ?? item.detail,
+        state: item.state,
+        stateLabel: noticeState ?? checklistStateLabel(item.state),
+        tone: checklistTone(item.state),
+        href: notice ? directNotice?.href ?? notificationHistoryHref(status) : item.href,
+        actionLabel: notice ? directNotice?.shortLabel ?? "발송 내역" : checklistActionLabel(item.href),
+      };
+    }),
     surfaces: surfaceCards(status),
     evidence: [
       { label: "공개 요약", value: status.evidence.summaryPublished ? "저장됨" : "없음" },
       { label: "하이라이트", value: `${nonNegative(status.evidence.highlightCount)}` },
       { label: "한줄평", value: `${nonNegative(status.evidence.oneLinerCount)}` },
       { label: "피드백 문서", value: feedbackLabel(status.evidence.feedbackDocumentState) },
-      { label: "최근 멤버 알림", value: notificationLabel(status.evidence.latestNotificationEvent) },
+      {
+        label: "최근 멤버 알림",
+        value: [event && closingNoticeLabels[event.eventType], notificationLabel(event)].filter(Boolean).join(" · "),
+      },
     ],
   };
 }
@@ -170,15 +234,18 @@ function primaryAction(status: SessionClosingStatusInput): SessionClosingBoardVi
         tone: "warn",
         href: `/app/host/sessions/${status.session.sessionId}/edit`,
       };
-    case "SEND_NOTIFICATION":
+    case "SEND_NOTIFICATION": {
+      const notice = directNoticeAction(status);
+      if (notice) return { label: notice.label, reason: notice.reason, tone: "warn", href: notice.href };
       return {
-        label: "멤버 알림 확인",
+        label: isUnconfirmedNotice(status.evidence.latestNotificationEvent) ? "전달 결과 확인" : "멤버 알림 확인",
         reason: status.evidence.latestNotificationEvent
           ? notificationLabel(status.evidence.latestNotificationEvent)
           : "멤버에게 모임 기록을 안내했는지 발송 내역을 확인해 주세요.",
         tone: "warn",
         href: notificationHistoryHref(status),
       };
+    }
     case "REVIEW_PUBLIC_PAGE":
       return {
         label: "공개 기록 확인",
@@ -286,7 +353,7 @@ function notificationHistoryHref(status: SessionClosingStatusInput) {
 
 export function notificationLabel(event: SessionClosingStatusInput["evidence"]["latestNotificationEvent"]): string {
   if (!event) return "없음";
-  const label = { PUBLISHED: "발송됨", PENDING: "확인 중", FAILED: "재시도 대기", DEAD: "중단됨" }[event.status];
+  const label = { PUBLISHED: "발송됨", PENDING: "결과 확인 필요", FAILED: "재시도 대기", DEAD: "중단됨" }[event.status];
   const skipped = (event.sendSkipped ?? 0) + (event.replaySkipped ?? 0);
   if (event.deliveryIssue === "NO_DELIVERY") {
     return [

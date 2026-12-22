@@ -5,7 +5,8 @@ export type NotificationEventType =
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
   | "SESSION_RECORD_UPDATED"
-  | "REVIEW_PUBLISHED";
+  | "REVIEW_PUBLISHED"
+  | "AI_GENERATION_READY";
 
 export interface MemberNotification {
   id: string;

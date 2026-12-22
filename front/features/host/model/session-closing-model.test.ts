@@ -242,6 +242,82 @@ describe("getSessionClosingBoardView", () => {
   });
 });
 
+describe("record notice step", () => {
+  const compose = `/app/host/notifications?sessionId=${baseStatus.session.sessionId}&eventType=SESSION_RECORD_UPDATED`;
+  const published: SessionClosingStatusInput = {
+    ...baseStatus,
+    session: { ...baseStatus.session, state: "PUBLISHED", recordVisibility: "MEMBER_ONLY" },
+    evidence: { ...baseStatus.evidence, publicRecordHref: null },
+  };
+  const event = {
+    eventType: "SESSION_RECORD_UPDATED", createdAt: "2026-12-22", status: "PENDING",
+    inAppSent: 0, expectedInApp: 3, emailSent: 0, expectedEmail: 3,
+  } as const;
+
+  it("resumes a published member-only record at the notice composer for the same session", () => {
+    const view = getSessionClosingBoardView(published);
+    expect(view.statusLabel).toBe("기록 공지 전");
+    expect(view.primaryAction.label).toBe("기록 공지 작성");
+    expect(view.primaryAction.href).toBe(compose);
+    expect(view.checklist[1]).toMatchObject({ stateLabel: "공지 전", href: compose, actionLabel: "공지 작성" });
+  });
+
+  it("offers the composer from the notice history before the record is published to the site", () => {
+    expect(getSessionClosingBoardView(baseStatus).noticeAction?.href).toBe(compose);
+  });
+
+  it("asks to open the record first when only the host can read it", () => {
+    const view = getSessionClosingBoardView({
+      ...published, session: { ...published.session, recordVisibility: "HOST_ONLY" },
+    });
+    expect(view.primaryAction.label).toBe("기록 열람 범위 확인");
+    expect(view.primaryAction.href).toBe(`/app/host/sessions/${baseStatus.session.sessionId}/edit`);
+    expect(JSON.stringify(view)).not.toContain("/app/host/notifications");
+  });
+
+  it("separates an unconfirmed delivery from a troubled one without claiming progress", () => {
+    const withEvent = (patch: object) => getSessionClosingBoardView({
+      ...published, evidence: { ...published.evidence, latestNotificationEvent: { ...event, ...patch } },
+    });
+    const history = `/app/host/sessions/${baseStatus.session.sessionId}/closing?view=notifications`;
+    expect(withEvent({})).toMatchObject({
+      statusLabel: "공지 결과 확인 필요", statusTone: "warn", noticeAction: null,
+      primaryAction: {
+        label: "전달 결과 확인", href: history,
+        reason: "결과 확인 필요 · 앱 등록 0/3건 · 메일 서비스 수락 0/3건",
+      },
+    });
+    expect(withEvent({}).checklist[1]).toMatchObject({
+      stateLabel: "결과 확인", tone: "warn", href: history, actionLabel: "발송 내역",
+    });
+    // The status API reports waiting, missing and partly registered deliveries alike, so age proves nothing.
+    for (const patch of [{ createdAt: "2020-01-01T00:00:00Z" }, { createdAt: "2099-01-01T00:00:00Z" }, { inAppSent: 3, emailSent: 2 }]) {
+      expect(withEvent(patch).statusLabel).toBe("공지 결과 확인 필요");
+      expect(JSON.stringify(withEvent(patch))).not.toContain("전달 중");
+    }
+    for (const patch of [{ deliveryIssue: "NO_DELIVERY" }, { unknownEmails: 1 }, { status: "FAILED" }, { status: "DEAD" }]) {
+      expect(withEvent(patch)).toMatchObject({ statusLabel: "알림 확인 필요", primaryAction: { href: history } });
+      expect(withEvent(patch).checklist[1]?.stateLabel).toBe("조치 필요");
+    }
+  });
+
+  it("names the kind of the latest notice in the closing evidence", () => {
+    const latest = (eventType: "SESSION_RECORD_UPDATED" | "FEEDBACK_DOCUMENT_PUBLISHED") => getSessionClosingBoardView({
+      ...published, evidence: { ...published.evidence, latestNotificationEvent: { ...event, eventType } },
+    }).evidence.at(-1)?.value;
+    expect(latest("SESSION_RECORD_UPDATED")).toMatch(/^모임 기록 수정 · /);
+    expect(latest("FEEDBACK_DOCUMENT_PUBLISHED")).toMatch(/^피드백 문서 공개 · /);
+  });
+
+  it("does not offer a notice while the records still need work", () => {
+    const view = getSessionClosingBoardView({
+      ...published, overall: { state: "IN_PROGRESS", label: "In progress", primaryAction: "IMPORT_RECORDS" },
+    });
+    expect(view.noticeAction).toBeNull();
+    expect(view.checklist[1]?.stateLabel).toBe("조치 필요");
+  });
+});
+
 function displayStrings(value: unknown): string {
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.map(displayStrings).join("\n");

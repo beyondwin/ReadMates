@@ -21,6 +21,11 @@ import {
   hostNotificationSessionsQuery,
   hostNotificationSummaryQuery,
 } from "@/features/host/queries/host-notification-queries";
+import { hostSessionDetailQuery } from "@/features/host/queries/host-session-queries";
+import type { HostSessionListItem } from "@/features/host/model/host-view-types";
+import { isClosingNotice } from "@/features/host/model/session-closing-model";
+import type { ReadmatesApiContext } from "@/shared/api/client";
+import { isReadmatesApiError } from "@/shared/api/errors";
 import { clubSlugFromLoaderArgs } from "@/shared/auth/member-app-loader";
 import { requireHostLoaderAuth } from "./host-loader-auth";
 
@@ -29,8 +34,12 @@ const MANUAL_DISPATCH_PAGE_LIMIT = 20;
 const MANUAL_MEMBER_PAGE_LIMIT = 50;
 
 export type HostNotificationsRouteData = {
+  /** The session a record notice link named, when it is older than the listed sessions. */
+  recordSession?: HostSessionListItem;
   initialManualSelection: {
     pendingSessionId?: string;
+    /** A record notice link named a session this host cannot confirm in this club. */
+    recordSessionMissing?: boolean;
     sessionId: string | null;
     eventType: HostNotificationEventType | null;
   };
@@ -44,6 +53,37 @@ function selectInitialManualSessionId(requestedSessionId: string | null, hostSes
   return hostSessions.items.find((session) => session.state === "OPEN")?.sessionId
     ?? hostSessions.items[0]?.sessionId
     ?? null;
+}
+
+async function findRecordSession(
+  client: QueryClient,
+  sessionId: string,
+  context: ReadmatesApiContext,
+): Promise<HostSessionListItem | undefined> {
+  try {
+    const detail = await client.fetchQuery({ ...hostSessionDetailQuery(sessionId, context), staleTime: 0 });
+    if (detail.sessionId !== sessionId) return undefined;
+    return {
+      sessionId: detail.sessionId,
+      sessionNumber: detail.sessionNumber,
+      title: detail.title,
+      bookTitle: detail.bookTitle,
+      bookAuthor: detail.bookAuthor,
+      bookImageUrl: detail.bookImageUrl,
+      date: detail.date,
+      startTime: detail.startTime,
+      endTime: detail.endTime,
+      locationLabel: detail.locationLabel,
+      state: detail.state,
+      visibility: detail.visibility,
+      accessScope: detail.accessScope,
+      siteVisibility: detail.siteVisibility,
+    };
+  } catch (error) {
+    // Invalid, forbidden, or not in this club. Anything else is a failed read, not a missing session.
+    if (isReadmatesApiError(error) && [400, 403, 404].includes(error.status)) return undefined;
+    throw error;
+  }
 }
 
 export function hostNotificationsLoaderFactory(client: QueryClient) {
@@ -66,7 +106,11 @@ export function hostNotificationsLoaderFactory(client: QueryClient) {
       fetchManualNotificationDispatches(context, { page: dispatchPage }),
     ]);
 
-    const selectedSessionId = selectInitialManualSessionId(sessionId, hostSessions);
+    const recordSession = sessionId && isClosingNotice(eventType)
+      && !hostSessions.items.some((session) => session.sessionId === sessionId)
+      ? await findRecordSession(client, sessionId, context)
+      : undefined;
+    const selectedSessionId = recordSession?.sessionId ?? selectInitialManualSessionId(sessionId, hostSessions);
     const manualOptionsRequest = {
       sessionId: selectedSessionId ?? undefined,
       page: { limit: MANUAL_MEMBER_PAGE_LIMIT },
@@ -81,8 +125,10 @@ export function hostNotificationsLoaderFactory(client: QueryClient) {
     client.setQueryData(hostNotificationManualOptionsQuery(manualOptionsRequest, context).queryKey, manualOptions);
 
     return {
+      ...(recordSession ? { recordSession } : {}),
       initialManualSelection: {
         sessionId: selectedSessionId, eventType,
+        ...(sessionId && sessionId !== selectedSessionId && isClosingNotice(eventType) ? { recordSessionMissing: true } : {}),
         ...(url?.searchParams.get("audience") === "RSVP_PENDING" ? { pendingSessionId: sessionId ?? "" } : {}),
       },
     };

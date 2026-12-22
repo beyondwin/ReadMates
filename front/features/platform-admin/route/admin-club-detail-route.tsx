@@ -1,4 +1,6 @@
 import { closingSessionId } from "../model/platform-admin-club-operations-model";
+import { closingReturnSearch } from "../model/closing-return";
+import { adminOperationsKeys } from "../queries/platform-admin-operations-queries";
 import { AdminPageHeading } from "../ui/admin-page-heading";
 import {StewardshipSection} from "./stewardship-section";
 import { hostStateLabels } from "../model/first-host";
@@ -11,7 +13,7 @@ import { ReaderIcon } from "@readmates/design-system";
 import { clubStatus, clubVisibility, firstHost } from "../model/club-labels";
 import { AdminHostClubs } from "../ui/admin-club-names";
 import { useContext, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router";
 import {
   platformAdminClubsQuery,
@@ -35,6 +37,9 @@ export function AdminClubDetailRoute() {
   const club = clubs.data?.items.find((entry) => entry.clubId === clubId) ?? null;
   const location = useLocation();
   const closingId = new URLSearchParams(location.search).get("closingSession");
+  const returnSearch = closingReturnSearch(location.state, clubId, closingId);
+  const fromCase = returnSearch !== null;
+  const queryClient = useQueryClient();
   const closing = operationsQuery.data?.closingRisks;
   const localRisk = closing?.items.find((item) => item.sessionId === closingId)
     ?? closing?.recentlyResolvedItems?.find((item) => item.sessionId === closingId);
@@ -64,18 +69,39 @@ export function AdminClubDetailRoute() {
 
   useEffect(() => {
     if (operationsQuery.data?.club.clubId && location.hash === "#club-closing") {
-      document.getElementById("club-closing")?.scrollIntoView();
+      const section = document.getElementById("club-closing");
+      section?.scrollIntoView();
+      if (fromCase) section?.focus({ preventScroll: true });
     }
-  }, [location.hash, closingId, operationsQuery.data?.club.clubId]);
+  }, [location.hash, closingId, fromCase, operationsQuery.data?.club.clubId]);
+
+  const returnLink = fromCase && (
+    <Link
+      className="nr-admin-jump"
+      to={{ pathname: "/admin/today", search: returnSearch }}
+      state={{ fromClosing: true }}
+      onClick={() => {
+        // The queue may still be fresh by age, but the case could have changed while this page was open.
+        void queryClient.invalidateQueries({ queryKey: adminOperationsKeys.lists(), refetchType: "none" });
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }}
+    >
+      <ReaderIcon name="previous" size={16} />
+      오늘의 운영 업무로 돌아가기
+    </Link>
+  );
 
   if (clubs.isError) {
     return (
-      <p role="alert">
-        클럽 정보를 확인할 수 없습니다.{" "}
-        <button className="btn" onClick={() => void clubs.refetch()}>
-          클럽 다시 확인
-        </button>
-      </p>
+      <>
+        <p role="alert">
+          클럽 정보를 확인할 수 없습니다.{" "}
+          <button className="btn" onClick={() => void clubs.refetch()}>
+            클럽 다시 확인
+          </button>
+        </p>
+        {returnLink}
+      </>
     );
   }
   if (clubs.isPending) return <p role="status">클럽 정보를 확인하고 있습니다.</p>;
@@ -83,6 +109,7 @@ export function AdminClubDetailRoute() {
     return (
       <section className="admin-club-detail" aria-label="클럽 상세">
         <p className="muted">해당 클럽을 찾을 수 없습니다.</p>
+        {returnLink}
         <Link to={listLocation} className="btn btn-ghost btn-sm">
           <ReaderIcon name="previous" size={16} />
           클럽 목록
@@ -158,8 +185,10 @@ export function AdminClubDetailRoute() {
           </button>
         </p>
       )}
+      {!operationsQuery.data && returnLink}
       {operationsQuery.data ? (
         <AdminClubOperationsPage
+          returnLink={returnLink}
           canInspectMail={role === "OWNER" || role === "OPERATOR"}
           canOpenHost={hosted.has(club.slug)}
           snapshot={operationsQuery.data}
@@ -168,6 +197,7 @@ export function AdminClubDetailRoute() {
               ? { ...matchingRisk, hostClosingHref: matchingRisk.hostClosingHref ?? "" }
               : undefined),
             loading: !localRisk && lookup.isFetching,
+            failed: !lookup.isSuccess,
             onRetry: () => { void lookup.refetch(); },
           } : undefined}
           supportGrantCount={supportGrantsQuery.isError ? null : (supportGrantsQuery.data?.length ?? null)}

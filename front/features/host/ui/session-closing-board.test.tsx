@@ -125,6 +125,22 @@ describe("SessionClosingBoard", () => {
   });
 });
 
+it("puts the next action before a feedback review that is already done", () => {
+  const feedback = { ...view.checklist[0], id: "FEEDBACK_DOCUMENT_READY" };
+  const follows = (first: HTMLElement, second: HTMLElement) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const primary = () => screen.getByRole("link", { name: "멤버 알림 확인" });
+  const review = () => screen.getByRole("link", { name: /AI 피드백 검토/ });
+
+  const { rerender } = render(<SessionClosingBoard view={{ ...view, checklist: [feedback] }} />);
+  expect(follows(primary(), review())).toBe(true);
+
+  rerender(<SessionClosingBoard view={{
+    ...view, checklist: [{ ...feedback, state: "ACTION_REQUIRED", stateLabel: "조치 필요", tone: "warn" }],
+  }} />);
+  expect(follows(review(), primary())).toBe(true);
+});
+
 it("presents feedback and public review first without making a private page public", () => {
   const item = { ...view.checklist[0], id: "FEEDBACK_DOCUMENT_READY", href: "/app/host/sessions/s1/edit?section=records" };
   render(<SessionClosingBoard view={{

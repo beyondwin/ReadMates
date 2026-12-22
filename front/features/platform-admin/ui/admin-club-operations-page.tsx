@@ -25,10 +25,11 @@ type AdminClubOperationsPageProps = {
   canOpenHost?: boolean;
   canInspectMail?: boolean;
   supportGrantCount: number | null;
-  selectedClosing?: { item?: AdminClubClosingRiskItem; loading: boolean; onRetry: () => void };
+  selectedClosing?: { item?: AdminClubClosingRiskItem; loading: boolean; failed: boolean; onRetry: () => void };
+  returnLink?: ReactNode;
 };
 
-export function AdminClubOperationsPage({ snapshot, supportGrantCount, selectedClosing, canInspectMail, canOpenHost = false }: AdminClubOperationsPageProps) {
+export function AdminClubOperationsPage({ snapshot, supportGrantCount, selectedClosing, returnLink, canInspectMail, canOpenHost = false }: AdminClubOperationsPageProps) {
   const notifDelta = notificationFailureDelta(snapshot);
   const aiDelta = aiFailureDelta(snapshot);
   const clubQuery = "?clubId=" + encodeURIComponent(snapshot.club.clubId);
@@ -119,7 +120,7 @@ export function AdminClubOperationsPage({ snapshot, supportGrantCount, selectedC
           </div>
         </details>
         <RecordMailFailures snapshot={snapshot} />
-        <ClosingRiskPanel canInspectMail={canInspectMail} selectedClosing={selectedClosing} snapshot={snapshot} canOpenHost={canOpenHost} />
+        <ClosingRiskPanel canInspectMail={canInspectMail} selectedClosing={selectedClosing} returnLink={returnLink} snapshot={snapshot} canOpenHost={canOpenHost} />
       </section>
 
       {otherLinks.length > 0 && (
@@ -197,18 +198,23 @@ function RecordMailFailures({ snapshot }: { snapshot: AdminClubOperationsSnapsho
 }
 
 function ClosingRiskPanel({
-  snapshot, canOpenHost, canInspectMail, selectedClosing,
-}: Pick<AdminClubOperationsPageProps, "snapshot" | "selectedClosing" | "canInspectMail"> & { canOpenHost: boolean }) {
+  snapshot, canOpenHost, canInspectMail, selectedClosing, returnLink,
+}: Pick<AdminClubOperationsPageProps, "snapshot" | "selectedClosing" | "returnLink" | "canInspectMail"> & { canOpenHost: boolean }) {
   const closingRisks = snapshot.closingRisks;
   const visibleItems = closingRisks?.items ?? [];
   const resolvedItems = closingRisks?.recentlyResolvedItems ?? [];
   const overflowCount = closingRiskOverflowCount(snapshot);
   if (!closingRisks) {
-    return <p id="club-closing" className="admin-club-operations__closing-risk">회차별 마감 현황을 확인할 수 없습니다.</p>;
+    return (
+      <>
+        <p id="club-closing" tabIndex={-1} className="admin-club-operations__closing-risk">회차별 마감 현황을 확인할 수 없습니다.</p>
+        {returnLink}
+      </>
+    );
   }
 
   return (
-    <section id="club-closing" className="admin-club-operations__closing-risk" aria-labelledby="admin-club-closing-risk-title">
+    <section id="club-closing" tabIndex={-1} className="admin-club-operations__closing-risk" aria-labelledby="admin-club-closing-risk-title">
       <div className="admin-club-operations__closing-risk-header">
         <div>
           <h4 id="admin-club-closing-risk-title" className="h5 editorial">
@@ -223,9 +229,11 @@ function ClosingRiskPanel({
         </div>
       </div>
 
+      {returnLink}
       {selectedClosing && (
         <section aria-label="선택한 회차">
           <h5 className="h6 editorial">선택한 회차</h5>
+          <p className="nr-closing-club">{snapshot.club.name}</p>
           {selectedClosing.item ? (
             <ClosingRiskRow
               mailClub={canInspectMail ? snapshot.club.clubId : undefined}
@@ -236,8 +244,8 @@ function ClosingRiskPanel({
           ) : selectedClosing.loading ? (
             <p role="status">선택한 회차를 확인하고 있어요.</p>
           ) : (
-            <p role="status">
-              현재 목록에서 선택한 회차를 확인할 수 없어요.{" "}
+            <p role={selectedClosing.failed ? "alert" : "status"}>
+              {selectedClosing.failed ? "선택한 회차를 불러오지 못했어요." : "현재 목록에서 선택한 회차를 확인할 수 없어요."}{" "}
               <button type="button" className="btn btn-quiet" onClick={selectedClosing.onRetry}>다시 확인</button>
             </p>
           )}

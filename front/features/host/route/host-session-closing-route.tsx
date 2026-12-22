@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLoaderData, useLocation, useParams } from "react-router";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getSessionClosingBoardView, notificationLabel } from "@/features/host/model/session-closing-model";
+import { getSessionClosingBoardView, isUnconfirmedNotice, notificationLabel } from "@/features/host/model/session-closing-model";
 import { appendCursor, combineCursorPages, pageRequests } from "@/shared/query/cursor-pagination";
 import { ManualNotificationDispatchLedger } from "@/features/host/ui/notifications/manual-notification-dispatch-ledger";
 import { eventLabels } from "@/features/host/ui/notifications/notification-formatters";
@@ -42,7 +42,7 @@ export function HostSessionClosingRoute() {
     const stopped = event?.status === "DEAD";
     return (
       <main className="container rm-host-closing-board__body">
-        <Link to={location.pathname}>← 마감과 공개</Link>
+        <Link className="nr-closing-return" to={location.pathname}>← 마감과 공개</Link>
         <header>
           <p className="eyebrow">{view.title}</p>
           <h1 className="h1 editorial">멤버 알림 내역</h1>
@@ -50,7 +50,8 @@ export function HostSessionClosingRoute() {
         <section className="surface rm-host-closing-board__section" aria-label="최근 기록 알림">
           <h2 className="h3 editorial">{event ? eventLabels[event.eventType] : "아직 기록 알림을 요청하지 않았어요."}</h2>
           {event && <p className="body" role="status">{notificationLabel(event)}</p>}
-          {event?.status === "FAILED" && <p>자동 재시도를 기다리고 있어요. 새 공지를 보내기 전에 결과를 새로고침해 주세요.</p>}
+          {isUnconfirmedNotice(event) && <p>전달이 끝났는지 확인되지 않았어요. 결과를 새로고침해도 그대로면 다시 보내지 말고 운영자에게 확인을 요청해 주세요.</p>}
+          {event?.status === "FAILED" &&<p>자동 재시도를 기다리고 있어요. 새 공지를 보내기 전에 결과를 새로고침해 주세요.</p>}
           {Boolean(event?.unknownEmails) && <p>수락 여부가 확인되지 않은 메일은 중복 발송을 막기 위해 보류했어요. 운영자에게 발송 기록 확인을 요청해 주세요.</p>}
           {stopped && !event?.unknownEmails && <p>운영자에게 실패한 건의 재처리를 요청해 주세요. 전체 발송을 반복하면 알림이 중복될 수 있어요.</p>}
           {Boolean(event?.previousFailedEmails) && (
@@ -81,6 +82,13 @@ export function HostSessionClosingRoute() {
             }} disabled={query.isFetching}>
               결과 새로고침
             </button>
+          ) : view.noticeAction ? (
+            <>
+              <p>{view.noticeAction.reason}</p>
+              <ScopedSessionClosingLink className="btn btn-primary" to={view.noticeAction.href}>
+                {view.noticeAction.label}
+              </ScopedSessionClosingLink>
+            </>
           ) : view.sessionState === "CLOSED" || view.sessionState === "PUBLISHED" ? (
             <ScopedSessionClosingLink className="btn btn-primary" to={`/app/host/sessions/${sessionId}/edit`}>
               이번 회차에서 알림 준비

@@ -732,6 +732,144 @@ describe("when the queue cannot be refreshed", () => {
   });
 });
 
+describe("when a refresh drops the open case from the list", () => {
+  const path = "/admin/today?case=case-notification&state=open";
+  const resolved = operationCase({
+    state: "RESOLVED", version: 4, resolvedAt: generatedAt, allowedActions: [],
+  });
+  const refresh = (client: QueryClient) =>
+    act(() => client.refetchQueries({ queryKey: adminOperationsKeys.lists() }));
+  const deferredDetail = () => {
+    let finish!: (response: AdminOperationCaseDetailResponse) => void;
+    operationsApi.fetchDetail.mockReturnValueOnce(
+      new Promise<AdminOperationCaseDetailResponse>(resolve => { finish = resolve; }),
+    );
+    return (item: AdminOperationCase) => act(async () => finish(detailResponse(item)));
+  };
+  const openCase = async () => {
+    const client = freshClient();
+    renderRoute(client, path);
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1);
+    return client;
+  };
+
+  it("reads the detail once right away and blocks changes until it is confirmed", async () => {
+    const client = await openCase();
+    await userEvent.click(screen.getByRole("button", { name: "해결 확인" }));
+    const finish = deferredDetail();
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    await refresh(client);
+
+    await waitFor(() => expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("button", { name: "확인 처리" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "신호 재검증 후 해결" })).toBeDisabled();
+    expect(screen.getByText("요청한 업무를 확인하고 있습니다.")).toBeVisible();
+    expect(screen.queryByText(/현재 목록에 없는 업무/)).toBeNull();
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+
+    await finish(resolved);
+    expect(await screen.findByText("현재 상태 · 해결됨")).toBeVisible();
+    expect(screen.getByText(/현재 목록에 없는 업무입니다/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "신호 재검증 후 해결" })).toBeNull();
+    expect(screen.getByLabelText("current location")).toHaveTextContent(path);
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+    expect(operationsApi.resolve).not.toHaveBeenCalled();
+  });
+
+  it("allows changes again when the dropped case is confirmed as still open", async () => {
+    const client = await openCase();
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    await refresh(client);
+    await waitFor(() => expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    expect(screen.getByText(/현재 목록에 없는 업무입니다/)).toBeVisible();
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [401, /요청한 업무를 열 수 없습니다/],
+    [403, /요청한 업무를 열 수 없습니다/],
+    [503, /업무를 불러오지 못했습니다/],
+  ])("reports a failed check (%s) without showing the earlier state or repeating it", async (status, message) => {
+    const client = await openCase();
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    operationsApi.fetchDetail.mockRejectedValue(Object.assign(new Error(), { status }));
+    await refresh(client);
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.queryByRole("region", { name: "처리할 일 상세" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "확인 처리" })).toBeNull();
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+
+    if (status === 503) {
+      operationsApi.fetchDetail.mockResolvedValue(detailResponse(resolved));
+      await userEvent.click(screen.getByRole("button", { name: "상세 다시 확인" }));
+      expect(await screen.findByText("현재 상태 · 해결됨")).toBeVisible();
+      expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(3);
+    }
+  });
+
+  it.each([
+    ["repeats a read that began before the drop and returned the earlier state", operationCase(), 2],
+    ["accepts a read in progress that already explains the drop", resolved, 1],
+  ])("%s", async (_name, firstResult, reads) => {
+    const finish = deferredDetail();
+    const client = freshClient();
+    renderRoute(client, path);
+    await waitFor(() => expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(resolved));
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1);
+
+    await finish(firstResult);
+    expect(await screen.findByText("현재 상태 · 해결됨")).toBeVisible();
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(reads);
+  });
+
+  it("does not repeat the read that follows the operator's own change", async () => {
+    await openCase();
+    const acknowledged = operationCase({ state: "ACKNOWLEDGED", version: 4, allowedActions: ["SNOOZE", "RESOLVE"] });
+    operationsApi.acknowledge.mockResolvedValue({ schema: "admin.operation_cases.v1", ...acknowledged });
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(acknowledged));
+    await userEvent.click(screen.getByRole("button", { name: "확인 처리" }));
+
+    expect(await screen.findByText("현재 상태 · 확인됨")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: "보류 기간" })).toBeEnabled());
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not read a linked case again when it was never in the list", async () => {
+    operationsApi.fetchDetail.mockResolvedValue(detailResponse(operationCase({ id: "older" })));
+    const client = freshClient();
+    renderRoute(client, "/admin/today?case=older&state=open");
+    await waitFor(() => expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled());
+    await refresh(client);
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "확인 처리" })).toBeEnabled();
+  });
+
+  it("does not treat a filter change as a dropped case", async () => {
+    const client = await openCase();
+    operationsApi.fetchList.mockResolvedValue(listResponse([]));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "상태 필터" }), "snoozed");
+    expect(await screen.findByText(/현재 목록에 없는 업무입니다/)).toBeVisible();
+    // Opening another list already reads the linked case once.
+    await waitFor(() => expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2));
+    await refresh(client);
+    expect(operationsApi.fetchDetail).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("the next step of a single case", () => {
   const nextStep = "알림 전달 실패와 전송 지연, 재처리 결과를 확인하세요.";
   afterEach(() => { vi.unstubAllGlobals(); });

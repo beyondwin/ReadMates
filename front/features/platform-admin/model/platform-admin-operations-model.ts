@@ -129,6 +129,7 @@ export type AdminOperationCaseView = AdminOperationCase & {
   sourceLabel: string;
   closingLabel?: string;
   closingNotice?: import("./closing-notification").ClosingNotice;
+  returnState?: import("./closing-return").ClosingReturnState;
   impactLabel: string;
   ageLabel: string;
 };
@@ -182,6 +183,10 @@ export function todaySearch(params: URLSearchParams): AdminOperationsSearchState
   // Unscoped historic detail links and continuation cursors can include ended cases.
   if (search.caseId || search.filter.cursor || search.filter.states?.length) return search;
   return { ...search, filter: { ...search.filter, states: unresolvedStates } };
+}
+
+export function isOperationCaseId(value: string | null): value is string {
+  return !!value && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
 }
 
 export function parseAdminOperationsSearch(params: URLSearchParams): AdminOperationsSearchState {

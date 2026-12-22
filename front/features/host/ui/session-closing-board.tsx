@@ -33,6 +33,9 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
       ? <LinkComponent className="nr-review-step" to={destination ?? item.href}>{copy}</LinkComponent>
       : <div className="nr-review-step">{copy}</div>;
   }
+  const feedbackRow = reviewRow(feedback, "AI 피드백 검토", view.feedbackReviewHref);
+  // A finished review should not stand between a returning host and the next step.
+  const feedbackAfterAction = feedback?.state === "DONE" && Boolean(view.primaryAction.href);
   return (
     <main className="rm-host-closing-board">
       <section className="page-header-compact">
@@ -50,7 +53,7 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
       </section>
 
       <section className="container rm-host-closing-board__body">
-        {reviewRow(feedback, "AI 피드백 검토", view.feedbackReviewHref)}
+        {!feedbackAfterAction && feedbackRow}
         <section className="rm-reading-desk rm-host-closing-board__primary" aria-label="이번 회차 다음 조치">
           <div className="rm-host-closing-board__primary-copy">
             <div className="nr-next-step">이번 회차 다음 조치</div>
@@ -70,6 +73,7 @@ export function SessionClosingBoard({ view, LinkComponent = PlainSessionClosingL
           ) : null}
         </section>
 
+        {feedbackAfterAction && feedbackRow}
         {reviewRow(manuscript, "공개 원고 검토")}
         <section className="surface rm-host-closing-board__section" aria-label="마감 단계">
           <div className="eyebrow">마감 단계</div>

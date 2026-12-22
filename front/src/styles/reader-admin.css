@@ -1172,6 +1172,8 @@
 .nr-admin .admin-club-operations__closing-risk-header :is(h4,p) { margin:4px 0; }
 .nr-admin .admin-club-operations__closing-risk-header .tiny { font-size:14px; }
 .nr-admin .admin-club-operations__closing-risk-header h4 { font:740 18px/1.4 var(--f-sans); }
+.nr-admin #club-closing h5:has(+ .nr-closing-club) { margin-bottom: 4px; }
+.nr-admin .nr-closing-club { margin: 0 0 8px; font-weight: 700; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 .nr-admin .nr-case-reason { display: block; margin-top: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .nr-admin .admin-operations-queue__row .nr-case-target { margin: 0 0 6px; font-size: 14px; }
 .nr-admin .nr-admin-jump, .nr-admin .admin-health-card__drill,

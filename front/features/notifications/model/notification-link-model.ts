@@ -1,11 +1,13 @@
 import type { ReadmatesReturnState } from "@/shared/routing/readmates-route-state";
+import { normalizedClubSlug } from "@/shared/security/club-slug";
 
 export type NotificationEventType =
   | "NEXT_BOOK_PUBLISHED"
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
   | "SESSION_RECORD_UPDATED"
-  | "REVIEW_PUBLISHED";
+  | "REVIEW_PUBLISHED"
+  | "AI_GENERATION_READY";
 
 export type MemberNotificationLinkView = {
   href: string;
@@ -15,7 +17,11 @@ export type MemberNotificationLinkView = {
 export type MemberNotificationLinkInput = {
   eventType: NotificationEventType;
   deepLinkPath: string;
+  /** App root of the open inbox: `/clubs/{slug}/app`, or `/app` when the URL names no club. */
+  appPath?: string;
 };
+
+const AI_DRAFT_PATH = /^(\/clubs\/([^/]+)\/app)\/session\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/;
 
 const reflectionState: ReadmatesReturnState = {
   readmatesReturnTo: "/app/notifications",
@@ -23,6 +29,10 @@ const reflectionState: ReadmatesReturnState = {
 };
 
 export function getMemberNotificationLinkView(input: MemberNotificationLinkInput): MemberNotificationLinkView {
+  if (input.eventType === "AI_GENERATION_READY") {
+    return aiDraftLinkView(input.deepLinkPath, input.appPath);
+  }
+
   const path = normalizeSafePath(input.deepLinkPath);
 
   if (!path) {
@@ -43,6 +53,19 @@ export function getMemberNotificationLinkView(input: MemberNotificationLinkInput
     };
   }
 
+  if (input.eventType === "SESSION_RECORD_UPDATED") {
+    const record = /^(\/clubs\/[^/]+)?(?:\/app)?\/sessions\/[^/?#]+(?:[?#]|$)/.exec(path);
+    if (record) {
+      return {
+        href: normalizeSessionPath(path),
+        state: {
+          readmatesReturnTo: `${record[1] ?? ""}/app/notifications`,
+          readmatesReturnLabel: "알림 목록",
+        },
+      };
+    }
+  }
+
   if (path.startsWith("/sessions/")) {
     return { href: normalizeSessionPath(path) };
   }
@@ -52,6 +75,23 @@ export function getMemberNotificationLinkView(input: MemberNotificationLinkInput
   }
 
   return { href: path };
+}
+
+/** The server stores a member path for AI drafts, but the draft opens in the host editor. */
+function aiDraftLinkView(deepLinkPath: string, appPath = "/app"): MemberNotificationLinkView {
+  const [, clubAppPath, clubSlug, sessionId] = AI_DRAFT_PATH.exec(deepLinkPath) ?? [];
+
+  if (!clubAppPath || normalizedClubSlug(clubSlug) !== clubSlug || (appPath !== "/app" && appPath !== clubAppPath)) {
+    return fallback();
+  }
+
+  return {
+    href: `${clubAppPath}/host/sessions/${sessionId}/edit`,
+    state: {
+      readmatesReturnTo: `${clubAppPath}/notifications`,
+      readmatesReturnLabel: "알림 목록",
+    },
+  };
 }
 
 function normalizeSafePath(value: string) {

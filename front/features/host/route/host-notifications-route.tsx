@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { scopedAppLinkTarget } from "@/shared/routing/scoped-app-link-target";
-import { useLoaderData, useLocation, useParams } from "react-router";
+import { Link, useLoaderData, useLocation, useParams } from "react-router";
 import { useIsFetching, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HostNotificationsPage } from "@/features/host/ui/host-notifications-page";
+import { HostNotificationsPage, type HostNotificationsLinkProps } from "@/features/host/ui/host-notifications-page";
 import type {
   HostNotificationDeliveryListResponse,
   HostNotificationEventListResponse,
   NotificationTestMailAuditPage,
 } from "@/features/host/api/host-contracts";
+import type { HostSessionListItem } from "@/features/host/model/host-view-types";
 import {
   hostNotificationAuditQuery,
   hostNotificationDeliveriesQuery,
@@ -42,6 +43,11 @@ const MANUAL_MEMBER_PAGE_LIMIT = 50;
 
 function contextFromClubSlug(clubSlug?: string): ReadmatesApiContext | undefined {
   return clubSlug ? { clubSlug } : undefined;
+}
+
+function ScopedNotificationsLink({ to, ...props }: HostNotificationsLinkProps) {
+  const { pathname } = useLocation();
+  return <Link {...props} to={scopedAppLinkTarget(pathname, to)} />;
 }
 
 export function HostNotificationsRoute() {
@@ -94,6 +100,11 @@ export function HostNotificationsRoute() {
   const audit = combineCursorPages<NotificationTestMailAuditPage["items"][number]>(auditQueries.map((query) => query.data));
   const manualDispatches = combineCursorPages(manualDispatchQueries.map((query) => query.data));
   const manualOptions = combineManualOptions(manualOptionsQueries.map((query) => query.data));
+  const { recordSession } = data;
+  const listedSessions: HostSessionListItem[] = sessionsQuery.data?.items ?? [];
+  const hostSessions = recordSession && !listedSessions.some((session) => session.sessionId === recordSession.sessionId)
+    ? [...listedSessions, recordSession]
+    : listedSessions;
 
   const resetLedgerPages = () => {
     setEventCursors([]);
@@ -161,12 +172,13 @@ export function HostNotificationsRoute() {
 
   return (
     <HostNotificationsPage
+      LinkComponent={ScopedNotificationsLink}
       attendanceHref={id => scopedAppLinkTarget(location.pathname, "/app/host/sessions/" + encodeURIComponent(id) + "/edit?section=attendance")}
       summary={summaryQuery.data ?? { pending: 0, failed: 0, dead: 0, sentLast24h: 0, latestFailures: [] }}
       events={events.items}
       deliveries={deliveries.items}
       audit={audit.items}
-      hostSessions={sessionsQuery.data?.items ?? []}
+      hostSessions={hostSessions}
       manualOptions={manualOptions}
       manualDispatches={manualDispatches.items}
       initialManualSelection={data.initialManualSelection}

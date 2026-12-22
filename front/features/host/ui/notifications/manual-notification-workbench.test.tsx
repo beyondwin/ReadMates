@@ -131,6 +131,36 @@ describe("ManualNotificationWorkbench", () => {
     expect(screen.queryByRole("link", { name: /출석 명단 확인/ })).toBeNull();
   });
 
+  it("does not swap an unavailable record notice for a feedback notice", async () => {
+    const user = userEvent.setup();
+    const onPreview = vi.fn();
+    const reason = "반영된 기록이 있어야 보낼 수 있습니다.";
+    renderWorkbench({
+      onPreview,
+      initialEventType: "SESSION_RECORD_UPDATED",
+      options: {
+        ...options,
+        templates: [
+          { ...options.templates[1], enabled: true, disabledReason: null },
+          {
+            ...options.templates[1], eventType: "SESSION_RECORD_UPDATED", label: "세션 기록 수정",
+            contentRevision: "", disabledReason: reason,
+          },
+        ],
+      },
+    });
+    const summary = screen.getByRole("region", { name: "선택한 공지 요약" });
+    expect(summary).toHaveTextContent("세션 기록 수정");
+    expect(summary).toHaveTextContent(reason);
+    expect(summary).toHaveTextContent("9회차");
+    expect(within(summary).getByRole("button", { name: "발송 문안 확인" })).toBeDisabled();
+
+    await user.click(screen.getByRole("radio", { name: "피드백 문서 등록" }));
+    await user.click(within(summary).getByRole("button", { name: "발송 문안 확인" }));
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ eventType: "FEEDBACK_DOCUMENT_PUBLISHED" }));
+  });
+
   it("keeps an unanswered reminder scoped even if the current session changes", async () => {
     const user = userEvent.setup();
     const onPreview = vi.fn();

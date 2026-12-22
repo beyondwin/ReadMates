@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { AdminClubOperationsPage } from "@/features/platform-admin/ui/admin-club-operations-page";
@@ -245,6 +245,62 @@ describe("AdminClubOperationsPage", () => {
     );
     expect(screen.queryByText("RAW_INTERNAL_STATE")).not.toBeInTheDocument();
     expect(screen.queryByText("UNKNOWN_PRIVATE_BLOCKER_CODE")).not.toBeInTheDocument();
+  });
+
+  describe("the club of the selected session", () => {
+    const item = {
+      sessionId: "session-7",
+      sessionNumber: 7,
+      bookTitle: "골목의 작은 서점",
+      meetingDate: "2026-06-18",
+      overallState: "BLOCKED",
+      primaryBlocker: "FEEDBACK_DOCUMENT_INVALID",
+      hostClosingHref: "",
+    };
+    const status = { loading: false, failed: false, onRetry: () => undefined };
+    const page = (name: string, selectedClosing?: typeof status & { item?: typeof item }) => (
+      <MemoryRouter>
+        <AdminClubOperationsPage
+          snapshot={{
+            ...snapshot,
+            club: { ...snapshot.club, name },
+            closingRisks: { incompleteCount: 1, blockedCount: 1, readyCount: 0, items: [item] },
+          }}
+          supportGrantCount={0}
+          selectedClosing={selectedClosing}
+          returnLink={<a href="/admin/today">돌아가기</a>}
+        />
+      </MemoryRouter>
+    );
+
+    it("tells apart two clubs with the same session number and book", () => {
+      const { rerender } = render(page("봄날 독서회", { ...status, item }));
+      const selected = () => within(screen.getByRole("region", { name: "선택한 회차" }));
+      expect(selected().getByText("봄날 독서회")).toBeVisible();
+      expect(selected().getByText("No.07 · 골목의 작은 서점")).toBeVisible();
+      expect(screen.getByRole("heading", { name: "선택한 회차" })).toBeVisible();
+      expect(screen.getByRole("link", { name: "돌아가기" })).toHaveAttribute("href", "/admin/today");
+
+      rerender(page("겨울 독서회", { ...status, item }));
+      expect(selected().getByText("겨울 독서회")).toBeVisible();
+      expect(selected().queryByText("봄날 독서회")).toBeNull();
+    });
+
+    it.each([
+      ["loading", { ...status, loading: true }],
+      ["failed", { ...status, failed: true }],
+      ["no longer listed", status],
+    ])("stays visible while the session is %s", (_state, selectedClosing) => {
+      render(page("봄날 독서회", selectedClosing));
+      const selected = screen.getByRole("region", { name: "선택한 회차" });
+      expect(within(selected).getByText("봄날 독서회")).toBeVisible();
+    });
+
+    it("is not repeated when no session is selected", () => {
+      render(page("봄날 독서회"));
+      expect(screen.queryByRole("region", { name: "선택한 회차" })).toBeNull();
+      expect(screen.queryByText("봄날 독서회", { selector: "#club-closing *" })).toBeNull();
+    });
   });
 
   it("does not invent zero unresolved sessions for a missing snapshot", () => {

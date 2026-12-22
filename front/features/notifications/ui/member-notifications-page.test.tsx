@@ -82,6 +82,23 @@ describe("MemberNotificationsPage", () => {
   });
 });
 
+it.each([
+  ["reading-sai", "/clubs/reading-sai/app/host/sessions/11111111-1111-1111-1111-111111111111/edit"],
+  ["other-club", "/clubs/reading-sai/app/notifications"],
+])("labels a finished AI draft from %s and keeps it in the current club", (club, href) => {
+  render(
+    <MemoryRouter initialEntries={["/clubs/reading-sai/app/notifications"]}>
+      <MemberNotificationsPage unreadCount={1} onMarkAllRead={vi.fn()} items={[{
+        id: "ai", eventType: "AI_GENERATION_READY", title: "초안 준비 완료", body: "결과를 확인해 주세요.",
+        deepLinkPath: `/clubs/${club}/app/session/11111111-1111-1111-1111-111111111111`,
+        createdAt: "2026-12-01T00:00:00Z", readAt: null,
+      }]} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("link", { name: "읽지 않음 · 초안 준비 완료 열기" })).toHaveAttribute("href", href);
+  expect(screen.getByText("AI 초안")).toBeVisible();
+});
+
 it("announces a changed document on an existing read item without making it unread", () => {
   render(<MemberNotificationsPage unreadCount={0} onMarkAllRead={vi.fn()} items={[{
     id: "notice", eventType: "FEEDBACK_DOCUMENT_PUBLISHED", title: "피드백 공개", body: "모임 기록",

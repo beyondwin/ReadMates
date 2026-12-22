@@ -1,5 +1,5 @@
 import { ReaderIcon } from "@readmates/design-system";
-import { useContext, type MouseEvent } from "react";
+import { Fragment, useContext, useEffect, useRef, type MouseEvent } from "react";
 import { ReaderClubName } from "@/shared/ui/reader-club";
 import { useInRouterContext, useLocation } from "react-router";
 import { getMemberNotificationLinkView } from "@/features/notifications/model/notification-link-model";
@@ -12,7 +12,8 @@ type NotificationEventType =
   | "SESSION_REMINDER_DUE"
   | "FEEDBACK_DOCUMENT_PUBLISHED"
   | "SESSION_RECORD_UPDATED"
-  | "REVIEW_PUBLISHED";
+  | "REVIEW_PUBLISHED"
+  | "AI_GENERATION_READY";
 
 interface MemberNotificationItem {
   id: string;
@@ -26,6 +27,8 @@ interface MemberNotificationItem {
   createdAt: string;
 }
 
+export type NotificationReturnPosition = { id: string; top: number };
+
 interface MemberNotificationsPageProps {
   unreadCount: number;
   items: MemberNotificationItem[];
@@ -34,6 +37,9 @@ interface MemberNotificationsPageProps {
   pendingReadIds?: ReadonlySet<string>;
   markAllReadPending?: boolean;
   actionError?: string | null;
+  failedReadId?: string | null;
+  loadMoreError?: string | null;
+  returnPosition?: NotificationReturnPosition;
   onMarkAllRead: () => void;
   onOpenNotification?: (
     id: string,
@@ -41,8 +47,9 @@ interface MemberNotificationsPageProps {
     state?: ReadmatesReturnState,
   ) => void;
   onNavigateNotification?: (
+    id: string,
     href: string,
-    state: ReadmatesReturnState,
+    state?: ReadmatesReturnState,
   ) => void;
   onLoadMore?: () => void;
 }
@@ -55,6 +62,7 @@ const eventLabels: Record<NotificationEventType, string> = {
   FEEDBACK_DOCUMENT_PUBLISHED: "피드백 문서",
   SESSION_RECORD_UPDATED: "모임 기록 수정",
   REVIEW_PUBLISHED: "서평",
+  AI_GENERATION_READY: "AI 초안",
 };
 
 function formatNotificationDate(value: string) {
@@ -114,17 +122,35 @@ function MemberNotificationsPageContent({
   pendingReadIds = EMPTY_PENDING_READ_IDS,
   markAllReadPending = false,
   actionError = null,
+  failedReadId = null,
+  loadMoreError = null,
+  returnPosition,
   onMarkAllRead,
   onOpenNotification,
   onNavigateNotification,
   onLoadMore,
   routePathname,
 }: MemberNotificationsPageProps & { routePathname: string }) {
+  const appPath = scopedAppLinkTarget(routePathname, "/app");
   const clubName = useContext(ReaderClubName);
+  const returnedRow = useRef<HTMLAnchorElement>(null);
+  const failedRowShown = items.some((item) => item.id === failedReadId);
+
+  useEffect(() => {
+    if (!returnPosition) return;
+    // The app layout resets the scroll position after this effect.
+    const frame = requestAnimationFrame(() => {
+      if (!returnedRow.current) return;
+      returnedRow.current.focus({ preventScroll: true });
+      window.scrollTo({ top: returnPosition.top, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [returnPosition]);
+
   const unreadLabel =
     unreadCount > 0 ? `새 알림 ${unreadCount}개` : "새 알림이 없습니다";
   const readAllDisabled =
-    unreadCount === 0 || markAllReadPending || pendingReadIds.size > 0;
+    unreadCount === 0 || markAllReadPending || isLoadingMore || pendingReadIds.size > 0;
 
   return (
     <main className="rm-member-notifications-page">
@@ -150,10 +176,10 @@ function MemberNotificationsPageContent({
 
         <MemberNotificationTabs
           active="inbox"
-          basePath={scopedAppLinkTarget(routePathname, "/app")}
+          basePath={appPath}
         />
 
-        {actionError ? (
+        {actionError && !failedRowShown ? (
           <p role="alert" className="rm-member-notifications-page__error">
             {actionError}
           </p>
@@ -185,6 +211,7 @@ function MemberNotificationsPageContent({
               const linkView = getMemberNotificationLinkView({
                 eventType: item.eventType,
                 deepLinkPath: item.deepLinkPath,
+                appPath,
               });
               const href = scopedAppLinkTarget(routePathname, linkView.href);
               const state = linkView.state
@@ -206,8 +233,9 @@ function MemberNotificationsPageContent({
               };
 
               return (
+                <Fragment key={item.id}>
                 <a
-                  key={item.id}
+                  ref={item.id === returnPosition?.id ? returnedRow : undefined}
                   href={href}
                   className="rm-member-notifications-list__item"
                   data-unread={unread ? "true" : "false"}
@@ -218,13 +246,14 @@ function MemberNotificationsPageContent({
                       ? (event) => {
                           if (!isPrimaryLinkActivation(event)) return;
                           event.preventDefault();
-                          if (!readPending) openNotification();
+                          // A pending row can be chosen again; the route does not repeat its request.
+                          if (!markAllReadPending) openNotification();
                         }
-                      : !unread && state && onNavigateNotification
+                      : !unread && onNavigateNotification
                         ? (event) => {
                             if (!isPrimaryLinkActivation(event)) return;
                             event.preventDefault();
-                            onNavigateNotification(href, state);
+                            onNavigateNotification(item.id, href, state);
                           }
                       : undefined
                   }
@@ -255,16 +284,28 @@ function MemberNotificationsPageContent({
                     <ReaderIcon name="next" size={17} />
                   </span>
                 </a>
+                {actionError && item.id === failedReadId && (
+                  <p role="alert" className="rm-member-notifications-page__error">
+                    {actionError}
+                  </p>
+                )}
+                </Fragment>
               );
             })
           )}
         </section>
 
+        {loadMoreError ? (
+          <p role="alert" className="rm-member-notifications-page__error">
+            {loadMoreError}
+          </p>
+        ) : null}
+
         {hasMore && onLoadMore ? (
           <button
             type="button"
             className="rm-member-notifications-page__load-more"
-            disabled={isLoadingMore}
+            disabled={isLoadingMore || markAllReadPending}
             onClick={onLoadMore}
           >
             {isLoadingMore ? "불러오는 중…" : "더 보기"}

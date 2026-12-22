@@ -16,7 +16,8 @@ export function hostSessionClosingLoaderFactory(client: QueryClient) {
       throw new Error("Missing host session id");
     }
     const context = { clubSlug: clubSlugFromLoaderArgs(args) };
-    await client.fetchQuery(hostSessionClosingStatusQuery(sessionId, context));
+    // The host returns here right after publishing or announcing; a cached step would invite a second notice.
+    await client.fetchQuery({ ...hostSessionClosingStatusQuery(sessionId, context), staleTime: 0 });
     return { sessionId };
   };
 }

@@ -478,6 +478,7 @@ describe("hostNotificationsLoader", () => {
       if (url === "/api/bff/api/host/sessions?limit=50&clubSlug=reading-sai") {
         return Promise.resolve(jsonResponse({ items: [hostSessionOpen], nextCursor: null }));
       }
+      if (url === "/api/bff/api/host/sessions/missing?clubSlug=reading-sai") return Promise.resolve(jsonResponse({}, 404));
       if (url === "/api/bff/api/host/notifications/manual/options?sessionId=session-open&limit=50&clubSlug=reading-sai") {
         return Promise.resolve(jsonResponse({ ...manualOptionsFixture, session: { ...manualOptionsFixture.session, sessionId: "session-open" } }));
       }
@@ -500,6 +501,154 @@ describe("hostNotificationsLoader", () => {
       expect.stringContaining("sessionId=missing"),
       expect.anything(),
     );
+
+    const load = (search: string) => loader(createLoaderArgs({
+      pattern: "/clubs/:clubSlug/app/host/notifications",
+      params: { clubSlug: "reading-sai" },
+      request: new Request("https://readmates.test/clubs/reading-sai/app/host/notifications?" + search),
+    }));
+    expect((await load("sessionId=missing&eventType=SESSION_RECORD_UPDATED")).initialManualSelection)
+      .toMatchObject({ recordSessionMissing: true });
+    expect((await load("sessionId=session-open&eventType=SESSION_RECORD_UPDATED")).initialManualSelection)
+      .not.toHaveProperty("recordSessionMissing");
+  });
+});
+
+describe("record notice for a session outside the first page", () => {
+  const notice = "/clubs/reading-sai/app/host/notifications?sessionId=session-old&eventType=SESSION_RECORD_UPDATED";
+  const olderSession = {
+    sessionId: "session-old",
+    sessionNumber: 1,
+    title: "1회차 모임",
+    bookTitle: "첫 번째 책",
+    bookAuthor: "Example Author",
+    bookLink: null,
+    bookImageUrl: null,
+    locationLabel: "온라인",
+    meetingUrl: null,
+    meetingPasscode: null,
+    date: "2022-01-19",
+    startTime: "20:00",
+    endTime: "22:00",
+    questionDeadlineAt: "2022-01-18T23:59:00+09:00",
+    visibility: "MEMBER_ONLY",
+    publication: null,
+    state: "PUBLISHED",
+    attendees: [],
+    feedbackDocument: { uploaded: true, fileName: null, uploadedAt: null },
+  };
+
+  function stubNoticeApi(detail: () => Response) {
+    const requests: { path: string; search: URLSearchParams; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input.toString(), "https://readmates.test");
+      const path = url.pathname.replace("/api/bff/api/", "");
+      requests.push({ path, search: url.searchParams, body: init?.body ? JSON.parse(String(init.body)) : null });
+      const empty = { items: [], nextCursor: null };
+      switch (path) {
+        case "auth/me":
+          return Promise.resolve(jsonResponse({
+            authenticated: true, userId: "user-host", membershipId: "membership-host", clubId: "club-1",
+            email: "host@example.com", displayName: "호스트", accountName: "호",
+            role: "HOST", membershipStatus: "ACTIVE", approvalState: "ACTIVE",
+          }));
+        case "host/notifications/summary": return Promise.resolve(jsonResponse(summary));
+        case "host/notifications/policy":
+          return Promise.resolve(jsonResponse({ sessionReminderEnabled: false, updatedAt: null }));
+        case "host/notifications/events":
+        case "host/notifications/deliveries":
+        case "host/notifications/test-mail/audit":
+        case "host/notifications/manual/dispatches":
+          return Promise.resolve(jsonResponse(empty));
+        case "host/sessions":
+          return Promise.resolve(jsonResponse({ items: [hostSessionOpen], nextCursor: "cursor-2" }));
+        case "host/sessions/session-old": return Promise.resolve(detail());
+        case "host/notifications/manual/options": {
+          const older = url.searchParams.get("sessionId") === "session-old";
+          return Promise.resolve(jsonResponse({
+            ...manualOptionsFixture,
+            session: older
+              ? { ...manualOptionsFixture.session, sessionId: "session-old", sessionNumber: 1, bookTitle: "첫 번째 책", state: "PUBLISHED" }
+              : { ...manualOptionsFixture.session, sessionId: "session-open" },
+            templates: [{
+              ...manualOptionsFixture.templates[0], eventType: "SESSION_RECORD_UPDATED", label: "세션 기록 수정",
+            }],
+          }));
+        }
+        case "host/notifications/manual/preview":
+          return Promise.resolve(jsonResponse({
+            previewId: "preview-old",
+            expiresAt: "2099-01-01T00:00:00Z",
+            template: { eventType: "SESSION_RECORD_UPDATED", label: "세션 기록 수정", subject: "세션 기록 수정", bodyPreview: "기록을 확인해 주세요." },
+            audience: { baseGroup: "ALL_ACTIVE_MEMBERS", baseCount: 3, excludedCount: 0, includedCount: 0, finalTargetCount: 3 },
+            channels: { requested: "BOTH", inAppEligibleCount: 3, emailEligibleCount: 3, emailSkippedByPreferenceCount: 0, emailMissingCount: 0 },
+            duplicates: { requiresResendConfirmation: false, recentDispatches: [] },
+            warnings: [],
+          }));
+        default: return Promise.reject(new Error(`Unexpected URL: ${url}`));
+      }
+    }));
+    return requests;
+  }
+
+  const loadNotice = () => hostNotificationsLoaderFactory(testQueryClient())(createLoaderArgs({
+    pattern: "/clubs/:clubSlug/app/host/notifications",
+    params: { clubSlug: "reading-sai" },
+    request: new Request("https://readmates.test" + notice),
+  }));
+
+  it("composes, previews and returns to closing for exactly the requested session", async () => {
+    installRouterRequestShim();
+    const requests = stubNoticeApi(() => jsonResponse(olderSession));
+    const client = testQueryClient();
+    const router = createMemoryRouter([{
+      path: "/clubs/:clubSlug/app/host/notifications",
+      element: <HostNotificationsRoute />,
+      loader: hostNotificationsLoaderFactory(client),
+      hydrateFallbackElement: <div>알림 정보를 불러오는 중</div>,
+    }], { initialEntries: [notice] });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    const letter = await screen.findByRole("region", { name: "선택한 공지 요약" });
+    expect(letter).toHaveTextContent("첫 번째 책");
+    expect(letter).toHaveTextContent("1회차");
+    expect(screen.getByRole("link", { name: "← 1회차 마감과 공개" }))
+      .toHaveAttribute("href", "/clubs/reading-sai/app/host/sessions/session-old/closing");
+    expect(screen.getAllByRole("option", { name: /첫 번째 책/, hidden: true })).toHaveLength(1);
+
+    const previewButton = within(letter).getByRole("button", { name: "발송 문안 확인" });
+    await waitFor(() => expect(previewButton).toBeEnabled());
+    await userEvent.setup().click(previewButton);
+    expect(await screen.findByRole("dialog", { name: "발송 전 확인" })).toHaveTextContent("1회차 · 첫 번째 책");
+    expect(requests.find(({ path }) => path.endsWith("manual/preview"))?.body)
+      .toMatchObject({ sessionId: "session-old", eventType: "SESSION_RECORD_UPDATED" });
+
+    const details = requests.filter(({ path }) => path === "host/sessions/session-old");
+    expect(details).toHaveLength(1);
+    expect(details[0].search.get("clubSlug")).toBe("reading-sai");
+    expect(requests.filter(({ path }) => path === "host/sessions")).toHaveLength(1);
+  });
+
+  it.each([
+    ["없는 회차나 다른 클럽의 회차", () => jsonResponse({}, 404)],
+    ["권한이 없는 회차", () => jsonResponse({}, 403)],
+    ["잘못된 회차 주소", () => jsonResponse({}, 400)],
+    ["요청과 다른 회차 응답", () => jsonResponse({ ...olderSession, sessionId: "session-other" })],
+  ])("stops composing for %s", async (_case, detail) => {
+    const requests = stubNoticeApi(detail);
+    const data = await loadNotice();
+    expect(data.initialManualSelection.recordSessionMissing).toBe(true);
+    expect(data.recordSession).toBeUndefined();
+    expect(requests.some(({ search }) => search.get("sessionId") === "session-old")).toBe(false);
+  });
+
+  it("does not report a temporary failure as a missing session", async () => {
+    stubNoticeApi(() => jsonResponse({}, 503));
+    await expect(loadNotice()).rejects.toMatchObject({ status: 503 });
   });
 });
 

@@ -3,6 +3,7 @@ import {
   buildComposerSelection, composerCanPreview,
   type HostNotificationComposerDraft,
 } from "@/features/host/model/host-notification-composer-model";
+import { isClosingNotice } from "@/features/host/model/session-closing-model";
 import type {
   HostNotificationEventType,
   HostSessionListItem,
@@ -71,10 +72,14 @@ export function ManualNotificationWorkbench(props: ManualNotificationWorkbenchPr
       options={{ ...props.options, templates: [template] }} initialSessionId={session.sessionId}
       initialTemplate={template} editing={editing} onEdit={setEditing} onEventTypeSelected={setPreferredEventType} />;
   }
-  const initialTemplate = props.options.templates.find(
-    (item) => item.eventType === preferredEventType && item.enabled,
-  ) ?? props.options.templates.find((item) => item.enabled);
   const optionsSessionId = props.options.session?.sessionId;
+  // A closing link names one notice. If it is unavailable, say why instead of preparing a different one.
+  const keepsRequest = isClosingNotice(props.initialEventType)
+    && preferredEventType === props.initialEventType
+    && optionsSessionId === props.initialSessionId;
+  const initialTemplate = props.options.templates.find(
+    (item) => item.eventType === preferredEventType && (item.enabled || keepsRequest),
+  ) ?? props.options.templates.find((item) => item.enabled);
   const resolvedSessionId = optionsSessionId
     && props.hostSessions.some((session) => session.sessionId === optionsSessionId)
     ? optionsSessionId
@@ -224,8 +229,10 @@ function ManualNotificationWorkbenchState({
           </h2>
           <p className="eyebrow">{pending ? "참석 의사 확인" : currentTemplate.label} · {manualChannelLabels[draft.requestedChannels]}</p>
           <strong>{selectedSession.bookTitle}</strong>
-          <p>{selectedSession.date}</p>
-          <p>{pending ? pendingDescription : manualTemplateDescriptions[draft.eventType]} 보내기 전에 최종 문안과 수신 인원을 확인해 주세요.</p>
+          <p>{selectedSession.sessionNumber}회차 · {selectedSession.date}</p>
+          <p>{!currentTemplate.enabled && currentTemplate.disabledReason
+            ? currentTemplate.disabledReason
+            : <>{pending ? pendingDescription : manualTemplateDescriptions[draft.eventType]} 보내기 전에 최종 문안과 수신 인원을 확인해 주세요.</>}</p>
           <button type="button" className="btn btn-primary" disabled={busy || !currentTemplate.enabled || !composerCanPreview(draft)}
             onClick={()=>void onPreview(buildOperationsSelection())}>발송 문안 확인</button>
         </section>

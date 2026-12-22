@@ -3,11 +3,12 @@ import { platformAdminAuditLedgerQuery } from "../queries/platform-admin-audit-q
 import { AdminRecentChanges } from "../ui/admin-recent-changes";
 import { AdminClubNames, AdminHostClubs } from "../ui/admin-club-names";
 import { closingNotice } from "../model/closing-notification";
+import { closingReturnState } from "../model/closing-return";
 import { platformAdminClubsQuery, platformAdminSummaryQuery, platformAdminTodayClosingRisksQuery } from "../queries/platform-admin-queries";
 import { AdminClubPriorities } from "../ui/admin-club-priorities";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { hashKey, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useSearchParams } from "react-router";
 import type {
   AdminOperationCase,
   AdminOperationCaseFilter,
@@ -20,6 +21,7 @@ import {
   buildAdminOperationsView,
   closingCaseLabels,
   formatObservationTime,
+  isOperationCaseId,
   todaySearch,
   operationsScopeFilter,
   unresolvedStates,
@@ -52,6 +54,7 @@ export function AdminTodayRoute() {
   const canInspect = admin.isSuccess && ["OWNER", "OPERATOR"].includes(admin.data.platformRole);
   const recent = useQuery({ ...platformAdminAuditLedgerQuery({ range: "7d" }), retry: false });
   const queryClient = useQueryClient();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchState = useMemo(() => todaySearch(searchParams), [searchParams]);
   const listQuery = useInfiniteQuery(platformAdminOperationCasePagesQuery(searchState.filter, { active: true }));
@@ -62,7 +65,7 @@ export function AdminTodayRoute() {
   );
   const selectedCaseId = listView?.selectedCaseId ?? (searchParams.get("view") === "list" ? null : searchState.caseId);
   const detached = !!selectedCaseId && !listView?.selectedCaseId;
-  const validId = !!selectedCaseId && /^[a-zA-Z0-9_-]{1,100}$/.test(selectedCaseId);
+  const validId = isOperationCaseId(selectedCaseId);
   const [pageErrorAt, setPageErrorAt] = useState(0);
   // The list query discards its data on 401 and 403, so any data left here is still permitted.
   const keepsList = listQuery.isError && !!listQuery.data;
@@ -92,6 +95,26 @@ export function AdminTodayRoute() {
     || (!!detailQuery.data && detailQuery.data.item.id !== selectedCaseId));
   const unavailable = rejected || detailQuery.isError;
   const verifying = detailQuery.isFetching && !detailQuery.isFetchedAfterMount;
+  const [trackedCase, setTrackedCase] = useState<TrackedCase | null>(null);
+  const currentTrackedCase = trackCase(trackedCase, {
+    scope: hashKey(adminOperationsKeys.pages(searchState.filter)),
+    caseId: listView && validId ? selectedCaseId : null,
+    listed: listView?.selectedCase ?? null,
+    detail: detailQuery.data?.item ?? null,
+    detailSettled: detailQuery.fetchStatus === "idle",
+    detailFailed: unavailable,
+    states: searchState.filter.states,
+  });
+  // Updating during render keeps the earlier actions from being enabled for even one frame.
+  if (currentTrackedCase !== trackedCase) setTrackedCase(currentTrackedCase);
+  const rechecking = !unavailable && (currentTrackedCase?.phase === "left" || currentTrackedCase?.phase === "recheck");
+  const { refetch: refetchDetail } = detailQuery;
+  useEffect(() => {
+    if (trackedCase?.phase !== "recheck") return;
+    void refetchDetail({ cancelRefetch: false }).then(() => {
+      setTrackedCase(current => current === trackedCase ? { ...trackedCase, phase: "checked" } : current);
+    });
+  }, [refetchDetail, trackedCase]);
   const baseView = useMemo(() => {
     if (!listResponse || !listView) return null;
     if (unavailable) return { ...listView, selectedCaseId: null, selectedCase: null };
@@ -112,6 +135,8 @@ export function AdminTodayRoute() {
     queries: Array.from({ length: Math.ceil(sessionIds.length / 25) }, (_, index) => ({
       ...platformAdminTodayClosingRisksQuery(sessionIds.slice(index * 25, index * 25 + 25).join(",")),
       retry: false,
+      // The step may have changed while the club page was open.
+      refetchOnMount: "always" as const,
       refetchInterval: 30_000,
       refetchIntervalInBackground: false,
     })),
@@ -163,6 +188,9 @@ export function AdminTodayRoute() {
           ? item.detailHref
           : "/admin/clubs/" + encodeURIComponent(item.clubId) +
             (sessionId ? "?closingSession=" + encodeURIComponent(sessionId) : "") + "#club-closing",
+        returnState: sessionId && !canOpenHost
+          ? closingReturnState(item.clubId, sessionId, { caseId: item.id, filter: searchState.filter })
+          : undefined,
       };
     });
     return {
@@ -224,7 +252,7 @@ export function AdminTodayRoute() {
 
   const currentCase = view.selectedCase;
   const pending =
-    detailQuery.isPending || detailBehindList || verifying || refreshingConflict ||
+    detailQuery.isPending || detailBehindList || verifying || rechecking || refreshingConflict ||
     acknowledgeMutation.isPending ||
     snoozeMutation.isPending ||
     resolveMutation.isPending;
@@ -349,7 +377,7 @@ export function AdminTodayRoute() {
             <span>{rejected ? "요청한 업무를 열 수 없습니다. 주소와 권한을 확인하세요."
               : detailQuery.isError ? "업무를 불러오지 못했습니다. 잠시 뒤 다시 확인하세요."
               : detailBehindList ? "목록보다 이전 상태입니다. 최신 상세를 확인한 뒤 처리할 수 있습니다."
-              : currentCase ? "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
+              : currentCase && !rechecking ? "현재 목록에 없는 업무입니다. 조회 건수에서 제외됩니다."
               : stale ? "목록을 다시 확인한 뒤 요청한 업무를 열 수 있습니다."
               : "요청한 업무를 확인하고 있습니다."}</span>
             {!rejected && (detailQuery.isError || detailBehindList) && (
@@ -385,12 +413,13 @@ export function AdminTodayRoute() {
         </>
       }
       view={view}
+      focusDetail={location.state?.fromClosing === true}
       filters={filtersFrom(searchState.filter)}
       history={
         !verifying && !detailBehindList && detailQuery.data?.item.id === view.selectedCaseId ? detailQuery.data.history : []
       }
       lifecycleControls={lifecycleControls}
-      detailLoading={detailQuery.isPending || detailBehindList}
+      detailLoading={detailQuery.isPending || detailBehindList || rechecking}
       detailUnavailable={detailQuery.isError && !permissionDenied}
       permissionDenied={permissionDenied}
       refreshing={listQuery.isFetching && !listQuery.isPending}
@@ -428,6 +457,43 @@ export function AdminTodayRoute() {
       }}
     />
   );
+}
+
+type TrackedCase = {
+  scope: string;
+  caseId: string;
+  version: number;
+  // "left" waits for a read already in progress. "recheck" starts one read, and "checked" never starts another.
+  phase: "listed" | "left" | "recheck" | "checked";
+};
+
+/** Follows the selected case within one list filter. Returns the same object when nothing changed. */
+function trackCase(tracked: TrackedCase | null, now: {
+  scope: string;
+  caseId: string | null;
+  listed: Pick<AdminOperationCase, "version"> | null;
+  detail: Pick<AdminOperationCase, "version" | "state"> | null;
+  detailSettled: boolean;
+  detailFailed: boolean;
+  states: AdminOperationCaseFilter["states"];
+}): TrackedCase | null {
+  if (!now.caseId) return null;
+  const same = tracked?.scope === now.scope && tracked.caseId === now.caseId ? tracked : null;
+  if (now.listed) {
+    return same?.phase === "listed" && same.version === now.listed.version
+      ? same
+      : { scope: now.scope, caseId: now.caseId, version: now.listed.version, phase: "listed" };
+  }
+  // A case that this list never contained is an ordinary linked case.
+  if (!same) return null;
+  let phase = same.phase === "listed" ? "left" as const : same.phase;
+  if (phase === "left" && now.detailSettled) {
+    // A newer state outside the filter already explains the drop, for example after the operator's own change.
+    const explained = !!now.detail && now.detail.version > same.version &&
+      !!now.states?.length && !now.states.includes(now.detail.state);
+    phase = now.detailFailed || explained ? "checked" : "recheck";
+  }
+  return phase === same.phase ? same : { ...same, phase };
 }
 
 function combineCasePages(pages: readonly AdminOperationCasesResponse[]): AdminOperationCasesResponse | null {
