@@ -1,0 +1,755 @@
+/* 피드백 */
+.app main > .in > .mrf-hero {
+  margin-top: 6px;
+}
+.app .mrf-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 44px;
+  align-items: end;
+  border-bottom: 4px solid var(--ink);
+}
+.app .mrf-hero > div:first-child {
+  padding: 26px 0 36px;
+}
+.app .mrf-of {
+  margin-top: 18px;
+  font-size: 17px;
+}
+.app .mrf-of b {
+  color: var(--ink);
+}
+.app .mrf-stand {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.app .mrf-stand > img {
+  height: 250px;
+  max-width: 330px;
+  object-fit: contain;
+  object-position: 100% 100%;
+}
+.app .mrf-stand > img.all {
+  height: 226px;
+  max-width: 430px;
+}
+.app .mrf-stand .cover {
+  box-shadow: none;
+  border-radius: 2px 4px 0 0;
+}
+.app .mrf-hero.ask blockquote {
+  font-size: 27px;
+  font-weight: 660;
+  line-height: 1.5;
+  letter-spacing: -0.035em;
+  margin: 22px 0 8px;
+  max-width: 22em;
+  text-wrap: balance;
+}
+.app .mrf-hero.ask .btns {
+  margin-top: 24px;
+}
+.app .mrf-hero.ask .hint {
+  margin-top: 14px;
+}
+.app main > .in > .mrf-hero + .tabs {
+  margin-top: 10px;
+  border: 0;
+}
+.app main > .in > .mrf-letter {
+  margin-top: 26px;
+}
+.app .mrf-letter {
+  width: 780px;
+  max-width: 100%;
+  padding: 44px 50px 48px;
+}
+.app .mrf-letter .post {
+  width: 112px;
+  height: 132px;
+  top: 34px;
+  right: 42px;
+  padding: 14px;
+}
+.app .mrf-letter > .meta {
+  margin-top: 2px;
+}
+.app .mrf-letter .big-quote {
+  margin: 60px 0 34px;
+  padding-right: 30px;
+}
+.app .mrf-text {
+  margin-top: 88px;
+  font-size: 19px;
+  line-height: 1.82;
+}
+.app .mrf-letter .big-quote + .mrf-text {
+  margin-top: 0;
+}
+.app .mrf-p {
+  position: relative;
+}
+.app .mrf-p + .mrf-p {
+  margin-top: 1.15em;
+}
+.app .mrf-ev {
+  font-weight: 680;
+  background: linear-gradient(var(--ink), var(--ink)) 0 100%/100% 1.5px no-repeat;
+  padding-bottom: 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.app .mrf-ev:hover {
+  background-size: 100% 2.5px;
+}
+.app .mrf-ev[aria-expanded='true'] {
+  background: var(--brush-2) 0 100%/100% 0.34em no-repeat;
+  padding-bottom: 0.14em;
+}
+.app .mrf-note {
+  margin: 18px 0 26px;
+  padding: 16px 0 20px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair-2);
+  animation: mr-rise 0.24s both;
+}
+.app .mrf-note blockquote {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.035em;
+  margin: 6px 0 10px;
+  text-wrap: pretty;
+}
+.app .mrf-note .body {
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+.app .mrf-text > section {
+  margin-top: 44px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hair-2);
+}
+.app .mrf-text > section > h2 {
+  font-size: 16px;
+  font-weight: 660;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.app .mrf-text > section > .t2 {
+  margin-bottom: 10px;
+  line-height: 1.38;
+}
+.app .mrf-did .t2 {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+}
+.app .mrf-tick {
+  width: 30px;
+  height: 28px;
+  margin-top: 3px;
+  background: var(--red);
+  -webkit-mask: var(--tick) center/100% 100% no-repeat;
+  mask: var(--tick) center/100% 100% no-repeat;
+}
+.app .mrf-next ol,
+.app .mrf-ol {
+  counter-reset: n;
+}
+.app .mrf-next li {
+  counter-increment: n;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  line-height: 1.4;
+  padding: 9px 0;
+}
+.app .mrf-next li::before,
+.app .mrf-ol li::before {
+  content: counter(n);
+  color: var(--red);
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+.app .mrf-at {
+  display: none;
+}
+@container app (min-width:1300px) {
+  .app {
+    .mrf-note {
+      position: absolute;
+      left: calc(100% + 94px);
+      top: 0.1em;
+      width: 356px;
+      margin: 0;
+      border-bottom: 0;
+      padding: 14px 0 0;
+    }
+    .mrf-note::before {
+      content: '';
+      position: absolute;
+      right: 100%;
+      top: -2px;
+      width: 44px;
+      border-top: 2px solid var(--ink);
+    }
+    .mrf-at {
+      display: block;
+      position: absolute;
+      left: calc(100% + 50px);
+      top: -6px;
+      min-height: 44px;
+      padding-left: 44px;
+      font-size: 16px;
+      font-weight: 660;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .mrf-at::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 30px;
+      border-top: 1.5px solid var(--hair-2);
+      transition:
+        width 0.16s,
+        border-color 0.16s;
+    }
+    .mrf-p:has(.mrf-note) + .mrf-p .mrf-at {
+      display: none;
+    }
+    .mrf-at:hover {
+      color: var(--ink);
+    }
+    .mrf-at:hover::before {
+      width: 38px;
+      border-color: var(--ink);
+    }
+  }
+}
+/* 모임 이야기 */
+.app main > .in > .mrf-clubh {
+  margin-top: 44px;
+}
+.app main > .in > .mrf-club {
+  margin-top: 22px;
+}
+.app .mrf-club > * + * {
+  margin-top: var(--sec);
+}
+.app .mrf-memo {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
+  gap: 40px 90px;
+  padding-top: 26px;
+}
+.app .mrf-memo .prose {
+  font-size: 21px;
+  line-height: 1.76;
+}
+.app .mrf-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.app .mrf-facts dt {
+  color: var(--ink-3);
+}
+.app .mrf-facts dd {
+  font-size: 23px;
+  font-weight: 740;
+  letter-spacing: -0.035em;
+}
+.app .mrf-scenes > article {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 4px 60px;
+  padding: 34px 0 36px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .mrf-scenes h3 {
+  line-height: 1.36;
+  text-wrap: balance;
+}
+.app .mrf-scenes .meta {
+  grid-column: 1;
+}
+.app .mrf-scenes dl {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.app .mrf-scenes dl > div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 18px;
+  padding: 7px 0;
+  align-items: baseline;
+}
+.app .mrf-scenes dt {
+  font-size: 16px;
+  font-weight: 640;
+  color: var(--ink-3);
+}
+.app .mrf-scenes dd {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.46;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+.app .mrf-scenes article > .body {
+  grid-column: 2;
+  padding-left: 94px;
+  margin-top: 10px;
+}
+.app .mrf-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid var(--ink);
+}
+.app .mrf-two > div {
+  padding: 28px 60px 4px 0;
+}
+.app .mrf-two > div + div {
+  padding: 28px 0 4px 60px;
+  border-left: 1px solid var(--hair-2);
+}
+.app .mrf-two .t2 {
+  font-size: 20px;
+}
+.app .mrf-say {
+  font-size: 31px;
+  font-weight: 740;
+  line-height: 1.34;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  margin: 12px 0 10px;
+}
+.app .mrf-ol li {
+  counter-increment: n;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.035em;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.app .mrf-ol li:last-child {
+  border: 0;
+}
+.app .mrf-share {
+  padding-top: 26px;
+  display: grid;
+  gap: 10px;
+}
+.app .mrf-share > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 60px;
+  gap: 20px;
+  align-items: center;
+  font-weight: 660;
+}
+.app .mrf-share i {
+  height: 17px;
+  width: calc(var(--v) * 100%);
+  background: var(--ink);
+  -webkit-mask: var(--brush-2) 0 50%/100% 100% no-repeat;
+  mask: var(--brush-2) 0 50%/100% 100% no-repeat;
+}
+.app .mrf-share b {
+  text-align: right;
+  font-size: 19px;
+}
+.app .mrf-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 50px;
+  padding-top: 12px;
+}
+.app .mrf-steps .mrf-say {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+.app .mrf-h3 {
+  margin-top: 46px;
+}
+.app .mrf-h3 + .rows {
+  margin-top: 6px;
+}
+.app .mrf-came {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  border-bottom: 3px solid var(--ink);
+  margin: 14px 0 40px;
+  padding-bottom: 0;
+}
+.app .mrf-came > div {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  position: relative;
+  padding-bottom: 12px;
+}
+.app .mrf-came .tally {
+  align-items: flex-end;
+}
+.app .mrf-came .num {
+  position: absolute;
+  top: calc(100% + 10px);
+  font-size: 15px;
+  color: var(--ink-3);
+}
+/* 끝 */
+.app .mrf-foot .body {
+  max-width: 44em;
+  font-size: 16.5px;
+}
+.app .mrf-foot .btns {
+  margin-top: 14px;
+  gap: 6px 28px;
+}
+.app .mrf-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin-top: 10px;
+}
+.app .mrf-link .mark {
+  white-space: normal;
+}
+.app .mrf-link .link {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.app main > .in > .mrf-letter + .mrf-foot {
+  margin-top: 34px;
+}
+.app .mrf-more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px 40px;
+  padding-top: 28px;
+}
+.app .mrf-more button {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+  text-align: left;
+}
+.app .mrf-more .cover {
+  transition: translate 0.16s;
+}
+.app .mrf-more button:hover .cover {
+  translate: 0 -5px;
+}
+.app .mrf-more button > span > span {
+  display: block;
+}
+/* 인쇄 */
+.app .mrf-ptop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px;
+  margin-top: 8px !important;
+}
+.app .mrf-ptop .lead {
+  margin-top: 16px;
+  text-wrap: balance;
+}
+.app main > .in > .mrf-sheets {
+  margin-top: 44px;
+}
+.app .mrf-sheets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+}
+.app .mrf-sheet {
+  background: #fff;
+  border: 1px solid var(--hair-2);
+  aspect-ratio: 210/297;
+  padding: 52px 56px;
+  font-size: 16px;
+  line-height: 1.72;
+}
+.app .mrf-sheet header {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 9px;
+  margin-bottom: 30px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.app .mrf-sheet .to {
+  font-weight: 680;
+  margin-bottom: 4px;
+}
+.app .mrf-sheet h2 {
+  font-size: 27px;
+  font-weight: 760;
+  line-height: 1.32;
+  letter-spacing: -0.04em;
+  margin-bottom: 18px;
+  text-wrap: balance;
+}
+.app .mrf-sheet h3 {
+  font-weight: 720;
+  margin: 22px 0 2px;
+}
+.app .mrf-sheet p + p:not(.ln) {
+  margin-top: 8px;
+}
+.app .mrf-sheet blockquote {
+  border-bottom: 1px solid var(--hair);
+  padding: 9px 0;
+  font-weight: 640;
+}
+.app .mrf-sheet p + blockquote {
+  margin-top: 12px;
+}
+.app .mrf-sheet blockquote span {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+@container app (max-width:1100px) {
+  .app {
+    .mrf-stand > img {
+      height: 180px;
+      max-width: 230px;
+    }
+    .mrf-stand > img.all {
+      height: 150px;
+      max-width: 270px;
+    }
+    .mrf-stand .cover {
+      --dw: 104px !important;
+    }
+    .mrf-memo {
+      grid-template-columns: 1fr;
+    }
+    .mrf-scenes > article {
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 4px 36px;
+    }
+    .mrf-two > div {
+      padding-right: 32px;
+    }
+    .mrf-two > div + div {
+      padding-left: 32px;
+    }
+    .mrf-say {
+      font-size: 25px;
+    }
+    .mrf-steps {
+      gap: 0 28px;
+    }
+    .mrf-steps .mrf-say {
+      font-size: 23px;
+    }
+    .mrf-more button {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .mrf-sheet {
+      padding: 34px 34px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mrf-hero {
+      gap: 0;
+      grid-template-columns: minmax(0, 1fr);
+      border-width: 3px;
+    }
+    .mrf-hero > div:first-child {
+      padding: 4px 0 0;
+    }
+    .mrf-of {
+      font-size: 15.5px;
+      margin-top: 12px;
+    }
+    .mrf-stand {
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .mrf-stand > img {
+      height: 112px;
+      max-width: 150px;
+    }
+    .mrf-stand > img.all {
+      height: 112px;
+      max-width: 210px;
+      margin-right: auto;
+    }
+    .mrf-stand.me {
+      margin-top: 2px;
+    }
+    .mrf-hero.ask {
+      border: 0;
+    }
+    .mrf-hero.ask .mrf-stand {
+      display: none;
+    }
+    .mrf-hero.ask blockquote {
+      font-size: 21px;
+    }
+    .mrf-hero.ask .btns .btn {
+      flex: 1;
+    }
+    .mrf-letter {
+      padding: 24px 21px 30px;
+    }
+    .mrf-letter .post {
+      width: 70px;
+      height: 82px;
+      top: 16px;
+      right: 16px;
+      padding: 9px;
+    }
+    .mrf-text {
+      margin-top: 44px;
+      font-size: 17.5px;
+      line-height: 1.78;
+    }
+    .mrf-letter .big-quote {
+      margin: 46px 0 22px;
+      padding: 0;
+    }
+    .mrf-text > section {
+      margin-top: 34px;
+      padding-top: 20px;
+    }
+    .mrf-note blockquote {
+      font-size: 19.5px;
+    }
+    .mrf-did .t2,
+    .mrf-next li {
+      grid-template-columns: 24px 1fr;
+      gap: 10px;
+    }
+    .mrf-tick {
+      width: 24px;
+      height: 22px;
+    }
+    .mrf-memo {
+      padding-top: 16px;
+      gap: 24px;
+    }
+    .mrf-memo .prose {
+      font-size: 18px;
+    }
+    .mrf-scenes > article {
+      grid-template-columns: 1fr;
+      gap: 2px;
+      padding: 24px 0;
+    }
+    .mrf-scenes :is(dl, .meta, article > .body) {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .mrf-scenes dl {
+      margin-top: 12px;
+    }
+    .mrf-scenes dl > div {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding: 7px 0;
+    }
+    .mrf-scenes dd {
+      font-size: 19.5px;
+    }
+    .mrf-scenes article > .body {
+      padding: 0;
+    }
+    .mrf-two {
+      grid-template-columns: 1fr;
+    }
+    .mrf-two > div {
+      padding: 22px 0;
+    }
+    .mrf-two > div + div {
+      padding: 22px 0 0;
+      border-left: 0;
+      border-top: 1px solid var(--hair-2);
+    }
+    .mrf-say {
+      font-size: 23px;
+      margin: 8px 0;
+    }
+    .mrf-ol li {
+      font-size: 19px;
+    }
+    .mrf-share > div {
+      grid-template-columns: 52px minmax(0, 1fr) 44px;
+      gap: 12px;
+    }
+    .mrf-steps {
+      grid-template-columns: 1fr;
+      gap: 20px;
+      padding-top: 18px;
+    }
+    .mrf-steps .mrf-say {
+      font-size: 22px;
+      margin: 0 0 2px;
+    }
+    .mrf-came {
+      grid-template-columns: repeat(4, 1fr);
+      border: 0;
+      gap: 20px 0;
+      margin: 10px 0 0;
+    }
+    .mrf-came > div {
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 8px;
+      margin-bottom: 26px;
+    }
+    .mrf-came .num {
+      top: calc(100% + 6px);
+    }
+    .mrf-more {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .mrf-more button {
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+    }
+    .mrf-ptop {
+      display: block;
+    }
+    .mrf-ptop .btn {
+      width: 100%;
+      margin-top: 22px;
+    }
+    .mrf-sheets {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    .mrf-sheet {
+      padding: 24px 22px;
+      font-size: 15.5px;
+      aspect-ratio: auto;
+      min-height: 492px;
+    }
+    .mrf-sheet h2 {
+      font-size: 22px;
+    }
+  }
+}

@@ -43,7 +43,7 @@
 | `front/` | React/Vite SPA, route-first frontend, Pages Functions BFF | `front/package.json`, `front/src/app/router.tsx`, `docs/development/architecture.md` |
 | `front/functions/` | Cloudflare Pages Functions BFF와 OAuth proxy | `front/functions/_shared/proxy.ts`, `docs/development/architecture.md` |
 | `server/` | Kotlin/Spring Boot API, auth, persistence, migrations, async adapters | `server/build.gradle.kts`, `server/src/main/kotlin/com/readmates`, `server/src/main/resources/db/mysql/migration` |
-| `design/` | 통합 시안(`design/next-reader`), 공통 부품(`design/system`), 부품 갤러리(`design/docs`) | `design/README.md`, `docs/development/architecture.md` |
+| `design/` | 통합 시안(`design/next-reader`), 작업 화면 시안(`design/workspace-redesign`), 공통 부품(`design/system`), 부품 갤러리(`design/docs`) | `design/README.md`, `docs/development/architecture.md` |
 | `scripts/` | public release, smoke, deploy helper, safety automation | `scripts/README.md`, `docs/deploy/security-public-repo.md` |
 | `deploy/` | OCI Compose stack, Caddy, systemd unit, 배포 script | `docs/deploy/README.md`, `docs/development/release-readiness-review.md` |
 | `docs/development/` | active 개발자 문서, architecture, ADR | `docs/development/README.md`, `docs/development/architecture.md` |

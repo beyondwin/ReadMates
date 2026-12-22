@@ -1,0 +1,424 @@
+.app .rec {
+  margin-top: 16px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.app .key {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.app .key b {
+  color: var(--ink);
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  margin-left: 4px;
+}
+.app .spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 2px solid var(--ink);
+  margin-top: 0 !important;
+}
+.app .page-l {
+  padding: 36px 56px 8px 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 34px 32px;
+  align-content: start;
+}
+.app .page-r {
+  padding: 0 0 8px 56px;
+  border-left: 1px solid var(--hair-2);
+}
+.app .page-l .t1 {
+  font-size: 34px;
+  margin: 4px 0 6px;
+}
+.app .page-l .by-a {
+  font-size: 17px;
+}
+.app .page-l .when {
+  margin-top: 22px;
+}
+.app .page-l .when dd .meta {
+  display: block;
+  font-weight: 540;
+}
+.app .page-l .when dd .link {
+  display: flex;
+  width: max-content;
+  min-height: 44px;
+  margin-bottom: -8px;
+}
+.app .page-l .cover.blank {
+  --dw: 236px;
+  --mw: 112px;
+}
+.app .come {
+  grid-column: 1/-1;
+}
+.app :is(.come, .prep) h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 18px;
+  margin-bottom: 12px;
+  min-height: 30px;
+}
+.app :is(.come, .prep) h3 .num {
+  font-size: 22px;
+  font-weight: 750;
+}
+.app .come h3 .link {
+  min-height: 44px;
+  margin-block: -8px;
+  font-size: 16px;
+}
+.app .come .circle {
+  margin-left: -14px;
+  margin-bottom: 20px;
+}
+.app .seats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 20px;
+  --tg: 22px;
+}
+.app .seats .face {
+  align-content: start;
+}
+.app .seats.many {
+  --tg: 14px;
+  gap: 18px 12px;
+}
+.app .seats .face {
+  font-size: 15.5px;
+}
+.app .seats .face small {
+  display: block;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink-3);
+}
+.app .seats > .face {
+  gap: 0;
+  width: 66px;
+  grid-template-rows: auto auto;
+}
+.app .seats .face .pic {
+  height: calc(var(--f) + 3px);
+}
+.app .seats > .face .pic {
+  align-items: end;
+}
+.app .seats .face > span:last-child {
+  padding-top: 10px;
+  white-space: nowrap;
+}
+/* 출석부처럼 이름 아래에 도장을 찍는다 */
+.app .seats .stamp {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  margin: 7px auto 0;
+  width: 40px;
+  height: 40px;
+}
+.app .prep {
+  padding: 34px 0 30px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .prep:last-child {
+  border: 0;
+}
+.app .prep.reading .btns {
+  margin-top: 22px;
+}
+.app .only {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.app .only .i {
+  width: 14px;
+  height: 14px;
+}
+.app .my-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 0 13px;
+  border-bottom: 1.5px solid var(--hair-2);
+  font-size: 20px;
+  transition: border-color 0.16s;
+}
+.app .my-line:hover {
+  border-color: var(--ink);
+}
+.app .my-line .say {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.45;
+}
+.app .my-line .say.wordy {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.app .my-line .meta {
+  white-space: nowrap;
+}
+.app .my-line.blank {
+  color: var(--ink-3);
+  border-bottom-style: dashed;
+  align-items: center;
+}
+.app .my-line.blank .say {
+  font-weight: 560;
+}
+.app .under {
+  font-size: 19px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+.app .under + .under {
+  margin-top: 12px;
+}
+.app .under .meta {
+  white-space: nowrap;
+}
+.app .prep .under {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.app .soon {
+  font-size: 19px;
+  color: var(--ink-3);
+  padding: 6px 0 14px;
+  border-bottom: 1.6px dashed var(--hair-2);
+}
+.app .prep .btns {
+  gap: 4px 24px;
+  margin-top: 10px;
+}
+.app .qgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 64px;
+}
+.app .qgrid.three {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 48px;
+}
+.app .qgrid .slip {
+  border-bottom: 1px solid var(--hair);
+}
+.app .read-in .slip {
+  border-bottom: 1px solid var(--hair);
+  padding: 16px 0;
+}
+.app .read-in .slip:last-child {
+  border: 0;
+}
+.app .cands {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto;
+  padding-top: 8px;
+}
+.app .cands > button {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  justify-items: start;
+  text-align: left;
+}
+.app .cands > button:nth-child(n + 4) {
+  margin-top: 26px;
+}
+.app .cands .cover {
+  border-radius: 2px 4px 0 0;
+  box-shadow: none;
+  align-self: end;
+  transition: translate 0.18s;
+}
+.app .cands > button::after {
+  content: '';
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  justify-self: stretch;
+  border-bottom: 3px solid var(--ink);
+}
+.app .cands .cover {
+  grid-row: 1;
+  grid-column: 1;
+  margin-bottom: 3px;
+}
+.app .cands > button:hover .cover {
+  translate: 0 -6px;
+}
+.app .cands .nm {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.35;
+  padding: 12px 14px 6px 0;
+  position: relative;
+}
+.app .cands .my .nm::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0 -6px -12px;
+  background: var(--red);
+  -webkit-mask: var(--loop) center/100% 100% no-repeat;
+  mask: var(--loop) center/100% 100% no-repeat;
+}
+.app .came-letter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+}
+.app .came-letter .letter .t1 {
+  margin: 26px 0 10px;
+  font-size: 34px;
+}
+.app .came-letter .letter .btns {
+  margin-top: 24px;
+}
+.app .last-book {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 28px;
+  align-items: center;
+  text-align: left;
+}
+.app .last-book > span > * {
+  display: block;
+}
+.app .last-book .t2 {
+  margin-top: 4px;
+}
+.app .last-book .link {
+  display: inline-flex;
+  margin-top: 8px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .cands .cover {
+      --w: 10.6cqw;
+    }
+    .page-l {
+      grid-template-columns: 1fr;
+      padding-right: 36px;
+    }
+    .page-r {
+      padding-left: 36px;
+    }
+    .came-letter {
+      gap: 40px;
+    }
+    .qgrid.three {
+      grid-template-columns: 1fr;
+    }
+    .last-book {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .spread {
+      grid-template-columns: 1fr;
+    }
+    .page-l {
+      grid-template-columns: 112px 1fr;
+      gap: 24px 20px;
+      padding: 26px 0 30px;
+    }
+    .page-l .t1 {
+      font-size: 24px;
+    }
+    .page-l .by-a {
+      font-size: 15.5px;
+    }
+    .page-l .when {
+      margin-top: 12px;
+      gap: 3px;
+      font-size: 15.5px;
+    }
+    .page-l .when dd .link {
+      font-size: 15.5px;
+      gap: 6px;
+    }
+    .page-r {
+      padding: 0;
+      border: 0;
+      border-top: 2px solid var(--ink);
+    }
+    .lead-in .key {
+      flex: 1 0 100%;
+    }
+    .lead-in .rec {
+      margin: 12px 132px 0 0;
+      min-height: 84px;
+    }
+    .seats {
+      gap: 14px 8px;
+      --tg: 12px;
+    }
+    .seats .face {
+      font-size: 14.5px;
+    }
+    .seats > .face {
+      width: 50px;
+    }
+    .seats .table {
+      --tg: 12px;
+      row-gap: 14px;
+    }
+    .qgrid,
+    .qgrid.three {
+      grid-template-columns: 1fr;
+    }
+    .circle button {
+      padding: 8px 16px;
+      font-size: 17px;
+    }
+    .came-letter {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .came-letter .letter .t1 {
+      font-size: 25px;
+      padding-right: 56px;
+    }
+    .last-book {
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+    }
+    .cands .nm {
+      font-size: 15px;
+    }
+    .cands .cover {
+      --w: min(92px, 23.5cqw);
+    }
+  }
+}
+@container app (max-width:360px) {
+  .app {
+    .page-l .when dd .link .i {
+      display: none;
+    }
+  }
+}

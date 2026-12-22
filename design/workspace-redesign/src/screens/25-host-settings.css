@@ -1,0 +1,113 @@
+.app .pe-set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 44px 88px;
+  align-items: start;
+}
+.app .pe-set-top .lead {
+  margin-top: 16px;
+}
+.app .pe-set-list > .sec {
+  margin-top: 56px;
+}
+.app .pe-set-list > .alert {
+  margin-bottom: 30px;
+}
+.app .pe-set-row {
+  min-height: 76px;
+  border-top: 2px solid var(--ink);
+}
+.app .pe-set-list > .row {
+  border-bottom: 1px solid var(--hair);
+  display: flex;
+  width: 100%;
+}
+.app .pe-set-list .sec > .circle {
+  margin: 14px -16px 6px;
+}
+.app .pe-set-ai {
+  padding-top: 18px;
+}
+/* 공개 홈에서 오려 온 한 칸 */
+.app .pe-home {
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+}
+.app .pe-home-art {
+  margin: 20px 0 22px;
+  border-bottom: 4px solid var(--ink);
+  display: grid;
+  place-items: end center;
+  height: 270px;
+}
+.app .pe-home-art img {
+  max-width: 92%;
+  max-height: 262px;
+}
+.app .pe-home .t1 {
+  margin: 4px 0 8px;
+}
+.app .pe-home.asleep {
+  opacity: 0.4;
+}
+.app .pe-home-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+.app .pe-home-note .i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.app .pe-keeper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 34px;
+  align-items: center;
+  padding-top: 24px;
+}
+.app .pe-keeper .body {
+  margin-top: 6px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .pe-set {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .pe-set .mail-view {
+      order: 3;
+      max-width: 480px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .pe-set {
+      gap: 28px;
+    }
+    .pe-set-top .lead {
+      font-size: 17px;
+      margin-top: 12px;
+    }
+    .pe-set-list > .sec {
+      margin-top: 44px;
+    }
+    .pe-set-list .sec > .circle {
+      margin-inline: -10px;
+    }
+    .pe-keeper {
+      gap: 20px;
+    }
+    .pe-home-art {
+      height: 210px;
+    }
+    .pe-home-art img {
+      max-height: 202px;
+    }
+  }
+}

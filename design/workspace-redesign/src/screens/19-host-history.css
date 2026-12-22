@@ -1,0 +1,115 @@
+.app .hs-hist-top {
+  margin-top: 44px !important;
+}
+.app .hs-hist-top .state {
+  margin-top: 10px;
+}
+.app .hs-days > li {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 0 40px;
+  border-top: 2px solid var(--ink);
+  padding: 8px 0 26px;
+}
+.app .hs-days h2 {
+  padding-top: 26px;
+  font-size: 24px;
+}
+.app .hs-log {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 26px;
+  align-items: center;
+  padding: 20px 0;
+  min-height: 104px;
+}
+.app .hs-log + .hs-log {
+  border-top: 1px solid var(--hair);
+}
+.app .hs-log > :first-child {
+  justify-self: center;
+}
+.app .hs-log .t3 {
+  font-size: 21px;
+}
+.app .hs-log-s {
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.app .hs-log .meta {
+  margin-top: 4px;
+}
+.app .hs-log .link {
+  font-size: 16px;
+}
+.app .hs-log-i {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+}
+.app .hs-log-i .i {
+  width: 38px;
+  height: 38px;
+}
+.app .hs-log-who {
+  display: flex;
+}
+.app .hs-log-who .av {
+  margin-left: -4px;
+}
+.app .hs-log-who:has(> :only-child) {
+  display: none;
+}
+.app .hs-hist-more {
+  margin-top: 10px !important;
+}
+@container app (max-width:1100px) {
+  .app .hs-days > li {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 0 28px;
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .hs-hist-top {
+      margin-top: 22px !important;
+    }
+    .hs-hist-top .state {
+      margin-top: 4px;
+    }
+    .hs-days > li {
+      display: block;
+      padding: 20px 0 12px;
+    }
+    .hs-days h2 {
+      padding: 0;
+      font-size: 20px;
+    }
+    .hs-log {
+      grid-template-columns: 50px minmax(0, 1fr);
+      gap: 4px 18px;
+      padding: 18px 0;
+      min-height: 0;
+    }
+    .hs-log .t3 {
+      font-size: 18px;
+    }
+    .hs-log > .mark,
+    .hs-log > .link {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .hs-log-who {
+      display: none;
+    }
+    .hs-log-i {
+      width: 46px;
+      height: 46px;
+    }
+    .hs-log-i .i {
+      width: 32px;
+      height: 32px;
+    }
+  }
+}

@@ -1,0 +1,185 @@
+.app .qws {
+  counter-reset: q;
+}
+.app .qw {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  padding: 26px 0 24px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .qw:last-child {
+  border: 0;
+}
+.app .qn {
+  font-size: 40px;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--ink-3);
+}
+.app .qn.now {
+  color: var(--red);
+}
+.app .qw.now-on {
+  padding-top: 30px;
+}
+.app .qw.now-on .qn {
+  line-height: 58px;
+}
+.app .qw-t {
+  font-size: 25px;
+  font-weight: 730;
+  line-height: 1.42;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+  padding-top: 2px;
+}
+.app .qw-end {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 4px;
+  min-height: 44px;
+}
+.app .qw-end .link {
+  font-size: 16px;
+}
+.app .qw.just {
+  animation: rm-rise 0.28s ease-out both;
+}
+.app .qw.add > div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+.app .qw.add .qn {
+  opacity: 0.5;
+}
+.app .pg {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  color: var(--ink-2);
+  font-weight: 600;
+  min-height: 48px;
+}
+.app .pg-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.app .pg input {
+  width: 78px;
+  height: 44px;
+  border-bottom: 1.5px solid var(--ink);
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.app .w-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.app .w-state {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.app .w-acts {
+  margin-top: 26px;
+}
+.app .w-who {
+  margin-top: 14px;
+  max-width: 32em;
+}
+.app .qw .alert {
+  margin-top: 20px;
+}
+.app .after-post {
+  margin: 18px 0 0 64px;
+}
+.app .pull {
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--hair);
+}
+.app .pull:last-child {
+  border: 0;
+}
+.app .pull p {
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.app .pull .meta {
+  white-space: nowrap;
+}
+.app .pull .link {
+  font-size: 16px;
+}
+.app .clash .two-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.app .clash .two-ways > div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  justify-items: start;
+  padding: 6px 24px 6px 0;
+}
+.app .clash .two-ways > div + div {
+  border-left: 1px solid var(--hair-2);
+  padding-left: 24px;
+}
+@container app (max-width:760px) {
+  .app {
+    .qw {
+      grid-template-columns: 36px minmax(0, 1fr);
+      padding: 20px 0 18px;
+    }
+    .qn {
+      font-size: 28px;
+    }
+    .qw.now-on .qn {
+      line-height: 46px;
+    }
+    .qw-t {
+      font-size: 20px;
+      padding-top: 0;
+    }
+    .after-post {
+      margin-left: 0;
+    }
+    .after-post .btn,
+    .w-acts .btn.red {
+      width: 100%;
+    }
+    .pg {
+      gap: 10px;
+      font-size: 15.5px;
+      flex: 1 1 100%;
+      justify-content: space-between;
+    }
+    .clash .two-ways {
+      grid-template-columns: 1fr;
+    }
+    .clash .two-ways > div {
+      padding-bottom: 20px;
+    }
+    .clash .two-ways > div + div {
+      border-left: 0;
+      padding: 18px 0 4px;
+      border-top: 1px solid var(--hair);
+    }
+  }
+}

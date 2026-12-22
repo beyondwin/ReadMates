@@ -1,0 +1,236 @@
+/* 투표 머리와 정해진 책. 후보 책장은 묶음(patterns.css)에 있다 */
+.app .pe-poll-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px 60px;
+  flex-wrap: wrap;
+}
+.app .pe-poll-top .lead {
+  margin-top: 16px;
+}
+.app main > .in > :is(.pe-top, .pe-poll-top, .alert) + .ballot {
+  margin-top: 34px;
+}
+.app main > .in > .pe-poll-top + .alert {
+  margin-top: 28px;
+}
+.app .cols .sec > .circle:has(+ .body) {
+  margin: 14px -16px 6px;
+}
+.app .pe-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0 44px;
+  align-items: end;
+}
+.app .pe-when .field {
+  margin-top: 0;
+}
+.app main > .in > .pe-foot {
+  margin-top: 18px;
+}
+.app .pe-decide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px 60px;
+  align-items: end;
+  border-top: 2px solid var(--ink);
+  padding-top: 26px;
+}
+.app .pe-decide .field {
+  margin-top: 0;
+}
+.app .pe-decide.bare {
+  border: 0;
+  padding: 0;
+  grid-template-columns: auto;
+}
+.app .pe-sure {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+/* 정해진 책 */
+.app .pe-won {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 72px;
+  align-items: end;
+  margin-top: 34px !important;
+}
+.app .pe-won .lead {
+  margin-top: 18px;
+}
+.app .pe-won .btns {
+  margin-top: 32px;
+}
+.app .pe-won > div:first-child {
+  padding-bottom: 44px;
+}
+.app .pe-why {
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.5;
+  margin-top: 18px;
+  letter-spacing: -0.03em;
+}
+.app .pe-podium {
+  display: flex;
+  align-items: flex-end;
+  gap: 30px;
+  border-bottom: 4px solid var(--ink);
+}
+.app .pe-podium > div {
+  display: grid;
+  justify-items: start;
+}
+.app .pe-podium .cover {
+  box-shadow: none;
+  border-radius: 3px 5px 0 0;
+}
+.app .pe-lost .cover {
+  opacity: 0.62;
+}
+.app .pe-lost .ballot-n svg {
+  width: 30px;
+  height: 30px;
+}
+.app .pe-lost .ballot-n {
+  gap: 8px;
+  min-height: 44px;
+}
+.app .pe-lost .ballot-on {
+  border-bottom: 0;
+}
+.app .pe-lost .ballot-on .cover {
+  --w: var(--dw);
+}
+.app .pe-mini {
+  display: none;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  padding: 8px 8px 0 0;
+}
+/* 좁거나 후보가 많으면 정해진 책과 나머지를 두 단으로 나눈다 */
+.app .pe-podium.two {
+  display: grid;
+  grid-template-columns: repeat(4, 128px);
+  gap: 22px 0;
+  border-bottom: 0;
+}
+.app .pe-podium.two .pe-win {
+  grid-column: 1/-1;
+  border-bottom: 4px solid var(--ink);
+}
+.app .pe-podium.two .pe-lost {
+  align-self: end;
+  justify-items: stretch;
+}
+.app .pe-podium.two .ballot-on {
+  border-bottom: 4px solid var(--ink);
+}
+.app .pe-podium.two .ballot-on .cover {
+  --w: 96px;
+}
+.app .pe-podium.two .pe-mini {
+  display: block;
+  min-height: 56px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .pe-won {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+    .pe-won > div:first-child {
+      padding-bottom: 0;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .pe-poll-top .btns,
+    .pe-poll-top .btn {
+      width: 100%;
+    }
+    .pe-poll-top .lead {
+      font-size: 17px;
+      margin-top: 12px;
+    }
+    main > .in > :is(.pe-top, .pe-poll-top, .alert) + .ballot {
+      margin-top: 22px;
+    }
+    .pe-when {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    .pe-when .btn,
+    .pe-decide .btn {
+      width: 100%;
+    }
+    .pe-decide,
+    .pe-decide.bare {
+      grid-template-columns: 1fr;
+    }
+    .pe-sure {
+      gap: 18px;
+    }
+    .pe-won {
+      gap: 24px;
+    }
+    .pe-won .btns {
+      margin-top: 24px;
+    }
+    .pe-won .btn {
+      width: 100%;
+    }
+    .pe-lost .ballot-n svg {
+      width: 26px;
+      height: 26px;
+    }
+    .pe-podium,
+    .pe-podium.two {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 0;
+      border-bottom: 0;
+    }
+    .pe-podium .pe-win {
+      grid-column: 1/-1;
+      border-bottom: 4px solid var(--ink);
+    }
+    .pe-podium .pe-lost {
+      align-self: end;
+      justify-items: stretch;
+    }
+    .pe-podium {
+      overflow-x: clip;
+    }
+    .pe-podium .pe-lost:last-child .ballot-on {
+      position: relative;
+    }
+    .pe-podium .pe-lost:last-child .ballot-on::after {
+      content: '';
+      position: absolute;
+      left: 100%;
+      bottom: -4px;
+      width: 1200px;
+      border-bottom: 4px solid var(--ink);
+    }
+    .pe-podium .ballot-on {
+      border-bottom: 4px solid var(--ink);
+    }
+    .pe-podium .pe-lost .ballot-on .cover,
+    .pe-podium.two .ballot-on .cover {
+      --w: 78px;
+    }
+    .pe-podium .pe-mini {
+      display: block;
+      min-height: 62px;
+    }
+  }
+}

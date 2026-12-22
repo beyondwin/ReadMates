@@ -1,0 +1,545 @@
+/* 모임 기록 */
+.app .mrh-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 30px;
+  padding-top: 14px;
+}
+.app .mrh-head .btn {
+  margin-bottom: 8px;
+}
+.app .mrh-rack {
+  position: relative;
+}
+.app .mrh-head + .mrh-rack {
+  margin-top: 34px;
+}
+.app .mrh-y {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 434px;
+  display: flex;
+  align-items: flex-end;
+  font-size: min(204px, calc((min(1180px, 100cqw - 2 * var(--gut)) - 306px - (var(--n) - 1) * 89px) / 2.3));
+  font-weight: 800;
+  line-height: 0.722;
+  letter-spacing: -0.065em;
+  pointer-events: none;
+  z-index: 1;
+}
+.app .mrh-shelf {
+  min-height: 434px;
+  position: relative;
+}
+.app .mrh-shelf .spine {
+  flex: 0 1 86px;
+  min-width: 58px;
+}
+.app .mrh-out {
+  animation: mr-pull 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  margin-right: 10px;
+}
+.app .mrh-out button {
+  display: block;
+  transition: translate 0.16s;
+}
+.app .mrh-out button:hover {
+  translate: 0 -6px;
+}
+.app .mrh-shelf .sit {
+  position: absolute;
+  right: 26px;
+  bottom: calc(min(204px, calc((min(1180px, 100cqw - 2 * var(--gut)) - 306px - (var(--n) - 1) * 89px) / 2.3)) * 0.71);
+  padding: 0;
+}
+.app .mrh-shelf .sit img {
+  width: 206px;
+}
+.app .mrh-none .sit {
+  bottom: 0;
+}
+.app .mrh-under {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr) auto;
+  gap: 28px 48px;
+  padding-top: 30px;
+  align-items: start;
+  min-height: 172px;
+  animation: mr-rise 0.28s both;
+}
+.app .mrh-by {
+  font-size: 17px;
+  margin-top: 6px;
+}
+.app .mrh-when {
+  margin-top: 12px;
+  font-weight: 660;
+}
+.app .mrh-say {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  align-items: start;
+}
+.app .mrh-say .av {
+  grid-row: span 2;
+}
+.app .mrh-say blockquote {
+  font-size: 29px;
+  line-height: 1.36;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.app .mrh-raw {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.app .mrh-act {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.app .mrh-hint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.app .mrh-hint .i {
+  width: 18px;
+  height: 18px;
+  color: var(--ink);
+}
+.app main > .in > .mrh-hint {
+  margin-top: 22px;
+}
+.app .mrh-slot {
+  width: 86px;
+  height: 128px;
+  border: 1.6px dashed var(--hair-2);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  display: grid;
+  justify-items: center;
+  padding-top: 14px;
+  color: var(--ink-3);
+}
+.app .mrh-none .mrh-slot {
+  width: 250px;
+  height: 366px;
+  font-size: 22px;
+}
+.app .mrh-none .lead {
+  margin: 28px 0 22px;
+}
+.app .mrh-next {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  border-bottom: 4px solid var(--ink);
+}
+.app .mrh-next p {
+  flex: 1;
+  padding-bottom: 20px;
+}
+.app .mrh-next p > * {
+  display: block;
+}
+.app .mrh-next .link {
+  margin-bottom: 16px;
+}
+/* 찾기 */
+.app .mra-top {
+  margin-top: 18px !important;
+}
+.app .mra-field {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 4px solid var(--ink);
+}
+.app .mra-field input {
+  flex: 1;
+  min-width: 0;
+  height: 112px;
+  font-size: 58px;
+  font-weight: 765;
+  letter-spacing: -0.045em;
+  outline-offset: -4px;
+}
+.app .mra-field input::placeholder {
+  color: #695d489c;
+  font-weight: 700;
+}
+.app .mra-field > .i {
+  width: 42px;
+  height: 42px;
+}
+.app .mra-field button {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+}
+.app .mra-field button .i {
+  width: 30px;
+  height: 30px;
+}
+.app .mra-by {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+  min-height: 66px;
+}
+.app .mra-by .tabs {
+  border: 0;
+  gap: 26px;
+}
+.app .mra-say {
+  font-size: 16px;
+}
+.app main > .in > .mra-body {
+  margin-top: 34px;
+}
+.app .mra-body > .sec + .sec {
+  margin-top: var(--sec);
+}
+.app .mra-row {
+  display: grid;
+  grid-template-columns: 74px 40px minmax(0, 1fr) minmax(0, 1.15fr) 150px 20px;
+  gap: 0 24px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 0;
+}
+.app .mra-row .cover {
+  box-shadow: 0 1px 0 #211d1540;
+}
+.app .mra-row .num {
+  font-size: 30px;
+  font-weight: 780;
+  letter-spacing: -0.04em;
+  text-align: center;
+}
+.app .mra-t > *,
+.app .mra-d .meta {
+  display: block;
+}
+.app .mra-t .t3 {
+  line-height: 1.35;
+}
+.app .mra-s {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.app .mra-d {
+  font-weight: 640;
+  font-size: 16px;
+}
+.app .mra-d .meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+.app .mra-d .meta .i {
+  width: 16px;
+  height: 16px;
+}
+.app .mra-row > .i {
+  transition: translate 0.16s;
+}
+.app .mra-row:hover > .i {
+  translate: 4px 0;
+}
+.app .mra-hit {
+  font-style: normal;
+  background: var(--brush-2) 0 100%/100% 0.28em no-repeat;
+  padding-bottom: 0.1em;
+}
+.app .mra-book {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 0 56px;
+  border-top: 2px solid var(--ink);
+  padding: 28px 0 40px;
+}
+.app .mra-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: start;
+  text-align: left;
+}
+.app .mra-head > span > * {
+  display: block;
+}
+.app .mra-head .meta br {
+  display: block;
+}
+.app .mra-head .t2 {
+  font-size: 23px;
+  margin-bottom: 8px;
+}
+.app .mra-hits > .slip {
+  border-bottom: 1px solid var(--hair);
+}
+.app .mra-hits > .slip:first-child,
+.app .mra-hits > .mra-sum:first-child {
+  padding-top: 0;
+}
+.app .mra-hits > .slip {
+  --sf: 46px;
+}
+.app .mra-hits .long .say {
+  font-size: 17.5px;
+  font-weight: 560;
+  line-height: 1.7;
+}
+.app .mra-sum {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.app .mra-sum .who {
+  font-size: 16px;
+  font-weight: 660;
+  color: var(--ink-3);
+  margin-bottom: 2px;
+}
+.app .mra-hits > .link {
+  margin-top: 12px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .mrh-rack {
+      --yf: min(150px, calc((100cqw - 2 * var(--gut) - 232px - (var(--n) - 1) * 70px) / 2.3));
+    }
+    .mrh-y {
+      font-size: var(--yf);
+      height: 360px;
+    }
+    .mrh-shelf {
+      min-height: 360px;
+    }
+    .mrh-shelf .spine {
+      flex-basis: 68px;
+    }
+    .mrh-out .cover {
+      --dw: 210px !important;
+    }
+    .mrh-shelf .sit {
+      bottom: calc(var(--yf) * 0.71);
+      right: 14px;
+    }
+    .mrh-shelf .sit img {
+      width: 150px;
+    }
+    .mrh-under {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .mrh-say {
+      grid-column: 1/-1;
+      grid-row: 2;
+    }
+    .mrh-raw {
+      grid-column: 1/-1;
+    }
+    .mra-row {
+      grid-template-columns: 62px 34px minmax(0, 1fr) 128px 20px;
+      gap: 0 18px;
+    }
+    .mra-s {
+      grid-column: 3;
+      grid-row: 2;
+      margin-top: 4px;
+    }
+    .mra-row > :is(.cover, .num, .mra-d, .i) {
+      grid-row: 1 / span 2;
+    }
+    .mra-book {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 0 34px;
+    }
+    .mra-field input {
+      font-size: 44px;
+      height: 92px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mrh-head {
+      display: block;
+      padding-top: 0;
+    }
+    .mrh-head .btn {
+      margin: 20px 0 0;
+      min-height: 46px;
+      padding: 8px 20px;
+    }
+    .mrh-head + .mrh-rack {
+      margin-top: 30px;
+    }
+    .mrh-y {
+      position: static;
+      height: auto;
+      font-size: 44px;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      margin-bottom: 4px;
+    }
+    .mrh-shelf {
+      min-height: 214px;
+      gap: 2px;
+    }
+    .mrh-shelf .spine {
+      flex: 0 1 48px;
+      min-width: 44px;
+    }
+    .mrh-out {
+      margin-right: 4px;
+    }
+    .mrh-out .cover {
+      --w: min(134px, calc(348px - (var(--n) - 1) * 46px - 6px));
+      min-width: 112px;
+    }
+    .mrh-shelf .sit {
+      position: static;
+      margin-left: auto;
+    }
+    .mrh-shelf .sit img {
+      width: 132px;
+    }
+    .mrh-under {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding-top: 20px;
+      min-height: 0;
+    }
+    .mrh-when {
+      margin-top: 8px;
+    }
+    .mrh-act {
+      order: -1;
+      grid-row: 2;
+      justify-items: stretch;
+    }
+    .mrh-act .link {
+      justify-self: center;
+    }
+    .mrh-say {
+      grid-row: 3;
+    }
+    .mrh-say blockquote {
+      font-size: 21px;
+    }
+    .mrh-slot {
+      width: 46px;
+      height: 78px;
+      padding-top: 8px;
+    }
+    .mrh-none .mrh-slot {
+      width: 124px;
+      height: 182px;
+    }
+    .mrh-next {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 18px;
+    }
+    .mrh-next > :is(.mrh-slot, .cover) {
+      grid-row: span 2;
+      align-self: end;
+    }
+    .mrh-next p {
+      padding: 0;
+    }
+    .mrh-next .link {
+      margin: 0 0 6px;
+      justify-self: start;
+    }
+    .mra-field {
+      gap: 10px;
+      border-bottom-width: 3px;
+    }
+    .mra-field input {
+      font-size: 27px;
+      height: 70px;
+    }
+    .mra-field > .i {
+      width: 28px;
+      height: 28px;
+    }
+    .mra-field button {
+      width: 44px;
+      height: 44px;
+      margin-right: -10px;
+    }
+    .mra-field button .i {
+      width: 22px;
+      height: 22px;
+    }
+    .mra-by {
+      display: block;
+      padding-top: 8px;
+    }
+    .mra-say {
+      padding-top: 6px;
+    }
+    .mra-row {
+      grid-template-columns: 62px minmax(0, 1fr) 18px;
+      gap: 2px 16px;
+      padding: 18px 0;
+      align-items: start;
+    }
+    .mra-row .num {
+      display: none;
+    }
+    .mra-row > .cover {
+      grid-row: 1 / span 3;
+    }
+    .mra-t {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .mra-s {
+      grid-column: 2/-1;
+      grid-row: 2;
+      font-size: 16.5px;
+    }
+    .mra-row > .mra-d {
+      grid-column: 2/-1;
+      grid-row: 3;
+      display: flex;
+      gap: 14px;
+      font-size: 15.5px;
+      margin-top: 4px;
+      color: var(--ink-3);
+    }
+    .mra-d .meta {
+      margin: 0;
+    }
+    .mra-row > .i:last-child {
+      grid-column: 3;
+      grid-row: 1;
+      margin-top: 5px;
+    }
+    .mra-book {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 22px 0 30px;
+    }
+    .mra-head {
+      gap: 16px;
+    }
+    .mra-head .t2 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  }
+}

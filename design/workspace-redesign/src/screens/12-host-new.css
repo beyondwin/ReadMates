@@ -1,0 +1,172 @@
+.app .back {
+  margin-bottom: -34px;
+}
+.app .form-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 80px;
+  align-items: start;
+}
+.app .form > * + * {
+  margin-top: 60px;
+}
+.app .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 26px;
+}
+.app .two .field + .field {
+  margin-top: 0;
+}
+.app .when-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 36px;
+  padding-top: 26px;
+}
+.app .where {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-top: 14px;
+}
+.app .where + .field {
+  margin-top: 20px;
+}
+.app .form .hint .link {
+  min-height: 32px;
+  font-size: 15px;
+}
+.app .form .hint .link .i {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.app .save-bar {
+  padding-top: 6px;
+}
+.app .peek {
+  position: sticky;
+  top: 40px;
+  padding-top: 20px;
+}
+.app .peek > .meta {
+  margin-bottom: 12px;
+}
+.app .ticket {
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+  padding: 32px 30px 26px;
+}
+.app .ticket .t2 {
+  margin-top: 26px;
+}
+.app .ticket .circle {
+  margin: 20px -14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.app .ticket .circle button {
+  padding: 8px 16px;
+}
+.app .chosen {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 26px;
+  align-items: center;
+  padding-top: 24px;
+}
+.app .chosen .body {
+  margin-top: 8px;
+}
+.app .chosen .btns {
+  margin-top: 4px;
+  gap: 4px 24px;
+}
+.app .form .sec > .link {
+  margin-top: 14px;
+}
+.app .form .alert {
+  margin-top: 40px;
+}
+.app .clocks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 20px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .form-spread {
+      grid-template-columns: 1fr;
+      gap: 60px;
+    }
+    .peek {
+      position: static;
+    }
+    .ticket {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 30px;
+      align-content: start;
+      max-width: 620px;
+    }
+    .ticket .cover {
+      --w: 140px;
+      grid-row: span 2;
+    }
+    .ticket .t2 {
+      margin: 6px 0 0;
+    }
+    .ticket .when {
+      align-self: start;
+    }
+    .ticket > [inert] {
+      grid-column: 1/-1;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .clocks {
+      grid-template-columns: 1fr 1fr;
+    }
+    .back {
+      margin-bottom: -26px;
+    }
+    .form > * + * {
+      margin-top: 44px;
+    }
+    .two,
+    .when-pick {
+      grid-template-columns: 1fr;
+      gap: 26px;
+    }
+    .where {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .save-bar .btn {
+      width: 100%;
+    }
+    .ticket {
+      gap: 4px 20px;
+      padding: 20px;
+    }
+    .ticket .cover {
+      --w: 96px;
+    }
+    .ticket .t2 {
+      margin: 0;
+      font-size: 19px;
+    }
+    .ticket .when {
+      margin-top: 6px;
+      font-size: 15px;
+      gap: 3px;
+    }
+    .ticket .circle {
+      margin: 14px -8px 0;
+    }
+  }
+}

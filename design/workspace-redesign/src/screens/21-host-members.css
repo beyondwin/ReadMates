@@ -1,0 +1,383 @@
+/* 자리: 사람은 먹선 위에 앉는다 */
+.app .pe-seats {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  row-gap: 52px;
+}
+.app .pe-line > .pe-seats {
+  margin-top: 40px;
+}
+.app .pe-seat {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.app .pe-pic {
+  width: 100%;
+  height: 184px;
+  border-bottom: 4px solid var(--ink);
+  display: grid;
+  place-items: end center;
+  margin-bottom: 14px;
+  padding: 0 10px;
+}
+.app .pe-pic img {
+  max-width: 100%;
+  max-height: 176px;
+  width: 170px;
+  height: 176px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  transition: translate 0.18s;
+}
+.app button.pe-seat:hover img {
+  translate: 0 -8px;
+}
+.app button.pe-seat .t3 {
+  box-shadow: 0 1.5px 0 transparent;
+  transition: box-shadow 0.16s;
+}
+.app button.pe-seat:hover .t3 {
+  box-shadow: 0 2px 0 var(--ink);
+}
+.app .pe-seat .meta {
+  margin-top: 2px;
+}
+.app .pe-fill {
+  border: 0;
+}
+.app .pe-fill::before {
+  content: '';
+  height: 184px;
+  width: 100%;
+  border-bottom: 4px solid var(--ink);
+}
+.app .pe-empty i {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 18px;
+  background: var(--ink-3);
+  -webkit-mask: var(--ring) center/100% 100% no-repeat;
+  mask: var(--ring) center/100% 100% no-repeat;
+  opacity: 0.55;
+}
+.app .pe-gate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 520px;
+  gap: 64px;
+  align-items: center;
+  padding-top: 8px;
+}
+.app .pe-gate .lead {
+  margin-top: 20px;
+  max-width: 21em;
+}
+.app .pe-ask .t1 {
+  margin: 46px 0 14px;
+}
+.app .pe-ask .from {
+  margin-top: 0;
+  position: absolute;
+  right: 40px;
+  bottom: 50px;
+}
+.app .pe-reply {
+  border-top: 1px solid var(--hair-2);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.app .pe-reply .circle {
+  margin: 6px -14px 4px;
+}
+.app .pe-reply .circle button {
+  padding: 8px 20px;
+}
+.app .pe-ask .btns {
+  margin-top: 22px;
+}
+.app .pe-aside {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  align-items: start;
+}
+.app .pe-aside .t2 {
+  font-size: 21px;
+}
+.app .pe-stamp {
+  width: 46px;
+  height: 54px;
+  flex: none;
+  background: var(--c-mint);
+  display: grid;
+  place-items: center;
+}
+.app .pe-stamp .i {
+  width: 24px;
+  height: 24px;
+}
+.app .pe-gone {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  background: var(--ink-3);
+  -webkit-mask: var(--ring) center/100% 100% no-repeat;
+  mask: var(--ring) center/100% 100% no-repeat;
+  opacity: 0.6;
+}
+/* 무엇이 바뀌는지 적은 목록 */
+.app .pe-also {
+  margin-top: 24px;
+}
+.app .pe-also .opt {
+  padding: 10px 0;
+  min-height: 48px;
+}
+/* 한 사람 */
+.app .pe-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 40px;
+}
+.app .pe-head .lead {
+  margin-top: 12px;
+}
+.app .pe-head > .btn {
+  margin-bottom: 6px;
+}
+.app .pe-name {
+  padding: 18px 0 22px;
+}
+.app .pe-name .field {
+  max-width: 520px;
+}
+.app .pe-name .btns {
+  margin-top: 16px;
+  gap: 12px 22px;
+}
+.app .pe-stand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  margin-top: 26px;
+}
+.app .pe-self {
+  border-bottom: 4px solid var(--ink);
+  display: block;
+  padding-right: 44px;
+}
+.app .pe-self i {
+  display: block;
+  width: 250px;
+  height: 250px;
+  margin: 0 40px 30px;
+  background: var(--ink-3);
+  -webkit-mask: var(--ring) center/100% 100% no-repeat;
+  mask: var(--ring) center/100% 100% no-repeat;
+  opacity: 0.5;
+}
+.app .pe-b {
+  display: block;
+}
+.app .pe-self img {
+  width: 330px;
+  height: 330px;
+  object-fit: contain;
+  object-position: 0 100%;
+}
+.app .pe-stand.full .pe-self {
+  padding-right: 30px;
+}
+.app .pe-stand.full .pe-self img {
+  width: 262px;
+}
+.app .pe-stand .shelf {
+  justify-content: flex-start;
+  min-height: 330px;
+}
+.app .pe-stand .shelf .cover {
+  margin-left: 24px;
+}
+.app .pe-stand .slot .ti {
+  font-size: 15px;
+  font-weight: 600;
+}
+.app .pe-under {
+  display: flex;
+  gap: 8px 40px;
+  align-items: baseline;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.app .pe-under > :first-child {
+  margin-right: auto;
+}
+.app .pe-under .link {
+  margin-left: 10px;
+  font-size: 16px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .pe-gate {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .pe-aside {
+      grid-template-columns: 1fr 1fr;
+    }
+    .pe-pic {
+      height: 150px;
+    }
+    .pe-pic img {
+      height: 142px;
+      width: 140px;
+    }
+    .pe-fill::before {
+      height: 150px;
+    }
+    .pe-self,
+    .pe-stand.full .pe-self {
+      padding-right: 24px;
+    }
+    .pe-self img,
+    .pe-stand.full .pe-self img {
+      width: 210px;
+      height: 230px;
+    }
+    .pe-self i {
+      width: 150px;
+      height: 150px;
+      margin: 0 20px 24px;
+    }
+    .pe-b {
+      order: var(--o);
+    }
+    .pe-stand .sit {
+      order: 9;
+    }
+    .pe-stand .shelf .cover {
+      margin: 0 18px 0 0;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .pe-seats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 30px;
+    }
+    .pe-line > .pe-seats {
+      margin-top: 26px;
+    }
+    .pe-pic {
+      height: 112px;
+      border-width: 3px;
+      padding: 0 4px;
+      margin-bottom: 9px;
+    }
+    .pe-pic img {
+      height: 104px;
+      width: 104px;
+    }
+    .pe-fill {
+      display: none;
+    }
+    .pe-seat .t3 {
+      font-size: 17px;
+    }
+    .pe-seat .meta {
+      font-size: 14px;
+    }
+    .pe-empty i {
+      width: 78px;
+      height: 78px;
+      margin-bottom: 12px;
+    }
+    .pe-gate {
+      gap: 28px;
+      padding-top: 0;
+    }
+    .pe-gate .lead {
+      margin-top: 14px;
+      font-size: 17px;
+    }
+    .pe-ask .t1 {
+      margin: 40px 0 12px;
+    }
+    .pe-ask .from {
+      position: static;
+      margin-top: 20px;
+    }
+    .pe-ask .btn {
+      width: 100%;
+    }
+    .pe-ask .btns {
+      justify-content: center;
+    }
+    .pe-reply .circle {
+      margin-inline: -10px;
+    }
+    .pe-reply .circle button {
+      padding: 8px 13px;
+      font-size: 17px;
+    }
+    .pe-aside {
+      grid-template-columns: 1fr;
+      gap: 44px;
+    }
+    .pe-head {
+      display: block;
+    }
+    .pe-head > .btn {
+      margin: 22px 0 0;
+      width: 100%;
+    }
+    .pe-stand {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 22px;
+    }
+    .pe-self,
+    .pe-stand.full .pe-self {
+      border-width: 3px;
+      padding: 0;
+    }
+    .pe-self img,
+    .pe-stand.full .pe-self img {
+      width: 150px;
+      height: 160px;
+    }
+    .pe-self i {
+      width: 110px;
+      height: 110px;
+      margin: 0 10px 16px;
+    }
+    .pe-stand .shelf {
+      min-height: 0;
+      margin-top: 26px;
+      border-width: 3px;
+    }
+    .pe-stand .shelf .cover {
+      margin: 0 10px 0 0;
+    }
+    .pe-stand .sit img {
+      width: 130px !important;
+    }
+    .pe-stand .slot .ti {
+      font-size: 14px;
+    }
+    .pe-under {
+      display: grid;
+      gap: 4px;
+    }
+  }
+}
+@container app (max-width:350px) {
+  .app {
+    .pe-seat .meta {
+      padding: 0 8px;
+    }
+  }
+}

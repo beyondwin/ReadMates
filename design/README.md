@@ -5,6 +5,7 @@
 | 확인할 것 | 기준 |
 | --- | --- |
 | 역할별 화면, 동선, 제안 | [통합 시안](next-reader/README.md)에서 `node design/next-reader/build.cjs`로 검토본 하나를 생성한다. |
+| 호스트·멤버 화면 개편 제안 | [작업 화면 시안](workspace-redesign/README.md)에서 아직 채택하지 않은 화면 43개와 조사표를 연다. `node design/workspace-redesign/build.mjs`로 생성한다. |
 | 색·글자·상태·용어 | [디자인과 용어](next-reader/DESIGN.md)에 기준을 두고 제품에서 실제로 그리는 값은 [스타일](system/src/styles.css)을 따른다. |
 | 재사용 UI | [디자인 시스템](system/src/index.ts)은 `@readmates/design-system`의 공개 부품과 타입을 정의한다. |
 | 부품 동작 | [React 갤러리](docs/src/app.tsx)는 패키지를 직접 사용한다. 역할별 작업, 독자 초상, 아이콘, 질문 미리 보기, 빈 상태와 권한 제한을 확인한다. |

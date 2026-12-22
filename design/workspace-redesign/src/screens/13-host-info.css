@@ -1,0 +1,200 @@
+/* 회차 상세 공통 */
+/* 모임 정보 */
+.app .hs-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-areas: 'top book' 'facts book' 'facts end';
+  grid-template-rows: auto auto 1fr;
+  gap: 0 76px;
+  margin-top: 52px !important;
+  align-items: start;
+}
+.app .hs-info-top {
+  grid-area: top;
+  padding-bottom: 44px;
+}
+.app .hs-info-top .lead {
+  margin-top: 20px;
+}
+.app .hs-info-top .btns {
+  margin-top: 28px;
+}
+.app .hs-info-book {
+  grid-area: book;
+  padding: 8px 0 0;
+  display: grid;
+  justify-items: end;
+}
+.app .hs-facts {
+  grid-area: facts;
+  border-top: 2px solid var(--ink);
+}
+.app .hs-info-end {
+  grid-area: end;
+  margin-top: 56px;
+  border-top: 1px solid var(--hair);
+}
+.app .hs-fact {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--hair);
+  align-items: start;
+}
+.app .hs-fact h2 {
+  font-size: 17px;
+  font-weight: 640;
+  color: var(--ink-3);
+  padding-top: 4px;
+}
+.app .hs-fact .meta {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.app .hs-fact .link {
+  min-height: 44px;
+  margin-top: -6px;
+}
+.app .hs-fact .link .i {
+  width: 16px;
+  height: 16px;
+}
+.app .hs-fact .saved {
+  padding-top: 8px;
+}
+.app .hs-fact.gap h2 {
+  color: var(--red);
+}
+.app .hs-fact.gap:not(.open) .t2 {
+  color: var(--red);
+}
+.app .hs-fact.open {
+  grid-template-columns: 112px minmax(0, 1fr);
+  padding: 30px 0 34px;
+}
+.app .hs-fact.open h2 {
+  color: var(--ink);
+}
+.app .hs-fact.open.gap h2 {
+  color: var(--red);
+}
+.app .hs-edit > * + * {
+  margin-top: 24px;
+}
+.app .hs-edit .btns {
+  gap: 10px 24px;
+  margin-top: 30px;
+}
+.app .hs-edit .btns .link {
+  margin: 0;
+}
+.app .hs-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.app .hs-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px solid var(--ink);
+}
+.app .hs-step b {
+  font-size: 19px;
+  white-space: nowrap;
+}
+.app .hs-step button {
+  width: 44px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+}
+.app .hs-step .i {
+  width: 17px;
+  height: 17px;
+}
+.app .hs-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@container app (max-width:1100px) {
+  .app {
+    .hs-info {
+      grid-template-columns: minmax(0, 1fr) 240px;
+      gap: 0 44px;
+    }
+    .hs-info-book .cover {
+      --w: 220px;
+    }
+    .hs-when {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    :is(.hs-att, .hs-edit, .hs-pg-l, .hs-sheet, .hs-pull, .in:has(.hs-send, .hs-days)) > .alert {
+      flex-wrap: wrap;
+      gap: 12px 14px;
+    }
+    :is(.hs-att, .hs-edit, .hs-pg-l, .hs-sheet, .hs-pull, .in:has(.hs-send, .hs-days)) > .alert .grow {
+      flex: 1 1 calc(100% - 36px);
+    }
+    :is(.hs-att, .hs-edit, .hs-pg-l, .hs-sheet, .hs-pull, .in:has(.hs-send, .hs-days)) > .alert .btn {
+      margin-left: 36px;
+    }
+    .hs-rec-top > div:has(> .lead:last-child) .lead {
+      padding-right: 120px;
+    }
+    .hs-info {
+      margin-top: 30px !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'top book' 'facts facts' 'end end';
+      grid-template-rows: none;
+      gap: 0 16px;
+    }
+    .hs-info-top {
+      padding-bottom: 28px;
+    }
+    .hs-info-top .lead {
+      margin-top: 14px;
+      font-size: 17px;
+    }
+    .hs-info-top .btns {
+      margin-top: 22px;
+    }
+    .hs-info-book {
+      padding: 4px 0 0;
+    }
+    .hs-info-book .cover {
+      --w: var(--mw);
+    }
+    .hs-fact {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2px 14px;
+      padding: 20px 0;
+    }
+    .hs-fact h2 {
+      grid-column: 1/-1;
+      font-size: 16px;
+      padding: 0;
+    }
+    .hs-fact .link {
+      margin: -8px 0 0;
+    }
+    .hs-fact.open {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 22px 0 28px;
+    }
+    .hs-edit .btns .btn {
+      flex: 1;
+    }
+    .hs-info-end {
+      margin-top: 44px;
+    }
+  }
+}

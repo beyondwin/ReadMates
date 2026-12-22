@@ -1,0 +1,265 @@
+/* 올해 결산 */
+.app .mry-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.app .mry-bar > :is(.back, .years) {
+  margin: 0;
+}
+.app main > .in > .mry-poster {
+  margin-top: 10px;
+}
+.app .mry-poster {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 30px;
+  border-bottom: 5px solid var(--ink);
+  min-height: 470px;
+}
+.app .mry-poster h1 {
+  display: flex;
+  align-items: flex-end;
+  gap: 40px;
+  font-size: 58px;
+  font-weight: 765;
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+.app .mry-poster h1 b {
+  font-size: 596px;
+  font-weight: 800;
+  line-height: 0.717;
+  letter-spacing: -0.07em;
+  margin-left: -0.03em;
+  color: var(--red);
+  height: 0.722em;
+  display: block;
+}
+.app .mry-poster h1 > span:last-child {
+  padding-bottom: 34px;
+  white-space: nowrap;
+}
+.app .mry-poster > img {
+  width: 300px;
+  justify-self: end;
+}
+.app .mry-shelf {
+  border: 0;
+  grid-column: 3;
+  max-width: 100%;
+  padding-top: 12px;
+}
+.app .mry-shelf .spine {
+  width: 88px;
+}
+.app main > .in > .mry-say {
+  margin-top: 54px;
+}
+.app .mry-say {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 46px;
+  align-items: center;
+}
+.app .mry-say > img {
+  width: 210px;
+  height: 180px;
+  object-fit: contain;
+}
+.app .mry-say blockquote {
+  font-size: 52px;
+  font-weight: 760;
+  line-height: 1.26;
+  letter-spacing: -0.047em;
+  text-wrap: balance;
+  margin-bottom: 14px;
+}
+.app .mry-say p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 26px;
+}
+.app .mry-say .meta {
+  font-size: 16.5px;
+}
+.app main > .in > .mry-count {
+  margin-top: 58px;
+}
+.app .mry-count {
+  border-top: 2px solid var(--ink);
+}
+.app .mry-1 {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 20px;
+  gap: 46px;
+  align-items: center;
+  width: 100%;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+.app .mry-t {
+  display: flex;
+  justify-content: flex-end;
+}
+.app .mry-t .tally svg {
+  width: 44px;
+  height: 44px;
+}
+.app .mry-s {
+  font-size: 31px;
+  font-weight: 740;
+  letter-spacing: -0.04em;
+  line-height: 1.35;
+}
+.app .mry-1 > .i {
+  transition: translate 0.16s;
+}
+.app .mry-1:hover > .i {
+  translate: 4px 0;
+}
+@container app (max-width:1280px) {
+  .app {
+    .mry-poster h1 b {
+      font-size: 480px;
+    }
+    .mry-poster {
+      min-height: 380px;
+    }
+    .mry-shelf .spine {
+      width: 72px;
+      height: calc(var(--h) * 0.86);
+    }
+  }
+}
+@container app (max-width:1100px) {
+  .app {
+    .mry-poster {
+      min-height: 300px;
+      gap: 0 18px;
+    }
+    .mry-poster h1 {
+      font-size: 38px;
+      gap: 26px;
+    }
+    .mry-poster h1 b {
+      font-size: 360px;
+    }
+    .mry-poster h1 > span:last-child {
+      padding-bottom: 20px;
+    }
+    .mry-shelf .spine {
+      width: 56px;
+      height: calc(var(--h) * 0.68);
+    }
+    .mry-shelf .spine .ti {
+      font-size: 14.5px;
+    }
+    .mry-poster > img {
+      width: 190px;
+    }
+    .mry-say {
+      gap: 30px;
+    }
+    .mry-say > img {
+      width: 140px;
+      height: 130px;
+    }
+    .mry-say blockquote {
+      font-size: 36px;
+    }
+    .mry-1 {
+      grid-template-columns: 150px minmax(0, 1fr) 20px;
+      gap: 30px;
+    }
+    .mry-s {
+      font-size: 25px;
+    }
+  }
+}
+@container app (max-width:760px) {
+  .app {
+    .mry-poster {
+      grid-template-columns: 1fr auto;
+      border: 0;
+      min-height: 0;
+      gap: 0;
+    }
+    .mry-poster h1 {
+      grid-column: 1/-1;
+      font-size: 33px;
+      gap: 22px;
+      border-bottom: 4px solid var(--ink);
+    }
+    .mry-poster h1 b {
+      font-size: 290px;
+    }
+    .mry-poster h1 > span:last-child {
+      padding-bottom: 12px;
+    }
+    .mry-poster > img {
+      width: 120px;
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .mry-shelf {
+      grid-column: 1/-1;
+      grid-row: 2;
+      border-bottom: 4px solid var(--ink);
+      margin-top: 26px;
+      gap: 2px;
+    }
+    .mry-shelf .spine {
+      flex: 1 1 46px;
+      max-width: 70px;
+      height: calc(var(--h) * 0.5);
+    }
+    .mry-say {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .mry-say > img {
+      width: 92px;
+      height: 76px;
+      object-position: 0 100%;
+    }
+    .mry-say blockquote {
+      font-size: 29px;
+      margin-bottom: 8px;
+    }
+    .mry-1 {
+      grid-template-columns: 64px minmax(0, 1fr) 20px;
+      gap: 14px;
+      padding: 16px 0;
+    }
+    .mry-t {
+      justify-content: flex-start;
+    }
+    .mry-t .tally {
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .mry-t .tally svg {
+      width: 25px;
+      height: 25px;
+    }
+    .mry-s {
+      font-size: 20px;
+    }
+  }
+}
+@container app (max-width:360px) {
+  .app {
+    .mry-poster h1 {
+      font-size: 29px;
+      gap: 16px;
+    }
+    .mry-poster h1 b {
+      font-size: 236px;
+    }
+  }
+}

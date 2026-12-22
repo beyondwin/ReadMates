@@ -1,0 +1,177 @@
+.app .pe-compose > .lead {
+  margin-top: 18px;
+  max-width: 24em;
+}
+.app .pe-fields {
+  margin-top: 38px;
+}
+.app .pe-fields .opt {
+  margin-top: 20px;
+}
+.app .pe-send {
+  margin-top: 28px;
+  gap: 14px 18px;
+}
+.app .pe-send .meta {
+  flex: 1 1 200px;
+}
+.app .pe-compose .alert {
+  margin-top: 24px;
+}
+.app .pe-copied {
+  min-height: 34px;
+  margin: 16px 0 6px;
+}
+/* 편지 */
+.app .pe-invite {
+  padding: 44px 48px 40px;
+}
+.app .pe-invite .post {
+  width: 112px;
+  height: 132px;
+  top: 34px;
+  right: 36px;
+}
+.app .pe-invite .state {
+  font-size: 50px;
+  margin: 78px 0 24px;
+}
+.app .pe-invite .pe-words {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.app .pe-open {
+  margin-top: 28px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.app .pe-open .btn {
+  pointer-events: none;
+}
+.app .pe-invite .from {
+  border-top: 1px solid var(--hair-2);
+  margin-top: 26px;
+  padding-top: 18px;
+  font-size: 19px;
+}
+.app .pe-blank {
+  display: inline-block;
+  width: 4.6em;
+  height: 1.2em;
+  border-bottom: 1.5px solid var(--ink-3);
+  vertical-align: -0.12em;
+}
+/* 소인: 초대장이 나왔다는 사실 */
+.app .pe-mark {
+  position: absolute;
+  top: 112px;
+  right: 100px;
+  width: 88px;
+  height: 88px;
+  border: 2.5px solid var(--red);
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--red);
+  font: 800 14.5px/1.3 Pretendard;
+  letter-spacing: -0.03em;
+  rotate: -14deg;
+  background: #fffbeec7;
+  z-index: 1;
+  animation: pe-stamp 0.2s ease-out both;
+}
+@keyframes pe-stamp {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+/* 보낸 초대장 */
+.app .pe-inv {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1.3fr) minmax(0, 1fr) 260px;
+  gap: 24px;
+  align-items: center;
+  padding: 18px 0;
+}
+.app .pe-inv p > * {
+  display: block;
+}
+.app .pe-inv .mark {
+  display: inline-flex;
+}
+.app .pe-inv .btns {
+  gap: 6px 24px;
+  justify-content: flex-end;
+}
+.app .pe-stamp.late {
+  background: var(--paper-3);
+  color: var(--ink-3);
+}
+.app .pe-old summary {
+  color: var(--ink-2);
+  font-size: 17px;
+}
+.app .pe-old .row {
+  min-height: 54px;
+  padding: 10px 0;
+}
+@container app (max-width:760px) {
+  .app {
+    .pe-compose > .lead {
+      font-size: 17px;
+      margin-top: 14px;
+    }
+    .pe-fields {
+      margin-top: 26px;
+    }
+    .pe-send .btn {
+      width: 100%;
+    }
+    .pe-send .meta {
+      flex: 1 1 100%;
+    }
+    .pe-invite {
+      padding: 26px 24px;
+    }
+    .pe-invite .post {
+      width: 80px;
+      height: 94px;
+      top: 20px;
+      right: 20px;
+    }
+    .pe-invite .state {
+      font-size: 34px;
+      margin: 58px 0 16px;
+    }
+    .pe-mark {
+      width: 70px;
+      height: 70px;
+      top: 76px;
+      right: clamp(14px, calc(100% - 290px), 66px);
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .pe-inv {
+      grid-template-columns: 46px minmax(0, 1fr);
+      gap: 4px 16px;
+    }
+    .pe-inv .pe-stamp {
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+    .pe-inv-s {
+      grid-column: 2;
+    }
+    .pe-inv .btns {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+    .pe-inv .btns > .btn {
+      margin-top: 10px;
+    }
+  }
+}

@@ -1,0 +1,7 @@
+/* 큰 휴대폰과 작은 태블릿: 단추를 화면 폭만큼 늘이지 않는다 */
+@container app (min-width:540px) and (max-width:760px) {
+  .app.app.app .btns .btn,
+  .app.app.app .state ~ .btn {
+    width: auto;
+  }
+}

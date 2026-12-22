@@ -1,0 +1,40 @@
+.app .env {
+  width: 96px;
+  height: auto;
+  flex: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.app .env .e-front {
+  fill: var(--sheet);
+}
+.app .env .e-back,
+.app .env .e-sheet {
+  fill: var(--paper-2);
+}
+.app .env .e-sheet {
+  fill: var(--sheet);
+}
+.app .env .e-line {
+  stroke-width: 2;
+  stroke: var(--ink-3);
+}
+.app .env .e-seal {
+  fill: var(--red);
+  stroke: none;
+}
+.app .env .e-book {
+  fill: none;
+  stroke: var(--on-red);
+  stroke-width: 2;
+}
+@container app (max-width:760px) {
+  .app {
+    .env {
+      width: 72px;
+    }
+  }
+}
