@@ -12,7 +12,7 @@
 
 GitHub Repo → **Settings → Secrets and variables → Actions**.
 
-- 민감한 값은 **Secrets**, 환경마다 다른 비민감 값은 **Variables**에 넣습니다.
+- 민감한 값은 **Secrets**, 환경마다 다른 비민감 값은 **Variables**에 넣습니다. Variables는 공개 실행 로그에서 가려지지 않으므로 서버 주소와 메일 주소도 Secrets에 넣습니다.
 - 이름은 `.env` 키와 같게 씁니다. 예: `READMATES_AIGEN_GEMINI_API_KEY`.
 
 ### 2. 워크플로와 `.env.example` 수정 PR
@@ -62,6 +62,7 @@ BFF secret은 끊김 없이 단계적으로 바꿀 수 있습니다.
 |---|---|---|
 | `READMATES_DEPLOY_SSH_KEY` | infra | 연 1회 또는 사고 시 |
 | `READMATES_VM_KNOWN_HOSTS` | infra | 호스트 교체 시 |
+| `READMATES_VM_HOST` | infra | VM 공인 IP나 호스트명이 바뀔 때 |
 | `SPRING_DATASOURCE_URL` | DB | 호스트 이전 시 |
 | `SPRING_DATASOURCE_USERNAME` | DB | 거의 없음 |
 | `SPRING_DATASOURCE_PASSWORD` | DB | 분기 1회 |
@@ -76,17 +77,17 @@ BFF secret은 끊김 없이 단계적으로 바꿀 수 있습니다.
 | `READMATES_AIGEN_GEMINI_API_KEY` | AI | 분기 1회 |
 | `SPRING_MAIL_USERNAME` | SMTP | 거의 없음 |
 | `SPRING_MAIL_PASSWORD` | SMTP | 분기 1회 |
+| `READMATES_NOTIFICATION_SENDER_EMAIL` | SMTP | 발신 주소를 바꿀 때 |
 
 ### Variables (비민감)
 
 | 키 | 비고 |
 |---|---|
-| `READMATES_VM_HOST` | VM 공인 IP 또는 호스트명 |
 | `READMATES_APP_BASE_URL` | 예: `https://app.example.com` |
 | `READMATES_AUTH_BASE_URL` | 보통 APP_BASE_URL과 같음 |
 | `READMATES_ALLOWED_ORIGINS` | CORS 허용 origin (콤마 구분) |
 | `SPRING_MAIL_HOST` | SMTP host |
-| `READMATES_NOTIFICATION_SENDER_EMAIL` / `SENDER_NAME` | 발신 주소와 표시 이름 |
+| `READMATES_NOTIFICATION_SENDER_NAME` | 발신 표시 이름 |
 | `READMATES_AIGEN_ENABLED` | `true`/`false` (AI kill switch) |
 | `READMATES_AIGEN_ENABLED_PROVIDERS` | provider allowlist, 예: `OPENAI` |
 | `READMATES_AIGEN_KAFKA_ENABLED` / `KAFKA_BOOTSTRAP_SERVERS` | AI를 켜면 Kafka도 켜야 합니다. bootstrap은 compose 서비스 `redpanda:9092` |

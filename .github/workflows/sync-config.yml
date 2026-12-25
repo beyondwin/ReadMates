@@ -26,9 +26,10 @@ jobs:
     environment:
       name: production
     env:
-      # ----- 인프라 (Variables) -----
+      # ----- 인프라 -----
+      # 비밀번호는 아니지만 공개 실행 로그에서 가리려고 Secret 으로 둔다 (Variable 은 마스킹되지 않음).
       # 변경 가능: VM 호스트는 OCI 인스턴스 마이그레이션 시 바뀜.
-      VM_HOST: ${{ vars.READMATES_VM_HOST }}
+      VM_HOST: ${{ secrets.READMATES_VM_HOST }}
       # 고정 (runbook 기준 — vm-deploy-key-bootstrap.md 의 deploy 유저 / 포트 2222 / DEPLOY_ROOT).
       # 변경하려면 PR 로 워크플로 + runbook 동시 수정.
       VM_USER: deploy
@@ -82,8 +83,8 @@ jobs:
       SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
       # SMTP host as Variable so switching provider (Gmail → SES 등) is GitHub UI only.
       SPRING_MAIL_HOST: ${{ vars.SPRING_MAIL_HOST }}
-      # Notification sender identity (display + reply address).
-      READMATES_NOTIFICATION_SENDER_EMAIL: ${{ vars.READMATES_NOTIFICATION_SENDER_EMAIL }}
+      # Notification sender identity (display + reply address). 주소는 공개 로그에서 가리려고 Secret.
+      READMATES_NOTIFICATION_SENDER_EMAIL: ${{ secrets.READMATES_NOTIFICATION_SENDER_EMAIL }}
       READMATES_NOTIFICATION_SENDER_NAME: ${{ vars.READMATES_NOTIFICATION_SENDER_NAME }}
       # ----- 배포 채널 Secrets (dry_run=false 일 때 필수) -----
       DEPLOY_SSH_KEY: ${{ secrets.READMATES_DEPLOY_SSH_KEY }}

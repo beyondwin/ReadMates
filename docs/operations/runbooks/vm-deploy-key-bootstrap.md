@@ -109,9 +109,7 @@ GitHub Repo → **Settings → Secrets and variables → Actions**:
 **Secrets (Repository secrets 탭):**
 - `READMATES_DEPLOY_SSH_KEY` ← `cat /tmp/readmates-deploy` (private key 전체 내용)
 - `READMATES_VM_KNOWN_HOSTS` ← Step 8 출력
-
-**Variables (Variables 탭):**
-- `READMATES_VM_HOST` = `<vm-host>` (예: `api.example.com` 또는 public IP)
+- `READMATES_VM_HOST` ← `<vm-host>` (예: `api.example.com` 또는 public IP). 공개 실행 로그에서 가리려고 Variable이 아닌 Secret으로 등록합니다.
 
 유저(`deploy`), 포트(`2222`), 배포 경로(`/opt/readmates`)는 워크플로에 고정돼 있어 등록하지 않습니다. 나머지 앱 Secrets/Variables는 [Secrets management](secrets-management.md#시크릿-인벤토리-현재)를 봅니다.
 
