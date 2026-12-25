@@ -8,7 +8,7 @@ services:
       MYSQL_USER: ${READMATES_LOCAL_MYSQL_USERNAME:-readmates}
       MYSQL_PASSWORD: ${READMATES_LOCAL_MYSQL_PASSWORD:-readmates}
     ports:
-      - "${READMATES_LOCAL_MYSQL_PORT:-3306}:3306"
+      - "127.0.0.1:${READMATES_LOCAL_MYSQL_PORT:-3306}:3306"
     volumes:
       - readmates-mysql-data:/var/lib/mysql
     healthcheck:
@@ -22,7 +22,7 @@ services:
     image: redis:7.4-alpine
     container_name: readmates-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -44,7 +44,7 @@ services:
       - --kafka-addr=PLAINTEXT://0.0.0.0:9092
       - --advertise-kafka-addr=PLAINTEXT://localhost:9092
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     healthcheck:
       test: ["CMD", "rpk", "cluster", "info"]
       interval: 10s

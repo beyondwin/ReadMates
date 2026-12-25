@@ -31,7 +31,7 @@ npx --yes corepack@0.35.0 pnpm install --frozen-lockfile
 
 ## MySQL 준비
 
-저장소의 `compose.yml`은 로컬 개발용 MySQL 8.4 컨테이너를 제공합니다.
+저장소의 `compose.yml`은 로컬 개발용 MySQL 8.4 컨테이너를 제공합니다. 포트는 `127.0.0.1`에만 열리므로 같은 네트워크의 다른 기기에서는 접속할 수 없습니다.
 
 ```bash
 docker compose up -d mysql
